@@ -1,6 +1,5 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { DialogModule } from 'primeng/dialog';
@@ -15,6 +14,8 @@ import {
   StockLocation, StockLocationType,
   locationTypeVisual,
 } from '@app/core/models/stock.model';
+import { ButtonComponent } from '@app/shared/ui/button.component';
+import { PageComponent } from '@app/shared/ui/page.component';
 
 interface ProjectOption { id: string; name: string; projectType?: string | null; }
 
@@ -32,21 +33,10 @@ interface ProjectOption { id: string; name: string; projectType?: string | null;
  */
 @Component({
     selector: 'app-locations-admin',
-    imports: [FormsModule, ButtonModule, InputTextModule, SelectModule, DialogModule, TooltipModule],
+    imports: [PageComponent, ButtonComponent, FormsModule, InputTextModule, SelectModule, DialogModule, TooltipModule],
     template: `
-    <section class="la">
-      <header class="la-head">
-        <div>
-          <h1><i class="pi pi-map-marker"></i> Emplacements</h1>
-          <p>Dépôt central + un emplacement par chantier.</p>
-        </div>
-      </header>
-
-      @if (canAdmin()) {
-        <div class="la-toolbar">
-          <button pButton label="Nouvel emplacement" icon="pi pi-plus" (click)="openAdd()"></button>
-        </div>
-      }
+    <hydra-page class="la" title="Emplacements" sub="Dépôt central + un emplacement par chantier.">
+      <div action>@if (canAdmin()) { <hydra-button label="Nouvel emplacement" icon="add" kind="main" (press)="openAdd()" /> }</div>
 
       @if (loading()) {
         <div class="la-loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
@@ -56,7 +46,7 @@ interface ProjectOption { id: string; name: string; projectType?: string | null;
           <h3>Aucun emplacement</h3>
           <p>Créez d'abord le dépôt central, puis un emplacement par chantier.</p>
           @if (canAdmin()) {
-            <button pButton label="Créer" icon="pi pi-plus" (click)="openAdd()"></button>
+            <hydra-button label="Créer" icon="add" kind="main" (press)="openAdd()" />
           }
         </div>
       } @else {
@@ -151,91 +141,81 @@ interface ProjectOption { id: string; name: string; projectType?: string | null;
           </div>
         </div>
         <ng-template pTemplate="footer">
-          <p-button label="Annuler" [text]="true" (onClick)="formVisible.set(false)" />
-          <p-button label="Créer" icon="pi pi-check"
-                    [disabled]="!canSave()" [loading]="saving()"
-                    (onClick)="save()" />
+          <hydra-button label="Annuler" kind="quiet" (press)="formVisible.set(false)" />
+          <hydra-button label="Créer" icon="approve" kind="main" [busy]="saving()" [disabled]="!canSave()" (press)="save()" />
         </ng-template>
       </p-dialog>
-    </section>
+    </hydra-page>
   `,
     styles: [`
     .la { display: flex; flex-direction: column; gap: 14px; }
-    .la-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
-    .la-head h1 { margin: 0 0 4px; font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
-    .la-head h1 i { color: #0d9488; }
-    .la-head p { margin: 0; color: #64748b; font-size: 14px; }
-    .back-link { color: #475569; text-decoration: none; font-size: 13px; font-weight: 600;
-      display: inline-flex; align-items: center; gap: 6px; }
-    .back-link:hover { color: #0d9488; }
 
-    .la-toolbar { display: flex; justify-content: flex-end; }
 
-    .la-table-wrap { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; }
-    .la-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .la-table-wrap { background: var(--hy-surface); border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); overflow: hidden; }
+    .la-table { width: 100%; border-collapse: collapse; font-size: var(--hy-text); }
     .la-table th {
-      background: #f8fafc; color: #64748b; font-weight: 600; font-size: 12px;
+      background: var(--hy-ground); color: var(--hy-ink-2); font-weight: 600; font-size: var(--hy-text-s);
       text-transform: uppercase; letter-spacing: .04em;
-      text-align: left; padding: 12px 16px; border-bottom: 1px solid #e2e8f0;
+      text-align: left; padding: var(--hy-3) var(--hy-4); border-bottom: 1px solid var(--hy-line);
     }
     .la-table td {
-      padding: 12px 16px; border-bottom: 1px solid #f1f5f9; vertical-align: middle;
+      padding: var(--hy-3) var(--hy-4); border-bottom: 1px solid var(--hy-line); vertical-align: middle;
     }
     .la-table tr:last-child td { border-bottom: none; }
-    .la-table tr:hover td { background: #f8fafc; }
+    .la-table tr:hover td { background: var(--hy-ground); }
     .la-table tr.inactive td { opacity: 0.6; }
     .c-name { font-weight: 600; }
-    .c-code { font-family: 'Courier New', monospace; color: #475569; }
-    .c-proj { color: #475569; }
-    .proj-central { color: #b45309; font-weight: 600; }
+    .c-code { font-family: 'Courier New', monospace; color: var(--hy-ink-2); }
+    .c-proj { color: var(--hy-ink-2); }
+    .proj-central { color: var(--hy-wait); font-weight: 600; }
 
     .type-chip {
       display: inline-flex; align-items: center; gap: 6px;
-      padding: 4px 10px; border-radius: 999px;
-      font-size: 12px; font-weight: 700;
-      background: color-mix(in srgb, var(--lc-color, #0d9488) 12%, transparent);
-      color: var(--lc-color, #0d9488);
+      padding: var(--hy-1) 10px; border-radius: 999px;
+      font-size: var(--hy-text-s); font-weight: 700;
+      background: color-mix(in srgb, var(--lc-color, var(--hy-brand)) 12%, transparent);
+      color: var(--lc-color, var(--hy-brand));
     }
     .status-chip {
       display: inline-flex; align-items: center; gap: 5px;
       padding: 3px 10px; border-radius: 999px;
-      font-size: 12px; font-weight: 700;
+      font-size: var(--hy-text-s); font-weight: 700;
     }
-    .status-chip.active  { background: #f0fdf4; color: #16a34a; }
-    .status-chip.inactive { background: #f1f5f9; color: #94a3b8; }
+    .status-chip.active  { background: var(--hy-ok-soft); color: var(--hy-ok); }
+    .status-chip.inactive { background: var(--hy-ground); color: var(--hy-ink-2); }
 
     /* Form */
     .form-grid { display: flex; flex-direction: column; gap: 14px; }
     .field { display: flex; flex-direction: column; gap: 6px; }
-    .field label { font-size: 13px; font-weight: 600; color: #475569; }
-    .field .req { color: #dc2626; }
-    .field small { font-weight: 400; color: #94a3b8; }
-    .field-hint { font-size: 12px; color: #64748b; }
+    .field label { font-size: var(--hy-text-s); font-weight: 600; color: var(--hy-ink-2); }
+    .field .req { color: var(--hy-bad); }
+    .field small { font-weight: 400; color: var(--hy-ink-2); }
+    .field-hint { font-size: var(--hy-text-s); color: var(--hy-ink-2); }
     :host ::ng-deep .w-100 { width: 100%; }
 
     .type-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .type-pick {
-      background: #fff; border: 2px solid #e2e8f0; border-radius: 12px;
+      background: var(--hy-surface); border: 2px solid var(--hy-line); border-radius: var(--hy-r-l);
       padding: 14px 10px; cursor: pointer; transition: all .14s ease;
-      display: flex; flex-direction: column; align-items: center; gap: 4px;
-      color: #475569; text-align: center;
-      --tp-color: #0d9488;
+      display: flex; flex-direction: column; align-items: center; gap: var(--hy-1);
+      color: var(--hy-ink-2); text-align: center;
+      --tp-color: var(--hy-brand);
     }
     .type-pick:hover { border-color: var(--tp-color); transform: translateY(-1px); }
     .type-pick.active {
       background: color-mix(in srgb, var(--tp-color) 8%, white);
       border-color: var(--tp-color); color: var(--tp-color);
     }
-    .type-pick i { font-size: 22px; }
-    .type-pick span { font-weight: 700; font-size: 14px; }
-    .type-pick small { font-size: 11px; color: #94a3b8; }
+    .type-pick i { font-size: var(--hy-title); }
+    .type-pick span { font-weight: 700; font-size: var(--hy-text); }
+    .type-pick small { font-size: var(--hy-text-s); color: var(--hy-ink-2); }
 
     .la-loading, .la-empty {
-      background: #fff; border: 1px solid #e2e8f0; border-radius: 12px;
-      padding: 50px 20px; text-align: center; color: #64748b;
+      background: var(--hy-surface); border: 1px solid var(--hy-line); border-radius: var(--hy-r-l);
+      padding: 50px 20px; text-align: center; color: var(--hy-ink-2);
       display: flex; flex-direction: column; align-items: center; gap: 10px;
     }
-    .la-loading i, .la-empty i { font-size: 2.4rem; color: #94a3b8; }
+    .la-loading i, .la-empty i { font-size: 2.4rem; color: var(--hy-ink-2); }
     .la-empty h3 { margin: 0; }
     .la-empty p { margin: 0 0 6px; }
   `]

@@ -1,6 +1,5 @@
 import { Component, computed, inject, signal, Input, Output, EventEmitter, OnChanges } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { DialogModule } from 'primeng/dialog';
 import { MessageService } from 'primeng/api';
@@ -9,6 +8,7 @@ import { DocumentService } from '@app/core/services/document.service';
 import { StockService } from '@app/core/services/stock.service';
 import { Document, mapDocument } from '@app/core/models/document.model';
 import { StockDocKind } from '@app/core/models/stock.model';
+import { ButtonComponent } from '@app/shared/ui/button.component';
 
 /**
  * DocumentPickerDialogComponent — reusable picker for existing project documents.
@@ -26,7 +26,7 @@ import { StockDocKind } from '@app/core/models/stock.model';
  */
 @Component({
     selector: 'app-document-picker-dialog',
-    imports: [FormsModule, ButtonModule, InputTextModule, DialogModule],
+    imports: [ButtonComponent, FormsModule, InputTextModule, DialogModule],
     template: `
     <p-dialog header="Choisir un document existant" [(visible)]="visible" [modal]="true"
               [style]="{ width: '600px' }" (onHide)="onHide()">
@@ -67,50 +67,49 @@ import { StockDocKind } from '@app/core/models/stock.model';
         }
       </div>
       <ng-template pTemplate="footer">
-        <p-button label="Annuler" [text]="true" (onClick)="cancel()" />
-        <p-button label="Lier ce document" icon="pi pi-link"
-                  [disabled]="!selectedId()" (onClick)="confirm()" />
+        <hydra-button label="Annuler" kind="quiet" (press)="cancel()" />
+        <hydra-button label="Lier ce document" icon="link" kind="main" [disabled]="!selectedId()" (press)="confirm()" />
       </ng-template>
     </p-dialog>
   `,
     styles: [`
-    .dpd { display: flex; flex-direction: column; gap: 12px; min-height: 200px; }
+    .dpd { display: flex; flex-direction: column; gap: var(--hy-3); min-height: 200px; }
     .dpd-loading, .dpd-empty, .dpd-error {
-      text-align: center; padding: 30px 20px; color: #64748b;
-      display: flex; flex-direction: column; align-items: center; gap: 8px;
+      text-align: center; padding: 30px 20px; color: var(--hy-ink-2);
+      display: flex; flex-direction: column; align-items: center; gap: var(--hy-2);
     }
-    .dpd-loading i, .dpd-empty i { font-size: 2rem; color: #94a3b8; }
-    .dpd-error { color: #991b1b; }
-    .dpd-error i { color: #dc2626; }
-    .dpd-empty small { color: #94a3b8; }
+    .dpd-loading i, .dpd-empty i { font-size: 2rem; color: var(--hy-ink-2); }
+    .dpd-error { color: var(--hy-bad); }
+    .dpd-error i { color: var(--hy-bad); }
+    .dpd-empty small { color: var(--hy-ink-2); }
     .dpd-search {
-      display: flex; align-items: center; gap: 8px;
-      background: #f8fafc; border: 1px solid #e2e8f0;
-      border-radius: 8px; padding: 0 12px;
+      display: flex; align-items: center; gap: var(--hy-2);
+      background: var(--hy-ground); border: 1px solid var(--hy-line);
+      border-radius: var(--hy-r-s); padding: 0 var(--hy-3);
     }
-    .dpd-search i { color: #94a3b8; }
+    .dpd-search i { color: var(--hy-ink-2); }
     .dpd-search input { border: none; background: transparent; padding: 9px 0; width: 100%; outline: none; }
     .dpd-list { list-style: none; padding: 0; margin: 0; max-height: 320px; overflow-y: auto;
       display: flex; flex-direction: column; gap: 6px; }
     .dpd-list li {
-      display: flex; align-items: center; gap: 12px;
-      padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 10px;
+      display: flex; align-items: center; gap: var(--hy-3);
+      padding: 10px var(--hy-3); border: 1px solid var(--hy-line); border-radius: var(--hy-r);
       cursor: pointer; transition: all .12s ease;
     }
-    .dpd-list li:hover { border-color: #0d9488; background: #f0fdfa; }
-    .dpd-list li.selected { border-color: #0d9488; background: #ccfbf1; }
+    .dpd-list li:hover { border-color: var(--hy-brand); background: var(--hy-brand-soft); }
+    .dpd-list li.selected { border-color: var(--hy-brand); background: var(--hy-brand-soft); }
     .dpd-icon {
-      width: 36px; height: 36px; border-radius: 8px;
-      background: #f1f5f9; color: #0d9488;
-      display: grid; place-items: center; font-size: 16px; flex-shrink: 0;
+      width: 36px; height: 36px; border-radius: var(--hy-r-s);
+      background: var(--hy-ground); color: var(--hy-brand);
+      display: grid; place-items: center; font-size: var(--hy-text); flex-shrink: 0;
     }
     .dpd-info { flex: 1; min-width: 0; }
-    .dpd-title { font-weight: 600; font-size: 14px; overflow: hidden;
+    .dpd-title { font-weight: 600; font-size: var(--hy-text); overflow: hidden;
       text-overflow: ellipsis; white-space: nowrap; }
-    .dpd-meta { display: flex; gap: 8px; font-size: 12px; color: #64748b; margin-top: 2px; }
+    .dpd-meta { display: flex; gap: var(--hy-2); font-size: var(--hy-text-s); color: var(--hy-ink-2); margin-top: 2px; }
     .dpd-ref { font-family: 'Courier New', monospace; }
-    .dpd-type { color: #0d9488; font-weight: 600; }
-    .dpd-check { color: #0d9488; opacity: 0; }
+    .dpd-type { color: var(--hy-brand); font-weight: 600; }
+    .dpd-check { color: var(--hy-brand); opacity: 0; }
     .dpd-list li.selected .dpd-check { opacity: 1; }
   `]
 })

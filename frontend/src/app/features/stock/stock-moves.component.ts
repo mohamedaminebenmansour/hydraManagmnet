@@ -1,510 +1,195 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
-import { SelectModule } from 'primeng/select';
-import { DialogModule } from 'primeng/dialog';
-import { TooltipModule } from 'primeng/tooltip';
-
-import { StockService } from '@app/core/services/stock.service';
-import { DocumentPickerDialogComponent } from './document-picker-dialog.component';
-import { AuthService } from '@app/core/auth.service';
-import { PERM } from '@app/core/permissions';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
-import {
-  StockMove, MovePage, LinkedDocument,
-  moveTypeVisual, formatQty, formatDateTime, formatDate,
-} from '@app/core/models/stock.model';
+import { Subscription } from 'rxjs';
+import { AuthService } from '@app/core/auth.service';
+import { LinkedDocument } from '@app/core/models/stock.model';
+import { PERM } from '@app/core/permissions';
+import { triggerBrowserDownload } from '@app/core/services/document.service';
+import { ProjectService } from '@app/core/services/project.service';
+import { StockService } from '@app/core/services/stock.service';
+import { qty } from '@app/features/field/site-day-words';
+import { dateText } from '@app/shared/forms/date-text';
+import { ReasonButtonComponent } from '@app/shared/forms/reason-button.component';
+import { FilterBarComponent, FilterDef } from '@app/shared/list/filter-bar.component';
+import { GridColumn, GridComponent, StatusLook } from '@app/shared/list/grid.component';
+import { ListQuery, cleared, emptyQuery, fromParams, isFiltered, toApiParams, toParams } from '@app/shared/list/list-query';
+import { ButtonComponent } from '@app/shared/ui/button.component';
+import { PageComponent } from '@app/shared/ui/page.component';
+import { PanelComponent } from '@app/shared/ui/panel.component';
+import { DocumentPickerDialogComponent } from './document-picker-dialog.component';
+import { MoveList, MoveRow, StockListApi } from './list/stock-list.api';
 
-/**
- * StockMovesComponent — /stock/mouvements
- *
- * History of every stock move (append-only ledger — reverse creates an
- * opposite move, never edits or deletes). Table-first (Excel mental model).
- *
- * Filters: project (proxy = location), item, location.
- * Pagination: prev/next buttons on top of the page (size = 50).
- * Per-row actions: reverse (with reason dialog), view linked documents.
- */
+const LOOKS: Record<string, StatusLook> = {
+  IN: { label: 'Entrée', icon: 'pi-arrow-circle-down', color: 'var(--hy-ok)', soft: 'var(--hy-ok-soft)' },
+  OUT: { label: 'Sortie', icon: 'pi-arrow-circle-up', color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)' },
+  TRANSFER: { label: 'Transfert', icon: 'pi-arrow-right-arrow-left', color: 'var(--hy-info)', soft: 'var(--hy-info-soft)' },
+  ADJUST: { label: 'Ajustement', icon: 'pi-sliders-h', color: 'var(--hy-info)', soft: 'var(--hy-info-soft)' },
+  DIRECT_USE: { label: 'Utilisé sur place', icon: 'pi-bolt', color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)' },
+  CANCELLED: { label: 'Annulé', icon: 'pi-replay', color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)' },
+};
+
+/** /stock/mouvements: every entry, exit, transfer and correction. A row opens its papers; a mistake is taken back by an opposite move, never erased. */
 @Component({
-    selector: 'app-stock-moves',
-    imports: [FormsModule, RouterLink, ButtonModule, SelectModule, DialogModule, TooltipModule, DocumentPickerDialogComponent],
-    template: `
-    <section class="sm">
-      <header class="sm-head">
-        <div>
-          <h1><i class="pi pi-history"></i> Historique des mouvements</h1>
-          <p>Toutes les entrées, sorties, transferts et ajustements — journal append-only.</p>
-        </div>
-        <div class="head-actions">
-          @if (canMove()) {
-            <button pButton label="Nouveau mouvement" icon="pi pi-plus"
-                    [routerLink]="'/stock/mouvements/new'"></button>
-          }
-        </div>
-      </header>
-
-      <!-- Filters -->
-      <div class="sm-filters">
-        <p-select [options]="itemOptions()" [(ngModel)]="itemFilter"
-                  placeholder="Tous les articles" [showClear]="true"
-                  optionLabel="name" optionValue="id"
-                  (onChange)="reload()" styleClass="filter-sel" />
-        <p-select [options]="locationOptions()" [(ngModel)]="locationFilter"
-                  placeholder="Tous les emplacements" [showClear]="true"
-                  optionLabel="label" optionValue="id"
-                  (onChange)="reload()" styleClass="filter-sel" />
-        <div class="pager">
-          <button aria-label="Page précédente" pButton icon="pi pi-angle-left" [text]="true" [disabled]="page() === 0"
-                  (click)="prevPage()" pTooltip="Page précédente" tooltipPosition="top"></button>
-          <span class="pager-info">Page {{ page() + 1 }} · {{ total() }} mvt(s)</span>
-          <button aria-label="Page suivante" pButton icon="pi pi-angle-right" [text]="true"
-                  [disabled]="(page() + 1) * pageSize >= total()"
-                  (click)="nextPage()" pTooltip="Page suivante" tooltipPosition="top"></button>
-        </div>
-      </div>
-
-      @if (loading()) {
-        <div class="sm-loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
-      } @else if (moves().length === 0) {
-        <div class="sm-empty">
-          <i class="pi pi-history"></i>
-          <h3>Aucun mouvement</h3>
-          <p>Les entrées et sorties de stock apparaîtront ici.</p>
-          @if (canMove()) {
-            <button pButton label="Saisir une entrée" icon="pi pi-arrow-down"
-                    routerLink="/stock/mouvements/new" [queryParams]="{ type: 'IN' }"></button>
-          }
-        </div>
-      } @else {
-        <div class="sm-table-wrap">
-          <table class="sm-table">
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>Type</th>
-                <th>Article</th>
-                <th class="num">Qté</th>
-                <th>De → Vers</th>
-                <th>Par</th>
-                <th>Pièce</th>
-                <th>Note</th>
-                @if (canMove()) { <th class="col-actions">Actions</th> }
-              </tr>
-            </thead>
-            <tbody>
-              @for (m of moves(); track m.id) {
-                <tr>
-                  <td class="c-date">{{ formatDateTime(m.createdAt) }}</td>
-                  <td>
-                    <span class="type-chip" [style.--mt-color]="mtv(m.moveType).color"
-                          [style.--mt-soft]="mtv(m.moveType).soft">
-                      <i class="pi" [class]="mtv(m.moveType).icon"></i>
-                      {{ mtv(m.moveType).label }}
-                    </span>
-                  </td>
-                  <td>
-                    <div class="c-item">{{ m.itemName }}</div>
-                    <div class="c-item-code">{{ m.uom }}</div>
-                  </td>
-                  <td class="num strong" [style.color]="mtv(m.moveType).color">
-                    {{ m.moveType === 'ADJUST' && m.qty < 0 ? '−' : '' }}{{ formatQty(abs(m.qty)) }}
-                  </td>
-                  <td>
-                    @if (m.moveType === 'IN' || m.moveType === 'TRANSFER') {
-                      <span class="loc-arrow">
-                        @if (m.fromLocationName) {
-                          <span class="loc-from">{{ m.fromLocationName }}</span>
-                          <i class="pi pi-arrow-right"></i>
-                        }
-                        <span class="loc-to">{{ m.toLocationName }}</span>
-                      </span>
-                    } @else {
-                      <span class="loc-from">{{ m.fromLocationName ?? '—' }}</span>
-                      @if (m.blLineId) { <span class="via-bl-badge" pTooltip="Mouvement issu d une réception fournisseur (BL)" tooltipPosition="left"><i class="pi pi-truck"></i> Via BL</span> }
-                    }
-                  </td>
-                  <td class="c-by">{{ m.createdByName ?? '—' }}</td>
-                  <td>
-                    @if ((m.linkedDocCount ?? 0) > 0 || m.documentId) {
-                      <button pButton [text]="true" icon="pi pi-paperclip" severity="info"
-                              [label]="((m.linkedDocCount ?? 0) + (m.documentId ? 1 : 0)).toString()"
-                              pTooltip="Voir les pièces jointes" tooltipPosition="left"
-                              (click)="showDocs(m)"></button>
-                    } @else {
-                      <span class="c-nodoc" pTooltip="Aucun justificatif" tooltipPosition="left">
-                        <i class="pi pi-minus-circle"></i>
-                      </span>
-                    }
-                  </td>
-                  <td class="c-note">{{ m.note ?? '—' }}</td>
-                  @if (canMove()) {
-                    <td class="col-actions">
-                      <button aria-label="Inverser ce mouvement" pButton icon="pi pi-undo" [text]="true" severity="warn"
-                              pTooltip="Inverser ce mouvement" tooltipPosition="left"
-                              (click)="openReverse(m)"></button>
-                    </td>
-                  }
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
+  selector: 'app-stock-moves',
+  imports: [ButtonComponent, DocumentPickerDialogComponent, FilterBarComponent, GridComponent, PageComponent, PanelComponent, ReasonButtonComponent, RouterLink],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <hydra-page title="Mouvements" sub="Tout ce qui est entré, sorti ou déplacé. Une erreur s'annule avec un mouvement contraire, elle ne s'efface pas.">
+      <div action>@if (writes) { <hydra-button kind="main" icon="add" label="Nouveau mouvement" link="/stock/mouvements/new" /> }</div>
+      <section class="stack">
+        <hydra-filter-bar listKey="stock-moves" [query]="query()" [filters]="filters()" [total]="page()?.total ?? 0" searchPlaceholder="Article, dépôt, personne, note…" [exporting]="exporting()"
+                          (queryChange)="go($event)" (exportClick)="exportExcel()" />
+        <hydra-grid [columns]="columns" [rows]="rows()" [total]="page()?.total ?? 0" [page]="query().page" [size]="query().size" [loading]="loading()" [error]="error()" [filtered]="filtered()"
+                    [statusVisual]="look" (clearFilters)="go(clear())" emptyText="Aucun mouvement ici." (rowClick)="show($event)" (pageChange)="go({ ...query(), page: $event })" (retry)="load()" />
+      </section>
+    </hydra-page>
+    <hydra-panel [title]="one()?.item ?? 'Mouvement'" [(open)]="open">
+      @if (one(); as r) {
+        <dl>
+          <dt>Type</dt><dd>{{ look(r.kind).label }}{{ r.delivery ? ', par une réception' : '' }}</dd>
+          <dt>Quantité</dt><dd>{{ num(r.quantity) }} {{ r.unit }}</dd>
+          <dt>Jour</dt><dd>{{ date(r.day) }}</dd>
+          @if (r.fromPlace) { <dt>De</dt><dd>{{ r.fromPlace }}</dd> }
+          @if (r.toPlace) { <dt>Vers</dt><dd>{{ r.toPlace }}</dd> }
+          @if (r.projectName) { <dt>Chantier</dt><dd>{{ r.projectName }}</dd> }
+          @if (r.note) { <dt>Note</dt><dd>{{ r.note }}</dd> }
+          <dt>Écrit par</dt><dd>{{ r.author ?? '—' }}</dd>
+        </dl>
+        <h3>Papiers</h3>
+        @for (d of papers(); track d.id) { <a class="paper" [routerLink]="'/documents/' + d.id">{{ d.title ?? d.reference ?? 'Document' }}</a> }
+        @empty { <p>{{ reading() ? 'Lecture…' : 'Aucun papier.' }}</p> }
+        @if (writes) {
+          <div class="acts">
+            @if (r.projectId) { <hydra-button icon="document" label="Lier un papier" (press)="picking.set(true)" /> }
+            @if (r.cancelled) { <p>Ce mouvement est annulé : la quantité est revenue.</p> }
+            @else { <hydra-reason-button inputId="move-why" label="Annuler ce mouvement" ask="Pourquoi ? Un mouvement contraire est écrit." icon="redo" [busy]="busy()" (confirmed)="cancel(r, $event)" /> }
+          </div>
+        }
       }
-
-      <!-- Reverse dialog -->
-      <p-dialog header="Inverser le mouvement" [(visible)]="reverseVisible" [modal]="true"
-                [style]="{ width: '460px' }">
-        @if (reverseTarget()) {
-          <div class="rev-summary">
-            <div class="rev-row">
-              <span class="rev-label">Type original :</span>
-              <span class="type-chip" [style.--mt-color]="mtv(reverseTarget()!.moveType).color"
-                    [style.--mt-soft]="mtv(reverseTarget()!.moveType).soft">
-                <i class="pi" [class]="mtv(reverseTarget()!.moveType).icon"></i>
-                {{ mtv(reverseTarget()!.moveType).label }}
-              </span>
-            </div>
-            <div class="rev-row">
-              <span class="rev-label">Article :</span>
-              <span>{{ reverseTarget()!.itemName }} ({{ formatQty(reverseTarget()!.qty, reverseTarget()!.uom) }})</span>
-            </div>
-            <div class="rev-row">
-              <span class="rev-label">De :</span>
-              <span>{{ reverseTarget()!.fromLocationName ?? '—' }}</span>
-            </div>
-            <div class="rev-row">
-              <span class="rev-label">Vers :</span>
-              <span>{{ reverseTarget()!.toLocationName ?? '—' }}</span>
-            </div>
-          </div>
-          <div class="rev-hint">
-            <i class="pi pi-info-circle"></i>
-            L'inversion crée un <strong>mouvement opposé</strong> dans le journal append-only.
-            L'original n'est jamais modifié ni supprimé.
-          </div>
-          <div class="field">
-            <label>Raison <span class="req">*</span></label>
-            <textarea pInputText [(ngModel)]="reverseReason"
-                      placeholder="Ex : erreur de saisie, double entrée…"
-                      rows="3" style="width: 100%;"></textarea>
-          </div>
-        }
-        <ng-template pTemplate="footer">
-          <p-button label="Annuler" [text]="true" (onClick)="reverseVisible.set(false)" />
-          <p-button label="Confirmer l'inversion" icon="pi pi-undo" severity="warn"
-                    [disabled]="!reverseReason.trim()" [loading]="reversing()"
-                    (onClick)="confirmReverse()" />
-        </ng-template>
-      </p-dialog>
-
-      <!-- Documents dialog -->
-      <p-dialog header="Pièces jointes" [(visible)]="docsVisible" [modal]="true"
-                [style]="{ width: '520px' }">
-        @if (docsLoading()) {
-          <div class="docs-loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
-        } @else if (linkedDocs().length === 0) {
-          <div class="docs-empty">
-            <i class="pi pi-paperclip"></i>
-            <p>Aucune pièce jointe pour ce mouvement.</p>
-          </div>
-        } @else {
-          <ul class="docs-list">
-            @for (d of linkedDocs(); track d.id) {
-              <li>
-                <a [routerLink]="'/documents/' + d.id" class="doc-link">
-                  <i class="pi pi-file-o"></i>
-                  <div class="doc-info">
-                    <div class="doc-title">{{ d.title ?? d.reference ?? d.id }}</div>
-                    @if (d.reference) { <div class="doc-ref">Réf : {{ d.reference }}</div> }
-                    @if (d.docType) { <div class="doc-type">{{ d.docType }}</div> }
-                  </div>
-                  @if (d.isPrimary) {
-                    <span class="doc-primary">Pièce principale</span>
-                  }
-                </a>
-              </li>
-            }
-          </ul>
-        }
-        @if (canMove()) {
-          <div class="dialog-add-action">
-            <button pButton label="Ajouter un justificatif" icon="pi pi-plus" [text]="true"
-                    (click)="openAddDocPicker()"></button>
-          </div>
-        }
-        <ng-template pTemplate="footer">
-          <p-button label="Fermer" [text]="true" (onClick)="docsVisible.set(false)" />
-        </ng-template>
-      </p-dialog>
-
-      <!-- Document picker for attaching an existing doc to a move (junction link) -->
-      @if (docsTargetMove()) {
-        <app-document-picker-dialog [projectId]="docsTargetMove()!.projectId ?? ''"
-                                    [(visible)]="docPickerVisible"
-                                    (picked)="onAddDocPicked($event)" />
-      }
-    </section>
+    </hydra-panel>
+    @if (picking() && one(); as r) { <app-document-picker-dialog [projectId]="r.projectId ?? ''" [visible]="true" (visibleChange)="picking.set($event)" (picked)="link(r, $event)" /> }
   `,
-    styles: [`
-    .sm { display: flex; flex-direction: column; gap: 18px; }
-
-    .sm-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
-    .sm-head h1 { margin: 0 0 4px; font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
-    .sm-head h1 i { color: #0d9488; }
-    .sm-head p { margin: 0; color: #64748b; font-size: 14px; }
-    .head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-    .back-link { color: #475569; text-decoration: none; font-size: 13px; font-weight: 600;
-      display: inline-flex; align-items: center; gap: 6px; }
-    .back-link:hover { color: #0d9488; }
-
-    .sm-filters {
-      display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
-      background: #fff; border: 1px solid #e2e8f0; border-radius: 12px;
-      padding: 10px 12px;
-    }
-    :host ::ng-deep .filter-sel { min-width: 200px; }
-    .pager {
-      margin-left: auto; display: flex; align-items: center; gap: 6px;
-      font-size: 13px; color: #64748b;
-    }
-    .pager-info { font-weight: 600; padding: 0 6px; }
-
-    /* Table */
-    .sm-table-wrap { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; }
-    .sm-table { width: 100%; border-collapse: collapse; font-size: 14px; }
-    .sm-table th {
-      background: #f8fafc; color: #64748b; font-weight: 600; font-size: 12px;
-      text-transform: uppercase; letter-spacing: .04em;
-      text-align: left; padding: 12px 14px; border-bottom: 1px solid #e2e8f0;
-    }
-    .sm-table th.num { text-align: right; }
-    .sm-table th.col-actions { text-align: center; width: 80px; }
-    .sm-table td {
-      padding: 11px 14px; border-bottom: 1px solid #f1f5f9; vertical-align: middle;
-    }
-    .sm-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
-    .sm-table td.strong { font-weight: 700; font-size: 15px; }
-    .sm-table td.col-actions { text-align: center; white-space: nowrap; }
-    .sm-table tr:last-child td { border-bottom: none; }
-    .sm-table tr:hover td { background: #f8fafc; }
-
-    .c-date { font-size: 13px; color: #475569; white-space: nowrap; }
-    .c-item { font-weight: 600; }
-    .c-item-code { font-size: 12px; color: #94a3b8; }
-    .c-by { font-size: 13px; color: #64748b; }
-    .c-note { font-size: 13px; color: #64748b; max-width: 220px; overflow: hidden;
-      text-overflow: ellipsis; white-space: nowrap; }
-    .c-nodoc { color: #cbd5e1; }
-
-    .type-chip {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 4px 10px; border-radius: 999px;
-      font-size: 12px; font-weight: 700;
-      background: var(--mt-soft, #f0fdf4);
-      color: var(--mt-color, #16a34a);
-    }
-    .loc-arrow { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
-    .loc-from { color: #94a3b8; }
-    .loc-to { color: #0f172a; font-weight: 600; }
-    .loc-arrow i { font-size: 10px; color: #94a3b8; }
-
-    /* Reverse dialog */
-    .rev-summary {
-      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px;
-      padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px;
-    }
-    .rev-row { display: flex; align-items: center; gap: 8px; font-size: 14px; }
-    .rev-label { color: #64748b; min-width: 100px; font-weight: 600; }
-    .rev-hint {
-      background: #fffbeb; border: 1px solid #fcd34d; border-radius: 8px;
-      padding: 10px 12px; font-size: 13px; color: #92400e;
-      display: flex; align-items: flex-start; gap: 8px; margin-bottom: 14px;
-    }
-    .rev-hint i { color: #d97706; margin-top: 2px; }
-    .field { display: flex; flex-direction: column; gap: 6px; }
-    .field label { font-size: 13px; font-weight: 600; color: #475569; }
-    .field .req { color: #dc2626; }
-    .field textarea { resize: vertical; }
-
-    /* Documents dialog */
-    .docs-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
-    .docs-list li { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; }
-    .doc-link {
-      display: flex; align-items: center; gap: 12px;
-      padding: 10px 12px; text-decoration: none; color: #0f172a;
-    }
-    .doc-link i.pi-file-o { font-size: 18px; color: #0d9488; }
-    .doc-info { flex: 1; min-width: 0; }
-    .doc-title { font-weight: 600; font-size: 14px; }
-    .doc-ref, .doc-type { font-size: 12px; color: #64748b; }
-    .doc-primary {
-      font-size: 11px; font-weight: 700; color: #b45309;
-      background: #fffbeb; padding: 2px 8px; border-radius: 999px;
-    }
-    .docs-loading, .docs-empty {
-      text-align: center; padding: 30px 20px; color: #64748b;
-      display: flex; flex-direction: column; align-items: center; gap: 8px;
-    }
-    .dialog-add-action {
-      padding: 8px 0 12px;
-      border-top: 1px solid #f1f5f9;
-      margin-top: 8px;
-    }
-    .c-nodoc i { font-size: 12px; }
-    .via-bl-badge { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; padding: 2px 6px; border-radius: 999px; font-size: 11px; font-weight: 600; background: #ecfeff; color: #0891b2; border: 1px solid #cffafe; }
-
-    /* States */
-    .sm-loading, .sm-empty {
-      background: #fff; border: 1px solid #e2e8f0; border-radius: 12px;
-      padding: 50px 20px; text-align: center; color: #64748b;
-      display: flex; flex-direction: column; align-items: center; gap: 10px;
-    }
-    .sm-loading i, .sm-empty i { font-size: 2.4rem; color: #94a3b8; }
-    .sm-empty h3 { margin: 0; }
-    .sm-empty p { margin: 0 0 6px; }
-  `]
+  styles: `
+    .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hy-3); }
+    p, dl, dd { margin: 0; }
+    p, dt { color: var(--hy-ink-2); }
+    dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--hy-2) var(--hy-4); }
+    dd { font-weight: 600; overflow-wrap: anywhere; }
+    h3 { margin: var(--hy-5) 0 var(--hy-2); font-size: var(--hy-text); }
+    .paper { display: flex; align-items: center; min-height: var(--hy-touch); color: var(--hy-brand); font-weight: 600; }
+    .acts { display: grid; justify-items: start; gap: var(--hy-3); margin-top: var(--hy-4); }
+  `,
 })
-export class StockMovesComponent implements OnInit {
-  private stock = inject(StockService);
-  private auth = inject(AuthService);
-  private msgs = inject(MessageService);
+export class StockMovesComponent {
+  private readonly api = inject(StockListApi);
+  private readonly stock = inject(StockService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly msgs = inject(MessageService);
+  private readonly gone = inject(DestroyRef);
+  private request: Subscription | null = null;
+  protected readonly writes = inject(AuthService).can(PERM.STOCK_MOVE);
 
-  canMove = computed(() => this.auth.can(PERM.STOCK_MOVE) || !!this.auth.me()?.isOwner);
+  protected readonly columns: GridColumn[] = [
+    { key: 'day', label: 'Jour', kind: 'date' }, { key: 'item', label: 'Article', card: 'title' }, { key: 'much', label: 'Quantité', kind: 'num', card: 'amount' }, { key: 'state', label: 'Type', kind: 'status' },
+    { key: 'way', label: 'De, vers', card: 'place' }, { key: 'author', label: 'Écrit par', sub: 'note' }, { key: 'paperText', label: 'Papiers', kind: 'num' },
+  ];
+  protected readonly query = signal<ListQuery>(emptyQuery());
+  protected readonly page = signal<MoveList | null>(null);
+  protected readonly loading = signal(true);
+  protected readonly error = signal(false);
+  protected readonly exporting = signal(false);
+  protected readonly busy = signal(false);
+  protected readonly open = signal(false);
+  protected readonly picking = signal(false);
+  protected readonly reading = signal(false);
+  protected readonly one = signal<MoveRow | null>(null);
+  protected readonly papers = signal<LinkedDocument[]>([]);
+  private readonly sites = signal<{ value: string; label: string }[]>([]);
+  protected readonly date = dateText;
+  protected readonly num = qty;
+  protected readonly look = (s: string): StatusLook => LOOKS[s];
+  protected readonly filtered = computed(() => isFiltered(this.query()));
+  protected readonly rows = computed(() => (this.page()?.items ?? []).map(r => ({ ...r, much: `${qty(r.quantity)} ${r.unit}`, state: r.cancelled ? 'CANCELLED' : r.kind,
+    way: [r.fromPlace, r.toPlace].filter(Boolean).join(' → '), paperText: r.papers || '—' }) as unknown as Record<string, unknown>));
+  protected readonly filters = computed<FilterDef[]>(() => [
+    { key: 'kind', label: 'Type', icon: 'pi-tag', kind: 'select', options: ['IN', 'OUT', 'TRANSFER', 'ADJUST'].map(value => ({ value, label: LOOKS[value].label })) },
+    { key: 'itemId', label: 'Article', icon: 'pi-box', kind: 'select', options: this.stock.items().map(i => ({ value: i.id, label: i.name })) },
+    { key: 'locationId', label: 'Dépôt', icon: 'pi-home', kind: 'select', options: this.stock.locations().map(l => ({ value: l.id, label: l.name })) },
+    { key: 'projectId', label: 'Chantier', icon: 'pi-building', kind: 'select', options: this.sites() },
+    { key: 'from', label: 'Du', icon: 'pi-calendar', kind: 'date' }, { key: 'to', label: 'Au', icon: 'pi-calendar', kind: 'date' },
+  ]);
 
-  loading = signal(true);
-  private pageData = signal<MovePage | null>(null);
-  moves = computed<StockMove[]>(() => this.pageData()?.items ?? []);
-  total = computed(() => this.pageData()?.total ?? 0);
-  page = signal(0);
-  pageSize = 50;
-
-  itemFilter: string | null = null;
-  locationFilter: string | null = null;
-
-  // Reverse dialog state
-  reverseVisible = signal(false);
-  reverseTarget = signal<StockMove | null>(null);
-  reverseReason = '';
-  reversing = signal(false);
-
-  // Documents dialog state
-  docsVisible = signal(false);
-  docsLoading = signal(false);
-  linkedDocs = signal<LinkedDocument[]>([]);
-
-  // Add-document picker state (for linking an existing doc to a move via junction)
-  docPickerVisible = signal(false);
-  docsTargetMove = signal<StockMove | null>(null);
-
-  // Dropdown options
-  itemOptions = computed(() => this.stock.items().map(i => ({ id: i.id, name: i.name })));
-  locationOptions = computed(() => this.stock.locations().map(l => ({
-    id: l.id, label: `${l.name}${l.type === 'CENTRAL' ? ' (central)' : ''}`,
-  })));
-
-  // Visual helpers
-  mtv = moveTypeVisual;
-  abs = (n: number | null | undefined): number => Math.abs(Number(n ?? 0));
-  formatQty = formatQty;
-  formatDateTime = formatDateTime;
-  formatDate = formatDate;
-
-  ngOnInit(): void {
-    this.stock.loadItems().subscribe();
-    this.stock.loadLocations().subscribe();
-    this.reload();
+  constructor() {
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(p => {
+      this.query.set(fromParams(p, ['kind', 'itemId', 'locationId', 'projectId', 'from', 'to']));
+      this.load();
+    });
+    this.stock.loadItems().pipe(takeUntilDestroyed()).subscribe();
+    this.stock.loadLocations().pipe(takeUntilDestroyed()).subscribe();
+    inject(ProjectService).options().pipe(takeUntilDestroyed()).subscribe({ next: o => this.sites.set((o ?? []).map(p => ({ value: p.id, label: p.name }))), error: () => this.sites.set([]) });
   }
 
-  reload(): void {
+  protected load(): void {
+    this.request?.unsubscribe();
     this.loading.set(true);
-    this.stock.history({
-      itemId: this.itemFilter ?? undefined,
-      locationId: this.locationFilter ?? undefined,
-      page: this.page(),
-      size: this.pageSize,
-    }).subscribe(p => {
-      this.pageData.set(p);
-      this.loading.set(false);
-      // No N+1: linkedDocCount comes from the enriched history() SQL response.
+    this.error.set(false);
+    this.request = this.api.moves(toApiParams(this.query())).pipe(takeUntilDestroyed(this.gone)).subscribe({
+      next: p => { this.page.set(p); this.loading.set(false); },
+      error: () => { this.page.set(null); this.loading.set(false); this.error.set(true); },
     });
   }
 
-  prevPage(): void {
-    if (this.page() > 0) {
-      this.page.set(this.page() - 1);
-      this.reload();
-    }
+  protected go(q: ListQuery): void { void this.router.navigate([], { relativeTo: this.route, queryParams: toParams(q) }); }
+  protected clear(): ListQuery { return cleared(this.query()); }
+
+  protected show(r: Record<string, unknown>): void {
+    const move = this.page()!.items.find(x => x.id === r['id']);
+    if (!move) return;
+    this.one.set(move);
+    this.open.set(true);
+    this.readPapers(move);
   }
 
-  nextPage(): void {
-    if ((this.page() + 1) * this.pageSize < this.total()) {
-      this.page.set(this.page() + 1);
-      this.reload();
-    }
+  private readPapers(move: MoveRow): void {
+    this.papers.set([]);
+    if (!move.papers) return;
+    this.reading.set(true);
+    this.stock.documentsOf(move.id).pipe(takeUntilDestroyed(this.gone)).subscribe(d => { this.reading.set(false); if (this.one()?.id === move.id) this.papers.set(d); });
   }
 
-  openReverse(m: StockMove): void {
-    this.reverseTarget.set(m);
-    this.reverseReason = '';
-    this.reverseVisible.set(true);
-  }
-
-  confirmReverse(): void {
-    const target = this.reverseTarget();
-    if (!target || !this.reverseReason.trim()) return;
-    this.reversing.set(true);
-    this.stock.reverse(target.id, { reason: this.reverseReason.trim() }).subscribe(reversed => {
-      this.reversing.set(false);
-      if (reversed) {
-        this.reverseVisible.set(false);
-        this.reload();
-      }
+  protected link(move: MoveRow, documentId: string): void {
+    this.stock.linkDocument(move.id, { documentId }).pipe(takeUntilDestroyed(this.gone)).subscribe(ok => {
+      if (!ok) return;
+      this.readPapers({ ...move, papers: move.papers + 1 });
+      this.load();
+      this.msgs.add({ severity: 'success', summary: 'Papier lié', detail: 'Il se lit avec ce mouvement.' });
     });
   }
 
-  /** Show linked documents for a move (fetches lazily). */
-  showDocs(m: StockMove): void {
-    this.docsTargetMove.set(m);
-    this.linkedDocs.set([]);
-    this.docsVisible.set(true);
-    this.docsLoading.set(true);
-    this.stock.documentsOf(m.id).subscribe(docs => {
-      this.linkedDocs.set(docs);
-      this.docsLoading.set(false);
+  protected cancel(move: MoveRow, reason: string): void {
+    this.busy.set(true);
+    this.stock.reverse(move.id, { reason }).pipe(takeUntilDestroyed(this.gone)).subscribe(done => {
+      this.busy.set(false);
+      if (!done) return;
+      this.open.set(false);
+      this.load();
+      this.msgs.add({ severity: 'success', summary: 'Mouvement annulé', detail: 'Un mouvement contraire est écrit.' });
     });
   }
 
-  /**
-   * Open the document picker to attach an existing doc to the move currently
-   * shown in the docs dialog. Requires STOCK_MOVE perm (UI-gated) and a
-   * projectId on the move (SITE moves have one; CENTRAL moves may not).
-   */
-  openAddDocPicker(): void {
-    const m = this.docsTargetMove();
-    if (!m?.projectId) {
-      this.msgs.add({
-        severity: 'warn', summary: 'Projet requis',
-        detail: 'Ce mouvement n\'est pas rattaché à un projet. Impossible d\'ajouter un justificatif ici.',
-      });
-      return;
-    }
-    this.docPickerVisible.set(true);
-  }
-
-  /** Called when the picker emits a selected documentId → link via junction. */
-  onAddDocPicked(docId: string): void {
-    const m = this.docsTargetMove();
-    if (!m) return;
-    this.stock.linkDocument(m.id, { documentId: docId }).subscribe(ok => {
-      if (ok) {
-        this.msgs.add({
-          severity: 'success', summary: 'Justificatif lié',
-          detail: 'Le document a été rattaché au mouvement.',
-        });
-        // Refresh the docs list so the new link appears immediately
-        this.showDocs(m);
-      }
+  protected exportExcel(): void {
+    this.exporting.set(true);
+    this.api.excel('moves', toApiParams(this.query(), false)).pipe(takeUntilDestroyed(this.gone)).subscribe({
+      next: blob => {
+        const url = URL.createObjectURL(blob);
+        triggerBrowserDownload(url, 'mouvements-de-stock.xlsx');
+        setTimeout(() => URL.revokeObjectURL(url), 10_000);
+        this.exporting.set(false);
+      },
+      error: () => { this.exporting.set(false); this.msgs.add({ severity: 'error', summary: 'Téléchargement impossible', detail: 'Réessayez dans un instant.' }); },
     });
   }
 }

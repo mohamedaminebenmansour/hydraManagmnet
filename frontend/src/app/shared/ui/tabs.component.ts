@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, afterRenderEffect, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IconComponent } from './icon.component';
 
@@ -64,6 +64,16 @@ export class TabsComponent {
   /** « Plus » is marked when the open page is inside it. */
   protected readonly inMore = computed(() => this.more().some(t => (t.key ?? t.link) === this.current()));
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  constructor() {
+    // Phone: the line is wider than the screen; the open tab is brought into view (only this line moves, never the page).
+    afterRenderEffect(() => {
+      this.current();
+      this.tabs();
+      const line = this.host.nativeElement.querySelector<HTMLElement>('.line'), on = line?.querySelector<HTMLElement>('.on');
+      if (line && on && on.offsetLeft + on.offsetWidth > line.offsetLeft + line.clientWidth) line.scrollLeft = on.offsetLeft + on.offsetWidth - line.offsetLeft - line.clientWidth;
+    });
+  }
 
   protected close(focus = false): void {
     const list = this.host.nativeElement.querySelector('details');

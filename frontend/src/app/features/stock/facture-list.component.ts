@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
 import { Subscription } from 'rxjs';
 import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
@@ -15,25 +14,20 @@ import { factureStatusVisual } from '@app/core/models/stock.model';
 import { FilterBarComponent, FilterDef, ListView } from '@app/shared/list/filter-bar.component';
 import { GridColumn, GridComponent } from '@app/shared/list/grid.component';
 import { ListQuery, emptyQuery, fromParams, toApiParams, toParams, isFiltered, cleared, outsideParams } from '@app/shared/list/list-query';
+import { ButtonComponent } from '@app/shared/ui/button.component';
+import { PageComponent } from '@app/shared/ui/page.component';
 
 /** Supplier invoices (V1.3: shared list, what is paid and left, total of the filtered rows, Excel). */
 @Component({
     selector: 'app-facture-list',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [RouterLink, ButtonModule, FilterBarComponent, GridComponent],
+    imports: [PageComponent, ButtonComponent, FilterBarComponent, GridComponent],
     template: `
-    <section class="fac-list">
-      <header class="head">
-        <div>
-          <h1><i class="pi pi-file" aria-hidden="true"></i> Factures</h1>
-          <p>Factures fournisseurs par chantier.</p>
-        </div>
-        <div class="actions">
-          <a class="back" [routerLink]="'/stock'"><i class="pi pi-arrow-left" aria-hidden="true"></i> Stock</a>
-          @if (canPay) { <a class="back" [routerLink]="'/tresorerie/a-payer'"><i class="pi pi-money-bill" aria-hidden="true"></i> À payer</a> }
-          @if (canMove) { <button pButton label="Nouvelle facture" icon="pi pi-plus" [routerLink]="'/stock/factures/new'"></button> }
-        </div>
-      </header>
+    <hydra-page class="fac-list" title="Factures" sub="Factures fournisseurs par chantier.">
+        <ng-container ngProjectAs="[action]">
+          @if (canPay) { <hydra-button label="À payer" icon="money" kind="quiet" link="/tresorerie/a-payer" /> }
+          @if (canMove) { <hydra-button label="Nouvelle facture" icon="add" kind="main" link="/stock/factures/new" /> }
+        </ng-container>
 
       <hydra-filter-bar listKey="factures" [query]="query()" [filters]="filters()" [total]="total()"
                         [defaultViews]="views" searchPlaceholder="N° facture ou fournisseur…" [exporting]="exporting()"
@@ -44,17 +38,11 @@ import { ListQuery, emptyQuery, fromParams, toApiParams, toParams, isFiltered, c
       <hydra-grid [filtered]="filtered()" [outside]="outside()" (clearFilters)="go(clearedQuery())" [columns]="columns" [rows]="rows()" [total]="total()" [page]="query().page" [size]="query().size"
                   [loading]="loading()" [error]="error()" [statusVisual]="look" emptyText="Aucune facture pour ces filtres."
                   (rowClick)="open($event)" (pageChange)="toPage($event)" (retry)="load(query())" />
-    </section>
+    </hydra-page>
   `,
     styles: [`
-    .fac-list { display: flex; flex-direction: column; gap: 12px; }
-    .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; flex-wrap: wrap; }
-    .head h1 { margin: 0 0 4px; font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
-    .head h1 i { color: #7c3aed; }
-    .head p { margin: 0; color: #64748b; font-size: 14px; }
-    .actions { display: flex; align-items: center; gap: 12px; }
-    .back { color: #475569; text-decoration: none; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
-    .sum { margin: 0; color: #475569; }
+    .fac-list { display: flex; flex-direction: column; gap: var(--hy-3); }
+    .sum { margin: 0; color: var(--hy-ink-2); }
   `]
 })
 export class FactureListComponent {

@@ -4,12 +4,12 @@ import { Observable, map, catchError, of } from 'rxjs';
 import { MessageService } from 'primeng/api';
 
 import {
-  StockItem, ItemAlias, StockLocation, BalanceRow, OrgBalanceRow,
-  StockMove, MovePage, LinkedDocument,
+  StockItem, ItemAlias, StockLocation, OrgBalanceRow,
+  StockMove, LinkedDocument,
   CreateAliasBody, CreateLocationBody,
   PostMoveBody, ReverseBody, LinkDocumentBody,
-  mapItem, mapAlias, mapLocation, mapBalanceRow, mapOrgBalanceRow,
-  mapMove, mapMovePage, mapLinkedDocument,
+  mapItem, mapAlias, mapLocation, mapOrgBalanceRow,
+  mapMove, mapLinkedDocument,
   StockDocKind,
 } from '@app/core/models/stock.model';
 
@@ -150,24 +150,6 @@ export class StockService {
 
   // ── BALANCES ──────────────────────────────────────────────────────
 
-  /** GET /api/stock/balances?projectId=&locationId=&itemId=&includeZero=. */
-  balances(filters: {
-    projectId?: string; locationId?: string; itemId?: string; includeZero?: boolean;
-  } = {}): Observable<BalanceRow[]> {
-    let params = new HttpParams();
-    if (filters.projectId) params = params.set('projectId', filters.projectId);
-    if (filters.locationId) params = params.set('locationId', filters.locationId);
-    if (filters.itemId) params = params.set('itemId', filters.itemId);
-    if (filters.includeZero) params = params.set('includeZero', 'true');
-    return this.http.get<AnyRaw[]>('/api/stock/balances', { params }).pipe(
-      map(list => (Array.isArray(list) ? list : []).map(mapBalanceRow)),
-      catchError(err => {
-        this.toastError(err, 'Impossible de charger le stock');
-        return of([]);
-      })
-    );
-  }
-
   /** GET /api/stock/balances/summary — company-wide per-item aggregation. */
   orgSummary(): Observable<OrgBalanceRow[]> {
     return this.http.get<AnyRaw[]>('/api/stock/balances/summary').pipe(
@@ -187,26 +169,6 @@ export class StockService {
       map(raw => mapMove(raw)),
       catchError(err => {
         this.toastError(err, 'Mouvement impossible');
-        return of(null);
-      })
-    );
-  }
-
-  /** GET /api/stock/moves?itemId=&locationId=&projectId=&page=&size=. */
-  history(filters: {
-    itemId?: string; locationId?: string; projectId?: string;
-    page?: number; size?: number;
-  } = {}): Observable<MovePage | null> {
-    let params = new HttpParams();
-    if (filters.itemId) params = params.set('itemId', filters.itemId);
-    if (filters.locationId) params = params.set('locationId', filters.locationId);
-    if (filters.projectId) params = params.set('projectId', filters.projectId);
-    params = params.set('page', String(filters.page ?? 0));
-    params = params.set('size', String(filters.size ?? 50));
-    return this.http.get<AnyRaw>('/api/stock/moves', { params }).pipe(
-      map(raw => mapMovePage(raw)),
-      catchError(err => {
-        this.toastError(err, 'Historique indisponible');
         return of(null);
       })
     );

@@ -1,7 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { SelectModule } from 'primeng/select';
@@ -21,6 +20,8 @@ import {
   StockItem, StockLocation, StockMoveType, StockDocKind,
   moveTypeVisual, STOCK_MOVE_TYPE_VISUAL, todayIso,
 } from '@app/core/models/stock.model';
+import { ButtonComponent } from '@app/shared/ui/button.component';
+import { PageComponent } from '@app/shared/ui/page.component';
 
 interface TypeOption { type: StockMoveType; label: string; icon: string; color: string; }
 
@@ -45,20 +46,15 @@ interface TypeOption { type: StockMoveType; label: string; icon: string; color: 
  */
 @Component({
     selector: 'app-move-form',
-    imports: [
-        FormsModule, RouterLink, ButtonModule, InputTextModule, InputNumberModule,
+    imports: [PageComponent, ButtonComponent, FormsModule, RouterLink, InputTextModule, InputNumberModule,
         SelectModule, TextareaModule, DatePickerModule, FileUploadModule, ProgressBarModule,
         DocumentPickerDialogComponent,
     ],
     template: `
-    <section class="mf">
-      <header class="mf-head">
-        <div>
-          <h1><i class="pi pi-plus-circle"></i> Nouveau mouvement</h1>
-          <p>Saisie rapide : entrée, sortie, transfert ou ajustement.</p>
-        </div>
-        <a class="back-link" [routerLink]="'/stock/mouvements'"><i class="pi pi-arrow-left"></i> Historique</a>
-      </header>
+    <hydra-page class="mf" title="Nouveau mouvement" sub="Saisie rapide : entrée, sortie, transfert ou ajustement.">
+        <ng-container ngProjectAs="[action]">
+          <hydra-button label="Mouvements" icon="back" kind="quiet" link="/stock/mouvements" />
+        </ng-container>
 
       <!-- Type picker -->
       <div class="type-strip">
@@ -184,8 +180,7 @@ interface TypeOption { type: StockMoveType; label: string; icon: string; color: 
                     <div class="picked-file">
                       <i class="pi pi-paperclip"></i>
                       <span class="pf-name">{{ pickedFile()!.name }}</span>
-                      <button aria-label="Retirer le fichier" type="button" pButton icon="pi pi-times" [text]="true" severity="danger"
-                              (click)="clearFile()"></button>
+                      <hydra-button label="Retirer le fichier" icon="close" kind="quiet" (press)="clearFile()" />
                     </div>
                   }
                   @if (uploadProgress() !== null) {
@@ -195,17 +190,14 @@ interface TypeOption { type: StockMoveType; label: string; icon: string; color: 
                     <div class="picked-file">
                       <i class="pi pi-file-o"></i>
                       <span class="pf-name">Document existant sélectionné</span>
-                      <button aria-label="Retirer le document" type="button" pButton icon="pi pi-times" [text]="true" severity="danger"
-                              (click)="clearExistingDoc()"></button>
+                      <hydra-button label="Retirer le document" icon="close" kind="quiet" (press)="clearExistingDoc()" />
                     </div>
                   }
                   @if (!pickedFile() && !selectedExistingDocId()) {
                     <div class="or-divider">
                       <span>ou</span>
                     </div>
-                    <button type="button" pButton label="Choisir un document existant"
-                            icon="pi pi-folder-open" [text]="true" severity="info"
-                            (click)="openPicker()"></button>
+                    <hydra-button label="Choisir un document existant" icon="folder" kind="quiet" (press)="openPicker()" />
                   }
                   <small class="field-hint doc-hint">
                     <i class="pi pi-info-circle"></i>
@@ -242,24 +234,22 @@ interface TypeOption { type: StockMoveType; label: string; icon: string; color: 
 
         <!-- Submit -->
         <div class="mf-actions">
-          <p-button label="Annuler" [text]="true" routerLink="/stock/mouvements" />
-          <p-button [label]="submitLabel()" [icon]="mtv(moveType()).icon" [loading]="submitting()"
-                    [disabled]="!canSubmit()"
-                    (onClick)="submit()"></p-button>
+          <hydra-button label="Annuler" kind="quiet" link="/stock/mouvements" />
+          <hydra-button [label]="submitLabel()" icon="approve" kind="main" [busy]="submitting()" [disabled]="!canSubmit()" (press)="submit()" />
         </div>
       </div>
-    </section>
+    </hydra-page>
   `,
     styles: [`
     .mf { display: flex; flex-direction: column; gap: 18px; max-width: 900px; }
 
-    .mf-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
-    .mf-head h1 { margin: 0 0 4px; font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
-    .mf-head h1 i { color: #0d9488; }
-    .mf-head p { margin: 0; color: #64748b; font-size: 14px; }
-    .back-link { color: #475569; text-decoration: none; font-size: 13px; font-weight: 600;
+    .mf-head { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--hy-3); }
+    .mf-head h1 { margin: 0 0 var(--hy-1); font-size: var(--hy-title); font-weight: 800; display: flex; align-items: center; gap: 10px; }
+    .mf-head h1 i { color: var(--hy-brand); }
+    .mf-head p { margin: 0; color: var(--hy-ink-2); font-size: var(--hy-text); }
+    .back-link { color: var(--hy-ink-2); text-decoration: none; font-size: var(--hy-text-s); font-weight: 600;
       display: inline-flex; align-items: center; gap: 6px; }
-    .back-link:hover { color: #0d9488; }
+    .back-link:hover { color: var(--hy-brand); }
 
     /* Type picker */
     .type-strip {
@@ -268,15 +258,15 @@ interface TypeOption { type: StockMoveType; label: string; icon: string; color: 
       gap: 10px;
     }
     .type-tile {
-      background: #fff;
-      border: 2px solid #e2e8f0;
-      border-radius: 12px;
-      padding: 14px 12px;
+      background: var(--hy-surface);
+      border: 2px solid var(--hy-line);
+      border-radius: var(--hy-r-l);
+      padding: 14px var(--hy-3);
       cursor: pointer;
       transition: all .14s ease;
       display: flex; flex-direction: column; align-items: center; gap: 6px;
-      color: #475569;
-      --tt-color: #16a34a;
+      color: var(--hy-ink-2);
+      --tt-color: var(--hy-ok);
     }
     .type-tile:hover {
       border-color: var(--tt-color);
@@ -287,70 +277,70 @@ interface TypeOption { type: StockMoveType; label: string; icon: string; color: 
       border-color: var(--tt-color);
       color: var(--tt-color);
     }
-    .type-tile i { font-size: 22px; }
-    .type-tile span { font-weight: 700; font-size: 14px; }
+    .type-tile i { font-size: var(--hy-title); }
+    .type-tile span { font-weight: 700; font-size: var(--hy-text); }
 
     /* Form card */
     .mf-card {
-      background: #fff;
-      border: 1px solid #e2e8f0;
-      border-radius: 14px;
-      padding: 22px 24px;
+      background: var(--hy-surface);
+      border: 1px solid var(--hy-line);
+      border-radius: var(--hy-r-l);
+      padding: 22px var(--hy-5);
       display: flex; flex-direction: column; gap: 18px;
     }
     .mf-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 16px;
+      gap: var(--hy-4);
     }
     .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
     .field.field-wide { grid-column: 1 / -1; }
-    .field label { font-size: 13px; font-weight: 600; color: #475569; display: flex; align-items: center; gap: 6px; }
-    .field .req { color: #dc2626; }
-    .field .hint-inline { font-weight: 400; color: #94a3b8; font-size: 12px; }
-    .field-hint { font-size: 12px; color: #64748b; }
-    .field-hint a { color: #0d9488; text-decoration: none; }
+    .field label { font-size: var(--hy-text-s); font-weight: 600; color: var(--hy-ink-2); display: flex; align-items: center; gap: 6px; }
+    .field .req { color: var(--hy-bad); }
+    .field .hint-inline { font-weight: 400; color: var(--hy-ink-2); font-size: var(--hy-text-s); }
+    .field-hint { font-size: var(--hy-text-s); color: var(--hy-ink-2); }
+    .field-hint a { color: var(--hy-brand); text-decoration: none; }
     .field-hint a:hover { text-decoration: underline; }
     :host ::ng-deep .w-100 { width: 100%; }
-    :host ::ng-deep textarea { width: 100%; resize: vertical; font-family: inherit; font-size: 14px;
-      padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; }
+    :host ::ng-deep textarea { width: 100%; resize: vertical; font-family: inherit; font-size: var(--hy-text);
+      padding: 10px var(--hy-3); border: 1px solid var(--hy-line); border-radius: var(--hy-r-s); }
 
     /* Document attach */
-    .doc-attach { display: flex; flex-direction: column; gap: 8px; }
+    .doc-attach { display: flex; flex-direction: column; gap: var(--hy-2); }
     .picked-file {
-      display: flex; align-items: center; gap: 8px;
-      background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 8px;
-      padding: 8px 12px;
-      font-size: 13px;
+      display: flex; align-items: center; gap: var(--hy-2);
+      background: var(--hy-brand-soft); border: 1px solid var(--hy-brand); border-radius: var(--hy-r-s);
+      padding: var(--hy-2) var(--hy-3);
+      font-size: var(--hy-text-s);
     }
-    .picked-file i { color: #0d9488; }
+    .picked-file i { color: var(--hy-brand); }
     .picked-file .pf-name { flex: 1; font-weight: 600; overflow: hidden;
       text-overflow: ellipsis; white-space: nowrap; }
     .doc-hint { display: flex; align-items: center; gap: 6px; }
-    .doc-hint i { color: #94a3b8; }
+    .doc-hint i { color: var(--hy-ink-2); }
     .hint-no-upload {
       display: flex; align-items: flex-start; gap: 6px;
-      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;
-      padding: 10px 12px; color: #64748b; font-size: 13px;
+      background: var(--hy-ground); border: 1px solid var(--hy-line); border-radius: var(--hy-r-s);
+      padding: 10px var(--hy-3); color: var(--hy-ink-2); font-size: var(--hy-text-s);
     }
-    .hint-no-upload i { color: #94a3b8; margin-top: 2px; }
+    .hint-no-upload i { color: var(--hy-ink-2); margin-top: 2px; }
 
     /* Project selector for CENTRAL IN */
     .project-sel { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
-    .or-divider { display: flex; align-items: center; gap: 10px; margin: 6px 0; color: #94a3b8; font-size: 12px; }
-    .or-divider::before, .or-divider::after { content: ''; flex: 1; height: 1px; background: #e2e8f0; }
+    .or-divider { display: flex; align-items: center; gap: 10px; margin: 6px 0; color: var(--hy-ink-2); font-size: var(--hy-text-s); }
+    .or-divider::before, .or-divider::after { content: ''; flex: 1; height: 1px; background: var(--hy-line); }
 
     /* Validation error */
     .mf-error {
-      background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px;
+      background: var(--hy-bad-soft); border: 1px solid var(--hy-bad); border-radius: var(--hy-r-s);
       padding: 10px 14px;
-      color: #991b1b; font-size: 13px; font-weight: 600;
-      display: flex; align-items: center; gap: 8px;
+      color: var(--hy-bad); font-size: var(--hy-text-s); font-weight: 600;
+      display: flex; align-items: center; gap: var(--hy-2);
     }
-    .mf-error i { color: #dc2626; }
+    .mf-error i { color: var(--hy-bad); }
 
     /* Submit */
-    .mf-actions { display: flex; justify-content: flex-end; gap: 8px; }
+    .mf-actions { display: flex; justify-content: flex-end; gap: var(--hy-2); }
 
     @media (max-width: 640px) {
       .mf-grid { grid-template-columns: minmax(0, 1fr); }

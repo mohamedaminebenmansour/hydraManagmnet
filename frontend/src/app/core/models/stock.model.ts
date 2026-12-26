@@ -45,19 +45,6 @@ export interface StockLocation {
   active: boolean;
 }
 
-export interface BalanceRow {
-  itemId: string;
-  itemName: string;
-  itemCode?: string | null;
-  uom: string;
-  locationId: string;
-  locationName: string;
-  locationType: StockLocationType;
-  projectId?: string | null;
-  projectName?: string | null;
-  qty: number;
-}
-
 export interface OrgBalanceRow {
   itemId: string;
   itemName: string;
@@ -89,13 +76,6 @@ export interface StockMove {
   linkedDocCount?: number;
   bcLineId?: string | null;
   blLineId?: string | null;
-}
-
-export interface MovePage {
-  items: StockMove[];
-  total: number;
-  page: number;
-  size: number;
 }
 
 export interface LinkedDocument {
@@ -323,21 +303,6 @@ export function mapLocation(raw: any): StockLocation {
   };
 }
 
-export function mapBalanceRow(raw: any): BalanceRow {
-  return {
-    itemId: String(raw?.itemId ?? raw?.item_id ?? ''),
-    itemName: String(raw?.itemName ?? raw?.item_name ?? '—'),
-    itemCode: raw?.itemCode ?? raw?.item_code ?? null,
-    uom: String(raw?.uom ?? ''),
-    locationId: String(raw?.locationId ?? raw?.location_id ?? ''),
-    locationName: String(raw?.locationName ?? raw?.location_name ?? '—'),
-    locationType: String(raw?.locationType ?? raw?.location_type ?? 'SITE').toUpperCase() as StockLocationType,
-    projectId: raw?.projectId ?? raw?.project_id ?? null,
-    projectName: raw?.projectName ?? raw?.project_name ?? null,
-    qty: Number(raw?.qty ?? 0),
-  };
-}
-
 export function mapOrgBalanceRow(raw: any): OrgBalanceRow {
   return {
     itemId: String(raw?.itemId ?? raw?.item_id ?? ''),
@@ -370,16 +335,6 @@ export function mapMove(raw: any): StockMove {
     createdByName: raw?.createdByName ?? raw?.created_by_name ?? null,
     createdAt: raw?.createdAt ?? raw?.created_at ?? null,
     linkedDocCount: raw?.linkedDocCount ?? raw?.linked_doc_count ?? null,
-  };
-}
-
-export function mapMovePage(raw: any): MovePage {
-  const items = Array.isArray(raw?.items) ? raw.items.map(mapMove) : [];
-  return {
-    items,
-    total: Number(raw?.total ?? items.length ?? 0),
-    page: Number(raw?.page ?? 0),
-    size: Number(raw?.size ?? items.length ?? 50),
   };
 }
 
