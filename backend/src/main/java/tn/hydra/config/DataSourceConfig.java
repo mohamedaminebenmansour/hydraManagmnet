@@ -34,7 +34,7 @@ public class DataSourceConfig {
     public TenantAwareDataSource dataSource(DataSourceProperties props, Environment env) {
         HikariDataSource hikari = props.initializeDataSourceBuilder().type(HikariDataSource.class).build();
         Binder.get(env).bind("spring.datasource.hikari", Bindable.ofInstance(hikari));
-        return new TenantAwareDataSource(withoutJit(hikari));
+        return new TenantAwareDataSource(plannedForTheCompany(hikari));
     }
 
     /** Declared here because Boot's JdbcTemplate auto-configuration backs off once a second JdbcTemplate exists. */
@@ -57,14 +57,17 @@ public class DataSourceConfig {
         ds.setPoolName("hydra-system");
         ds.setMaximumPoolSize(2);
         ds.setMinimumIdle(0);
-        return withoutJit(ds);
+        return plannedForTheCompany(ds);
     }
 
     /**
      * T187: PostgreSQL compiles a query whose cost it guesses high, and guesses very high for our money views. Compiling took 4 seconds, the reading 0.1 second.
+     * T212 (VI-10): a question asked often gets one plan « for anybody », made for the average company: 108 invoices expected where there are 10,000. With the threshold
+     * at 0, each question is planned with its own values. The rules written in PL/pgSQL keep their plans (V167).
      */
-    private static HikariDataSource withoutJit(HikariDataSource ds) {
+    private static HikariDataSource plannedForTheCompany(HikariDataSource ds) {
         ds.addDataSourceProperty("options", "-c jit=off");
+        ds.addDataSourceProperty("prepareThreshold", "0");
         return ds;
     }
 

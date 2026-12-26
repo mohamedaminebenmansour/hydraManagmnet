@@ -91,11 +91,11 @@ public class PartyListQuery {
         StringBuilder w = new StringBuilder("select p.id, p.name, p.type, p.phone, p.tax_id, p.is_supplier, p.is_sub, p.sells, " + STATE + " as state, " + MISSING + " as missing, ");
         if (sees) {
             w.append("coalesce(o.owed, 0) as owed, coalesce(o.n, 0) as invoices, o.oldest, coalesce(o.oldest < current_date, false) as late from party p left join (");
-            w.append("select v.party_id as party, sum(v.left_to_pay) as owed, count(*) as n, min(v.due_date) as oldest from ").append(SubDues.payable(dues.of(me), args)).append(" v")
+            w.append("select v.party_id as party, sum(v.left_to_pay) as owed, count(*) as n, min(v.due_date) as oldest from ").append(SubDues.payable(me.getOrgId(), dues.of(me), args)).append(" v")
                     .append(" where v.org_id = ?");
             args.add(me.getOrgId());
             if (!Boolean.TRUE.equals(me.getIsOwner())) {
-                w.append(" and v.project_id in (select x.id from project x where x.org_id = ? and hydra_sees_project(x.id, ?, '" + PayableService.PERMISSION + "'))");
+                w.append(" and v.project_id in (with mine as materialized (select x.id from project x where x.org_id = ? and hydra_sees_project(x.id, ?, '" + PayableService.PERMISSION + "')) select id from mine)");
                 args.add(me.getOrgId());
                 args.add(me.getId());
             }

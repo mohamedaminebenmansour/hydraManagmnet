@@ -53,13 +53,13 @@ public class PayableQuery {
         this.dues = dues;
     }
 
-    private static String from(Map<UUID, SubDues.Due> said, List<Object> args) { return " from " + SubDues.payable(said, args) + JOIN; }
+    private static String from(AppUser me, Map<UUID, SubDues.Due> said, List<Object> args) { return " from " + SubDues.payable(me.getOrgId(), said, args) + JOIN; }
 
     public Page list(AppUser me, String permission, Filter f, int page, int size) {
         int at = Math.max(page, 0), n = size <= 0 || size > 200 ? 50 : size;
         List<Object> args = new ArrayList<>();
         Map<UUID, SubDues.Due> said = dues.of(me);
-        String where = from(said, args) + where(me, permission, f, args);
+        String where = from(me, said, args) + where(me, permission, f, args);
         Object[] t = jdbc.queryForObject("select count(*), coalesce(sum(v.left_to_pay), 0), coalesce(sum(v.left_to_pay) filter (where v.kind = 'SUBCONTRACT'), 0)" + where,
                 (rs, i) -> new Object[] {rs.getLong(1), rs.getBigDecimal(2), rs.getBigDecimal(3)}, args.toArray());
         return new Page(rows(said, where, args, " limit " + n + " offset " + (long) at * n), (Long) t[0], (BigDecimal) t[1], (BigDecimal) t[2], at, n);
@@ -68,7 +68,7 @@ public class PayableQuery {
     public byte[] export(AppUser me, String permission, Filter f) {
         List<Object> args = new ArrayList<>();
         Map<UUID, SubDues.Due> said = dues.of(me);
-        List<Object[]> lines = rows(said, from(said, args) + where(me, permission, f, args), args, " limit 20000").stream().map(r -> new Object[] {
+        List<Object[]> lines = rows(said, from(me, said, args) + where(me, permission, f, args), args, " limit 20000").stream().map(r -> new Object[] {
                 "INVOICE".equals(r.kind()) ? "Facture" : "Travail validé, facture à recevoir", r.reference(), r.supplierName(), r.projectName(), r.invoiceDate(), r.dueDate(),
                 r.netToPay(), r.paid(), r.inProgress(), r.leftToPay(), r.note()}).toList();
         return ExcelTable.write("À payer", new String[] {"Document", "N°", "Fournisseur ou sous-traitant", "Chantier", "Date", "Échéance", "Net à payer", "Payé", "En validation", "Reste à payer", "Pourquoi cette échéance"}, lines);
@@ -84,7 +84,7 @@ public class PayableQuery {
     /** By band, the same limits as the filter: one question for the three figures of a page. */
     private Map<String, Due> dues(AppUser me, String permission) {
         List<Object> args = new ArrayList<>();
-        String where = from(dues.of(me), args) + where(me, permission, new Filter(null, null, null, null, null), args);
+        String where = from(me, dues.of(me), args) + where(me, permission, new Filter(null, null, null, null, null), args);
         Map<String, Due> out = new HashMap<>();
         jdbc.query("select case when v.due_date is null then 'NONE' when v.due_date < current_date then 'LATE' when v.due_date <= current_date + 7 then 'WEEK' else 'LATER' end,"
                 + " count(*), coalesce(sum(v.left_to_pay), 0), min(v.due_date)" + where + " group by 1",
@@ -107,7 +107,7 @@ public class PayableQuery {
         StringBuilder w = new StringBuilder(" where v.org_id = ?");
         args.add(me.getOrgId());
         if (!Boolean.TRUE.equals(me.getIsOwner())) {
-            w.append(" and v.project_id in (select x.id from project x where x.org_id = ? and hydra_sees_project(x.id, ?, ?))");
+            w.append(" and v.project_id in (with mine as materialized (select x.id from project x where x.org_id = ? and hydra_sees_project(x.id, ?, ?)) select id from mine)");
             args.add(me.getOrgId());
             args.add(me.getId());
             args.add(permission);

@@ -19,6 +19,7 @@ It answers with a password shown once. The gérant signs in, chooses another pas
 | CO7 | **No unique rule crosses two companies** (T212). A test reads every unique rule of the database, tomorrow's too: it has the company in it, or the id of a record of one company, or its reason is written in `TwoCompaniesTest` (an e-mail, a code drawn at random, the counter of the documents) |
 | CO8 | The same words and the same numbers in **every** table of two companies: the database refuses nothing |
 | CO9 | One company stops, reads, leaves with its data and comes back. The other works and never knows. The backup brings both back (`deploy/real/test/prove-restore.sh`) |
+| CO10 | **The size of the others changes nothing for you**: a large company is as fast with 40 small neighbours as alone (`vitesse.md` VI-10, V185). Found on 26/12/2026 because GitHub plays many companies in one database: alone, every test was green |
 
 **As built**: `operator/Companies` (also used by the first start, `BootstrapRunner`), `operator/OperatorCommand` (HYDRA started for one command, `hydra.command`), `deploy/real/hydra` (`company`). No migration.
 **Tests**: `operator/CompaniesTest`, `operator/TwoCompaniesTest` (CO7 to CO9); the real command in `deploy/real/test/prove-restore.sh`, on GitHub.

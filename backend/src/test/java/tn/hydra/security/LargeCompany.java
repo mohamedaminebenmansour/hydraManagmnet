@@ -19,6 +19,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -30,7 +31,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @TestPropertySource(properties = {"spring.datasource.hikari.connection-init-sql=set role hydra_app", "spring.flyway.user=${spring.datasource.username}", "spring.flyway.password=${spring.datasource.password}"})
 abstract class LargeCompany extends WebCompany {
 
-    static final int WORK = 1000, SITES = 20, ITEMS = 1500;
+    static final int WORK = 1000, SITES = 20, ITEMS = 1500, NEIGHBOURS = 40;
     /** Milliseconds, and thousands of letters. They go down when a page gets faster, never up. */
     record Limits(int list, int wholeCompany, int takeAll) {}
 
@@ -60,6 +61,7 @@ abstract class LargeCompany extends WebCompany {
     /** money: how many times the invoices and the payments; days: over how long the work goes back; lived: the invoices are validated and paid, as after years of work. */
     void everyPageIsReadFast(int money, int days, boolean lived, Limits limits, String... roles) throws IOException {
         this.limits = limits;
+        openNeighbours();
         OneOfEach base = OneOfEach.in(jdbc, org, site, gerantId);
         jdbc.execute(new ClassPathResource("speed/big-company.sql").getContentAsString(StandardCharsets.UTF_8));
         jdbc.queryForList("select * from big_company(?, ?, ?, ?, ?, ?)", org, WORK, SITES, ITEMS, money, days);
@@ -87,6 +89,16 @@ abstract class LargeCompany extends WebCompany {
         all.stream().filter(r -> r.kb() > LETTERS && !r.address().endsWith("/export") && !r.address().equals(EVERYTHING) && !LONG.contains(r.address())).forEach(r -> tooLong.put(r.address(), r.kb()));
         assertThat(all.stream().filter(r -> r.ms() > limit(r.address())).toList()).as("too slow with a large company: read `explain analyze`, docs/modules/platform/vitesse.md").isEmpty();
         assertThat(tooLong).as("a list without pages: it grows with the company").isEmpty();
+    }
+
+    /** T212: small companies on the same server. With them the database must still know that this one is large, not guess with the size of the average one (VI-10). */
+    private void openNeighbours() {
+        UUID mine = org;
+        for (int i = 0; i < NEIGHBOURS; i++) {
+            UUID boss = company("SOC-V");
+            OneOfEach.in(jdbc, org, project("PRJ-V", boss), boss);
+        }
+        org = mine;
     }
 
     /** The computer that runs the test, beside the one where the limits were measured: a slower one gets more time, a faster one never less. */

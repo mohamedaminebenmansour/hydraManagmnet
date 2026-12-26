@@ -158,7 +158,7 @@ public class CostQuery {
         StringBuilder w = new StringBuilder(" where true");
         args.addAll(Arrays.asList(me.getOrgId(), f.projectId(), f.projectId()));        // FROM
         if (!Boolean.TRUE.equals(me.getIsOwner())) {
-            w.append(" and c.project_id in (select x.id from project x where x.org_id = ? and hydra_sees_project(x.id, ?, 'COST_READ'))");     // VI-6
+            w.append(" and c.project_id in (with mine as materialized (select x.id from project x where x.org_id = ? and hydra_sees_project(x.id, ?, 'COST_READ')) select id from mine)");     // VI-6
             args.addAll(List.of(me.getOrgId(), me.getId()));
         }
         one(w, args, "place", f.place(), PLACES);

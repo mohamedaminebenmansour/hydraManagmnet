@@ -238,8 +238,8 @@ public class ForecastQuery {
         Map<UUID, SubDues.Due> said = this.dues.of(me);
         jdbc.query("""
                 select v.id, v.reference, v.doc_date, v.due_date, v.left_to_pay, s.name, p.name, v.kind = 'INVOICE'
-                  from payable v join project p on p.id = v.project_id left join party s on s.id = v.party_id
-                 where v.org_id = ? and (? or v.project_id in (select x.id from project x where x.org_id = ? and hydra_sees_project(x.id, ?, 'CASH_READ')))
+                  from (with once as materialized (select * from payable where org_id = ?) select * from once) v join project p on p.id = v.project_id left join party s on s.id = v.party_id
+                 where ? or v.project_id in (with mine as materialized (select x.id from project x where x.org_id = ? and hydra_sees_project(x.id, ?, 'CASH_READ')) select id from mine)
                 """, rs -> {
             Date due = rs.getDate(4);
             BigDecimal left = rs.getBigDecimal(5);

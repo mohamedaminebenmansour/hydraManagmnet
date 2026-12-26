@@ -13,6 +13,7 @@
 | VI-6 | A right (`hydra_sees_…`, `hydra_…_turn`) is asked once per chantier, never once per line, when the lines can be thousands. The list of the chantiers is written `with once as materialized (…)`: with a simple sub-query, PostgreSQL reads it again for each line as soon as its statistics are old, and « Demandes du chantier » went from 0,3 to 15 seconds. The same for a heavy view joined to the chantiers: made once (`materialized`), then joined (« Dépenses », 35 seconds → 0,05) | `MyActionsSql`, `ExtraQuery`, `CostQuery` |
 | VI-8 | One page asks the same heavy question once: `common/AskedOnce` shares the answer inside **one page that is read, for one person**, and it dies with the page. So VI-5 holds: the next opening adds everything again. A request that writes, and a clock, always ask | `AskedOnceTest`; used by the subcontract account, the money and the costs of the chantiers, the forecast, « On doit » |
 | VI-9 | In a view, what is needed for each line is read once for all the lines, then joined; never a function or a sub-query over a whole list for each line (V184: the costs, 1.4 s → 0.35 with 9,000 invoices) | `YearsOfWorkTest` |
+| VI-10 | **The size of the neighbours changes nothing.** The wall between companies is written `org_id = hydra_current_org()`, never `(select hydra_current_org())`: with `select`, PostgreSQL does not know which company asks and plans for the average one. And a question is planned with its own values each time (`prepareThreshold = 0`, `DataSourceConfig`): asked often, it got one plan « for anybody ». The large company of the tests always has 40 small neighbours (V185) | `SpeedTest`, `YearsOfWorkTest`, `TenantIsolationTest` |
 | VI-7 | A page that draws a PrimeNG piece brings its colours: `drawn(...)` in `app.routes.ts`, one line in `core/theme-parts.ts` | `tools/speed/speed.py` |
 
 ## The large company
@@ -42,6 +43,13 @@ Seconds on the test machine, large company. The amounts and the rights did not c
 | « Tableau de bord », its Excel, the PDF of Monday | 1,4 | 0,9 | The cost read once per chantier; the right to see money asked for each payment |
 | « Marge par prix », « Chantiers » | 0,9 to 1,1 (four people at once) | 0,3 to 0,5 | The same |
 | « Machines » (milliseconds) | 1 069 on GitHub | under 216 on the computer of the owner | The right asked for each line of each daily sheet |
+
+| « Accueil » of the finance, large company **with 40 small companies on the same server** (T212) | 168 | 3,5 | The database did not know which company asks, and planned for the average one (VI-10); then the right to see a chantier asked for each cost (VI-6) |
+| « On doit », the same | 7,1 | under 2 | The same; and all that is owed added again for each chantier |
+
+**Written « once », asked for each line.** `project_id in (select … hydra_sees_project …)` looks like once per chantier, and PostgreSQL may ask it for each line. Write
+`in (with mine as materialized (select …) select id from mine)`: `CostQuery`, `PayableQuery`, `PartyListQuery`, `ForecastQuery`, `FactureQuery`.
+**The price of VI-10**: 0.3 microsecond for each line read, about half a second on the home page after three years of a very large company, nothing for the others.
 
 **And one that was not speed.** When the network is cut, the page of an account or of a tiers said « Aucune opération ». It now says that the operations could not be read, with « Réessayer »;
 and « Voir les suivantes » keeps the lines already there.

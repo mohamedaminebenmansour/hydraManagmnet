@@ -78,6 +78,12 @@ class TenantIsolationTest {
             }
             assertThat(problems).as("tables without a decided protection").isEmpty();
 
+            // VI-10 (V185): the company is hidden from the planner, which then plans for the average company: 3 seconds became 168.
+            assertThat(rows(c, """
+                    select tablename, policyname from pg_policies
+                     where schemaname = 'public' and coalesce(qual, '') || coalesce(with_check, '') ~* 'select hydra_current_org'
+                    """)).as("write « org_id = hydra_current_org() », without « select »").isEmpty();
+
             assertThat(rows(c, """
                     select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
                      where n.nspname = 'public' and c.relkind = 'v'

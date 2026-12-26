@@ -80,14 +80,16 @@ public class SubDues {
         return out;
     }
 
-    /** The view « payable » with these days in it, to write after « from ». Its arguments are added to args, so it must be the first of the statement. */
-    public static String payable(Map<UUID, Due> dues, List<Object> args) {
+    /** The view « payable » of a company, read once (VI-6: else again for each chantier of a person with limited rights), with these days in it, to write after « from ». Its arguments are added to args, so it must be the first of the statement. */
+    public static String payable(UUID org, Map<UUID, Due> dues, List<Object> args) {
+        args.add(org);
+        String once = "(with once as materialized (select * from payable where org_id = ?) select ";
         List<Due> dated = dues.values().stream().filter(d -> d.due() != null).toList();
-        if (dated.isEmpty()) return "payable";
+        if (dated.isEmpty()) return once + "* from once)";
         args.add(dated.stream().map(Due::id).toArray(UUID[]::new));
         args.add(dated.stream().map(d -> d.due().toString()).toArray(String[]::new));
-        return "(select y.org_id, y.kind, y.id, y.project_id, y.party_id, y.reference, y.doc_date, coalesce(y.due_date, d.due) as due_date, y.net_to_pay, y.paid, y.in_progress, y.left_to_pay"
-                + " from payable y left join unnest(?::uuid[], ?::text[]::date[]) d (id, due) on d.id = y.id)";
+        return once + "y.org_id, y.kind, y.id, y.project_id, y.party_id, y.reference, y.doc_date, coalesce(y.due_date, d.due) as due_date, y.net_to_pay, y.paid, y.in_progress, y.left_to_pay"
+                + " from once y left join unnest(?::uuid[], ?::text[]::date[]) d (id, due) on d.id = y.id)";
     }
 
     /** CF11: the oldest work is paid first, so the money left belongs to the last attachements. work: oldest first. Null: no answer counted for this work. */
