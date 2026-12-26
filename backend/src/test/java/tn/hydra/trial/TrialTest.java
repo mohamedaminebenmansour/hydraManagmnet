@@ -103,6 +103,28 @@ class TrialTest extends WebCompany {
         assertThat(ok(get(chef, "/api/trial/arabic"))).contains("\"read\":true");
     }
 
+    /** T197 (TR13). */
+    @Test
+    void theDoors_areCounted_byChantierAndDates_withoutAMark_alsoAtZero() {
+        assertThat(JsonPath.<Object>read(page(), "$.doors").toString()).isEqualTo("{said=0, whatsapp=0, calls=0}");
+        message(monday, 1, false);
+        message(last, 1, true);
+        door(monday, site, "WHATSAPP");
+        door(monday, site, "CALL");
+        door(monday.minusDays(1), site, "WHATSAPP");
+        door(last.plusDays(1), site, "SAID");
+        door(monday, otherSite, "SAID");
+        assertThat(JsonPath.<Object>read(page(), "$.doors").toString()).as("only this chantier, between these dates; nothing else").isEqualTo("{said=2, whatsapp=1, calls=1}");
+    }
+
+    private void door(LocalDate day, UUID project, String source) {
+        String at = day + "T00:30:00+01:00";
+        jdbc.update("""
+                insert into site_message (id, org_id, project_id, source, sender_id, urgent, said_at, said_how, added_by, created_at, status, waits_since)
+                values (gen_random_uuid(), ?, ?, ?, ?, false, ?::timestamptz, 'PHONE', ?, ?::timestamptz, 'OPEN', ?::timestamptz)
+                """, org, project, source, gerantId, at, gerantId, at, at);
+    }
+
     private String url() { return "/api/trial?projectId=" + site + "&from=" + monday + "&to=" + last; }
 
     private String page() { return ok(get(gerant, url())); }

@@ -232,6 +232,7 @@ V172 sounds in files (T186, D300: `site_message_part.storage_key/size_bytes/hidd
 V173 the facts of a subcontract (T177, D301: `sub_contract_fact` guarded by `hydra_sub_fact_guard`, `sub_day_added`, `sub_contract_check.start_order_on`, `sub_amendment.document_id`, `sub_charge` source `LATE`; back `subcontract/FactService`, `FactController`, `ContractFacts`, `ContractClock`, `ContractDays`, `SubDues` = the only calculation of his day of payment, `ContractAsks`; front `features/subcontract/contract-facts.component.ts`, `fact-row`, `contract-days`, `facts.api.ts`).
 V174 the clock of material (T178, D302: `sub_day_added.request_id` and `idle_people`; back `subcontract/MaterialClock` = the only calculation of « who waits for whom », `WaitService`, `WaitController`; `clock` on each request; front `features/subcontract/material-waits.component.ts`, `waits.api.ts`).
 V175 the trial kit (T189, D303: `trouble`, `trial_setting`, function `hydra_next_work_day`; back `trial/` = `TrialQuery` (measures of one chantier, never by person), `TroubleService`, `SupportText`; front `features/trial/`: `/essai`, `/soucis`, `/fiches-de-role`, `/fiche-de-role/:role`, « Un souci sur cette page ? » in the shell; pictures `public/fiches/`)
+V176 voice first (T197, D304: `answer_voice.erased_at`, function `hydra_old_answers`: which voices of refusals, requests and soucis the delay may delete; `site_message_part.move_tries`, `move_next`, `stuck_at`, `voice_setting.stuck_seen_at`: a sound that cannot move to a file; `TrialQuery.Doors`)
 V136 phone_sign_in (T128, D255: tables `mobile_setting`, `mobile_phone`; back `auth/phone/`, `mobile/MobileStart`, `/api/mobile/sign-in`, `/api/mobile/sign-out`, `/api/mobile/start`, `/api/phones`; second chain in `config/SecurityConfig`; front « Entreprise », « Connexion », `features/entreprise/phones.component.ts`; spec `docs/modules/user/connexion-telephone.md`),
 V137 phone_entries (T129, D256: `site_entry` kind `PAPER`, `paper_kind`, `phone_id`, `files_expected`; `site_media.kind`; tables `site_problem`, `site_problem_media`; `mobile_setting` voice, Wi-Fi, reminder; back `mobile/`, `field/SiteEntryIntake`, `field/SiteEntryFiles`, `/api/mobile/entries`, `/api/mobile/media/{id}`; examples `contract/mobile/examples/`),
 V138 money_request (T130, D257: tables `money_request`, `site_day_phone`; back `cash/request/`, `mobile/MobileTeam`, `mobile/MobileMoney`, `/api/cash/money-requests`, `/api/mobile/money`; front `features/cash/request/`, page `/tresorerie/demandes`; spec `docs/modules/cash/demande-argent.md`; test `mobile/MobileTeamAndMoneyTest`),
@@ -279,7 +280,7 @@ Key behaviours to remember:
 - A role's substitute acts when the main person is inactive or absent (`absent_until >= today`).
 
 Tests: `backend/src/test/java/tn/hydra/<package>/`. Test DB: `hydra_test` on
-127.0.0.1:5432 (see `backend/src/test/resources/application.properties`).
+127.0.0.1:5432 (see `backend/src/test/resources/application.properties`). On a PC, and why a class may run zero tests: `docs/core/TESTS-ON-A-PC.md`.
 
 ## Frontend — `frontend/src/app/`
 

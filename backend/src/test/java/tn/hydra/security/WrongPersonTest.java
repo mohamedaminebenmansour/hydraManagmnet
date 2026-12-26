@@ -119,8 +119,11 @@ class WrongPersonTest extends WebCompany {
         Path file = Path.of("src/test/resources/wrong-person/doors.txt"), made = Path.of("target/doors.txt");
         Files.writeString(made, now);
         assertThat(broken.stream().distinct().sorted().toList()).as("an id that does not exist is « not found », never a technical error").isEmpty();
-        assertThat(now).as("a door changed. If it is wanted: cp backend/target/doors.txt backend/src/test/resources/wrong-person/doors.txt").isEqualTo(Files.exists(file) ? Files.readString(file) : "");
+        assertThat(now).as("a door changed. If it is wanted: cp backend/target/doors.txt backend/src/test/resources/wrong-person/doors.txt").isEqualTo(Files.exists(file) ? sameLines(Files.readString(file)) : "");
     }
+
+    /** A Windows copy of the file ends its lines with CRLF: no right changed (T197, docs/core/TESTS-ON-A-PC.md). */
+    private static String sameLines(String file) { return file.replace("\r\n", "\n"); }
 
     /** The tries below prove nothing if the record itself cannot be opened: the gérant of the company opens it, file included. */
     @Test

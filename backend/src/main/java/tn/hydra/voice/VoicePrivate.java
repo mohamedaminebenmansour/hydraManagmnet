@@ -22,8 +22,11 @@ public class VoicePrivate {
     /** One line per person and day (SK4). */
     public record Heard(String name, LocalDate day, Instant firstAt) {}
 
-    /** months empty: never. from: the first day of the deletion. old: the sounds that « asked » months would delete today. */
-    public record Keep(Integer months, LocalDate from, long sounds, Integer asked, long old) {}
+    /** months empty: never. from: the first day of the deletion. old: the sounds that « asked » months would delete today; both with the voices of the refusals, of the requests and of « Un souci ? » (T197). */
+    public record Keep(Integer months, LocalDate from, long sounds, Integer asked, long old, Stuck stuck) {}
+
+    /** T197: sounds that three tries could not put in a file. They are kept and played. seen: the gérant pressed « J'ai compris » for this breakdown. */
+    public record Stuck(long count, LocalDate since, boolean seen) {}
 
     public record Months(Integer months) {}
 
@@ -97,10 +100,28 @@ public class VoicePrivate {
         AppUser me = gerant(auth);
         check(asked);
         return jdbc.queryForObject("""
-                select s.erase_months, s.erase_from, (select count(*) from site_message_part c where c.org_id = o.id and c.sha256 is not null and c.erased_at is null), m.n,
-                       case when m.n is null then 0 else (select count(*) from hydra_old_sounds(o.id, m.n)) end
+                select s.erase_months, s.erase_from, (select count(*) from site_message_part c where c.org_id = o.id and c.sha256 is not null and c.erased_at is null)
+                       + (select count(*) from answer_voice a where a.org_id = o.id and a.erased_at is null), m.n,
+                       case when m.n is null then 0 else (select count(*) from hydra_old_sounds(o.id, m.n)) + (select count(*) from hydra_old_answers(o.id, m.n)) end
                   from organization o left join voice_setting s on s.org_id = o.id and s.project_id is null cross join lateral (select coalesce(?::int, s.erase_months) as n) m where o.id = ?
-                """, (rs, i) -> new Keep(rs.getObject(1, Integer.class), rs.getObject(2, LocalDate.class), rs.getLong(3), rs.getObject(4, Integer.class), rs.getLong(5)), asked, me.getOrgId());
+                """, (rs, i) -> new Keep(rs.getObject(1, Integer.class), rs.getObject(2, LocalDate.class), rs.getLong(3), rs.getObject(4, Integer.class), rs.getLong(5), stuck(me)), asked, me.getOrgId());
+    }
+
+    /** One breakdown is said once: seen covers every sound of a breakdown that had begun, also those that join it later. */
+    @Transactional(readOnly = true)
+    public Stuck stuck(AppUser me) {
+        if (!Boolean.TRUE.equals(me.getIsOwner())) return new Stuck(0, null, false);
+        return jdbc.queryForObject("""
+                select count(*), min(c.stuck_at at time zone 'Africa/Tunis')::date, coalesce(min(c.stuck_at) <= (select max(s.stuck_seen_at) from voice_setting s where s.org_id = ? and s.project_id is null), false)
+                  from site_message_part c where c.org_id = ? and c.content is not null and c.stuck_at is not null
+                """, (rs, i) -> new Stuck(rs.getLong(1), rs.getObject(2, LocalDate.class), rs.getBoolean(3)), me.getOrgId(), me.getOrgId());
+    }
+
+    @Transactional
+    public Keep stuckSeen(Authentication auth) {
+        AppUser me = gerant(auth);
+        jdbc.update("insert into voice_setting (org_id, stuck_seen_at) values (?, now()) on conflict on constraint uq_voice_setting do update set stuck_seen_at = excluded.stuck_seen_at", me.getOrgId());
+        return keep(auth, null);
     }
 
     @Transactional

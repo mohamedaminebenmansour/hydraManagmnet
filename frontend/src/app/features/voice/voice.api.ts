@@ -22,7 +22,9 @@ export interface VoicePart { id: string; way: 'IN' | 'ASK' | 'ANSWER'; words: st
 export interface VoiceHidden { by: string | null; at: string; why: string | null; erased: boolean }
 export interface VoiceHeard { name: string; day: string; firstAt: string }
 /** months null: never. old: the sounds that « asked » months would delete today. */
-export interface VoiceKeep { months: number | null; from: string | null; sounds: number; asked: number | null; old: number }
+export interface VoiceKeep { months: number | null; from: string | null; sounds: number; asked: number | null; old: number; stuck: VoiceStuck }
+/** Sounds that could not go to a file: they are kept and played. seen: the gérant has read it. */
+export interface VoiceStuck { count: number; since: string | null; seen: boolean }
 export interface VoiceLink { id: string; kind: 'NEED' | 'PROBLEM'; title: string; state: string; known: boolean; opens: boolean }
 /** holder: another person has it in hand. */
 export interface VoiceMay { work: boolean; need: boolean; problem: boolean; reply: boolean; reopen: boolean; holder: string | null; listens: boolean; gerant: boolean }
@@ -37,7 +39,7 @@ export interface VoiceSame { id: string; title: string; state: string; askedAt: 
 /** T185: what HYDRA knows of who speaks. */
 export interface VoiceHelp { people: VoicePerson[]; phone: string | null; againDays: number; maybe: VoiceSame[]; asked: NeedBefore[] }
 export interface VoiceWho { senderId: string | null; partyId: string | null; senderName: string | null }
-export interface VoiceOrigin { id: string; sender: string; sound: string | null; saidAt: string }
+export interface VoiceOrigin { id: string; sender: string; sound: string | null; erased?: boolean; saidAt: string }
 export interface NewVoice {
   id: string; projectId: string; source: VoiceSource; senderId: string | null; partyId: string | null; senderName: string | null; saidAt: string | null; saidHow: 'PHONE' | 'FILE' | 'PERSON';
   kind: VoiceKind | null; urgent: boolean; note: string | null;
@@ -82,6 +84,7 @@ export class VoiceApi {
   heard(id: string): Observable<VoiceHeard[]> { return this.http.get<VoiceHeard[]>(`${this.base}/${id}/heard`); }
   keep(months?: number): Observable<VoiceKeep> { return this.http.get<VoiceKeep>(`${this.base}/keep`, { params: months === undefined ? {} : { months } }); }
   setKeep(months: number | null): Observable<VoiceKeep> { return this.http.put<VoiceKeep>(`${this.base}/keep`, { months }); }
+  stuckSeen(): Observable<VoiceKeep> { return this.http.post<VoiceKeep>(`${this.base}/keep/stuck-seen`, {}); }
 
   settings(): Observable<VoiceSettings> { return this.http.get<VoiceSettings>(`${this.base}/settings`); }
   setCompany(body: { listenerId: string | null; urgentHours: number; usualHours: number; againDays: number }): Observable<unknown> { return this.http.put(`${this.base}/settings`, body); }

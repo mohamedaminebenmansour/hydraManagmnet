@@ -34,7 +34,7 @@ public class TroubleService {
 
     public record NewTrouble(UUID id, String page, String pageName, Integer width, String front, String words, byte[] voice) {}
 
-    public record Row(UUID id, String page, String pageName, Integer width, String front, String server, String words, boolean voice, String by, OffsetDateTime at, String kind, String answer, OffsetDateTime doneAt) {}
+    public record Row(UUID id, String page, String pageName, Integer width, String front, String server, String words, boolean voice, boolean voiceErased, String by, OffsetDateTime at, String kind, String answer, OffsetDateTime doneAt) {}
 
     public record Page(List<Row> items, long total, int page, int size, long open) {}
 
@@ -52,8 +52,8 @@ public class TroubleService {
     /** The most serious first, then the oldest: what stops the work is read before what is ugly. */
     private static final String FIRST = " order by array_position(array['STOPS', 'WRONG', 'SLOW', 'UNCLEAR', 'IDEA'], t.kind) nulls first, t.created_at";
     private static final String ROW = """
-            select t.id, t.page, t.page_name, t.width, t.front, t.server, t.words, t.voice, coalesce(u.full_name, u.email) as by_name, t.created_at, t.kind, t.answer, t.done_at
-              from trouble t join app_user u on u.id = t.created_by where t.org_id = ?""";
+            select t.id, t.page, t.page_name, t.width, t.front, t.server, t.words, t.voice and v.erased_at is null as voice, v.erased_at is not null as voice_erased, coalesce(u.full_name, u.email) as by_name, t.created_at, t.kind, t.answer, t.done_at
+              from trouble t join app_user u on u.id = t.created_by left join answer_voice v on v.id = t.id where t.org_id = ?""";
 
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
@@ -148,7 +148,7 @@ public class TroubleService {
         for (Row r : open) {
             s.append("\n- ").append(r.kind() == null ? "Pas encore trié" : KIND_WORDS.get(KINDS.indexOf(r.kind()))).append(", page ").append(r.page()).append(", ")
                     .append(AT.format(r.at().atZoneSameInstant(TUNIS))).append(", écran ").append(r.width() == null ? "inconnu" : r.width() + " px").append(", version ").append(r.server())
-                    .append(r.front() == null ? "" : " / " + r.front()).append("\n  ").append(r.words() == null ? "une voix, à écouter dans HYDRA" : text.clean(r.words()) + (r.voice() ? " (et une voix)" : ""));
+                    .append(r.front() == null ? "" : " / " + r.front()).append("\n  ").append(r.words() == null ? r.voiceErased() ? "une voix, supprimée après le délai" : "une voix, à écouter dans HYDRA" : text.clean(r.words()) + (r.voice() ? " (et une voix)" : ""));
         }
         return new Support(open.size(), s.append("\n").toString());
     }
@@ -163,7 +163,7 @@ public class TroubleService {
 
     private static Row row(ResultSet rs, int i) throws SQLException {
         return new Row(rs.getObject("id", UUID.class), rs.getString("page"), rs.getString("page_name"), rs.getObject("width", Integer.class), rs.getString("front"), rs.getString("server"), rs.getString("words"),
-                rs.getBoolean("voice"), rs.getString("by_name"), rs.getObject("created_at", OffsetDateTime.class), rs.getString("kind"), rs.getString("answer"), rs.getObject("done_at", OffsetDateTime.class));
+                rs.getBoolean("voice"), rs.getBoolean("voice_erased"), rs.getString("by_name"), rs.getObject("created_at", OffsetDateTime.class), rs.getString("kind"), rs.getString("answer"), rs.getObject("done_at", OffsetDateTime.class));
     }
 
     private long count(String sql, Object... args) { return jdbc.queryForObject(sql, Long.class, args); }

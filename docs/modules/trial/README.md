@@ -1,6 +1,6 @@
 # Trial: does this chantier really use HYDRA?
 
-« L'essai », « Un souci ? » and one sheet per role (T189, D303, V175). Read `spec.md` (TR1 to TR12).
+« L'essai », « Un souci ? » and one sheet per role (T189, D303, V175). Read `spec.md` (TR1 to TR13).
 
 - **Back** `trial/`: `TrialQuery` = the measures (read only, never by person), `TrialSettings` = the limits, `TroubleService` = « Un souci ? », `SupportText` = figures and known names taken out.
 - **Front** `features/trial/`: page `/essai`, panel `trouble-panel.component.ts` (loaded only when opened from the shell), sheets `/fiche-de-role/:role`, pictures `public/fiches/`.

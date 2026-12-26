@@ -38,6 +38,7 @@ const AT = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'short', timeStyle: 'sh
             </header>
             @if (t.words) { <p>{{ t.words }}</p> }
             @if (t.voice) { <audio controls preload="none" [src]="'/api/troubles/' + t.id + '/voice'" [attr.aria-label]="'La voix de ' + t.by"></audio> }
+            @if (t.voiceErased) { <p class="hint">Son supprimé, après le délai choisi par l'entreprise.</p> }
             <small>Page {{ t.page }}, écran {{ t.width ?? '?' }} px, version {{ t.server }}{{ t.front ? ' / ' + t.front : '' }}</small>
             <div class="two">
               <hydra-field label="C'est quoi ?" [for]="'kind-' + t.id"><select class="hy-input" [id]="'kind-' + t.id" #kindOf><option value="">À trier</option>@for (o of kinds; track o.value) { <option [value]="o.value" [selected]="o.value === t.kind">{{ o.label }}</option> }</select></hydra-field>

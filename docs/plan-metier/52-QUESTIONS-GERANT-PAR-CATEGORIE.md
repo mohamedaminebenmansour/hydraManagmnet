@@ -373,6 +373,7 @@ Tout se règle dans « Entreprise », onglet « Contrôles ». Sans réponse, HY
 | Y-08 | Des paliers de retard : une part de la garantie, ou du contrat ? Que se passe-t-il au-delà du dernier palier ? (T177) | G, avocat | Part de la garantie ; le dernier palier reste | Code (petit) |
 | Y-09 | Peut-on déduire un retard, promettre des ouvriers payés pendant notre retard, ou ne payer qu'après le client ? (T177) | Avocat | HYDRA calcule et prévient ; une personne décide ; aucune règle de droit n'est affirmée | « Contrôles » |
 | Y-10 | Un message reçu le vendredi soir : le délai pour apporter commence-t-il le vendredi ou le jour ouvré suivant ? (T178) | Gérant | Le vendredi : le jour où il a parlé | le contrat du sous-traitant |
+| Y-11 | Une saisie refusée que personne ne renvoie jamais : la voix du refus est-elle gardée sans fin, ou supprimée après le délai ? (T197) | Gérant, avocat | Gardée : la saisie est encore « À corriger » | la protection des données |
 
 ## Z. Déjà répondu ou mis de côté
 

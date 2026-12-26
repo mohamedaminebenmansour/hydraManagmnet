@@ -55,6 +55,11 @@ const FIELDS: [keyof TrialLimits, string][] = [['daysMin', 'Jours avec une saisi
           }
         </ul>
         <section>
+          <h2>Par où le chantier parle</h2>
+          <dl class="doors"><div><dt>Avec « Dire »</dt><dd>{{ p.doors.said }}</dd></div><div><dt>Par WhatsApp</dt><dd>{{ p.doors.whatsapp }}</dd></div><div><dt>Appels notés</dt><dd>{{ p.doors.calls }}</dd></div></dl>
+          <p class="hint">Messages arrivés entre ces deux dates, pour tout le chantier. Ni bien ni mal : ces nombres disent seulement quelle porte sert.</p>
+        </section>
+        <section>
           <h2>Écrit deux fois : HYDRA et l'Excel</h2>
           @for (t of p.twice; track t.month) {
             <p><strong>{{ month(t.month) }}</strong> : {{ t.payments }} {{ t.payments > 1 ? 'paiements écrits' : 'paiement écrit' }} dans les deux.
@@ -84,6 +89,9 @@ const FIELDS: [keyof TrialLimits, string][] = [['daysMin', 'Jours avec une saisi
     small, .hint { color: var(--hy-ink-2); font-size: var(--hy-text-s); } .todo { color: var(--hy-wait); font-weight: 600; }
     section { margin-bottom: var(--hy-4); } h2 { margin: 0 0 var(--hy-2); font-size: var(--hy-text-l); }
     section p { margin: 0 0 var(--hy-2); }
+    .doors { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--hy-2); margin: 0 0 var(--hy-2); }
+    .doors div { display: grid; gap: var(--hy-1); padding: var(--hy-3); border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); background: var(--hy-surface); }
+    dt { color: var(--hy-ink-2); font-size: var(--hy-text-s); } dd { margin: 0; font-size: var(--hy-text-l); font-weight: 700; font-variant-numeric: tabular-nums; }
     .form { display: grid; gap: var(--hy-3); }
     @media (max-width: 640px) { .ask { grid-template-columns: 1fr 1fr; } .ask hydra-field:first-child { grid-column: 1 / -1; } li { grid-template-columns: minmax(0, 1fr) auto; } li hydra-status { grid-column: 1 / -1; } }
     @media print { .noprint { display: none; } li { break-inside: avoid; } }

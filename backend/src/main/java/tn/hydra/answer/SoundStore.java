@@ -41,7 +41,7 @@ public class SoundStore {
             storage.save(key, sound, type);
             if (!sha256.equals(sha256(storage.load(key)))) throw new IllegalStateException("the file is not the sound");
         } catch (RuntimeException e) {
-            log.error("[VOICE] sound {} not kept as a file, it stays in the database", id, e);
+            log.error("[VOICE] sound {} not kept as a file, it stays in the database: {}", id, e.toString());
             return null;
         }
         if (TransactionSynchronizationManager.isSynchronizationActive()) {

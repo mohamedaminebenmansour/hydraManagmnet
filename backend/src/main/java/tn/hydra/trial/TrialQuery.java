@@ -34,7 +34,10 @@ public class TrialQuery {
     /** One month compared with the Excel: payments written in both. */
     public record Twice(String month, long payments, BigDecimal hydra, BigDecimal excel, boolean same) {}
 
-    public record Page(LocalDate from, LocalDate to, List<Measure> measures, List<Twice> twice, TrialSettings.Limits limits) {}
+    /** T197 (TR13): by which door the messages of the chantier came. A count, never a mark: no limit, no state, no name. */
+    public record Doors(long said, long whatsapp, long calls) {}
+
+    public record Page(LocalDate from, LocalDate to, List<Measure> measures, Doors doors, List<Twice> twice, TrialSettings.Limits limits) {}
 
     private record Count(long done, long total) {}
 
@@ -87,7 +90,14 @@ public class TrialQuery {
         all.add(refused(project, since, until, l.refusedMax()));
         long open = jdbc.queryForObject("select count(*) from trouble where org_id = ? and done_at is null", Long.class, me.getOrgId());
         all.add(new Measure("TROUBLE", open, open, 0, true, open == 0 ? "OK" : "WATCH", List.of()));
-        return new Page(from, to, all, twice(auth, project, from, to), l);
+        return new Page(from, to, all, doors(project, since, until), twice(auth, project, from, to), l);
+    }
+
+    private Doors doors(UUID project, String since, String until) {
+        return jdbc.queryForObject("""
+                select count(*) filter (where source = 'SAID'), count(*) filter (where source = 'WHATSAPP'), count(*) filter (where source = 'CALL') from site_message
+                 where project_id = ? and created_at >= (?::timestamp at time zone 'Africa/Tunis') and created_at < (?::timestamp at time zone 'Africa/Tunis')
+                """, (rs, i) -> new Doors(rs.getLong(1), rs.getLong(2), rs.getLong(3)), project, since, until);
     }
 
     /** Sunday off; today counts from its first entry. The days without anything are named, so that somebody asks why on the chantier. */

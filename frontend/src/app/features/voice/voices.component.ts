@@ -24,7 +24,7 @@ const DOORS: Record<string, VoiceSource> = { 1: 'SAID', whatsapp: 'WHATSAPP', ap
 
 /**
  * T176 « À écouter »: what the site says, by voice, by WhatsApp or by phone. One line each, who waits the longest first; one press on a line plays it.
- * `?nouveau=1|whatsapp|appel` opens a form, `?message=` one message. A file shared from WhatsApp opens the form with it.
+ * `?nouveau=1|whatsapp|appel` opens a form, `?message=` one message, `?reglage=1` « Qui écoute ? ». A file shared from WhatsApp opens the form with it.
  */
 @Component({
   selector: 'app-voices',
@@ -32,8 +32,8 @@ const DOORS: Record<string, VoiceSource> = { 1: 'SAID', whatsapp: 'WHATSAPP', ap
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page title="À écouter" sub="Ce que le chantier dit : voix, WhatsApp, appels. Chaque message a quelqu'un, et dit ce qu'il est devenu.">
-      @if (says) { <hydra-button action [kind]="listens ? 'plain' : 'main'" icon="voice" label="Dire" (press)="add('SAID')" /> }
-      @if (says) { <hydra-button action [kind]="listens ? 'main' : 'plain'" icon="upload" label="Ajouter une voix WhatsApp" (press)="add('WHATSAPP')" /> }
+      @if (says) { <hydra-button action kind="main" icon="voice" label="Dire" (press)="add('SAID')" /> }
+      @if (says) { <hydra-button action icon="upload" label="Ajouter une voix WhatsApp" (press)="add('WHATSAPP')" /> }
       @if (says) { <hydra-button action icon="person" label="Noter un appel" (press)="add('CALL')" /> }
       @if (listens) { <hydra-button action kind="quiet" icon="settings" label="Qui écoute ?" (press)="settings().show()" /> }
       <section class="stack">
@@ -41,7 +41,7 @@ const DOORS: Record<string, VoiceSource> = { 1: 'SAID', whatsapp: 'WHATSAPP', ap
         <hydra-filter-bar listKey="site-messages" [query]="query()" [filters]="filters()" [total]="total()" [defaultViews]="views" searchPlaceholder="Personne, chantier ou mot écrit…"
                           [exporting]="exporting()" (queryChange)="go($event)" (exportClick)="exportExcel()" />
         <hydra-grid [columns]="columns" [rows]="rows()" [total]="total()" [page]="query().page" [size]="query().size" [filtered]="filtered()" (clearFilters)="go(clear())"
-                    [loading]="loading()" [error]="error()" [statusVisual]="look" emptyText="Aucun message. Ajoutez une voix reçue sur WhatsApp, ou parlez ici."
+                    [loading]="loading()" [error]="error()" [statusVisual]="look" [emptyText]="says ? 'Aucun message. Appuyez sur « Dire » et parlez : la personne qui écoute est prévenue.' : 'Aucun message.'"
                     (rowClick)="show($event)" (pageChange)="go({ ...query(), page: $event })" (retry)="load()" />
       </section>
     </hydra-page>
@@ -104,11 +104,12 @@ export class VoicesComponent {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(p => {
       this.query.set(fromParams(p, KEYS));
       this.load();
-      const id = p.get('message'), door = p.get('nouveau'), shared = p.get('partage');
+      const id = p.get('message'), door = p.get('nouveau'), shared = p.get('partage'), settings = p.get('reglage');
       if (id) afterNextRender(() => this.panel().show(id), { injector: this.injector });
       if (door && this.says) { this.asked = { source: DOORS[door] ?? 'SAID', site: p.get('chantier') ?? '' }; this.openAsked(); }
       if (shared === 'perdu') this.msgs.add({ severity: 'warn', summary: 'Partage non reçu', detail: 'Enregistrez la voix dans le téléphone, puis « Ajouter une voix WhatsApp ».', life: 9000 });
-      if (id || door || shared) this.go(this.query(), true);
+      if (settings && this.listens) afterNextRender(() => this.settings().show(), { injector: this.injector });
+      if (id || door || shared || settings) this.go(this.query(), true);
     });
     if (this.says) this.again();
     if (this.says) void takeShared().then(s => { if (s.files.length || s.text) { this.asked = { source: 'WHATSAPP', site: '', shared: s }; this.openAsked(); } }).catch(() => {});

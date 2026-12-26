@@ -69,8 +69,8 @@ public class VoiceQuery {
 
     public record Sound(String contentType, byte[] content, DownloadFile photo) {}
 
-    /** The message a request or a problem comes from. */
-    public record Origin(UUID id, String sender, UUID sound, Instant saidAt) {}
+    /** The message a request or a problem comes from. erased: it had a sound, and it was deleted. */
+    public record Origin(UUID id, String sender, UUID sound, boolean erased, Instant saidAt) {}
 
     private static final ZoneId TUNIS = ZoneId.of("Africa/Tunis");
     private static final DateTimeFormatter HOUR = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
@@ -241,10 +241,11 @@ public class VoiceQuery {
     public List<Origin> origins(Authentication auth, UUID target) {
         AppUser me = access.me(auth);
         return jdbc.query("select m.id, " + SENDER + """
-                , (select c.id from site_message_part c where c.message_id = m.id and c.way = 'IN' and c.playable order by c.position limit 1), m.said_at
+                , (select c.id from site_message_part c where c.message_id = m.id and c.way = 'IN' and c.playable order by c.position limit 1),
+                       exists (select 1 from site_message_part c where c.message_id = m.id and c.way = 'IN' and c.erased_at is not null), m.said_at
                   from site_message_link l join site_message m on m.id = l.message_id left join app_user su on su.id = m.sender_id left join party sp on sp.id = m.party_id
                  where l.org_id = ? and l.target_id = ? and hydra_sees_message(m.id, ?) order by m.said_at
-                """, (rs, i) -> new Origin(rs.getObject(1, UUID.class), rs.getString(2), rs.getObject(3, UUID.class), rs.getTimestamp(4).toInstant()), me.getOrgId(), target, me.getId());
+                """, (rs, i) -> new Origin(rs.getObject(1, UUID.class), rs.getString(2), rs.getObject(3, UUID.class), rs.getBoolean(4), rs.getTimestamp(5).toInstant()), me.getOrgId(), target, me.getId());
     }
 
     // ── The forms ───────────────────────────────────────────────────────────────────────────────────

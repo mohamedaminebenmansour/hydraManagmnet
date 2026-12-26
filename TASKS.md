@@ -122,7 +122,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T177 | **Road step 30.** Facts of a subcontract beside its signed paper: start, days, late, notice, days to pay (page 4 §3) | claude | done | `feature/contract-facts` | T175 |
 | T178 | **Road step 31.** Clock of material: message → days of notice → who waits for whom (page 4 §6) | claude | done | `feature/material-clock` | T176, T177 |
 | T179 | **Road step 33.** Contract models and clauses, PDF in French and Arabic (page 4 §4, §5) | — | todo | — | T177; lawyer before real use |
-| T180 | Personal link of a subcontractor: speak, see the answer | — | todo | — | T176, three who want it |
+| T180 | **Road step 36.** Personal link of a subcontractor: speak, see the answer | — | todo | — | T176, three who want it |
 | T181 | Trial of speech reading outside HYDRA (page 3 §5) | — | blocked: D160, consent | — | T176 |
 | T182 | **Road step 21.** One full day played with the voice on `main`, every fault corrected (`docs/product/ROAD-2.md`) | claude | done | `feature/voice-full-day` | T176 |
 | T183 | **Road step 22.** « Dire » and the WhatsApp share in the phone app, without network (server and `hydra_v0`) (`docs/product/ROAD-2.md`) | claude | done | `feature/say-offline` | T182, one Android phone |
@@ -136,7 +136,8 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T191 | **Road step 32.** « Relancer »: letters to client, supplier, subcontractor, with the proof (`docs/product/ROAD-2.md`) | — | todo | — | T176 |
 | T193 | **Road step 35.** Kept empty: faults of the month of the trial (`docs/product/ROAD-2.md`) | — | todo | — | the trial |
 | T194 | **Road step 40.** The second company (`docs/product/ROAD-2.md`) | — | todo | — | the trial |
-| T195 | **Road step 36.** The WhatsApp number of the company brings the voices alone (`docs/product/ROAD-2.md`) | — | todo | — | the trial, the lawyer, a number |
+| T195 | The WhatsApp number of the company brings the voices alone (`docs/product/ROAD-2.md` §7, no longer step 36) | — | todo | — | the count of « L'essai » (TR13), the lawyer, a number |
+| T197 | **Voice first.** No voice still needed is deleted, « Dire » is the main door, the doors are counted, tests on Windows (`docs/modules/field/sons-gardes.md` SK9, SK10) | claude | doing | `fix/voice-first` | T189 |
 | T196 | Review by every expert and the next twenty steps (`docs/product/ROAD-2.md`). Documents only | account2 | done | `docs/road-2` | T176 |
 | T42 | **Gates G0 (contract) and G7 (month close)** as ready workflow templates (`53` §6, `20` §9) | — | todo | — | T38 |
 | T66 | **New « Prévision »**: picture of the 13 weeks, minimum and lowest week, a line tried in another week by drag or buttons, nothing stored (`docs/modules/cash/prevision-13-semaines.md` PV11, D186). No migration | claude | done (PR #176) | `claude/project-thread-b5p9kp` | T31, T45 |

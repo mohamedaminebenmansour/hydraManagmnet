@@ -212,6 +212,41 @@ class VoicePrivateTest extends WebCompany {
         assertThat(JsonPath.<Object>read(ok(put(gerant, PATH + "/keep", "{\"months\":null}")), "$.from")).isNull();
     }
 
+    // ── T197: a sound that cannot move ──
+
+    @Test
+    void aSoundThatCannotMove_isTriedThreeTimes_thenOnceADay_theGerantIsToldOnce_andItStillPlays() throws Exception {
+        String m = whatsapp("a"), p = part(m), sound = PATH + "/" + m + "/parts/" + p;
+        Path place = file(p);
+        old(p, ogg("a"));
+        Files.delete(place);
+        Files.createDirectories(place.resolve("in-the-way"));                      // the disk refuses this file, and only this one
+        for (int i = 0; i < 2; i++) job.turn();
+        assertThat(told(gerant)).isZero();
+        for (int i = 0; i < 3; i++) job.turn();
+        assertThat(tries(p)).as("the third one waits a day").isEqualTo(3);
+        assertThat(told(gerant)).isEqualTo(1);
+        assertThat(told(office)).isZero();
+        assertThat(ok(get(office, sound)).getBytes()).isEqualTo(ogg("a"));
+        jdbc.update("update site_message_part set move_next = now() - interval '1 minute' where id = ?::uuid", p);
+        for (int i = 0; i < 2; i++) job.turn();
+        assertThat(tries(p)).as("once a day").isEqualTo(4);
+        // « J'ai compris »: the same breakdown never comes back, also with a second sound.
+        refused(post(office, PATH + "/keep/stuck-seen", "{}"), 409, "NOT_YOURS");
+        assertThat(JsonPath.<Boolean>read(ok(post(gerant, PATH + "/keep/stuck-seen", "{}")), "$.stuck.seen")).isTrue();
+        jdbc.update("update site_message_part set move_next = now() - interval '1 minute' where id = ?::uuid", p);
+        job.turn();
+        assertThat(told(gerant)).isZero();
+        // The storage is repaired: it moves, and nothing is left to say.
+        Files.delete(place.resolve("in-the-way"));
+        Files.delete(place);
+        jdbc.update("update site_message_part set move_next = now() - interval '1 minute' where id = ?::uuid", p);
+        job.turn();
+        assertThat(file(p)).hasBinaryContent(ogg("a"));
+        assertThat(num(ok(get(gerant, PATH + "/keep")), "$.stuck.count")).isZero();
+        assertThat(ok(get(office, sound)).getBytes()).isEqualTo(ogg("a"));
+    }
+
     // ── the words of this story ──
 
     private UUID person(String role) {
@@ -233,6 +268,13 @@ class VoicePrivateTest extends WebCompany {
         ok(post(office, PATH + "/" + m + "/close", "{\"text\":\"Déjà fait\"}"));
         jdbc.update("update site_message set ended_at = now() - make_interval(months => ?) where id = ?::uuid", months, m);
         return m;
+    }
+
+    private int tries(String part) { return jdbc.queryForObject("select move_tries from site_message_part where id = ?::uuid", Integer.class, part); }
+
+    private int told(String who) {
+        List<Integer> n = JsonPath.read(ok(get(who, "/api/home")), "$.lines[?(@.code == 'SOUND_STUCK')].count");
+        return n.isEmpty() ? 0 : n.getFirst();
     }
 
     private void link(String m, String kind, UUID target) {

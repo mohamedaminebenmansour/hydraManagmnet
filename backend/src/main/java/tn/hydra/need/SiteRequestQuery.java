@@ -58,7 +58,7 @@ public class SiteRequestQuery {
     public record May(boolean give, boolean move, boolean order, boolean toBuy, boolean plan, boolean say, boolean refuse, boolean cancel, boolean explain, boolean decide) {}
 
     public record Detail(Row row, String note, String article, UUID itemId, String item, BigDecimal left, UUID draftId, String endReason, String explanation, Instant explainBefore, List<UUID> photos,
-                         boolean voice, List<Act> acts, List<SiteRequestAnswers.Answer> answers, List<Store> stores, May may, Visa visa) {}
+                         boolean voice, boolean voiceErased, List<Act> acts, List<SiteRequestAnswers.Answer> answers, List<Store> stores, May may, Visa visa) {}
 
     /** The step this person decides now: the addresses of /api/processes. Null when it is somebody else's. instead: the gérant may, in the place of the person asked. */
     public record Visa(UUID instanceId, UUID stepInstanceId, boolean instead) {}
@@ -316,10 +316,10 @@ public class SiteRequestQuery {
         return jdbc.queryForObject("""
                 select r.*, i.name as item_name, i.uom, r.asked_by = ? as mine,
                        (select min(b.article_label) from bordereau_article b where b.org_id = r.org_id and b.project_id = r.project_id and b.article_key = r.article_id::text) as article,
-                       exists (select 1 from answer_voice v where v.id = r.id and v.org_id = r.org_id) as has_voice,
+                       v.content is not null as has_voice, v.erased_at is not null as voice_erased,
                        r.serve is not null and hydra_serves_request(r.project_id, r.serve, r.serve_by, ?) as serves,
                        hydra_serves_request(r.project_id, 'STORE', null, ?) as store, hydra_serves_request(r.project_id, 'BUY', null, ?) as buy
-                  from site_request_now r left join stock_item i on i.id = r.item_id where r.id = ? and r.org_id = ?
+                  from site_request_now r left join stock_item i on i.id = r.item_id left join answer_voice v on v.id = r.id and v.org_id = r.org_id where r.id = ? and r.org_id = ?
                 """, (rs, n) -> {
             boolean material = "MATERIAL".equals(row.kind()), serving = "SERVE".equals(row.state()), serves = rs.getBoolean("serves"), mine = rs.getBoolean("mine");
             boolean store = rs.getBoolean("store"), buy = rs.getBoolean("buy"), open = serving || "DECIDE".equals(row.state());
@@ -332,7 +332,7 @@ public class SiteRequestQuery {
             boolean helps = open && (may.give() || may.order() || may.decide() || serves);
             return new Detail(row, rs.getString("note"), rs.getString("article"), item, rs.getString("item_name"), left, buy ? rs.getObject("draft_id", UUID.class) : null, rs.getString("end_reason"),
                     rs.getString("explanation"), instant(rs, "explain_before"), jdbc.queryForList("select document_id from site_request_photo where request_id = ? order by document_id", UUID.class, id),
-                    rs.getBoolean("has_voice"), acts(id, buy),
+                    rs.getBoolean("has_voice"), rs.getBoolean("voice_erased"), acts(id, buy),
                     open && material && (helps || mine) ? answers.facts(me, new SiteRequestAnswers.Ask(row.projectId(), item, left, rs.getObject("party_id", UUID.class), "MATERIAL")).answers() : List.of(),
                     may.give() ? stores(me, row.projectId(), item) : List.of(), may, visa);
         }, me.getId(), me.getId(), me.getId(), me.getId(), id, me.getOrgId());

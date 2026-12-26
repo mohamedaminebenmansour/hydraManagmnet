@@ -7,12 +7,14 @@ export type MeasureCode = 'DAYS' | 'HEARD' | 'ANSWERED' | 'DECIDED' | 'REFUSED' 
 export interface Measure { code: MeasureCode; done: number; total: number; limit: number; atMost: boolean; state: 'OK' | 'WATCH' | 'NONE'; more: string[] }
 export interface TrialMonth { month: string; payments: number; hydra: number; excel: number; same: boolean }
 export interface TrialLimits { daysMin: number; heardMin: number; answeredMin: number; decidedMin: number; refusedMax: number }
-export interface TrialPage { from: string; to: string; measures: Measure[]; twice: TrialMonth[]; limits: TrialLimits }
+/** T197: messages of the chantier by door. A count, never a mark. */
+export interface TrialDoors { said: number; whatsapp: number; calls: number }
+export interface TrialPage { from: string; to: string; measures: Measure[]; doors: TrialDoors; twice: TrialMonth[]; limits: TrialLimits }
 export interface ArabicRead { read: boolean; by: string | null; at: string | null }
 
 export type TroubleKind = 'STOPS' | 'WRONG' | 'SLOW' | 'UNCLEAR' | 'IDEA';
 export interface Trouble {
-  id: string; page: string; pageName: string | null; width: number | null; front: string | null; server: string; words: string | null; voice: boolean; by: string; at: string;
+  id: string; page: string; pageName: string | null; width: number | null; front: string | null; server: string; words: string | null; voice: boolean; voiceErased?: boolean; by: string; at: string;
   kind: TroubleKind | null; answer: string | null; doneAt: string | null;
 }
 export interface TroublePage { items: Trouble[]; total: number; page: number; size: number; open: number }

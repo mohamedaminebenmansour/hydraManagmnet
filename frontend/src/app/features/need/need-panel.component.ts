@@ -44,6 +44,7 @@ import { NEED_STATES, count, needTitle } from './need-words';
             @if (d.item && d.item !== r.what) { <p><b>Matériel :</b> {{ d.item }}</p> }
             @if (d.note) { <p><b>Note :</b> {{ d.note }}</p> }
             @if (d.voice) { <audio controls preload="none" [src]="'/api/site-requests/' + r.id + '/voice'" aria-label="Message vocal"></audio> }
+            @if (d.voiceErased) { <p class="hint">Son supprimé, après le délai choisi par l'entreprise.</p> }
             <app-voice-origin [target]="r.id" />
             @if (d.photos.length) { <div class="photos">@for (p of d.photos; track p) { <a [href]="photo(p)" target="_blank" rel="noopener"><img [src]="photo(p)" alt="Photo de la demande" loading="lazy" /></a> }</div> }
             @if (d.answers.length) {

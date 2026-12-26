@@ -30,6 +30,8 @@ export interface SiteEntry {
   refuseReason: string | null;
   /** The office said it with its voice too (T141). */
   refuseVoice?: boolean;
+  /** T197: it was said, and the delay of the company deleted the sound. */
+  refuseVoiceErased?: boolean;
   blId: string | null;
   movementId: string | null;
   resultRef: string | null;

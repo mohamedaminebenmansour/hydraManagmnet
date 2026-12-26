@@ -25,7 +25,7 @@ export interface NeedStore { id: string; name: string; projectId: string | null;
 export interface NeedMay { give: boolean; move: boolean; order: boolean; toBuy: boolean; plan: boolean; say: boolean; refuse: boolean; cancel: boolean; explain: boolean; decide: boolean }
 export interface NeedDetail {
   row: NeedRow; note: string | null; article: string | null; itemId: string | null; item: string | null; left: number | null; draftId: string | null; endReason: string | null; explanation: string | null;
-  explainBefore: string | null; photos: string[]; voice: boolean; acts: NeedAct[]; answers: NeedAnswer[]; stores: NeedStore[]; may: NeedMay; /** instead: the gérant may, in the place of the person asked. */
+  explainBefore: string | null; photos: string[]; voice: boolean; voiceErased?: boolean; acts: NeedAct[]; answers: NeedAnswer[]; stores: NeedStore[]; may: NeedMay; /** instead: the gérant may, in the place of the person asked. */
   visa: { instanceId: string; stepInstanceId: string; instead: boolean } | null;
 }
 export interface NewNeed {

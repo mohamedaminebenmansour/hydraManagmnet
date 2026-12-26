@@ -768,6 +768,7 @@ usual_hours = Heures avant retard | number
 again_days = « Peut-être déjà demandé », jours en arrière | number
 erase_months = Mois avant la suppression des sons, vide = jamais | number
 erase_from = Suppression des sons à partir du | date
+stuck_seen_at = Voix qui ne vont pas dans le stockage, lu le | time
 
 [site_team] Équipe (title = name)
 name = Nom

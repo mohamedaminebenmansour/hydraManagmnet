@@ -3,6 +3,7 @@ package tn.hydra.answer;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tn.hydra.common.BusinessRuleException;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.exception.ResourceNotFoundException;
 import tn.hydra.user.AppUser;
@@ -34,8 +35,10 @@ public class AnswerVoice {
     /** Only for a caller who has checked that this person sees the entry or the request. */
     @Transactional(readOnly = true)
     public Sound read(UUID org, UUID target) {
-        return jdbc.query("select content_type, content from answer_voice where id = ? and org_id = ?", (rs, i) -> new Sound(rs.getString(1), rs.getBytes(2)), target, org)
+        Sound s = jdbc.query("select content_type, content from answer_voice where id = ? and org_id = ?", (rs, i) -> new Sound(rs.getString(1), rs.getBytes(2)), target, org)
                 .stream().findFirst().orElseThrow(() -> new ResourceNotFoundException("VOICE_NOT_FOUND", "Message vocal introuvable."));
+        if (s.content() == null) throw new BusinessRuleException("SOUND_ERASED", "Ce son a été supprimé, après le délai choisi par l'entreprise. Il ne revient pas.");
+        return s;
     }
 
     private static String type(byte[] b) {

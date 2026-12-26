@@ -5,13 +5,15 @@ Today the chantier sends a WhatsApp voice or calls. Asking it to fill a form is 
 
 How one person treats ten of them quickly (next message, keys, « Confier à… », known speakers, WhatsApp answer): `ecouter-vite.md` (T185).
 
+**« Dire » is the main door, for everybody, also for who listens (T197, D304).** The others stay, as plain buttons. Which door is used is counted in « L'essai » (`docs/modules/trial/spec.md` TR13).
+
 ## The four doors
 | Door | Who | Presses |
 |---|---|---|
+| « Dire »: speak, « Envoyer » (it also ends the recording) | who has HYDRA open | 3 |
 | Share from WhatsApp (Android, HYDRA installed from Chrome): « Partager », HYDRA, who spoke, « Ajouter » | who received it | 2 in HYDRA, and the name |
 | « Ajouter une voix WhatsApp »: one or several files, on a computer or a phone | office, chef de chantier | the button, the file, who, « Ajouter » |
 | « Noter un appel »: who called, one line. The message opens at once | who took the call | the button, who, « Enregistrer l'appel » |
-| « Dire »: speak, « Envoyer » (it also ends the recording) | who has HYDRA open | 3 |
 
 ## Rules
 | Rule | What HYDRA does | Where |
@@ -46,4 +48,4 @@ How one person treats ten of them quickly (next message, keys, « Confier à… 
 - An iPhone web page cannot receive a share: use the file. An old iPhone may not play a WhatsApp sound: « Télécharger » is there.
 - A sign-in that ends while somebody writes no longer empties the page: the password is asked over it, then the same act is sent once (T182, `AuthService.signedBack`).
 - No network: the page keeps what was said while it is open, and nothing after. The phone app keeps it and sends it later (T183, `dire-telephone.md`).
-- Later steps: a WhatsApp number of the company that sends each voice alone, deleting after a delay, hiding a private message (lawyer first). Calls are never recorded.
+- A WhatsApp number of the company (T195) waits until the count of « L'essai » shows it is needed. Deleting after a delay and « Message privé »: done (`sons-gardes.md`). Calls are never recorded.

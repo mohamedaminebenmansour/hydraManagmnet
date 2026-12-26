@@ -122,6 +122,11 @@ public class VoiceController {
     @PreAuthorize(LISTEN)
     public VoicePrivate.Keep setKeep(@RequestBody VoicePrivate.Months body, Authentication auth) { return secret.setKeep(auth, body.months()); }
 
+    /** T197: « J'ai compris », under the sounds that cannot go to a file. */
+    @PostMapping("/keep/stuck-seen")
+    @PreAuthorize(LISTEN)
+    public VoicePrivate.Keep stuckSeen(Authentication auth) { return secret.stuckSeen(auth); }
+
     @GetMapping("/{id}")
     @PreAuthorize(READ)
     public VoiceQuery.Detail one(@PathVariable UUID id, Authentication auth) { return query.detail(auth, id); }
