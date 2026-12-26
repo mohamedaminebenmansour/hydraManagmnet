@@ -119,7 +119,7 @@ class TakeoutTest extends WebCompany {
         String plan = zip.keySet().stream().filter(n -> n.endsWith("Plan-n-3-reseau.png")).findFirst().orElseThrow();
         assertThat(zip.get(plan)).isEqualTo(PHOTO);
         String readMe = new String(zip.get("LISEZ-MOI.txt"), StandardCharsets.UTF_8);
-        assertThat(readMe).contains("FICHIERS ABSENTS").contains("contrat.pdf").contains("Personnes : ").contains("Rien n'a été effacé");
+        assertThat(readMe).contains("FICHIERS ABSENTS").contains("contrat.pdf").contains("Personnes : ").contains("Rien n'a été effacé").contains("Montant reçu");
         String all = sheets(zip).values().stream().map(l -> String.join("\n", l)).collect(Collectors.joining("\n"));
         assertThat(all).doesNotContain(hash).contains("ABSENT").contains("Écrit par");
         assertThat(jdbc.queryForObject("select missing from data_takeout where org_id = ? and lines > 0", Integer.class, org)).isGreaterThanOrEqualTo(1);

@@ -503,7 +503,7 @@ The two lines « pages of the app » are the tests of the phone app with its rea
 
 The stories 21, 22, 24, 25 and 28 were played again on this branch: 146 lines, 0 fault.
 
-## One invented month (T199, played again after T200)
+## One invented month (T199, played again after T200, and in T202 with T42, T191, T179, T41, T39, T201)
 
 Why, rules and how to play it again: `INVENTED-MONTH.md`. The clock of the server really moves from 1 November to 1 December. After each act on money the balances are compared with an Excel written from the papers; at the end `month/compare.py` compares the totals of `analyse.py` with HYDRA.
 
@@ -518,25 +518,33 @@ Why, rules and how to play it again: `INVENTED-MONTH.md`. The clock of the serve
 | good | Finance, then gérant | 02/11 imports the statement of October; HYDRA proposes the starting balance | Banque 1 : 80000 | OK |
 | mistake | Finance | 02/11 puts 1 450 in the envelope written 1 500 | the box of Beta has 1450; one gap to decide | OK |
 | good | HYDRA and the Excel | 02/11 the three balances after the two envelopes | bank 75550 / 75550, Alpha 3000 / 3000, Beta 1450 / 1450 | OK |
+| good | Chef de projet | 02/11 opens the contract of ST Ali, two weeks before the work | Le contrat porte la date du 20/10/2026, mais personne ne l'a marqué signé. Personne n'a dit si l'acheteur public doit accepter ST Ali. Personne n'a recopié ce que dit le contrat. Personne n'a dit qui apporte quoi : matér | OK |
+| mistake | Chef de projet | 02/11 makes the text of the contract before the answers | 200; 17 places are written « à compléter », the page names each one | OK |
+| good | Chef de projet | 02/11 answers the questions and makes the text in French and Arabic | 200; Fait le lundi 2 novembre par Chef Projet Un, avec « Pose, avec notre matériel », version 1. « Projet » on every page: true | OK |
+| good | Chef de projet | 02/11 what is still missing | Le contrat porte la date du 20/10/2026, mais personne ne l'a marqué signé. Personne n'a dit si l'acheteur public doit accepter ST Ali. | OK |
 | mistake | Bureau | 03/11 hears 120 tubes, types 1200, takes it back, reopens the voice and makes it again | 204 then 204 | OK |
-| mistake | Chef de projet and gérante | 04/11 approve the same request in the same second | 409 Cette demande est déjà terminée ou retirée : rechargez la page. ; 200 {"stepInstanceId":"a332c633-c321-4f27-9c1c-efef284644a6","newStatus":"DONE"} | OK |
+| mistake | Chef de projet and gérante | 04/11 approve the same request in the same second | 409 Cette demande est déjà terminée ou retirée : rechargez la page. ; 200 {"stepInstanceId":"8e9545b0-9cd7-49ee-b3e8-700d273006d8","newStatus":"DONE"} | OK |
 | good | Achat, then approvals | 04/11 orders 120 ml at 45,500 | CONFIRMED | OK |
 | mistake | Fournisseur Deux | 05/11 delivers 30 bags of cement that nobody ordered | 200 the chef photographs the paper, the chef de projet makes it a delivery: POSTED | OK |
-| technical | Chef Alpha | 06/11 receives the first delivery of a new chantier: nobody said where its store is | 200 {"id":"619c2a0b-ba79-401b-a125-1c784bb63e73"} | OK |
+| technical | Chef Alpha | 06/11 receives the first delivery of a new chantier: nobody said where its store is | 200 {"id":"4523768a-6b97-4d65-a563-976b57a78ebc"} | OK |
 | mistake | Chef Alpha | 06/11 presses « Recevoir » twice | 1 delivery | OK |
 | mistake | Ets Fournisseur Un | 06/11 writes 120 on the paper, 110 are there | in the list of the buyer, to claim: 1 | OK |
 | mistake | Ets Fournisseur Un | 09/11 invoices 120 ml, 110 were counted | 409 Tube DN 200 : Facturé 120, reçu 110 : 10 en trop. Écrivez pourquoi la facture est quand même validée. | OK |
 | mistake | Achat | 09/11 types the invoice FA-121 twice | 409 Cette facture existe déjà : n° FA-121 du 09/11/2026 pour le même fournisseur. | OK |
 | mistake | Finance | 10/11 copies the RIB with a wrong last figure | La clé du RIB ne correspond pas : vérifiez le numéro. | OK |
 | mistake | Finance | 10/11 validates the RIB they typed | 403 Vous n'avez pas cette permission | OK |
-| mistake | Somebody outside | 10/11 sends an e-mail « our RIB has changed » | 200 {"active":{"id":"760022c5-aabc-49e9-9b25-bacf6bbd1570","rib":"01000603518359847854","bankName":"Banque Y","accountName":"Titulaire","status":"ACTIVE","reason":n: refused after a call; the old RIB stays | OK |
+| mistake | Somebody outside | 10/11 sends an e-mail « our RIB has changed » | 200 {"active":{"id":"aa281357-0bc5-473a-9e57-27bd7c433f97","rib":"01000603518359847854","bankName":"Banque Y","accountName":"Titulaire","status":"ACTIVE","reason":n: refused after a call; the old RIB stays | OK |
 | mistake | Finance | 11/11 types 59 559,500 for 5 955,950 | 409 Le montant dépasse ce qui reste. Reste à payer : 5 955,950 TND. | OK |
 | good | HYDRA and the Excel | 11/11 the three balances after the first two payments | bank 67594.05 / 67594.05, Alpha 3000 / 3000, Beta 1450 / 1450 | OK |
+| mistake | Chef de projet | 11/11 forgot the scan of the contract, ST Ali starts in 5 days | « Accueil » says it: 1 contract, 2026-11-16 | OK |
+| good | Gérante | 11/11 marks the contract signed, adds its scan and reads the three answers about money | « Projet » on the text: false; « Accueil »: quiet | OK |
 | mistake | Finance | 12/11 writes the number of a cheque already used | before the press: told; 409 Le chèque n° 0001201 de ce compte est déjà utilisé le 11/11/2026 : 2 000,000 TND à ST Ali. Vérifiez le numéro sur le carnet. Écrivez le motif pour continuer. | OK |
 | mistake | Finance | 12/11 reads 1 500 on the ticket of 150 | 400 Un motif d'écart est obligatoire quand le montant évalué diffère du montant réclamé | OK |
 | mistake | Chef Alpha | 12/11 photographs the same fuel ticket a second time | HYDRA says: PHOTO_REUSED | OK |
 | good | HYDRA and the Excel | 12/11 the three balances after the tickets | bank 67594.05 / 67594.05, Alpha 2801.5 / 2801.5, Beta 1129.75 / 1129.75 | OK |
 | mistake | Chef de projet | 13/11 is away until Tuesday while Beta needs 20 bags | the gérante approves in his place: SERVE Accepté, à préparer au dépôt : Magasin Un. | OK |
+| mistake | Magasinier | 16/11 types 1 100 ml for ST Ali, 110 are in the store | 409 Stock insuffisant à « Dépôt Alpha » : il reste 110, vous demandez 1100. | OK |
+| good | Magasinier | 16/11 gives the 110 ml to ST Ali | 204 | OK |
 | good | Chef Alpha, then métreur | 16/11 the sheet of the day: 100 ml laid, 60 m3 dug | 100 ml in the metre | OK |
 | mistake | Chef Beta | 17/11 has no network at the end of the day and sends the same sheet three times | first try: no network; then 1 sheet, 1 quantity | OK |
 | mistake | Chef Beta | 17/11 sends the same voice twice | 1 voice | OK |
@@ -546,14 +554,22 @@ Why, rules and how to play it again: `INVENTED-MONTH.md`. The clock of the serve
 | mistake | Métreur | 20/11 types the attachement of ST Ali a second time | 409 Un attachement est déjà en brouillon pour ce contrat : terminez-le ou abandonnez-le. | OK |
 | mistake | Métreur | 20/11 validates the work they typed | 403 Vous n'avez pas cette permission | OK |
 | good | Chef de projet | 20/11 validates the work of the two | left to pay: ST Ali 757.825, ST Sami 906.066 | OK |
+| good | Magasinier | 20/11 110 ml given to ST Ali, 100 laid | 10 ml « à expliquer » (LEFT) | OK |
+| good | Magasinier | 20/11 ST Ali brings back 10 ml | 0 left to explain | OK |
+| good | Gérante | 20/11 a new machine: nobody knows yet what it burns | 420 L for 16 h: NO_REF, nobody is suspected | OK |
+| mistake | Chef Alpha | 20/11 writes 260 L for 8 hours, the digger burns 20 L an hour | 100 L « à expliquer » | OK |
+| good | Chef Alpha | 20/11 says why: « Terrain dur » | TOLD | OK |
+| good | Achat | 20/11 10 ml of the 120 never came: « Relancer » | Madame, Monsieur, Notre commande BC-2026-0001 du 04/11/2026, pour le projet « Alpha », devait être livrée le 06/11/2026. À ce jour, 14 jours après, il nous manque : - 10 ML : Tuyau fonte ductile DN 200 Nous vous demandon | OK |
+| mistake | Achat | 20/11 presses « Faire la lettre » a second time | 409 La lettre COU-2026-0001 est déjà faite par Achat Un. Envoyez-la, ou annulez-la. | OK |
+| good | HYDRA and the Excel | 20/11 the three balances after the pipes, the fuel and the letter | bank 67594.05 / 67594.05, Alpha 2801.5 / 2801.5, Beta 1129.75 / 1129.75 | OK |
 | mistake | Chef Alpha | 23/11 counts 2 781,500: 20 are missing | gap -20, to explain | OK |
 | mistake | Chef Alpha | 23/11 decides alone about his own gap | 403 Vous n'avez pas cette permission | OK |
 | good | HYDRA and the Excel | 23/11 the three balances after the two counts | bank 67594.05 / 67594.05, Alpha 2781.5 / 2781.5, Beta 1129.75 / 1129.75 | OK |
-| mistake | Finance and gérante | 24/11 pay the same invoice in the same second | 201 {"id":"175a5f85-4739-4d93-9011-afa8528b4ea9","state":"SENT","warnings":["Premier virement vers ce RIB : vérifiez-le avec le tiers."]} ; 409 Cette facture est déjà entièrement payée ou en cours de paiement. | OK |
+| mistake | Finance and gérante | 24/11 pay the same invoice in the same second | 201 {"id":"58815abc-4fc4-4659-80e1-708392d0dec8","state":"SENT","warnings":["Premier virement vers ce RIB : vérifiez-le avec le tiers."]} ; 409 Cette facture est déjà entièrement payée ou en cours de paiement. | OK |
 | good | HYDRA and the Excel | 24/11 the three balances after the invoice paid by two people | bank 67087.11 / 67087.11, Alpha 2781.5 / 2781.5, Beta 1129.75 / 1129.75 | OK |
 | mistake | Métreur | 25/11 types 1 000 ml in the décompte, the site laid 100 | 409 « Conduite DN 200 » : 1 000 ML au client, 100 acceptés sur le chantier. Écrivez le motif pour continuer. | OK |
 | good | Métreur, then chef de projet | 25/11 the décompte n°1: 11 250 HT | the client owes 11313.562 | OK |
-| mistake | Finance | 26/11 forgets the advance and asks 2 757,825 for ST Ali, 757,825 are left | 201 {"id":"87a33170-eb74-489b-8307-f08bb64c96f6","state":"SENT","warnings":["Premier virement vers ce RIB : vérifiez-le avec le tiers."]} « Rien n'est dû à ce sous-traitant aujourd'hui : après ce paiement, il aura 4 757, | OK |
+| mistake | Finance | 26/11 forgets the advance and asks 2 757,825 for ST Ali, 757,825 are left | 201 {"id":"cc6e91d4-1f77-4b1f-b53c-4f99c3e3f9a6","state":"SENT","warnings":["Premier virement vers ce RIB : vérifiez-le avec le tiers."]} « Rien n'est dû à ce sous-traitant aujourd'hui : après ce paiement, il aura 4 757, | OK |
 | mistake | Finance | 27/11 types 11 331,562 for the 11 313,562 of the client | WARN Ce client doit 11 313,562 TND sur ce chantier : vous écrivez 18,000 TND de plus. Relisez le montant de la banque. / INFO Au-delà de 1 000,000 TND, une autre personne valide : l'opération reste en brouillon. / INFO B | OK |
 | good | Finance, then gérante | 27/11 the money of the client; above the limit a second person looks | 409 Au-delà de 1000 TND, une autre personne doit valider ce mouvement (vous l'avez saisi). | OK |
 | good | HYDRA and the Excel | 27/11 the three balances after the money of the client | bank 76736.781 / 76736.781, Alpha 2781.5 / 2781.5, Beta 1129.75 / 1129.75 | OK |
@@ -562,15 +578,24 @@ Why, rules and how to play it again: `INVENTED-MONTH.md`. The clock of the serve
 | good | Finance | 30/11 the statement of November: every line has its operation | 0 line(s) left; the bank says 76244.281 | OK |
 | good | HYDRA and the Excel | 30/11 the three balances at the end of the month | bank 76244.281 / 76244.281, Alpha 2781.5 / 2781.5, Beta 1129.75 / 1129.75 | OK |
 | mistake | Gérante | 30/11 wants to close November on the 30th | 409 Le mois de novembre 2026 n'est pas terminé. Clôturez-le à partir du 1/12/2026. | OK |
+| good | Gérante | 01/12 reads what is missing before « Valider le mois » | 1 paiement(s) de fournisseur sans facture (480,000 TND). 1 saisie(s) de terrain du mois à vérifier. 6 dépense(s) du mois à imputer (chantier, lot ou nature) (6 429,750 TND). Un mois plus ancien est encore ouvert : octobr | OK |
 | good | Gérante | 01/12 types the totals of the Excel beside those of HYDRA | 11 totals, all the same | OK |
-| good | Gérante | 01/12 closes November | 200 {"month":"2026-11","label":"novembre 2026","closed":true,"scope":"COMPANY","closedAt":"2026-12-01T08:00:05.730342Z","closedBy":"Gérant","reopenedAt":null,"reope | OK |
+| good | Gérante | 01/12 closes November | 200 {"month":"2026-11","label":"novembre 2026","closed":true,"scope":"COMPANY","closedAt":"2026-12-01T08:00:05.402350Z","closedBy":"Gérant","reopenedAt":null,"reope | OK |
 | mistake | Finance | 01/12 types a payment of 29 November after the close | 409 Le mois du 29/11/2026 est clôturé : choisissez une date dans un mois ouvert. | OK |
-| mistake | Achat | 01/12 finds an invoice of 27 November in the car after the close | 200 {"id":"0a6bbcca-1086-496c-b923-4ef432e26c09","orgId":"758e323c-2dcb-42b1-9097-4ecf9c4809b5","projectId":"d348973d-2101-4ee0-b85e-ebde96427d5e","projectName":"Be 409 Facture sans commande ni réception : HYDRA ne peut | OK |
+| mistake | Achat | 01/12 finds an invoice of 27 November in the car after the close | 200 {"id":"e964cc3f-fc70-47ad-9e36-4b24de01f1c2","orgId":"9267acc0-24e6-43a4-ac8e-bddb504e5cc2","projectId":"08bdb45b-53cc-4b21-891b-31de161346ca","projectName":"Be 409 Facture sans commande ni réception : HYDRA ne peut | OK |
+| good | Gérante | 01/12 opens « Marge par prix » of Alpha | sold 11250, left 3471.5; the dashboard says 3471.5 | OK |
 | mistake | Chef Beta | 01/12 opens the address of the chantier Alpha | 404 Chantier introuvable. | OK |
 | mistake | Gérante of another company | 01/12 tries six addresses of SOC-A | 404, 404, 404, 404, 404, 404 | OK |
+| mistake | Gérante | 01/12 types a wrong password before taking the data | 409 Mot de passe incorrect. | OK |
+| mistake | Finance | 01/12 wants to take the data of the company | 403 Vous n'avez pas cette permission | OK |
+| good | Gérante | 01/12 takes everything: one file | hydra-mes-donnees-2026-12-01.zip, 2691 lines, 23 files, 0 missing; month/compare.py adds up its operations | OK |
+| good | Support | 01/12 comes in with the code of the gérante | reads the balance: 76244.281 | OK |
+| mistake | Support | 01/12 tries to write | 403 Le support lit, et ne change rien. | OK |
+| good | Support | 01/12 two hours and five minutes later, asks again | 401 {"timestamp":"2026-12-01T12:05:00.253Z","status":401,"error":"Unauthorized","path":"/api/cash/pots/92434ebd-2b44-4103-9829-6a51c435b8a7/balance"} | OK |
+| good | Gérante | 01/12 finds the door closed, and who read what | Fermé tout seul | OK |
 <!-- /199 -->
 
-**Totals beside `analyse.py`**: 19 figures, all equal to the millime since T200 (17 of 19 in T199: the money in and out of the bank was 480,000 TND too much, fault F1). The table is the month played again after T200; the first play had 59 lines and 5 marked `fault`.
+**Totals beside `analyse.py`**: since T202, 22 figures, all equal: the 19 below, and the three balances added up from the data the gérante took away. The table is the month of T202, with the six steps after it (83 lines). Before: 19 figures, all equal to the millime since T200 (17 of 19 in T199: the money in and out of the bank was 480,000 TND too much, fault F1). The first play had 59 lines and 5 marked `fault`.
 
 **Faults found**: F1 to F8 in `INVENTED-MONTH.md`, corrected in T200. **Not tried**: a real phone; the design faults are in `design-study-2026-12/FAULTS-SEEN.md`.
 

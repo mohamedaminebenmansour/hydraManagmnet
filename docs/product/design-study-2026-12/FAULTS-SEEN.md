@@ -14,3 +14,4 @@ The design is chosen later, in another session (owner, 26/12/2026). Here is only
 | T179 | A contract, tab « Contrat » | The tab is very long: answers, text, signature, buyer, clauses, prices, guarantee, material, one under the other | 1280, 390 |
 | T201 | « Entreprise » | Fourteen tabs in one line: the last ones (« Connexion », « Mes données », « Support ») are outside the screen on the right, nothing says it | 1280, 390 |
 | T201 | « Entreprise » | The paper with the name, the MF and the RIB stands above every tab: on a phone, the setting that was opened begins at the bottom of the screen | 390 |
+| T202 | « Fiche de prise en main », printed | On a test server with temporary storage, the red warning « Stockage temporaire » and « Aller au contenu » are printed too: the sheet takes two papers instead of one. Not on the real server | paper |

@@ -1,5 +1,5 @@
 /**
- * T199: one invented month, from the first sign-in to « Valider le mois ». One company, two chantiers, eight roles, November 2026. docs/product/INVENTED-MONTH.md
+ * T199, T202: one invented month, from the first sign-in to « Valider le mois ». One company, two chantiers, eight roles, November 2026. docs/product/INVENTED-MONTH.md
  *   OWNER_PASSWORD=… e2e/stories/clock.sh start, then with the same variables: node e2e/stories/199-invented-month.mjs   (UNTIL=<day of the month> stops earlier)
  * The clock of the server and of its database moves with the story (clock.sh). Beside HYDRA, an office person writes the same money in an Excel, with the figures of the real papers,
  * never read in HYDRA: `money` below. month/excel.py makes that Excel; tools/controle/convert.py and analyse.py read it; every total must be the same to the millime.
@@ -65,7 +65,7 @@ const co = {};
 let gerant, bureau, achat, magasin, chefA, chefB, chefProjet, metreur, finance;
 
 // ── Each part keeps a copy of the database: FROM=week3 plays only from there (while one works on this file) ──
-const PARTS = { november: month, week1, orders, week2, week3, week4, december }, FROM = process.env.FROM ?? 'november', KEEP = join(OUT, 'keep');
+const PARTS = { november: month, week1, contracts, orders, week2, week3, week4, december, leaving }, FROM = process.env.FROM ?? 'november', KEEP = join(OUT, 'keep');
 const psqlFile = f => execFileSync('psql', ['-d', process.env.PGDATABASE ?? 'hydra_live', '-q', '-v', 'ON_ERROR_STOP=1', '-f', f], { stdio: 'pipe', maxBuffer: 1 << 28 });
 function keep(part) {
   mkdirSync(KEEP, { recursive: true });
@@ -215,6 +215,32 @@ async function week1() {
 
 }
 
+/** T202: what is missing before the work (T42) and the text of the contract (T179), on the page of ST Ali. */
+async function contracts() {
+  await day(2, '15:00');
+  const url = `/api/subcontracts/${co.ctAli}`, lacks = async () => (await chefProjet.get(`${url}/proofs/ready`)).json.missing, texts = async () => (await chefProjet.get(`${url}/text`)).json;
+  await chefProjet.go(`/sous-traitants/${co.ctAli}?onglet=contrat`); await chefProjet.see('Texte du contrat'); await shot(chefProjet, '25-avant-les-travaux');
+  let gone = await lacks(), model = (await texts()).choices.find(x => x.label.startsWith('Pose'));
+  good('Chef de projet', 'opens the contract of ST Ali, two weeks before the work', gone.map(m => m.text).join(' '), gone.length >= 3);
+  const make = more => chefProjet.post(`${url}/text`, { id: id(), modelId: model.id, lang: 'FR', counts: 'FR', extra: null, last: 0, reason: null, ...more });
+  let r = await make({});
+  mistake('Chef de projet', 'makes the text of the contract before the answers', `${r.status}; ${model.holes.length} places are written « à compléter », the page names each one`, r.status < 300 && model.holes.length > 5);
+  const yes = (kind, more) => ({ kind, answer: 'VALUE', ...more });
+  must(await chefProjet.put(`${url}/facts`, { rev: null, facts: [yes('PRICE', { choice: ['YES'] }), yes('START', { choice: ['DAY'], day: D(16) }), yes('DAYS', { number: 45 }), yes('DAYS_OFF', { choice: ['WEATHER', 'OUR_LATE'] }),
+    yes('LATE', { choice: ['DAY_AMOUNT'], number: 50 }), yes('LATE_CAP', { number: 5 }), yes('NOTICE', { number: 3 }), yes('OUR_LATE', { choice: ['DAYS'] }), yes('PAY', { choice: ['ATTACHMENT'], number: 30 }),
+    yes('ACCEPTS', { choice: ['US'] }), yes('PAPERS', { choice: ['CNSS', 'WORKERS'] }), { kind: 'LOSSES', answer: 'NOTHING' }, yes('MEASURES', { choice: ['BOTH'] })] }), 'facts');
+  const supply = `/api/subcontracts/supply?contractId=${co.ctAli}`, term = (kind, who) => ({ kind, itemId: null, who, price: null, unit: null });
+  must(await chefProjet.put(supply, { rev: (await chefProjet.get(supply)).json.rev, terms: [term('MATERIAL', 'FREE'), term('MACHINE', 'DEDUCT'), term('FUEL', 'HE')] }), 'supply');
+  must(await chefProjet.put(`${url}/papers/guarantee`, { answer: 'NOT_NEEDED', amount: null, until: null, version: 0 }), 'guarantee');
+  r = await make({ lang: 'BOTH', last: (await texts()).made[0].number });
+  const t2 = await texts(), pdf = await chefProjet.page.request.get(new URL(`${url}/text/${t2.made[0].id}/pdf`, chefProjet.page.url()).href);
+  writeFileSync(join(OUT, 'contrat-projet.pdf'), await pdf.body());
+  good('Chef de projet', 'answers the questions and makes the text in French and Arabic', `${r.status}; ${t2.made[0].says} « Projet » on every page: ${t2.draft}`, r.status < 300 && t2.draft && t2.made.length === 2);
+  await chefProjet.go(`/sous-traitants/${co.ctAli}?onglet=contrat`); await shot(chefProjet, '26-texte-du-contrat', 'app-contract-text');
+  gone = await lacks();
+  good('Chef de projet', 'what is still missing', gone.map(m => m.text).join(' ') || 'nothing', gone.length < 3);
+}
+
 async function orders() {
   let r;
   // ── Tuesday 3: the voice of the chef of Alpha becomes a request ────────────────────────────
@@ -319,6 +345,19 @@ async function week2() {
   wrote('bank', { out: 2000, mode: 'Chèque', dest: 'Alpha', bon: '0001201', cat: 'ST Ali', what: 'Avance ST Ali' });
   money.sub['ST Ali Alpha'].push({ date: now, work: 0, paid: 2000, mode: 'Chèque', what: 'Avance' });
   await agree('after the first two payments');
+  // T202: five days before the work of ST Ali, the scan of his contract is not there.
+  const soon = async () => (await chefProjet.get('/api/home')).json.lines.find(l => l.code === 'SUB_START'), line = await soon();
+  await chefProjet.go('/'); await shot(chefProjet, '27-accueil-contrat-bientot');
+  mistake('Chef de projet', 'forgot the scan of the contract, ST Ali starts in 5 days', line ? `« Accueil » says it: ${line.count} contract, ${line.oldest}` : 'nothing is said', line?.target === co.ctAli);
+  const proofs = async () => (await gerant.get(`/api/subcontracts/${co.ctAli}/proofs`)).json;
+  must(await gerant.put(`/api/subcontracts/${co.ctAli}/proofs`, { approval: 'NOT_NEEDED', clauses: [], version: (await proofs()).version }), 'approval');
+  must(await gerant.post(`/api/subcontracts/${co.ctAli}/proofs/sign`, { signedOn: '2026-10-20', version: (await proofs()).version, reason: null }), 'sign');
+  must(await gerant.form(`/api/subcontracts/${co.ctAli}/proofs/file?paper=CONTRACT`, 'nothing', {}, 'file', [paper('contrat-signe')]), 'scan');
+  // The answers that change money (late, its cap, the day of payment) count only once somebody read them beside this scan.
+  const waits = (await gerant.get(`/api/subcontracts/${co.ctAli}/facts`)).json.facts.filter(x => x.waits).map(x => x.now.id);
+  must(await gerant.post(`/api/subcontracts/${co.ctAli}/facts/read`, { ids: waits, rev: null }), 'facts read');
+  const text = (await chefProjet.get(`/api/subcontracts/${co.ctAli}/text`)).json;
+  good('Gérante', 'marks the contract signed, adds its scan and reads the three answers about money', `« Projet » on the text: ${text.draft}; « Accueil »: ${(await soon()) ? 'a line' : 'quiet'}`, !text.draft && !(await soon()));
 
   // ── Thursday 12: the cheque already written, 1500 typed for 150 ────────────────────────────
   await day(12);
@@ -361,8 +400,19 @@ async function week2() {
 
 async function week3() {
   // ── Monday 16 and Tuesday 17: the work, with and without network ────────────────────────────
+  await day(16, '08:00');
+  // T202: the pipes that ST Ali takes in the morning (T41). A followed pipe, one metre for one metre laid.
+  const family = (await gerant.get('/api/item-settings/families')).json.find(f => f.prefix === 'TFO');
+  must(await gerant.put(`/api/items/${co.tube}`, { familyId: family.id, traits: { [family.traits.find(x => x.mainSize).id]: '200' }, unit: 'ML', brand: null, brandReasonId: null, version: (await gerant.get(`/api/items/${co.tube}`)).json.version }), 'family');
+  must(await gerant.post('/api/item-needs', { projectId: co.siteA, itemId: co.tube, articleId: co.a[101], perUnit: 1, quantity: null }), 'need');
+  const depot = sql(`select id from stock_location where project_id = '${co.siteA}' and type = 'SITE' limit 1`), out = { id: id(), kind: 'WORK', locationId: depot, day: now, wholeSite: true, partyId: co.ali, receiver: null };
+  let given = await magasin.form('/api/stock/exits', 'exit', { ...out, lines: [{ itemId: co.tube, quantity: 1100 }] });
+  mistake('Magasinier', 'types 1 100 ml for ST Ali, 110 are in the store', answer(given), given.status >= 400);
+  given = await magasin.form('/api/stock/exits', 'exit', { ...out, id: id(), lines: [{ itemId: co.tube, quantity: 110 }] });
+  good('Magasinier', 'gives the 110 ml to ST Ali', answer(given), given.status < 300);
+
   await day(16, '17:30');
-  const sheet = (chef, site, key, works, more = {}) => chef.form('/api/site-days', 'sheet', { id: key, projectId: site, day: now, lines: [{ kind: 'PEOPLE', name: 'Maçon', quantity: 4, hours: 8 }], works: works.map(([wid, a, q]) => ({ id: wid, articleId: co.a[a], quantity: q })), ...more }, 'files', [paper('jour')]);
+  const sheet = (chef, site, key, works, more = {}) => chef.form('/api/site-days', 'sheet', { id: key, projectId: site, day: now, lines: [{ kind: 'PEOPLE', name: 'Maçon', quantity: 4, hours: 8 }, ...(site === co.siteA ? [{ kind: 'MACHINE', name: 'Pelle 1', quantity: 1, hours: 8, fuel: 160 }] : [])], works: works.map(([wid, a, q]) => ({ id: wid, articleId: co.a[a], quantity: q })), ...more }, 'files', [paper('jour')]);
   const laid = id(), dug = id(), k = id();
   must(await sheet(chefA, co.siteA, k, [[laid, 101, 100], [dug, 102, 60]]), 'sheet');
   let r = await metreur.post(`/api/field-entries/${laid}/accept`, { work: { articleKey: co.a[101], quantity: 100, uom: 'ML' } });
@@ -424,6 +474,32 @@ async function week3() {
   const [la, ls] = [await left(co.ctAli), await left(co.ctSami)];
   good('Chef de projet', 'validates the work of the two', `left to pay: ST Ali ${la}, ST Sami ${ls}`, same(la, 757.825) && same(ls, 906.066));
   await metreur.go(`/sous-traitants/${co.ctAli}`); await shot(metreur, '17-compte-st-ali');
+
+  // T202: given against laid, the fuel of the digger, and the 10 ml that never came ───────────
+  const hands = (await magasin.get('/api/stock/holders')).json.items.find(x => x.party === 'ST Ali'), page = async () => (await magasin.get(`/api/stock/holders/${hands.holderId}`)).json.rows[0];
+  let gap_ = await page();
+  await magasin.go(`/stock/chez-qui/${hands.holderId}`); await shot(magasin, '28-donne-et-pose');
+  good('Magasinier', '110 ml given to ST Ali, 100 laid', `${gap_.toExplain} ml « à expliquer » (${gap_.state})`, gap_.toExplain === 10 && gap_.laid === 100);
+  must(await magasin.form(`/api/stock/holders/${hands.holderId}/acts`, 'act', { id: id(), itemId: co.tube, kind: 'RETURN', quantity: 10, day: now, toLocationId: sql(`select id from stock_location where project_id = '${co.siteA}' and type = 'SITE' limit 1`), reason: null }), 'return');
+  gap_ = await page();
+  good('Magasinier', 'ST Ali brings back 10 ml', `${gap_.toExplain} left to explain`, gap_.toExplain === 0);
+  must(await chefA.form('/api/site-days', 'sheet', { id: id(), projectId: co.siteA, day: now, lines: [{ kind: 'MACHINE', name: 'Pelle 1', quantity: 1, hours: 8, fuel: 260 }], works: [] }, 'files', [paper('jour20')]), 'sheet 20');
+  const digger = async () => (await gerant.get('/api/machines/fuel?month=2026-11-01')).json.items.find(x => x.machine === 'Pelle 1');
+  let f = await digger();
+  good('Gérante', 'a new machine: nobody knows yet what it burns', `${f.litres} L for ${f.hours} h: ${f.state}, nobody is suspected`, f.state === 'NO_REF');
+  must(await gerant.put(`/api/machines/${f.machineId}/burns`, { litresPerHour: 20 }), 'burns'); f = await digger();
+  await gerant.go('/engins/gasoil'); await shot(gerant, '29-gasoil');
+  mistake('Chef Alpha', 'writes 260 L for 8 hours, the digger burns 20 L an hour', `${f.gap} L « à expliquer »`, f.gap === 100);
+  const mine = { id: id(), projectId: co.siteA, machineId: f.machineId, month: '2026-11-01', litres: f.gap, after: null, reason: 'Terrain dur' };
+  must(await chefA.post('/api/machines/fuel/words', mine), 'words');
+  good('Chef Alpha', 'says why: « Terrain dur »', (await digger()).state, (await digger()).state === 'TOLD');
+  const late = async () => (await achat.get(`/api/reminders?kind=SUPPLIER_ORDER&id=${co.order}`)).json, l0 = await late();
+  await achat.go(`/stock/commandes/${co.order}`); await shot(achat, '30-relancer', 'app-remind');
+  const letter = () => achat.post('/api/reminders', { id: id(), kind: 'SUPPLIER_ORDER', aboutId: co.order, lang: 'FR', subject: l0.texts.FR.subject, body: l0.texts.FR.body });
+  good('Achat', '10 ml of the 120 never came: « Relancer »', l0.texts.FR.body.replace(/\s+/g, ' ').slice(0, 220), l0.late && /10(,000)? ML/.test(l0.texts.FR.body));
+  must(await letter(), 'letter'); const twice = await letter();
+  mistake('Achat', 'presses « Faire la lettre » a second time', answer(twice), twice.status === 409);
+  await agree('after the pipes, the fuel and the letter');
 }
 
 async function week4() {
@@ -548,6 +624,7 @@ async function december() {
   const review = (await gerant.get('/api/periods/review?month=2026-11')).json;
   console.log('   review:', JSON.stringify(review.checks ?? review.blocking ?? review).slice(0, 900));
   await gerant.go('/clotures/2026-11'); await shot(gerant, '22-valider-le-mois');
+  good('Gérante', 'reads what is missing before « Valider le mois »', review.warnings.map(w => w.message ?? w.code).join(' '), review.warnings.length > 0);
   // The totals of the Excel, written beside those of HYDRA.
   const page = (await gerant.get('/api/periods/compare?month=2026-11')).json, sum = (rows, k) => +rows.filter(x => x.date >= '2026-11').reduce((n, x) => n + x[k], 0).toFixed(3), all = rows => +rows.reduce((n, x) => n + x.in - x.out, 0).toFixed(3);
   const book = { [co.bank]: money.bank, [co.boxA]: money.boxes.Alpha, [co.boxB]: money.boxes.Beta };
@@ -571,6 +648,12 @@ async function december() {
   for (const m of ['2026-10', '2026-11']) for (const l of (await gerant.get(`/api/periods/compare?month=${m}`)).json.lines) if (called[l.refId]) { const a = accounts[called[l.refId]] ??= { in: 0, out: 0, end: 0 }; if (l.kind === 'POT_IN') a.in += l.hydra; if (l.kind === 'POT_OUT') a.out += l.hydra; if (l.kind === 'POT_END') a.end = l.hydra; }
   for (const [name, p] of [['Alpha', co.siteA], ['Beta', co.siteB]]) { const b = (await gerant.get(`/api/cash/insight/dashboard/projects/${p}`)).json; projects[name] = { in: b.in, out: b.out }; }
   for (const [name, ct] of [['ST Ali Alpha', co.ctAli], ['ST Sami Beta', co.ctSami]]) { const a = (await metreur.get(`/api/subcontracts/${ct}`)).json.account; subs[name] = { work: a.worksTtc - a.retention, paid: a.paid, left: a.left }; }
+  // T202: the margin of each price of Alpha (T39) is the margin of the dashboard, line by line.
+  const board = (await gerant.get(`/api/cash/insight/dashboard/projects/${co.siteA}`)).json.account.margin, prices = (await gerant.get(`/api/projects/${co.siteA}/margin`)).json, total = k => +prices.items.reduce((n, x) => n + num(x[k]), 0).toFixed(3);
+  // By hand, without VAT: 11 250 sold, less 2 575 of ST Ali, 5 005 of pipes, 198,500 of tickets.
+  await gerant.go(`/couts/marge?projectId=${co.siteA}`); await shot(gerant, '31-marge-par-prix');
+  const margin = { sold: total('sold'), left: total('left'), board: num(board.amount) };
+  good('Gérante', 'opens « Marge par prix » of Alpha', `sold ${margin.sold}, left ${margin.left}; the dashboard says ${margin.board}`, same(margin.sold, 11250) && same(margin.left, 11250 - 2575 - 5005 - 198.5) && same(margin.left, margin.board));
   writeFileSync(join(OUT, 'hydra-totaux.json'), JSON.stringify({ accounts, projects, subs }, null, 1));
   // Another chantier, another company.
   r = await chefB.get(`/api/projects/${co.siteA}`);
@@ -579,6 +662,36 @@ async function december() {
   const doors = [`/api/projects/${co.siteA}`, `/api/factures/${co.bill}`, `/api/cash/pots/${co.bank}/balance`, `/api/subcontracts/${co.ctAli}`, `/api/markets/${co.market}`, `/api/receptions/${co.blA}`];
   const codes = []; for (const x of doors) codes.push((await stranger.get(x)).status);
   mistake('Gérante of another company', 'tries six addresses of SOC-A', codes.join(', '), codes.every(x => x === 404 || x === 403));
+}
+
+/** T202: the company takes everything away (T201), then lets the support in for two hours. Nobody dates anything: the clock moves. */
+async function leaving() {
+  await day(1, '11:00', 12);
+  const key = id();
+  let r = await gerant.post('/api/company/takeout', { id: id(), password: 'pas-celui-la' });
+  mistake('Gérante', 'types a wrong password before taking the data', answer(r), r.status >= 400);
+  r = await finance.post('/api/company/takeout', { id: id(), password: finance.who.password });
+  mistake('Finance', 'wants to take the data of the company', answer(r), r.status === 403);
+  must(await gerant.post('/api/company/takeout', { id: key, password: gerant.who.password }), 'takeout');
+  await gerant.go('/entreprise?onglet=donnees');
+  const [zip] = await Promise.all([gerant.page.waitForEvent('download'), gerant.page.evaluate(u => { const a = document.createElement('a'); a.href = u; a.download = ''; a.click(); }, `/api/company/takeout/${key}/file`)]);
+  await zip.saveAs(join(OUT, 'donnees.zip'));
+  const [lines, files, missing] = sql(`select lines, files, missing from data_takeout where id = '${key}'`).split('|').map(Number);
+  await gerant.go('/entreprise?onglet=donnees'); await shot(gerant, '32-mes-donnees');
+  good('Gérante', 'takes everything: one file', `${zip.suggestedFilename()}, ${lines} lines, ${files} files, ${missing} missing; month/compare.py adds up its operations`, lines > 100 && missing === 0);
+  const role = sql(`select id from role where code = 'FINANCE' and org_id is null`), door = must(await gerant.post('/api/company/support', { id: id(), reason: 'Un total ne me paraît pas juste', hours: 2, roleId: role, projectId: null }), 'support');
+  const aid = await arrives({ key: 'aid', name: 'Support', email: '', password: '' });
+  aid.go = Person.prototype.go; aid.call = Person.prototype.call;
+  await aid.go('/support'); await aid.page.locator('#s-code').fill(door.code); await aid.page.locator('#s-name').fill('Aide Une'); await aid.press('Entrer'); await aid.see('Support : lecture seule');
+  await shot(aid, '33-le-support-lit');
+  good('Support', 'comes in with the code of the gérante', `reads the balance: ${(await aid.get(`/api/cash/pots/${co.bank}/balance`)).json.balance}`, true);
+  r = await aid.post('/api/parties', { name: 'X', type: 'SUPPLIER' });
+  mistake('Support', 'tries to write', answer(r), r.status === 403);
+  await day(1, '13:05', 12);
+  r = await aid.get(`/api/cash/pots/${co.bank}/balance`);
+  good('Support', 'two hours and five minutes later, asks again', answer(r), r.status === 401 || r.status === 403);
+  await gerant.go('/entreprise?onglet=support'); await gerant.see('Fermé tout seul'); await shot(gerant, '34-ferme-tout-seul', 'text=Les fois d\'avant');
+  good('Gérante', 'finds the door closed, and who read what', 'Fermé tout seul', true);
 }
 
 /** One payment as Finance asks it. */

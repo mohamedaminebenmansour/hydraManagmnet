@@ -1,10 +1,13 @@
 """T199: the totals of HYDRA beside those of tools/controle/analyse.py, to the millime.
 Usage: python3 compare.py <folder of the story>      reads argent-du-bureau.json and hydra-totaux.json, written by 199-invented-month.mjs
+It reads donnees.zip too, the folder the gérante took away (T201): its operations, added up by hand, must give the same balances (T202).
 It makes the Excel, reads it with convert.py, analyses it with analyse.py, then compares every account, every chantier and every subcontractor."""
+import io
 import json
 import os
 import subprocess
 import sys
+import zipfile
 
 import openpyxl
 
@@ -61,5 +64,16 @@ for name, h in hydra['subs'].items():
     same(f'{name}: work, 10 % kept', h['work'], r['Total crédit (travaux)'])
     same(f'{name}: paid', h['paid'], r['Payé'])
     same(f'{name}: left', h['left'], r['Solde (crédit − payé)'])
+zip_ = at('donnees.zip')
+if os.path.exists(zip_):
+    book = openpyxl.load_workbook(io.BytesIO(zipfile.ZipFile(zip_).read('4 Argent.xlsx')), read_only=True)
+    lines = book['Opérations'].iter_rows(values_only=True)
+    head, left = next(lines), {name.replace('Caisse chantier', 'Caisse'): 0 for name in accounts if name in hydra['accounts']}
+    for r in (dict(zip(head, l)) for l in lines):
+        if r['Statut'] != 'Comptabilisé': continue
+        if r['Vers'] in left: left[r['Vers']] += round((r['Montant'] if r['Montant reçu'] is None else r['Montant reçu']) * 1000)   # an envelope counts for what arrived
+        if r['De'] in left: left[r['De']] -= round(r['Montant'] * 1000)
+    for name, balance in left.items():
+        same(f'{name}: balance in the data taken away', balance / 1000, accounts[name.replace('Caisse', 'Caisse chantier')]['Solde calculé'])
 print(f'\n{bad} difference(s)')
 sys.exit(1 if bad else 0)

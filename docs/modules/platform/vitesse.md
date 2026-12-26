@@ -52,3 +52,8 @@ the plan: 3 to 5 times faster. A new one is written in PL/pgSQL with `cost 1000`
 - The browser keeps no data between two visits (no offline work in the browser: decision of 24/12/2026).
 - Not measured on a real cheap phone, nor on the real server: its processor and its disk decide too. To measure there: the same `speed.spec.ts` with `E2E_BASE_URL`.
 - A company with several years of work (more than about 3,000 payments): the dashboard then reads all the money at each opening. To look at when a company has 10,000 payments.
+
+## Measured again after the ten steps of 26/12/2026 (T202)
+The large company, one user at a time, `SpeedTest` alone on the computer: green. The slowest: the whole company in one download (T201) 3.5 s for 6.5 MB; « Accueil » of the finance 1.2 s; the dashboard 0.9 s; every other page under 1 s.
+On a cheap phone with slow 4G: sign-in 2.2 s, « Accueil » 2.7 s (limit 3 s). Not measured: the real server, a real phone.
+When three test runs share the computer, `SpeedTest` can fail on a page nobody touched: run it alone before looking for a cause.

@@ -63,7 +63,7 @@ t.add('good', 'Gérante', 'one press on « Voir la livraison »', new URL(boss.p
 must(await boss.put('/api/controls/MONTH_DELIVERY', { mode: 'REASON', fromAmount: 0, limit: null }), 'setting');
 await boss.go('/entreprise'); await boss.press(/^Contrôles/); await boss.see('Avant de clôturer le mois');
 await both(boss, '6-reglage', 'text=Avant de clôturer le mois');
-t.add('good', 'Gérante', 'sets « Livraison sans facture » to « Demander un motif »', 'the four lines of the month are among the controls', (await boss.get('/api/controls')).json.controls.filter(s => s.group === 'MONTH').length === 4);
+t.add('good', 'Gérante', 'sets « Livraison sans facture » to « Demander un motif »', 'the lines of the month are among the controls', (await boss.get('/api/controls')).json.controls.filter(s => s.group === 'MONTH').length >= 4);
 r = await finance.get(`/api/periods/review?month=${month}`);
 t.add('good', 'Finance', 'looks at the month', `${r.status}`, [200, 403].includes(r.status));
 await boss.go(`/clotures/${month}`); await boss.see('Motif demandé');

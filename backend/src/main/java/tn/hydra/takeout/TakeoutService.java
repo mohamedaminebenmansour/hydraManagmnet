@@ -162,6 +162,8 @@ public class TakeoutService {
         t.append("Prises le ").append(DAY.format(java.time.Instant.now())).append(" (heure de Tunis) par ").append(me.getFullName()).append(".\r\n\r\n")
                 .append("Chaque fichier Excel est un thème, chaque onglet est une liste. Le nombre de lignes est écrit ici.\r\n")
                 .append("Les colonnes « N° interne » sont les numéros de HYDRA : elles relient les listes entre elles.\r\n")
+                .append("Pour retrouver le solde d'une caisse ou d'une banque : dans « Opérations », comptez les lignes « Comptabilisé ».\r\n")
+                .append("Un transfert arrive pour son « Montant reçu » quand il est écrit : une enveloppe de 1 500 où il manque 50 compte pour 1 450.\r\n")
                 .append("Les pièces, les photos et les sons sont dans le dossier « fichiers ». fichiers/liste.xlsx dit à quoi sert chacun.\r\n")
                 .append("Gardez ce dossier en lieu sûr : il contient tout, aussi les RIB, les contrats et l'argent.\r\n")
                 .append(read).append("\r\nfichiers\r\n  ").append(count).append(" fichiers\r\n");
