@@ -74,10 +74,12 @@ public abstract class ServerTest {
 
     protected static <T> T at(HttpResponse<String> r, String path) { return JsonPath.read(ok(r), path); }
 
-    protected String signIn(UUID user) {
+    protected String signIn(UUID user) { return signIn(user + "@hydra.test", secret); }
+
+    protected String signIn(String email, String password) {
         String csrf = UUID.randomUUID().toString();
         HttpResponse<String> r = send(HttpRequest.newBuilder(uri("/api/auth/login")).header("Content-Type", "application/json").header("X-XSRF-TOKEN", csrf)
-                .header("Cookie", "XSRF-TOKEN=" + csrf).POST(HttpRequest.BodyPublishers.ofString("{\"email\":\"" + user + "@hydra.test\",\"password\":\"" + secret + "\"}")));
+                .header("Cookie", "XSRF-TOKEN=" + csrf).POST(HttpRequest.BodyPublishers.ofString("{\"email\":\"" + email + "\",\"password\":\"" + password + "\"}")));
         assertThat(r.statusCode()).as("login " + r.body()).isEqualTo(200);
         return r.headers().allValues("set-cookie").stream().filter(c -> !c.startsWith("XSRF-TOKEN=")).map(c -> c.substring(0, c.indexOf(';'))).findFirst().orElseThrow();
     }

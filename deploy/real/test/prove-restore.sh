@@ -82,6 +82,15 @@ ROLES=$(compose exec -T db psql -U postgres -d hydra -Atc "select distinct usena
 [ "$ROLES" = "hydra_app postgres" ] || fail "roles connected: $ROLES"
 echo "    the application works with its own limited role"
 
+step "One more company, by the command; the same one twice is refused"
+"$HYDRA" company new "SOC-B" "Gérant B" gerant.b@test.local > "$T/opened"
+grep -q "gerant.b@test.local" "$T/opened" || { cat "$T/opened"; fail "no company was opened"; }
+PW=$(sed -n 's/.*Mot de passe : //p' "$T/opened")
+[ -n "$PW" ] || fail "no password was shown"
+if compose logs 2> /dev/null | grep -qF "$PW"; then fail "the password is in a log"; fi
+if "$HYDRA" company new "SOC-C" "Gérant B" gerant.b@test.local > "$T/out" 2>&1; then fail "the same e-mail twice"; fi
+grep "STOP : Cet e-mail" "$T/out"
+
 step "Somebody works: a photo and a voice are stored"
 head -c 300000 /dev/urandom > "$T/photo.png"
 { printf OggS; head -c 199996 /dev/urandom; } > "$T/voice.ogg"

@@ -8,6 +8,7 @@
 #   hydra restore [id]      rebuild HYDRA on a NEW server; refuses if there is already data
 #   hydra watch             is everything well? then tell the alert service (every 5 minutes by itself)
 #   hydra status            version, last backup, last proof, disk
+#   hydra company new "<company>" "<gérant>" <e-mail>   open one more company on this server; its password is shown once (T204)
 #   hydra second-step-off <e-mail>   the gérant lost the phone and the paper codes: the password alone opens again
 #
 # It never deletes a backup and never writes over existing data.
@@ -265,6 +266,20 @@ SQL
   say "Done. $email signs in with the password alone and must set up the new phone now, in « Mon compte »."
 }
 
+# ---------------------------------------------------------------- the companies (T204)
+# HYDRA itself does it: a second one starts beside the server that works, answers on this screen, and stops. Its log is off, so no password stays anywhere.
+operator() { # <command> [settings]
+  dc run --rm --no-deps -T -e "JAVA_TOOL_OPTIONS=-Xmx700m" api --hydra.command="$1" --hydra.jobs=false --server.port=0 --spring.main.banner-mode=off \
+    --logging.level.root=off --logging.level.tn.hydra=off --logging.level.tn.hydra.document.service=off "${@:2}" < /dev/null 2> /dev/null || return 1
+}
+
+cmd_company() {
+  local what=${1:-}
+  [ "$what" = new ] && [ $# = 4 ] || die 'write: hydra company new "<company>" "<gérant>" <e-mail>'
+  dc exec -T api wget -q -O /dev/null http://127.0.0.1:8080/health < /dev/null > /dev/null 2>&1 || die "HYDRA is not running: hydra status"
+  operator company-new "--hydra.company=$2" "--hydra.gerant=$3" "--hydra.email=$4" || die "no company was opened"
+}
+
 # ---------------------------------------------------------------- first install
 cmd_setup() {
   local line name
@@ -302,8 +317,9 @@ main() {
     restore) load_env; lock; cmd_restore "$@" ;;
     watch) load_env; cmd_watch ;;
     status) load_env; cmd_status ;;
+    company) load_env; cmd_company "$@" ;;
     second-step-off) load_env; cmd_second_step_off "$@" ;;
-    *) sed -n '2,13p' "$HERE/hydra" | sed 's/^# \{0,1\}//' ;;
+    *) sed -n '2,14p' "$HERE/hydra" | sed 's/^# \{0,1\}//' ;;
   esac
 }
 main "$@"
