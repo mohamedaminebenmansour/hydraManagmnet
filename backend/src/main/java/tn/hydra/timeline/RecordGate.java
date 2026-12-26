@@ -83,6 +83,8 @@ public class RecordGate {
         return RecordReader.of(null, auth).hasOne(kind.permissions());
     }
 
+    String nameOf(Authentication auth) { return users.findByEmail(auth.getName()).orElseThrow().getFullName(); }
+
     /** This record, seen by this person, else 404. Gives back who reads. */
     RecordReader open(Authentication auth, RecordKind kind, UUID id) {
         AppUser me = users.findByEmail(auth.getName()).orElseThrow();

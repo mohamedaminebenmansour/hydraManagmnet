@@ -58,6 +58,12 @@ const STATES: Record<SitePhone['state'], [Tone, string]> = {
             @for (x of hours(); track x) { <option [value]="x" [selected]="x === s.setting.reminderHour">À {{ x }} h</option> }
           </select>
         </hydra-field>
+        <hydra-field label="Quand le bureau répond au chantier" for="ph-names" help="« Accepté par … » : la personne sur le chantier sait qui a lu sa saisie. Le bureau voit toujours le nom.">
+          <select #n id="ph-names" class="hy-input" [disabled]="busy()" (change)="sayWho(n.value === 'name')">
+            <option value="name" [selected]="s.sayWho !== false">Dire le nom de la personne</option>
+            <option value="office" [selected]="s.sayWho === false">Dire seulement « Le bureau »</option>
+          </select>
+        </hydra-field>
         <hydra-field label="Prévenir le bureau si un téléphone ne donne plus de nouvelles" for="ph-silent" help="Sur la page d'accueil de la personne qui gère les comptes. Le dimanche ne compte pas.">
           <select #q id="ph-silent" class="hy-input" [disabled]="busy()" (change)="tellAfter(q.value ? +q.value : null)">
             <option value="" [selected]="s.silentDays === null">Jamais</option>
@@ -125,6 +131,8 @@ export class PhonesComponent {
   }
 
   protected tellAfter(days: number | null): void { this.keep(this.api.tellAfter(days)); }
+
+  protected sayWho(yes: boolean): void { this.keep(this.api.sayWho(yes)); }
 
   private keep(saving: Observable<SitePhones>): void {
     this.busy.set(true);

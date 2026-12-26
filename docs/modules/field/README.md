@@ -41,6 +41,7 @@ Deliveries, work done and cash vouchers seen on site, with photos, checked once 
    and `docs/modules/field/equipe.md` — chef d'équipe, teams, EQ-1 to EQ-10, D276
 6. `docs/modules/field/images-telephone.md` — a picture for each trade and article on the phone IM1–IM5, D262
 7. `docs/modules/field/refus.md` — a refusal understood without reading, RF1–RF5, D263
+   and `docs/modules/field/le-chantier-recoit.md` — who answered, and what a photo was good for, SR1–SR4 (T210)
 8. `docs/modules/field/papiers.md` — a paper becomes an invoice, a receipt or a refusal, PA1–PA8, D268
 9. `docs/modules/field/heures-par-metier.md` — `/heures`, hours by trade and by article (T170), HM1–HM6, D289
 10. `docs/modules/field/engins.md` — `/engins`, breakdowns, mechanic, hired machine against its invoice (T171), EN1–EN9, D290

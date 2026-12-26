@@ -23,7 +23,15 @@ import java.util.Objects;
 public class ChangeHistoryService {
 
     /** One page of the history. */
-    public record History(List<Save> saves, boolean hasMore) { }
+    public record History(List<Save> saves, boolean hasMore) {
+        /** T210 (SR1): the names of other people become « Le bureau »; the reader keeps his own. */
+        History without(String mine, String office) {
+            return new History(saves.stream().map(s -> new Save(s.at(), s.userName().equals(mine) || s.origin() != null && s.userName().equals("HYDRA") ? s.userName() : office, s.origin(), s.reason(),
+                    s.items().stream().map(i -> new Item(i.action(), i.target(), i.changes().stream().filter(c -> !DECIDED.equals(c.field())).toList())).toList(), s.more())).toList(), hasMore);
+        }
+    }
+
+    private static final String DECIDED = "Décidé par";
 
     /** Everything written in the same save (HI3). more: how many items are not listed (HI6). */
     public record Save(String at, String userName, String origin, String reason, List<Item> items, int more) { }

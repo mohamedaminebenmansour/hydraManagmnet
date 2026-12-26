@@ -50,6 +50,19 @@ describe('PhonesComponent (T128)', () => {
     expect(el.querySelector('hydra-qr path')!.getAttribute('d')).toBe('M1 0h1v1h-1zM0 1h1v1h-1z');
   });
 
+  it('T210: the site reads a name, or « Le bureau »', () => {
+    const { page, http } = open(false);
+    const choice = (page.nativeElement as HTMLElement).querySelector<HTMLSelectElement>('#ph-names')!;
+    expect(choice.value).toBe('name');
+    choice.value = 'office';
+    choice.dispatchEvent(new Event('change'));
+    const sent = http.expectOne('/api/phones/names');
+    expect(sent.request.body).toEqual({ sayWho: false });
+    sent.flush({ setting, silentDays: 2, sayWho: false, items: [], people: [] });
+    page.detectChanges();
+    expect(choice.value).toBe('office');
+  });
+
   it('changes one setting and keeps the others', () => {
     const { page, http } = open(false);
     const wifi = (page.nativeElement as HTMLElement).querySelector<HTMLSelectElement>('#ph-wifi')!;

@@ -64,7 +64,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `extra_work_file` | V134 | market | — |  |
 | `extra_work_setting` | V134 | market | — |  |
 | `facture` | V34 | field, purchase, subcontract | cash, check, cost, dossier, machine, mobile, period, withholding | ⚠ |
-| `facture_line` | V34 | — | cost, purchase, stock |  |
+| `facture_line` | V34 | — | cost, field, purchase, stock |  |
 | `facture_situation` | V148 | subcontract | cash, dossier |  |
 | `facture_tax` | V114 | purchase | period, withholding |  |
 | `folder_access` | V15 | security | — |  |
@@ -107,7 +107,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `mkt_stop_cause` | V122 | market | field, letter |  |
 | `mkt_stop_file` | V122 | market | — |  |
 | `mobile_phone` | V136 | auth | — |  |
-| `mobile_setting` | V136 | auth | — |  |
+| `mobile_setting` | V136 | auth, field | — | ⚠ |
 | `money_alert_setting` | V83 | cash | — |  |
 | `money_alert_snooze` | V83 | cash | — |  |
 | `money_request` | V138 | cash | mobile, need, notice, process |  |
@@ -198,8 +198,8 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `sub_advance_word` | V158 | subcontract | — |  |
 | `sub_amendment` | V89 | subcontract | — |  |
 | `sub_amendment_line` | V89 | subcontract | article, cash, stock |  |
-| `sub_attachment` | V87 | subcontract | article, cash, dossier, opening, period, project, start, stock, tax |  |
-| `sub_attachment_line` | V87 | subcontract | article, stock, tax |  |
+| `sub_attachment` | V87 | subcontract | article, cash, dossier, field, opening, period, project, start, stock, tax |  |
+| `sub_attachment_line` | V87 | subcontract | article, field, stock, tax |  |
 | `sub_charge` | V87 | subcontract | — |  |
 | `sub_contract` | V87 | subcontract | article, cash, dossier, field, letter, machine, market, mobile, need, opening, period, project, start, stock, tax, voice |  |
 | `sub_contract_check` | V120 | subcontract | dossier |  |

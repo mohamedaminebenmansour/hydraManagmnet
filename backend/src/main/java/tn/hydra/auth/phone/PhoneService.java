@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 import tn.hydra.audit.EventLogService;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.exception.ResourceNotFoundException;
+import tn.hydra.field.SiteAnswer;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 
@@ -34,14 +35,16 @@ public class PhoneService {
     public record Person(UUID id, String name) {}
 
     /** silentDays: working days without news before the office is told; null = never. Not in the setting: the phone has no use for it. */
-    public record Phones(Setting setting, Integer silentDays, List<Phone> items, List<Person> people) {}
+    public record Phones(Setting setting, Integer silentDays, boolean sayWho, List<Phone> items, List<Person> people) {}
 
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
     private final EventLogService audit;
     private final PhoneSilence silence;
+    private final SiteAnswer answer;
 
-    public PhoneService(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit, PhoneSilence silence) {
+    public PhoneService(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit, PhoneSilence silence, SiteAnswer answer) {
+        this.answer = answer;
         this.silence = silence;
         this.jdbc = jdbc;
         this.users = users;
@@ -66,7 +69,7 @@ public class PhoneService {
                 rs.getObject(5, OffsetDateTime.class), rs.getString(6), quiet.contains(rs.getObject(1, UUID.class))), setting.signedInDays(), org);
         // Who to call comes first; the rest keeps its order.
         List<Phone> sorted = items.stream().sorted(Comparator.comparing(Phone::quiet).reversed()).toList();
-        return new Phones(setting, silence.days(org), sorted, jdbc.query("""
+        return new Phones(setting, silence.days(org), answer.saysWho(org), sorted, jdbc.query("""
                 select id, full_name from app_user where org_id = ? and is_active and not is_owner and id <> ? order by full_name
                 """, (rs, i) -> new Person(rs.getObject(1, UUID.class), rs.getString(2)), org, me.getId()));
     }
@@ -108,6 +111,12 @@ public class PhoneService {
                        photos_on_wifi = excluded.photos_on_wifi, reminder_hour = excluded.reminder_hour, updated_by = excluded.updated_by, updated_at = now()
                 """, me.getOrgId(), s.signedInDays(), s.voiceSeconds(), Boolean.TRUE.equals(s.photosOnWifi()), s.reminderHour(), me.getId());
         audit.log("PHONE_SETTING", "mobile_setting", me.getOrgId(), "{\"days\":" + s.signedInDays() + "}");
+        return list(auth);
+    }
+
+    @Transactional
+    public Phones sayWho(Authentication auth, boolean yes) {
+        answer.change(me(auth), yes);
         return list(auth);
     }
 

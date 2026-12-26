@@ -30,7 +30,10 @@ public class VoiceMine {
     public record Became(String kind, String title, String state) {}
 
     /** heardBy: who heard it first (T197). asked: a question that waits for me. closed: why it was closed with nothing made. */
-    public record Said(boolean heard, String heardBy, Office asked, Office answer, List<Became> became, String closed) {}
+    public record Said(boolean heard, String heardBy, Office asked, Office answer, List<Became> became, String closed) {
+        /** T210: the company does not say the names to the site. */
+        public Said by(String name) { return new Said(heard, name, asked, answer, became, closed); }
+    }
 
     /** state: PENDING, ACCEPTED or REFUSED, like the other entries of the phone. speaker: empty when I said it. */
     public record Row(UUID id, UUID projectId, String state, Instant saidAt, Instant endedAt, String endedBy, String note, String speaker, List<UUID> files, Said said) {}

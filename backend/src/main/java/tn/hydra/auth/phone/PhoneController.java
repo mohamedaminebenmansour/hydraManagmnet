@@ -24,6 +24,7 @@ import java.util.UUID;
  *   POST /api/mobile/sign-out    the phone: this phone stops
  *   GET  /api/phones, POST /api/phones/{id}/stop     the office: who manages the accounts
  *   PUT  /api/phones/setting     the office: how long a phone stays signed in
+ *   PUT  /api/phones/names       the office: does the site read who answered (T210)
  *   PUT  /api/phones/silence     the office: after how many working days without news it is told (T146)
  */
 @RestController
@@ -77,6 +78,13 @@ public class PhoneController {
     @PutMapping("/api/phones/setting")
     @PreAuthorize("hasAuthority('PERM_ORG_SETTINGS')")
     public PhoneService.Phones change(@RequestBody PhoneService.Setting body, Authentication auth) { return phones.change(auth, body); }
+
+    public record WhoRule(boolean sayWho) {}
+
+    /** T210. */
+    @PutMapping("/api/phones/names")
+    @PreAuthorize("hasAuthority('PERM_ORG_SETTINGS')")
+    public PhoneService.Phones names(@RequestBody WhoRule body, Authentication auth) { return phones.sayWho(auth, body.sayWho()); }
 
     @PutMapping("/api/phones/silence")
     @PreAuthorize("hasAuthority('PERM_ORG_SETTINGS')")

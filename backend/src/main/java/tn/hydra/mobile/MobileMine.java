@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 import tn.hydra.answer.AnswerVoice;
 import tn.hydra.answer.RefuseReason;
 import tn.hydra.ticket.TicketStatus;
+import tn.hydra.field.SiteAnswer;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 import tn.hydra.voice.VoiceMine;
@@ -37,12 +38,13 @@ public class MobileMine {
      * files: the ids already received. result: what the office kept (« 38 ML »). article: null while the entry waits, the phone knows the name of articleId.
      * step: of the transfer of a MONEY (DRAFT, IN_TRANSIT, POSTED, VOID). reasonCode: a reason that the phone says in its language, reasonNote what was
      * added to it; reason: both in French, for an older app. reasonVoice: the office spoke, GET /api/mobile/answers/{id}/voice (T141); reasonVoiceErased: it spoke, and the delay of the company deleted the sound (T197).
+     * used: one true sentence when what was sent was good for something (T210). decidedBy: « Le bureau » when the company does not say the name.
      * message: MESSAGE only (T183), what the office did with it; partyName: who said it when it was shared.
      */
     public record Item(UUID id, String kind, UUID projectId, String state, String stateLabel, Instant capturedAt, Instant decidedAt,
                        String decidedBy, String reason, String result, String note, String partyName, String paperRef, BigDecimal quantity,
                        String uom, BigDecimal amount, UUID articleId, String article, UUID correctsId, List<UUID> files,
-                       String step, String reasonCode, String reasonNote, boolean reasonVoice, boolean reasonVoiceErased, VoiceMine.Said message) {}
+                       String step, String reasonCode, String reasonNote, boolean reasonVoice, boolean reasonVoiceErased, VoiceMine.Said message, String used) {}
 
     public record Mine(List<Item> items) {}
 
@@ -50,8 +52,10 @@ public class MobileMine {
     private final AppUserRepository users;
     private final AnswerVoice voices;
     private final VoiceMine messages;
+    private final SiteAnswer answer;
 
-    public MobileMine(JdbcTemplate jdbc, AppUserRepository users, AnswerVoice voices, VoiceMine messages) {
+    public MobileMine(JdbcTemplate jdbc, AppUserRepository users, AnswerVoice voices, VoiceMine messages, SiteAnswer answer) {
+        this.answer = answer;
         this.messages = messages;
         this.voices = voices;
         this.jdbc = jdbc;
@@ -61,6 +65,7 @@ public class MobileMine {
     @Transactional(readOnly = true)
     public Mine read(Authentication auth) {
         AppUser me = users.findByEmail(auth.getName()).orElseThrow();
+        boolean who = answer.saysWho(me.getOrgId());
         List<Item> items = new ArrayList<>(jdbc.query("""
                 select e.id, e.kind, e.project_id, e.status as state, null as state_label, e.captured_at, e.decided_at, d.full_name as decided_by, e.refuse_reason as reason,
                        case when e.done_quantity is not null then trim(to_char(e.done_quantity, 'FM999999999990.###'), '.') || ' ' || e.done_uom
@@ -69,13 +74,14 @@ public class MobileMine {
                        e.note, e.party_name, e.paper_ref, e.quantity, e.uom, e.amount, coalesce(e.article_id, e.asked_article_id) as article_id,
                        e.article_label as article, e.corrects_id,
                        (select array_agg(m.id order by m.created_at, m.id) from site_media m where m.entry_id = e.id) as files, e.received_at,
-                       null as step, e.refuse_code, v.content is not null as refuse_voice, v.erased_at is not null as voice_erased
+                       null as step, e.refuse_code, v.content is not null as refuse_voice, v.erased_at is not null as voice_erased, %s as used
                   from site_entry e left join answer_voice v on v.id = e.id left join app_user d on d.id = e.decided_by
                  where e.org_id = ? and e.author_id = ? and (e.status = 'PENDING' or coalesce(e.decided_at, e.received_at) > now() - make_interval(days => ?))
                 union all
                 select s.id, 'PROBLEM', t.project_id, t.status, t.status, s.captured_at, t.closed_at, null, null, null,
                        t.description, null, null, null, null, null, null, t.title, null,
-                       (select array_agg(m.id order by m.created_at, m.id) from site_problem_media m where m.problem_id = s.id), s.received_at, null, null, false, false
+                       (select array_agg(m.id order by m.created_at, m.id) from site_problem_media m where m.problem_id = s.id), s.received_at, null, null, false, false,
+                       case when t.status in ('DONE', 'CLOSED') then 'Votre message a servi : le souci est réglé.' end
                   from site_problem s join ticket t on t.id = s.ticket_id
                  where s.org_id = ? and s.author_id = ? and (t.status not in ('CLOSED', 'CANCELLED') or s.received_at > now() - make_interval(days => ?))
                 union all
@@ -85,19 +91,19 @@ public class MobileMine {
                        r.captured_at, r.decided_at, d.full_name, r.refuse_reason,
                        case when m.id is not null then trim(to_char(m.amount, 'FM999999999990.###'), '.') || ' TND' end,
                        r.reason, null, null, null, null, r.amount, null, p.name, null, null, r.created_at,
-                       m.status, r.refuse_code, v.content is not null, v.erased_at is not null
+                       m.status, r.refuse_code, v.content is not null, v.erased_at is not null, null
                   from money_request r join cash_pot p on p.id = r.pot_id left join app_user d on d.id = r.decided_by left join cash_movement m on m.id = r.movement_id left join answer_voice v on v.id = r.id
                  where r.org_id = ? and r.asked_by = ? and (r.status = 'PENDING' or r.decided_at > now() - make_interval(days => ?))
                 union all
                 select h.id, 'TEAM', y.project_id, 'ACCEPTED', 'Reçu', h.captured_at, h.received_at, null, null, null,
-                       null, null, null, h.people, null, null, null, null, null, null, h.received_at, null, null, false, false
+                       null, null, null, h.people, null, null, null, null, null, null, h.received_at, null, null, false, false, null
                   from site_day_phone h join site_day y on y.id = h.day_id
                  where h.org_id = ? and h.author_id = ? and h.received_at > now() - make_interval(days => ?)
                  order by received_at desc, id limit ?
-                """, (rs, i) -> item(rs), me.getOrgId(), me.getId(), DAYS, me.getOrgId(), me.getId(), DAYS,
+                """.formatted(SiteAnswer.USED), (rs, i) -> item(rs, who), me.getOrgId(), me.getId(), DAYS, me.getOrgId(), me.getId(), DAYS,
                 me.getOrgId(), me.getId(), DAYS, me.getOrgId(), me.getId(), DAYS, MAX));
-        messages.read(me, DAYS, MAX).forEach(m -> items.add(new Item(m.id(), "MESSAGE", m.projectId(), m.state(), null, m.saidAt(), m.endedAt(), m.endedBy(), m.said().closed(), null, m.note(), m.speaker(),
-                null, null, null, null, null, null, null, m.files(), null, null, null, false, false, m.said())));
+        messages.read(me, DAYS, MAX).forEach(m -> items.add(new Item(m.id(), "MESSAGE", m.projectId(), m.state(), null, m.saidAt(), m.endedAt(), name(m.endedBy(), who), m.said().closed(), null, m.note(), m.speaker(),
+                null, null, null, null, null, null, null, m.files(), null, null, null, false, false, who || m.said().heardBy() == null ? m.said() : m.said().by(SiteAnswer.OFFICE), used(m.said()))));
         return new Mine(items);
     }
 
@@ -111,15 +117,22 @@ public class MobileMine {
         return voices.read(me.getOrgId(), mine ? id : null);
     }
 
-    private static Item item(ResultSet rs) throws SQLException {
+    private static Item item(ResultSet rs, boolean who) throws SQLException {
         String label = rs.getString("state_label");
         Array files = rs.getArray("files");
         return new Item(rs.getObject("id", UUID.class), rs.getString("kind"), rs.getObject("project_id", UUID.class), rs.getString("state"),
-                label == null ? null : "PROBLEM".equals(rs.getString("kind")) ? TicketStatus.from(label).label() : label, at(rs, "captured_at"), at(rs, "decided_at"), rs.getString("decided_by"),
+                label == null ? null : "PROBLEM".equals(rs.getString("kind")) ? TicketStatus.from(label).label() : label, at(rs, "captured_at"), at(rs, "decided_at"), name(rs.getString("decided_by"), who),
                 rs.getString("reason"), rs.getString("result"), rs.getString("note"), rs.getString("party_name"), rs.getString("paper_ref"),
                 rs.getBigDecimal("quantity"), rs.getString("uom"), rs.getBigDecimal("amount"), rs.getObject("article_id", UUID.class),
                 rs.getString("article"), rs.getObject("corrects_id", UUID.class), files == null ? List.of() : List.of((UUID[]) files.getArray()),
-                rs.getString("step"), rs.getString("refuse_code"), RefuseReason.note(rs.getString("refuse_code"), rs.getString("reason")), rs.getBoolean("refuse_voice"), rs.getBoolean("voice_erased"), null);
+                rs.getString("step"), rs.getString("refuse_code"), RefuseReason.note(rs.getString("refuse_code"), rs.getString("reason")), rs.getBoolean("refuse_voice"), rs.getBoolean("voice_erased"), null, rs.getString("used"));
+    }
+
+    private static String name(String person, boolean who) { return who || person == null ? person : SiteAnswer.OFFICE; }
+
+    private static String used(VoiceMine.Said said) {
+        if (said.became().stream().anyMatch(b -> "NEED".equals(b.kind()) && "DONE".equals(b.state()))) return "Votre message a servi : la demande est servie.";
+        return said.became().stream().anyMatch(b -> "PROBLEM".equals(b.kind()) && List.of("DONE", "CLOSED").contains(b.state())) ? "Votre message a servi : le souci est réglé." : null;
     }
 
     private static Instant at(ResultSet rs, String column) throws SQLException {

@@ -67,6 +67,7 @@ import { FieldEntryDialogComponent } from './field-entry-dialog.component';
               <p class="result"><i class="pi pi-arrow-right" aria-hidden="true"></i>
                 @if (e.kind === 'PAPER') { Devenu : } @if (r.link) { <a [routerLink]="r.link">{{ r.label }}</a> } @else { <strong>{{ r.label }}</strong> }</p>
             }
+            @if (e.used) { <p class="result"><i class="pi pi-check" aria-hidden="true"></i> {{ e.mine ? e.used : 'A servi : ' + goodFor(e.used) }}</p> }
             @if (e.correctedById) { <p><a [routerLink]="['/terrain', e.correctedById]">Voir la correction</a></p> }
             @else if (correctable()) {
               <button pButton type="button" label="Corriger" icon="pi pi-pencil" [outlined]="true" (click)="correcting.set(true)"></button>
@@ -108,6 +109,7 @@ export class FieldDetailComponent {
   private id = '';
 
   readonly look = entryLook;
+  protected goodFor(sentence: string): string { return sentence.slice(sentence.indexOf(' : ') + 3); }
   readonly kind = kindOf;
   data = signal<SiteEntryDetail | null>(null);
   error = signal(false);

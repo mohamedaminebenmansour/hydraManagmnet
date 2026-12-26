@@ -51,7 +51,7 @@ public class SiteEntryQuery {
                            String decidedByName, Instant decidedAt, String refuseReason, boolean refuseVoice, boolean refuseVoiceErased, UUID blId, UUID movementId, String resultRef,
                            String resultStatus, String lot, String article, BigDecimal doneQuantity, String doneUom,
                            BigDecimal lat, BigDecimal lng, BigDecimal accuracyM, UUID correctsId, UUID correctedById,
-                           boolean mine, boolean sameChecker, String askedArticleKey, String madeBy, String paperKind, UUID factureId) {}
+                           boolean mine, boolean sameChecker, String askedArticleKey, String madeBy, String paperKind, UUID factureId, String used) {}
 
     public record EntryPage(List<EntryRow> items, long total, int page, int size, BigDecimal totalAmount, long pending) {}
 
@@ -89,8 +89,10 @@ public class SiteEntryQuery {
     private final AppUserRepository users;
     private final FileStorage storage;
     private final SitePlaces stores;
+    private final SiteAnswer answer;
 
-    public SiteEntryQuery(JdbcTemplate jdbc, AppUserRepository users, FileStorage storage, SitePlaces stores) {
+    public SiteEntryQuery(JdbcTemplate jdbc, AppUserRepository users, FileStorage storage, SitePlaces stores, SiteAnswer answer) {
+        this.answer = answer;
         this.stores = stores;
         this.jdbc = jdbc;
         this.users = users;
@@ -266,7 +268,7 @@ public class SiteEntryQuery {
             select e.*, p.name as project_name, a.full_name as author_name, d.full_name as decided_name,
                    (select count(*) from site_media m where m.entry_id = e.id and m.kind = 'PHOTO') as photos,
                    av.content is not null as refuse_voice, av.erased_at is not null as refuse_voice_erased,
-                   e.status = 'PENDING' and coalesce(may.ok, false) as can_check,
+                   e.status = 'PENDING' and coalesce(may.ok, false) as can_check, %s as used,
                    coalesce(bl.reference, fc.reference, cm.number, cm.label) as result_ref, coalesce(bl.status, fc.status, cm.status) as result_status,
                    (select t.name from sub_contract s join party t on t.id = s.party_id where s.id = e.contract_id) as made_by,
                    (select c.id from site_entry c where c.corrects_id = e.id and c.status <> 'REFUSED' limit 1) as corrected_by,
@@ -282,30 +284,32 @@ public class SiteEntryQuery {
                      case when abs(e.clock_gap_seconds) > 600 then 'CLOCK' end,
                      case when e.source = 'mobile' and e.lat is null then 'NO_POSITION' end,
                      case when e.position_mocked then 'MOCKED' end], null) as warnings
-            """;
+            """.formatted(SiteAnswer.USED);
 
     private List<EntryRow> read(AppUser me, String tail, List<Object> args) {
         List<Object> all = new ArrayList<>(args.size() + 2);
         all.add(me.getOrgId());
         all.add(me.getId());
         all.addAll(args);
+        boolean who = answer.saysWho(me.getOrgId());
         return jdbc.query(COLUMNS + FROM + " " + MAY + " left join app_user d on d.id = e.decided_by left join bon_livraison bl on bl.id = e.bl_id"
-                + " left join cash_movement cm on cm.id = e.movement_id left join facture fc on fc.id = e.facture_id left join answer_voice av on av.id = e.id" + tail, (rs, i) -> row(rs, me), all.toArray());
+                + " left join cash_movement cm on cm.id = e.movement_id left join facture fc on fc.id = e.facture_id left join answer_voice av on av.id = e.id" + tail, (rs, i) -> row(rs, me, who), all.toArray());
     }
 
-    private static EntryRow row(ResultSet rs, AppUser me) throws SQLException {
-        UUID author = rs.getObject("author_id", UUID.class);
+    private static EntryRow row(ResultSet rs, AppUser me, boolean who) throws SQLException {
+        UUID author = rs.getObject("author_id", UUID.class), by = rs.getObject("decided_by", UUID.class);
+        boolean said = who || by == null || !me.getId().equals(author) || me.getId().equals(by);          // SR1: only the person who sent it reads « Le bureau »
         return new EntryRow(rs.getObject("id", UUID.class), rs.getObject("project_id", UUID.class), rs.getString("project_name"),
                 rs.getString("kind"), rs.getString("source"), rs.getString("status"), rs.getString("author_name"), rs.getString("reported_by"),
                 at(rs, "captured_at"), at(rs, "received_at"), rs.getString("note"), rs.getString("party_name"), rs.getString("paper_ref"),
                 rs.getBigDecimal("quantity"), rs.getString("uom"), rs.getBigDecimal("amount"), rs.getLong("photos"),
-                List.of((String[]) rs.getArray("warnings").getArray()), rs.getBoolean("can_check"), rs.getString("decided_name"),
+                List.of((String[]) rs.getArray("warnings").getArray()), rs.getBoolean("can_check"), said ? rs.getString("decided_name") : SiteAnswer.OFFICE,
                 at(rs, "decided_at"), rs.getString("refuse_reason"), rs.getBoolean("refuse_voice"), rs.getBoolean("refuse_voice_erased"), rs.getObject("bl_id", UUID.class), rs.getObject("movement_id", UUID.class),
                 rs.getString("result_ref"), rs.getString("result_status"), rs.getString("lot"), rs.getString("article_label"),
                 rs.getBigDecimal("done_quantity"), rs.getString("done_uom"), rs.getBigDecimal("lat"), rs.getBigDecimal("lng"),
                 rs.getBigDecimal("accuracy_m"), rs.getObject("corrects_id", UUID.class), rs.getObject("corrected_by", UUID.class),
                 me.getId().equals(author), author.equals(rs.getObject("decided_by", UUID.class)), rs.getString("asked_article_id"), rs.getString("made_by"), rs.getString("paper_kind"),
-                rs.getObject("facture_id", UUID.class));
+                rs.getObject("facture_id", UUID.class), rs.getString("used"));
     }
 
     /** Same name, or the only one that contains what is written on the paper. A suggestion: the person sees it and can change it. */

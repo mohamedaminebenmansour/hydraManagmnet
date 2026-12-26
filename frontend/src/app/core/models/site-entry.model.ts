@@ -46,6 +46,8 @@ export interface SiteEntry {
   correctsId: string | null;
   correctedById: string | null;
   mine: boolean;
+  /** T210: one true sentence when it was good for something. */
+  used?: string | null;
   sameChecker: boolean;
   /** T114: the article said on site, and the subcontractor who did the work (said at the check). */
   askedArticleKey?: string | null;

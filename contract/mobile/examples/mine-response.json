@@ -28,7 +28,8 @@
       "reasonNote": null,
       "reasonVoice": false,
       "reasonVoiceErased": false,
-      "message": null
+      "message": null,
+      "used": "Votre photo a servi : ce travail est dans l'attachement n° 3."
     },
     {
       "id": "00000000-0000-4000-8000-000000000015",
@@ -56,7 +57,8 @@
       "reasonNote": null,
       "reasonVoice": false,
       "reasonVoiceErased": false,
-      "message": null
+      "message": null,
+      "used": null
     },
     {
       "id": "00000000-0000-4000-8000-000000000017",
@@ -84,7 +86,8 @@
       "reasonNote": null,
       "reasonVoice": false,
       "reasonVoiceErased": false,
-      "message": null
+      "message": null,
+      "used": null
     },
     {
       "id": "00000000-0000-4000-8000-000000000018",
@@ -112,7 +115,8 @@
       "reasonNote": null,
       "reasonVoice": false,
       "reasonVoiceErased": false,
-      "message": null
+      "message": null,
+      "used": null
     },
     {
       "id": "00000000-0000-4000-8000-000000000019",
@@ -154,7 +158,8 @@
         "answer": null,
         "became": [],
         "closed": null
-      }
+      },
+      "used": null
     },
     {
       "id": "00000000-0000-4000-8000-000000000020",
@@ -200,7 +205,8 @@
           }
         ],
         "closed": null
-      }
+      },
+      "used": null
     }
   ]
 }
