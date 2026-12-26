@@ -715,3 +715,36 @@ Why, rules and how to play it again: `INVENTED-MONTH.md`. The clock of the serve
 <!-- /39 -->
 
 **Fault found and corrected**: « Reste », the figure of the page, was the last column and outside the screen at 1280 px. It is now beside the state.
+
+## The company leaves with its data, and the support (T201)
+
+`frontend/e2e/stories/201-leave-and-support.mjs`: the gérant of every company of the server, finance, and a person of the support; pictures at 1280 and 390 px. The database was the one of all the stories: 25 invented companies.
+
+<!-- 201 -->
+| Kind | Who | What they did | What HYDRA did | |
+|---|---|---|---|---|
+| good | Gérante | opens « Mes données » | Télécharger tout : 665 lignes et 0 fichier | OK |
+| mistake | Gérante | types a wrong password | Mot de passe incorrect. | OK |
+| good | Gérante | types the good one: one folder comes | hydra-mes-donnees-2026-12-26.zip, 216 lists. aujourd'hui, samedi 26 décembre, à 12:15, par Gérante Un 668 lignes, 0 fichier, 191 Ko Parti en entier | OK |
+| good | Gérante | looks for the other company of the same name in the folder | nothing of it | OK |
+| mistake | Finance | opens the address of the page | 403 Vous n'avez pas cette permission | OK |
+| mistake | Gérant of the other company | uses the address of this download | 404 Ce téléchargement n'existe pas. | OK |
+| mistake | Gérante | opens yesterday's address again | 409 Ce téléchargement n'est plus ouvert : demandez-le à nouveau. | OK |
+| good | The gérants of the 25 companies of the server | each takes the data of the company | 20358 lines, 601 files, 0 named as missing; ten lists counted against the database, no number of another company | OK |
+| good | Gérante | chooses two hours and says why | Ouvrir jusqu'à 14:16 | OK |
+| good | Gérante | opens | La porte est ouverte jusqu'à 14:16 | OK |
+| mistake | Gérante | opens a second one on another computer | 409 Un accès est déjà ouvert. Fermez-le d'abord pour en ouvrir un autre. | OK |
+| mistake | Support | types a wrong code | Ce code n'ouvre rien : il est mal écrit, terminé ou fermé. Demandez au gérant. | OK |
+| good | Support | types the code, in small letters | Support : lecture seule, jusqu'à 14:16. Vous voyez ce que voit « Finance ». | OK |
+| mistake | Support | tries to write a supplier | 403 Le support lit, et ne change rien. | OK |
+| mistake | Support | tries to take an Excel | 409 Le support ne peut pas ouvrir les fichiers. Demandez-le au gérant. | OK |
+| mistake | Support | tries to take the data of the company | 403 Vous n'avez pas cette permission | OK |
+| good | Gérante | looks at what was read | Ce qu'il a lu Entreprise et réglages à 12:16 Chantiers à 12:16 À payer à 12:16 Fournisseurs et tiers à 12:16 Accueil à 12:16 Historique Qui a changé quoi, et quand | OK |
+| good | Gérante | opens the list of the people | the support is not in it | OK |
+| good | Support | opens one more page after the hour | L'accès est terminé. Pour revenir, demandez un nouveau code au gérant. | OK |
+| good | Gérante | comes back later | Une facture ne passe pas Ouvert par Gérante Un, vu comme Finance. Entré : Aide Une. A lu : Entreprise et réglages, Chantiers, À payer, Fournisseurs et tiers, Accueil. Fermé tout seul à 12:16 | OK |
+| good | Gérante | reads the history | DATA_TAKEOUT_ASKED, DATA_TAKEN_OUT, DATA_TAKEOUT_ASKED, DATA_TAKEN_OUT, SUPPORT_OPENED, SUPPORT_ENTERED, SUPPORT_CLOSED_ALONE | OK |
+<!-- /201 -->
+
+**Fault found and corrected**: opened directly, `/support` jumped to « Se connecter »: the person of the support never saw where to write the code.
+**Said, not corrected**: the buttons that write stay on the screen of the support; the server refuses them.

@@ -968,6 +968,7 @@ job_title = Fonction
 last_login_at = -
 password_changed_at = -
 first_login_at = -
+is_support = -
 
 [user_role] Rôle (title = role_id)
 user_id = -
@@ -1374,3 +1375,25 @@ decided_min = Saisies lues à temps, au moins (%) | number
 refused_max = Saisies refusées, au plus (%) | number
 arabic_by = Texte arabe relu, dit par | ref:app_user
 arabic_at = Texte arabe relu le | time
+
+[data_takeout] Données emportées
+asked_by = Demandé par | ref:app_user
+asked_at = Demandé le | time
+taken_at = Parti en entier le | time
+lists = Listes | number
+lines = Lignes | number
+files = Fichiers | number
+missing = Fichiers absents | number
+bytes = Taille (octets) | number
+
+[support_access] Accès du support
+reason = Pourquoi
+role_id = Voit ce que voit | ref:role
+code_hash = -
+opened_by = Ouvert par | ref:app_user
+opened_at = Ouvert le | time
+ends_at = Fin prévue | time
+closed_at = Fermé le | time
+closed_by = Fermé par | ref:app_user
+entered_at = Entré le | time
+entered_by = Nom de la personne

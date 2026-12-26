@@ -7,7 +7,7 @@
 |---|---|---|
 | VI-1 | The first download weighs at most 495 kB. The limit goes down when the weight goes down, never up | `frontend/angular.json` |
 | VI-2 | The sign-in and the home page open in 3 seconds on a phone with slow 4G (1.6 Mbit/s, 150 ms) and a processor 4 times slower, nothing kept from a visit before | `frontend/e2e/speed.spec.ts` |
-| VI-3 | With a large company, each address that reads answers in 1 second; the home page, the dashboard, a PDF and an Excel of everything in 2 seconds; for the gérant, a chef de chantier, a chef de projet and the finance | `SpeedTest` |
+| VI-3 | With a large company, each address that reads answers in 1 second; the home page, the dashboard, a PDF and an Excel of everything in 2 seconds; the whole company in one download (T201) in 8 seconds; for the gérant, a chef de chantier, a chef de projet and the finance | `SpeedTest` |
 | VI-4 | A list has pages: no answer over 200 kB, except those named in the test with their reason, and the Excel | `SpeedTest` |
 | VI-5 | **No amount is kept aside to go faster.** A wrong fast amount is worse than a slow right one | – |
 | VI-6 | A right (`hydra_sees_…`, `hydra_…_turn`) is asked once per chantier, never once per line, when the lines can be thousands. The list of the chantiers is written `with once as materialized (…)`: with a simple sub-query, PostgreSQL reads it again for each line as soon as its statistics are old, and « Demandes du chantier » went from 0,3 to 15 seconds. The same for a heavy view joined to the chantiers: made once (`materialized`), then joined (« Dépenses », 35 seconds → 0,05) | `MyActionsSql`, `ExtraQuery`, `CostQuery` |

@@ -91,6 +91,7 @@ public class SecurityConfig {
                     .requestMatchers("/api/auth/forgot-password").permitAll()
                     .requestMatchers("/api/auth/reset-password").permitAll()
                     .requestMatchers("/api/auth/reset-password/check").permitAll()
+                    .requestMatchers("/api/support/sign-in").permitAll()
                     .requestMatchers("/error").permitAll()
                     .requestMatchers("/health").permitAll()
                     .anyRequest().authenticated())

@@ -5,6 +5,7 @@ import org.springframework.stereotype.Component;
 import tn.hydra.ticket.TicketType;
 
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -12,7 +13,7 @@ import java.util.UUID;
 
 /** T83: the name of another record, instead of its id. Always inside one company (a role or a rights list of HYDRA has none). Every {@code ref:} of words.txt is here (HistoryWordsTest). */
 @Component
-class RecordNames {
+public class RecordNames {
 
     static final String GONE = "(supprimé)";
 
@@ -67,8 +68,17 @@ class RecordNames {
         this.jdbc = jdbc;
     }
 
-    static boolean knows(String table) {
+    public static boolean knows(String table) {
         return NAME.containsKey(table) || List.of("doc_folder", "role_code", "ticket_category").contains(table);
+    }
+
+    /** T201: the names of all the records of a table, by id: a whole list is written at once. */
+    public Map<String, String> all(UUID org, String table) {
+        String sql = table.equals("doc_folder") ? "select f.id::text, f.name from doc_folder f join project p on p.id = f.project_id where p.org_id = ?"
+                : "select t.id::text, " + NAME.get(table) + " from " + table + " t where t.org_id = ? or t.org_id is null";
+        Map<String, String> names = new HashMap<>();
+        jdbc.query(sql, r -> { names.put(r.getString(1), r.getString(2)); }, org);
+        return names;
     }
 
     String name(UUID org, String table, String id) {

@@ -11,6 +11,7 @@ const drawn = <T>(page: Promise<T>): Promise<T> => Promise.all([page, import('./
 export const routes: Routes = [
   ...(DEV ? [{ path: 'modeles', loadComponent: () => drawn(import('./features/modeles/modeles.component')).then(m => m.ModelesComponent) }] : []),
   { path: 'login', loadComponent: () => import('./features/login/login.component').then(m => m.LoginComponent) },
+  { path: 'support', loadComponent: () => import('./features/support/support-sign-in.component').then(m => m.SupportSignInComponent) },
   // U3 — account pages (outside the shell, no menu)
   { path: 'premiere-connexion', loadComponent: () => drawn(import('./features/account/first-login.component')).then(m => m.FirstLoginComponent) },
   { path: 'deux-etapes', loadComponent: () => drawn(import('./features/account/second-step-page.component')).then(m => m.SecondStepPageComponent) },

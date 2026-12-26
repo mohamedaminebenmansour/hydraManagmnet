@@ -12,3 +12,5 @@ The design is chosen later, in another session (owner, 26/12/2026). Here is only
 | T191 | « Courriers », the list | A subject in Arabic is written from left to right: its last words come first | 1280, 390 |
 | T191 | « Courriers », « Règles » | The panel is long: the models are under eleven fields, a phone must scroll a lot | 390 |
 | T179 | A contract, tab « Contrat » | The tab is very long: answers, text, signature, buyer, clauses, prices, guarantee, material, one under the other | 1280, 390 |
+| T201 | « Entreprise » | Fourteen tabs in one line: the last ones (« Connexion », « Mes données », « Support ») are outside the screen on the right, nothing says it | 1280, 390 |
+| T201 | « Entreprise » | The paper with the name, the MF and the RIB stands above every tab: on a phone, the setting that was opened begins at the bottom of the screen | 390 |

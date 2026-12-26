@@ -41,6 +41,11 @@ main { flex: 1; min-width: 0; padding: var(--hy-5); outline: 0; }
   border-radius: var(--hy-r); background: var(--hy-bad); color: var(--hy-on-brand); font-weight: 600;
 }
 
+.support {
+  display: flex; align-items: flex-start; gap: var(--hy-2); margin-bottom: var(--hy-4); padding: var(--hy-3) var(--hy-4);
+  border-radius: var(--hy-r); background: var(--hy-wait-soft); color: var(--hy-wait); font-weight: 600;
+}
+
 /* Keyboard: the first Tab of a page offers to jump over the menu. */
 .skip { position: fixed; left: var(--hy-3); top: -60px; z-index: 1100; padding: var(--hy-3); border-radius: var(--hy-r); background: var(--hy-brand); color: var(--hy-on-brand); }
 .skip:focus { top: var(--hy-3); }

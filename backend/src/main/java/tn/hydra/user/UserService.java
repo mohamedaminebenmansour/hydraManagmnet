@@ -107,7 +107,7 @@ public class UserService {
                 from app_user u
                 left join user_role ur on ur.user_id = u.id
                 left join role r on r.id = ur.role_id
-                where u.org_id = ?
+                where u.org_id = ? and not u.is_support
                 order by u.full_name, r.code
                 """, me.getOrgId());
 
@@ -668,6 +668,7 @@ public class UserService {
                 .orElseThrow(() -> new BusinessRuleException("USER_NOT_FOUND", "Utilisateur introuvable"));
         if (!me.getOrgId().equals(target.getOrgId()))
             throw new BusinessRuleException("USER_NOT_FOUND", "Utilisateur introuvable");
+        if (target.isSupport()) throw new BusinessRuleException("USER_NOT_FOUND", "Utilisateur introuvable");      // T201: only « Entreprise > Support » opens it
         if (target.getId().equals(me.getId()))
             throw new BusinessRuleException("SELF_ACTION", "Cette action n'est pas possible sur votre propre compte");
         if (Boolean.TRUE.equals(target.getIsOwner()))
@@ -857,7 +858,7 @@ public class UserService {
                                     and last_login_at < now() - interval '30 days') as dormant30,
                   count(*) filter (where is_active = false) as inactive,
                   (select count(*) from toxic_pair_override where org_id = ?) as signed_exceptions
-                from app_user where org_id = ?
+                from app_user where org_id = ? and not is_support
                 """, me.getOrgId(), me.getOrgId());
         return new UserSummary(
                 ((Number) row.get("active")).longValue(),

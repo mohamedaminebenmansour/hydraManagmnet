@@ -27,6 +27,8 @@
 /api/claims/{id} = mkt_claim
 /api/company-start/marks/{item} = 'BANK'
 /api/company/groupements/{id} = groupement
+/api/company/support/{id} = support_access
+/api/company/takeout/{id} = data_takeout
 /api/contract-models/{id} = sub_model
 /api/controle/justifications/{lineKey} = 'VOISIN'
 /api/controle/validations/{key} = 'VOISIN'

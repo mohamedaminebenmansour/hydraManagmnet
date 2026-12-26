@@ -22,6 +22,7 @@ import tn.hydra.audit.EventLogService;
 import tn.hydra.auth.AuthController.CodeRequest;
 import tn.hydra.auth.AuthController.MeResponse;
 import tn.hydra.auth.second.SecondStepService;
+import tn.hydra.auth.support.SupportVisit;
 import tn.hydra.cash.count.HeldMoney;
 import tn.hydra.security.HydraUserDetailsService;
 import tn.hydra.security.PasswordChangeRequiredFilter;
@@ -139,13 +140,15 @@ public class SignIn {
         });
     }
 
-    MeResponse me(String email, HttpSession session) {
+    /** support: this session is the one of the support, and until when (T201). */
+    public MeResponse me(String email, HttpSession session) {
         AppUser u = users.findByEmail(email).orElseThrow();
         boolean owner = Boolean.TRUE.equals(u.getIsOwner());
         Set<String> perms = owner ? permissions.allPermissions() : permissions.permissionsOf(u.getId());
         return new MeResponse(u.getId(), u.getEmail(), u.getFullName(), owner, Boolean.TRUE.equals(u.getMustChangePassword()),
                 u.getPhone(), u.getJobTitle(), u.getLastLoginAt(), u.getPasswordChangedAt(), perms, held.holdsBox(u),
-                session != null && Boolean.TRUE.equals(session.getAttribute(PasswordChangeRequiredFilter.SECOND_STEP_FLAG)));
+                session != null && Boolean.TRUE.equals(session.getAttribute(PasswordChangeRequiredFilter.SECOND_STEP_FLAG)),
+                session != null && session.getAttribute(SupportVisit.SESSION_KEY) instanceof SupportVisit v ? v : null);
     }
 
     private void remember(AppUser u, HttpServletResponse response) {
