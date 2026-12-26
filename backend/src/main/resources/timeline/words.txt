@@ -395,6 +395,8 @@ advance_amount = Avance | money
 advance_recovery_rate = Remboursement de l'avance | percent
 accept_days = Délai de réponse du client (jours) | number
 final_acceptance_on = Réception définitive | date
+provisional_acceptance_on = Réception provisoire | date
+warranty_months = Délai de garantie (mois) | number
 retention_on = Retenue de garantie attendue le | date
 pay_days = Délai de paiement du client (jours) | number
 

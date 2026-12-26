@@ -177,7 +177,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T233 | **Road 3, step 20.** What it saved, and the price tested with three companies (`docs/product/ROAD-3.md`) | — | todo | — | T232 |
 | T234 | **Road 4, step 2.** What can stop the week, read by HYDRA (`docs/product/ROAD-4.md`) | claude | review | `feature/site-week` | T228 |
 | T235 | **Road 4, step 3.** Promised and done, causes (`docs/product/ROAD-4.md`) | claude | review | `feature/site-week` | T234 |
-| T236 | **Road 4, step 7.** « Fin de chantier »: what is missing to be paid to the end (`docs/product/ROAD-4.md`) | — | todo | — | T226 |
+| T236 | **Road 4, step 7.** « Fin de chantier »: what is missing to be paid to the end (`docs/product/ROAD-4.md`) | claude | review | `feature/site-closing` | T226 |
 | T237 | **Road 4, step 8.** « Agréments » of material by the client (`docs/product/ROAD-4.md`) | — | todo | — | T236 |
 | T238 | **Road 4, step 9.** Papers that end, one list (`docs/product/ROAD-4.md`) | — | todo | — | T237 |
 | T239 | **Road 4, step 13.** File of the works given to the client (`docs/product/ROAD-4.md`) | — | todo | — | T237 |
@@ -382,6 +382,7 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 ## Handoff notes
 
 - **Road 4 (claude, 26/12/2026): T228, T234, T235, T229, T227, T226, T236, T237, T238, T230, asked by the owner: « twenty new steps, make the first ten ».** Plan `docs/product/ROAD-4.md`. Each branch is cut from the one before, after T223.
+- **T236: branch `feature/site-closing`.** « Fin de chantier » on the market: eight steps, the money each holds, dates said once (docs/modules/market/fin-de-chantier.md, D316, V186)
 - **T226: branch `feature/people-import`.** A list of people pasted from Excel in « Nos gens » (PT-18). The first month is not imported: a day worked is written on its sheet only.
 - **T227: branch `feature/machines-touch`.** Machines by touch on the sheet of the day (FJ18). Also corrected: « Réparé » was shown to a chef that the server refuses.
 - **T229: branch `feature/site-meeting`.** « Réunion de chantier »: page `/reunion`, V185, D315.

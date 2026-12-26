@@ -296,6 +296,7 @@ A MARKET_DECOMPTE_CANCELLED = Décompte émis repris en brouillon
 A MARKET_DECOMPTE_ABANDONED = Décompte abandonné
 A MARKET_EXPECTED_SET = Date d'encaissement donnée
 A MARKET_EXPECTED_CLEARED = Date d'encaissement retirée
+A MARKET_ACCEPTANCE_SAID = Marché : réceptions et garantie
 A MARKET_RETENTION_DATES = Dates de la retenue de garantie changées
 A MARKET_RETENTION_BACK = Retenue de garantie rendue
 A MARKET_RETENTION_UNMARKED = Encaissement rendu aux décomptes

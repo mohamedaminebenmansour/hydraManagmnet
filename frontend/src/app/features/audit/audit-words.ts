@@ -121,7 +121,7 @@ export const ACTIONS: Record<string, string> = {
   // marchés et sous-traitance
   MARKET_CREATED: 'Marché créé', MARKET_CHANGED: 'Marché modifié', MARKET_DECOMPTE_OPENED: 'Décompte ouvert', MARKET_DECOMPTE_CHANGED: 'Décompte modifié',
   MARKET_DECOMPTE_ISSUED: 'Décompte émis', MARKET_DECOMPTE_CANCELLED: 'Décompte émis repris en brouillon', MARKET_DECOMPTE_ABANDONED: 'Décompte abandonné',
-  MARKET_EXPECTED_SET: 'Date d\'encaissement donnée', MARKET_EXPECTED_CLEARED: 'Date d\'encaissement retirée', MARKET_RETENTION_DATES: 'Dates de la retenue de garantie changées',
+  MARKET_EXPECTED_SET: 'Date d\'encaissement donnée', MARKET_EXPECTED_CLEARED: 'Date d\'encaissement retirée', MARKET_ACCEPTANCE_SAID: 'Marché : réceptions et garantie', MARKET_RETENTION_DATES: 'Dates de la retenue de garantie changées',
   MARKET_RETENTION_BACK: 'Retenue de garantie rendue', MARKET_RETENTION_UNMARKED: 'Encaissement rendu aux décomptes', MARKET_CAUTION_ADDED: 'Caution ajoutée', MARKET_CAUTION_CHANGED: 'Caution modifiée',
   DELAY_SETTINGS_CHANGED: 'Règles des délais et des arrêts changées', STOP_CAUSE_SAVED: 'Cause d\'arrêt enregistrée', CONTRACT_CARD_SAVED: 'Fiche contrat enregistrée',
   SERVICE_ORDER_ADDED: 'Ordre de service enregistré', SERVICE_ORDER_CANCELLED: 'Ordre de service annulé', SERVICE_ORDER_RESERVES: 'Réserves sur un ordre de service',

@@ -473,6 +473,8 @@ signed = frozen, then « Corriger » with a reason or an avenant, which does not
 **D314 (26/12/2026, T228, T234, T235)**: « La semaine » is one page per chantier and per week, not a planning: works, who, days, what is missing. What can stop the work is read from the module that holds it, never typed again. Who leads the team answers with one touch; a work not done has a cause from the list of the company. The count is of works, never a mark for a person. Chosen by Claude at the request of the owner.
 
 **D315 (26/12/2026, T229)**: a decision of a meeting is a task of « Signalements », not a new kind of record: the person finds it in their own list, and the meeting reads its state. Only somebody without an account is closed on the page of the meeting. Chosen by Claude at the request of the owner.
+
+**D316 (26/12/2026, T236)**: the end of a chantier is a list read from what exists, never a new file to fill. A person says three facts only (réception provisoire, délai de garantie, réception définitive); the delay of the guarantee is asked from the market, never given by HYDRA.
 The days late on our side are proposed with the sheets of these days, and a person adds them, a part of them, or none with a reason. A day counts once. The stopped workers are counted, never priced. Friday evening counts as Friday (Y-10).
 
 **D254 (24/12/2026, owner's yes to small fixes before the trial, recommended option taken, T127)**: on the phone of the site, the act done most is first and wide, everything else stays one press away; every form of the site has the same panel, photo button,
