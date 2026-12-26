@@ -666,9 +666,8 @@ public class UserService {
         AppUser me = users.findByEmail(auth.getName()).orElseThrow();
         AppUser target = users.findById(id)
                 .orElseThrow(() -> new BusinessRuleException("USER_NOT_FOUND", "Utilisateur introuvable"));
-        if (!me.getOrgId().equals(target.getOrgId()))
+        if (!me.getOrgId().equals(target.getOrgId()) || target.isSupport())      // T201: only « Entreprise > Support » opens it
             throw new BusinessRuleException("USER_NOT_FOUND", "Utilisateur introuvable");
-        if (target.isSupport()) throw new BusinessRuleException("USER_NOT_FOUND", "Utilisateur introuvable");      // T201: only « Entreprise > Support » opens it
         if (target.getId().equals(me.getId()))
             throw new BusinessRuleException("SELF_ACTION", "Cette action n'est pas possible sur votre propre compte");
         if (Boolean.TRUE.equals(target.getIsOwner()))
