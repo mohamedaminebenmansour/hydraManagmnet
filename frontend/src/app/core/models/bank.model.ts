@@ -136,13 +136,13 @@ export interface StateLook { label: string; icon: string; color: string; soft: s
 /** State of a line for the table: linked, or « à expliquer » by age (colour + icon + word). */
 export function bankLineLook(state: string): StateLook {
   switch (state) {
-    case 'MATCHED': return { label: 'Rapprochée', icon: 'pi-check-circle', color: '#15803d', soft: '#f0fdf4' };
-    case 'TO_REVIEW': return { label: 'À vérifier', icon: 'pi-eye', color: '#7c3aed', soft: '#f5f3ff' };
-    case 'TO_APPROVE': return { label: 'À valider', icon: 'pi-user-plus', color: '#7c3aed', soft: '#f5f3ff' };
-    case '0_30': return { label: 'À expliquer (< 30 j)', icon: 'pi-question-circle', color: '#1d4ed8', soft: '#eff6ff' };
-    case '31_90': return { label: 'À expliquer (31–90 j)', icon: 'pi-clock', color: '#b45309', soft: '#fffbeb' };
-    case 'OVER_90': return { label: 'À expliquer (> 90 j)', icon: 'pi-exclamation-triangle', color: '#b91c1c', soft: '#fef2f2' };
-    default: return { label: state, icon: 'pi-circle', color: '#475569', soft: '#f1f5f9' };
+    case 'MATCHED': return { label: 'Rapprochée', icon: 'pi-check-circle', color: 'var(--hy-ok)', soft: 'var(--hy-ok-soft)' };
+    case 'TO_REVIEW': return { label: 'À vérifier', icon: 'pi-eye', color: 'var(--hy-info)', soft: 'var(--hy-info-soft)' };
+    case 'TO_APPROVE': return { label: 'À valider', icon: 'pi-user-plus', color: 'var(--hy-info)', soft: 'var(--hy-info-soft)' };
+    case '0_30': return { label: 'À expliquer (< 30 j)', icon: 'pi-question-circle', color: 'var(--hy-brand)', soft: 'var(--hy-brand-soft)' };
+    case '31_90': return { label: 'À expliquer (31–90 j)', icon: 'pi-clock', color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)' };
+    case 'OVER_90': return { label: 'À expliquer (> 90 j)', icon: 'pi-exclamation-triangle', color: 'var(--hy-bad)', soft: 'var(--hy-bad-soft)' };
+    default: return { label: state, icon: 'pi-circle', color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)' };
   }
 }
 

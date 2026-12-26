@@ -1,7 +1,6 @@
 import { Component, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { TextareaModule } from 'primeng/textarea';
 import { SelectModule } from 'primeng/select';
@@ -30,11 +29,11 @@ import { EmptyStateComponent } from '@app/shared/empty-state.component';
 import { LoadErrorComponent } from '@app/shared/load-error.component';
 import { DocumentFileActionsComponent } from '@app/shared/document-file-actions.component'; // PHASE-B-DOC-ACTIONS
 import { docTypeVisual, docStatusVisual } from '@app/shared/chantier-visual';
+import { ButtonComponent } from '@app/shared/ui/button.component';
 
 @Component({
     selector: 'app-documents',
-    imports: [
-        FormsModule, ButtonModule, InputTextModule, TextareaModule, SelectModule,
+    imports: [ButtonComponent, FormsModule, InputTextModule, TextareaModule, SelectModule,
         DialogModule, TagModule, ChipModule, MultiSelectModule, FileUploadModule,
         TooltipModule,
         ProgressBarModule, EmptyStateComponent, LoadErrorComponent,

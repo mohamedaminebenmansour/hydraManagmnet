@@ -21,69 +21,69 @@ export interface TypeVisual {
 /** Identité visuelle par type de chantier. */
 export const CHANTIER_TYPE_VISUAL: Record<string, TypeVisual> = {
   RESERVOIR: {
-    icon: 'pi-database', color: '#0891b2', soft: '#ecfeff',
-    gradient: 'linear-gradient(135deg, #22d3ee 0%, #0891b2 100%)',
+    icon: 'pi-database', color: 'var(--hy-brand)', soft: 'var(--hy-brand-soft)',
+    gradient: 'var(--hy-brand)',
     label: 'Réservoir'
   },
   RESEAU: {
-    icon: 'pi-sitemap', color: '#4f46e5', soft: '#eef2ff',
-    gradient: 'linear-gradient(135deg, #818cf8 0%, #4f46e5 100%)',
+    icon: 'pi-sitemap', color: 'var(--hy-info)', soft: 'var(--hy-info-soft)',
+    gradient: 'var(--hy-info)',
     label: 'Réseau'
   },
   BRANCHEMENTS: {
-    icon: 'pi-share-alt', color: '#0d9488', soft: '#f0fdfa',
-    gradient: 'linear-gradient(135deg, #2dd4bf 0%, #0d9488 100%)',
+    icon: 'pi-share-alt', color: 'var(--hy-brand)', soft: 'var(--hy-brand-soft)',
+    gradient: 'var(--hy-brand)',
     label: 'Branchements'
   },
   MIXTE: {
-    icon: 'pi-th-large', color: '#7c3aed', soft: '#f5f3ff',
-    gradient: 'linear-gradient(135deg, #a78bfa 0%, #7c3aed 100%)',
+    icon: 'pi-th-large', color: 'var(--hy-info)', soft: 'var(--hy-info-soft)',
+    gradient: 'var(--hy-info)',
     label: 'Mixte'
   },
   AUTRE: {
-    icon: 'pi-folder', color: '#64748b', soft: '#f8fafc',
-    gradient: 'linear-gradient(135deg, #94a3b8 0%, #64748b 100%)',
+    icon: 'pi-folder', color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)',
+    gradient: 'var(--hy-ink-2)',
     label: 'Autre'
   },
   // ── natures métier hydraulique (miroir du backend ProjectType) ─────────
   ADDUCTION: {
-    icon: 'pi-compass', color: '#2563eb', soft: '#eff6ff',
-    gradient: 'linear-gradient(135deg, #60a5fa 0%, #2563eb 100%)',
+    icon: 'pi-compass', color: 'var(--hy-brand)', soft: 'var(--hy-brand-soft)',
+    gradient: 'var(--hy-brand)',
     label: 'Adduction'
   },
   IRRIGATION: {
-    icon: 'pi-sun', color: '#b45309', soft: '#fffbeb',
-    gradient: 'linear-gradient(135deg, #fbbf24 0%, #b45309 100%)',
+    icon: 'pi-sun', color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)',
+    gradient: 'var(--hy-wait)',
     label: 'Irrigation'
   },
   VANNE: {
-    icon: 'pi-sliders-h', color: '#0ea5e9', soft: '#f0f9ff',
-    gradient: 'linear-gradient(135deg, #38bdf8 0%, #0284c7 100%)',
+    icon: 'pi-sliders-h', color: 'var(--hy-brand)', soft: 'var(--hy-brand-soft)',
+    gradient: 'var(--hy-brand)',
     label: 'Chambre de vanne'
   },
   FORAGE: {
-    icon: 'pi-angle-double-down', color: '#92400e', soft: '#fffbeb',
-    gradient: 'linear-gradient(135deg, #d97706 0%, #92400e 100%)',
+    icon: 'pi-angle-double-down', color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)',
+    gradient: 'var(--hy-wait)',
     label: 'Forage'
   },
   POMPAGE: {
-    icon: 'pi-cog', color: '#ea580c', soft: '#fff7ed',
-    gradient: 'linear-gradient(135deg, #fb923c 0%, #ea580c 100%)',
+    icon: 'pi-cog', color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)',
+    gradient: 'var(--hy-wait)',
     label: 'Station de pompage'
   },
   ASSAINISSEMENT: {
-    icon: 'pi-filter', color: '#059669', soft: '#ecfdf5',
-    gradient: 'linear-gradient(135deg, #34d399 0%, #059669 100%)',
+    icon: 'pi-filter', color: 'var(--hy-ok)', soft: 'var(--hy-ok-soft)',
+    gradient: 'var(--hy-ok)',
     label: 'Assainissement'
   },
   REHABILITATION: {
-    icon: 'pi-refresh', color: '#7c3aed', soft: '#f5f3ff',
-    gradient: 'linear-gradient(135deg, #a78bfa 0%, #7c3aed 100%)',
+    icon: 'pi-refresh', color: 'var(--hy-info)', soft: 'var(--hy-info-soft)',
+    gradient: 'var(--hy-info)',
     label: 'Réhabilitation'
   },
   BASSIN: {
-    icon: 'pi-inbox', color: '#0891b2', soft: '#ecfeff',
-    gradient: 'linear-gradient(135deg, #22d3ee 0%, #0e7490 100%)',
+    icon: 'pi-inbox', color: 'var(--hy-brand)', soft: 'var(--hy-brand-soft)',
+    gradient: 'var(--hy-brand)',
     label: 'Bassin'
   }
 };
@@ -101,8 +101,8 @@ export interface StatusVisual {
 
 /** Feu tricolore du cycle de vie du chantier. */
 export const CHANTIER_STATUS_VISUAL: Record<string, StatusVisual> = {
-  ACTIF:   { icon: 'pi-play',         color: '#16a34a', soft: '#f0fdf4', label: 'En cours' },
-  CLOTURE: { icon: 'pi-lock',         color: '#64748b', soft: '#f1f5f9', label: 'Clôturé' }
+  ACTIF:   { icon: 'pi-play',         color: 'var(--hy-ok)', soft: 'var(--hy-ok-soft)', label: 'En cours' },
+  CLOTURE: { icon: 'pi-lock',         color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)', label: 'Clôturé' }
 };
 
 export function statusVisual(s: string | null | undefined): StatusVisual {
@@ -117,19 +117,19 @@ export interface DocTypeVisual {
 
 /** Icône métier par type de document — reconnaissable au premier regard. */
 export const DOC_TYPE_VISUAL: Record<string, DocTypeVisual> = {
-  APD:           { icon: 'pi-file',        color: '#64748b', soft: '#f1f5f9' },
-  ETUDE:         { icon: 'pi-book',        color: '#2563eb', soft: '#eff6ff' },
-  PLAN:          { icon: 'pi-map',         color: '#7c3aed', soft: '#f5f3ff' },
-  PV_RECEPTION:  { icon: 'pi-verified',    color: '#16a34a', soft: '#f0fdf4' },
-  MARCHE:        { icon: 'pi-briefcase',   color: '#b45309', soft: '#fffbeb' },
-  FACTURE:       { icon: 'pi-euro',        color: '#dc2626', soft: '#fef2f2' },
-  SITUATION:     { icon: 'pi-chart-line',  color: '#0891b2', soft: '#ecfeff' },
-  BON_LIVRAISON: { icon: 'pi-truck',       color: '#ca8a04', soft: '#fefce8' },
-  BON_PAIEMENT:  { icon: 'pi-receipt',     color: '#0f766e', soft: '#f0fdfa' },
-  RAPPORT:       { icon: 'pi-file-edit',   color: '#475569', soft: '#f8fafc' },
-  PHOTO:         { icon: 'pi-camera',      color: '#db2777', soft: '#fdf2f8' },
-  HSE:           { icon: 'pi-shield',      color: '#ea580c', soft: '#fff7ed' },
-  AUTRE:         { icon: 'pi-file',        color: '#64748b', soft: '#f1f5f9' }
+  APD:           { icon: 'pi-file',        color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)' },
+  ETUDE:         { icon: 'pi-book',        color: 'var(--hy-brand)', soft: 'var(--hy-brand-soft)' },
+  PLAN:          { icon: 'pi-map',         color: 'var(--hy-info)', soft: 'var(--hy-info-soft)' },
+  PV_RECEPTION:  { icon: 'pi-verified',    color: 'var(--hy-ok)', soft: 'var(--hy-ok-soft)' },
+  MARCHE:        { icon: 'pi-briefcase',   color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)' },
+  FACTURE:       { icon: 'pi-euro',        color: 'var(--hy-bad)', soft: 'var(--hy-bad-soft)' },
+  SITUATION:     { icon: 'pi-chart-line',  color: 'var(--hy-brand)', soft: 'var(--hy-brand-soft)' },
+  BON_LIVRAISON: { icon: 'pi-truck',       color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)' },
+  BON_PAIEMENT:  { icon: 'pi-receipt',     color: 'var(--hy-brand-strong)', soft: 'var(--hy-brand-soft)' },
+  RAPPORT:       { icon: 'pi-file-edit',   color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)' },
+  PHOTO:         { icon: 'pi-camera',      color: 'var(--hy-bad)', soft: 'var(--hy-bad-soft)' },
+  HSE:           { icon: 'pi-shield',      color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)' },
+  AUTRE:         { icon: 'pi-file',        color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)' }
 };
 
 export function docTypeVisual(t: string | null | undefined): DocTypeVisual {
@@ -145,12 +145,12 @@ export interface DocStatusVisual {
 
 /** Cycle de vie documentaire : brouillon → revue → approuvé / rejeté / obsolète. */
 export const DOC_STATUS_VISUAL: Record<string, DocStatusVisual> = {
-  DRAFT:      { icon: 'pi-pencil',       color: '#64748b', soft: '#f1f5f9', label: 'Brouillon' },
-  IN_REVIEW:  { icon: 'pi-clock',        color: '#ea580c', soft: '#fff7ed', label: 'En revue' },
-  APPROVED:   { icon: 'pi-check-circle', color: '#16a34a', soft: '#f0fdf4', label: 'Approuvé' },
-  REJECTED:   { icon: 'pi-times-circle', color: '#dc2626', soft: '#fef2f2', label: 'Rejeté' },
-  SUPERSEDED: { icon: 'pi-history',      color: '#94a3b8', soft: '#f8fafc', label: 'Obsolète' },
-  ARCHIVED:   { icon: 'pi-folder',      color: '#64748b', soft: '#f1f5f9', label: 'Archivé' }
+  DRAFT:      { icon: 'pi-pencil',       color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)', label: 'Brouillon' },
+  IN_REVIEW:  { icon: 'pi-clock',        color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)', label: 'En revue' },
+  APPROVED:   { icon: 'pi-check-circle', color: 'var(--hy-ok)', soft: 'var(--hy-ok-soft)', label: 'Approuvé' },
+  REJECTED:   { icon: 'pi-times-circle', color: 'var(--hy-bad)', soft: 'var(--hy-bad-soft)', label: 'Rejeté' },
+  SUPERSEDED: { icon: 'pi-history',      color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)', label: 'Obsolète' },
+  ARCHIVED:   { icon: 'pi-folder',      color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)', label: 'Archivé' }
 };
 
 export function docStatusVisual(s: string | null | undefined): DocStatusVisual {

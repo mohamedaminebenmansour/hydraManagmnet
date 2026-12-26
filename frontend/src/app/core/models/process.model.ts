@@ -480,6 +480,7 @@ export const ROLE_LABEL: Record<string, string> = {
   MAGASIN: 'Magasin',
   COMPTE: 'Comptabilité',
   DAF: 'Direction financière',
+  DIRECTION: 'Direction',
 };
 
 export function roleLabel(code: string | null | undefined): string {

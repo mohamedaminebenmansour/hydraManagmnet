@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { Subscription } from 'rxjs';
 import { AuthService } from '@app/core/auth.service';
@@ -16,6 +16,8 @@ import { FilterBarComponent, FilterDef, ListView } from '@app/shared/list/filter
 import { GridColumn, GridComponent, moneyCell } from '@app/shared/list/grid.component';
 import { ListQuery, emptyQuery, fromParams, toApiParams, toParams } from '@app/shared/list/list-query';
 import { CostKeyDialogComponent } from './cost-key-dialog.component';
+import { PageComponent } from '@app/shared/ui/page.component';
+import { ButtonComponent } from '@app/shared/ui/button.component';
 
 /**
  * V1.7 (D147) — the expenses behind « Coûts par lot ». A click on a line opens « Imputer » (or the document itself for a
@@ -24,14 +26,12 @@ import { CostKeyDialogComponent } from './cost-key-dialog.component';
 @Component({
     selector: 'app-cost-parts',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [RouterLink, FilterBarComponent, GridComponent, CostKeyDialogComponent],
+    imports: [ButtonComponent, PageComponent, FilterBarComponent, GridComponent, CostKeyDialogComponent],
     template: `
-    <section class="parts">
-      <header>
-        <a [routerLink]="'/couts'" [queryParams]="{ projectId: query().f['projectId']?.[0] }"><i class="pi pi-arrow-left" aria-hidden="true"></i> Coûts par lot</a>
-        <h1>Dépenses @if (query().f['lot']?.[0]; as lot) { — {{ lot }} }</h1>
-        <p>{{ canAssign ? 'Cliquez sur une ligne pour choisir son lot et sa nature.' : 'Cliquez sur une ligne pour ouvrir le document.' }}</p>
-      </header>
+    <hydra-page class="parts" [title]="'Dépenses' + (query().f['lot']?.[0] ? ' — ' + query().f['lot'][0] : '')" [sub]="canAssign ? 'Cliquez sur une ligne pour choisir son lot et sa nature.' : 'Cliquez sur une ligne pour ouvrir le document.'">
+        <ng-container ngProjectAs="[action]">
+          <hydra-button label="Coûts par lot" icon="back" kind="quiet" link="/couts" [params]="{ projectId: query().f['projectId']?.[0] ?? null }" />
+        </ng-container>
       <hydra-filter-bar listKey="cost-parts" [query]="query()" [filters]="filters()" [total]="total()" [defaultViews]="views"
                         searchPlaceholder="N°, tiers ou article…" [exporting]="exporting()"
                         (queryChange)="go($event)" (exportClick)="exportExcel()" />
@@ -41,14 +41,12 @@ import { CostKeyDialogComponent } from './cost-key-dialog.component';
                   [error]="error()" [statusVisual]="look" emptyText="Aucune dépense pour ces filtres."
                   (rowClick)="open($event)" (pageChange)="toPage($event)" (retry)="load(query())" />
       <app-cost-key-dialog [state]="key()" [(visible)]="keyVisible" (saved)="load(query())" />
-    </section>
+    </hydra-page>
   `,
     styles: [`
-    .parts { display: flex; flex-direction: column; gap: 12px; }
-    header a { color: #475569; text-decoration: none; font-weight: 600; font-size: 14px; }
-    h1 { margin: 6px 0 4px; font-size: 22px; font-weight: 800; }
-    header p { margin: 0; color: #64748b; font-size: 14px; }
-    .sum { margin: 0; color: #475569; }
+    .parts { display: flex; flex-direction: column; gap: var(--hy-3); }
+    header a { color: var(--hy-ink-2); text-decoration: none; font-weight: 600; font-size: var(--hy-text); }
+    .sum { margin: 0; color: var(--hy-ink-2); }
   `]
 })
 export class CostPartsComponent {

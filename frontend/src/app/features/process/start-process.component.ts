@@ -1,7 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, ActivatedRoute, RouterLink } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
+import { Router, ActivatedRoute } from '@angular/router';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { MessageService } from 'primeng/api';
@@ -12,6 +11,8 @@ import { UserDto } from '@app/core/models/user.model';
 import { TemplateDetail } from '@app/core/models/process.model';
 import { processTypeVisual, roleVisual } from '@app/shared/process-visual';
 import { LoadErrorComponent } from '@app/shared/load-error.component';
+import { ButtonComponent } from '@app/shared/ui/button.component';
+import { PageComponent } from '@app/shared/ui/page.component';
 
 interface ProjectOption {
   id: string;
@@ -28,23 +29,13 @@ interface SubjectTypeOption {
 
 @Component({
     selector: 'app-start-process',
-    imports: [ButtonModule, InputTextModule, SelectModule, ReactiveFormsModule, RouterLink, LoadErrorComponent],
+    imports: [PageComponent, ButtonComponent, InputTextModule, SelectModule, ReactiveFormsModule, LoadErrorComponent],
     styleUrl: './start-process.component.scss',
     template: `
     <section class="start-proc">
-      <nav class="bc">
-        <a routerLink="/processus"><i class="pi pi-sitemap"></i> Processus</a>
-        <i class="pi pi-angle-right"></i>
-        <span>Lancer une instance</span>
-      </nav>
-
-      <header class="sp-hero" [style.--hero-gradient]="currentTypeV().gradient">
-        <div class="hero-icon"><i class="pi {{ currentTypeV().icon }}"></i></div>
-        <div class="hero-text">
-          <h1>Lancer un processus</h1>
-          <p>Choisissez un chantier, un modèle de processus, puis démarrez le workflow. Les responsables sont automatiquement résolus depuis l'équipe du projet.</p>
-        </div>
-      </header>
+      <hydra-page title="Lancer un processus" sub="Choisissez un chantier et un modèle. HYDRA trouve les responsables dans l'équipe du chantier.">
+        <hydra-button action label="Processus" icon="back" kind="quiet" link="/processus" />
+      </hydra-page>
 
       <form [formGroup]="form" (ngSubmit)="onSubmit()" class="sp-form">
         <!-- 1) Chantier -->
@@ -189,10 +180,8 @@ interface SubjectTypeOption {
         }
 
         <div class="sp-actions">
-          <button pButton type="button" label="Annuler" icon="pi pi-times" severity="secondary" [text]="true"
-                  routerLink="/processus"></button>
-          <button pButton type="submit" label="Lancer le processus" icon="pi pi-play" [loading]="submitting()"
-                  [disabled]="form.invalid || !selectedTemplate()"></button>
+          <hydra-button label="Annuler" icon="close" kind="quiet" link="/processus" />
+          <hydra-button label="Lancer le processus" icon="open" kind="main" type="submit" [busy]="submitting()" [disabled]="form.invalid || !selectedTemplate()" />
         </div>
       </form>
     </section>

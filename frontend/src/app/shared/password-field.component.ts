@@ -1,6 +1,5 @@
 import { Component, Input, Output, EventEmitter, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ButtonModule } from 'primeng/button';
 import { AccountService } from '@app/core/services/account.service';
 
 /**
@@ -15,7 +14,7 @@ import { AccountService } from '@app/core/services/account.service';
  */
 @Component({
     selector: 'app-password-field',
-    imports: [FormsModule, ButtonModule],
+    imports: [FormsModule],
     template: `
     <div class="pw-field">
       <div class="input-row">
@@ -63,25 +62,25 @@ import { AccountService } from '@app/core/services/account.service';
     </div>
   `,
     styles: [`
-    .pw-field { display: flex; flex-direction: column; gap: 8px; }
+    .pw-field { display: flex; flex-direction: column; gap: var(--hy-2); }
     .input-row { position: relative; display: flex; align-items: center; }
     .input-row input {
-      width: 100%; font-size: 16px; padding: 10px 40px 10px 12px;
-      border: 1px solid #cbd5e1; border-radius: 8px; box-sizing: border-box;
+      width: 100%; font-size: 16px; padding: 10px 40px 10px var(--hy-3);
+      border: 1px solid var(--hy-line); border-radius: var(--hy-r-s); box-sizing: border-box;
     }
     .input-row input:focus { outline: none; border-color: var(--hy-brand); }
     .eye-btn {
       position: absolute; right: 6px; background: none; border: none; cursor: pointer;
-      color: #64748b; padding: 4px; display: flex; align-items: center;
+      color: var(--hy-ink-2); padding: var(--hy-1); display: flex; align-items: center;
     }
-    .eye-btn:hover { color: #0f172a; }
-    .hint { font-size: 12px; color: #64748b; }
-    .rules { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }
-    .rules li { font-size: 13px; color: #94a3b8; display: flex; align-items: center; gap: 6px; }
-    .rules li.ok { color: #16a34a; }
-    .rules li.deferred .deferred-note { color: #94a3b8; font-style: italic; }
-    .pi-circle { font-size: 10px; }
-    .server-err { color: #dc2626; font-size: 13px; font-weight: 600; display: flex; gap: 6px; align-items: center; }
+    .eye-btn:hover { color: var(--hy-ink); }
+    .hint { font-size: var(--hy-text-s); color: var(--hy-ink-2); }
+    .rules { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: var(--hy-1); }
+    .rules li { font-size: var(--hy-text-s); color: var(--hy-ink-2); display: flex; align-items: center; gap: 6px; }
+    .rules li.ok { color: var(--hy-ok); }
+    .rules li.deferred .deferred-note { color: var(--hy-ink-2); font-style: italic; }
+    .pi-circle { font-size: var(--hy-text-s); }
+    .server-err { color: var(--hy-bad); font-size: var(--hy-text-s); font-weight: 600; display: flex; gap: 6px; align-items: center; }
   `]
 })
 export class PasswordFieldComponent implements OnInit {

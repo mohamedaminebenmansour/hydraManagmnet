@@ -6,7 +6,7 @@ export const FIELD_MANIFEST: ModuleManifest = {
   code: 'field',
   label: 'Terrain',
   menu: [
-    { label: 'Saisies de terrain', icon: 'pi-camera', path: '/terrain', perm: PERM.FIELD_CREATE, color: '#ea580c', order: 65,
+    { label: 'Saisies de terrain', icon: 'pi-camera', path: '/terrain', perm: PERM.FIELD_CREATE, color: 'var(--hy-wait)', order: 65,
       tab: { place: 'chantiers', group: 'Chaque jour', label: 'Saisies', order: 2.5, opensOn: { perm: PERM.FIELD_CHECK, params: { status: 'PENDING' } } } },
     { label: 'Fiches du jour', icon: 'pi-calendar', path: '/fiches', perm: PERM.SITE_DAY_READ, color: 'var(--hy-brand)', order: 66,
       tab: { place: 'chantiers', group: 'Chaque jour', label: 'Fiches du jour', order: 2 } },

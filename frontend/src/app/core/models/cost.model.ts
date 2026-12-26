@@ -132,16 +132,16 @@ export function placeLabel(place: CostPlace, lot: string | null): string {
 
 export function costStateLook(state: string): StateLook {
   return state === 'TODO'
-    ? { label: 'À imputer', icon: 'pi-exclamation-circle', color: '#b45309', soft: '#fffbeb' }
-    : { label: 'Imputé', icon: 'pi-check-circle', color: '#15803d', soft: '#f0fdf4' };
+    ? { label: 'À imputer', icon: 'pi-exclamation-circle', color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)' }
+    : { label: 'Imputé', icon: 'pi-check-circle', color: 'var(--hy-ok)', soft: 'var(--hy-ok-soft)' };
 }
 
 /** How much of the selling price is already committed: colour, icon and word (never the colour alone). */
 export function marketLook(percent: number | null): StateLook | null {
   if (percent == null) return null;
-  if (percent > 100) return { label: 'Dépasse le marché', icon: 'pi-exclamation-triangle', color: '#b91c1c', soft: '#fef2f2' };
-  if (percent > 85) return { label: 'À surveiller', icon: 'pi-eye', color: '#b45309', soft: '#fffbeb' };
-  return { label: 'Dans le marché', icon: 'pi-check-circle', color: '#15803d', soft: '#f0fdf4' };
+  if (percent > 100) return { label: 'Dépasse le marché', icon: 'pi-exclamation-triangle', color: 'var(--hy-bad)', soft: 'var(--hy-bad-soft)' };
+  if (percent > 85) return { label: 'À surveiller', icon: 'pi-eye', color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)' };
+  return { label: 'Dans le marché', icon: 'pi-check-circle', color: 'var(--hy-ok)', soft: 'var(--hy-ok-soft)' };
 }
 
 /** One line of the dialog. `where` holds 'SITE', 'OUT' or 'LOT:<name>' so one picker is enough. */

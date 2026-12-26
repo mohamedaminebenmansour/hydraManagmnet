@@ -280,35 +280,35 @@ export interface MovementTimeline {
 
 /** Timeline action → French label + icon + color. */
 export const TIMELINE_ACTION_VISUAL: Record<string, { label: string; icon: string; color: string }> = {
-  CASH_MOVEMENT_CREATED:   { label: 'Opération créée',             icon: 'pi-pencil',       color: '#64748b' },
-  CASH_MOVEMENT_SUBMITTED: { label: 'Envoyée pour validation',     icon: 'pi-send',         color: '#d97706' },
-  CASH_MOVEMENT_POSTED:    { label: 'Comptabilisée',               icon: 'pi-check-circle', color: '#16a34a' },
-  CASH_MOVEMENT_VOIDED:    { label: 'Annulée',                     icon: 'pi-ban',          color: '#b91c1c' },
-  CASH_MOVEMENT_WITHDRAWN: { label: 'Demande reprise',             icon: 'pi-undo',         color: '#475569' },
-  CASH_MOVEMENT_REJECTED:  { label: 'Refusée',                     icon: 'pi-times',        color: '#b91c1c' },
+  CASH_MOVEMENT_CREATED:   { label: 'Opération créée',             icon: 'pi-pencil',       color: 'var(--hy-ink-2)' },
+  CASH_MOVEMENT_SUBMITTED: { label: 'Envoyée pour validation',     icon: 'pi-send',         color: 'var(--hy-wait)' },
+  CASH_MOVEMENT_POSTED:    { label: 'Comptabilisée',               icon: 'pi-check-circle', color: 'var(--hy-ok)' },
+  CASH_MOVEMENT_VOIDED:    { label: 'Annulée',                     icon: 'pi-ban',          color: 'var(--hy-bad)' },
+  CASH_MOVEMENT_WITHDRAWN: { label: 'Demande reprise',             icon: 'pi-undo',         color: 'var(--hy-ink-2)' },
+  CASH_MOVEMENT_REJECTED:  { label: 'Refusée',                     icon: 'pi-times',        color: 'var(--hy-bad)' },
   // TASK 2 — merged workflow events (process_instance + process_step sources)
-  PROCESS_STARTED:         { label: 'Validation démarrée',         icon: 'pi-play',         color: '#0d9488' },
-  PROCESS_COMPLETED:       { label: 'Validation terminée',         icon: 'pi-check-circle', color: '#16a34a' },
-  PROCESS_REJECTED:        { label: 'Paiement refusé',             icon: 'pi-times',        color: '#b91c1c' },
-  PROCESS_CANCELLED:       { label: 'Validation annulée',          icon: 'pi-ban',          color: '#64748b' },
-  STEP_STARTED:            { label: 'Étape de validation commencée', icon: 'pi-hourglass', color: '#0891b2' },
-  STEP_COMPLETED:          { label: 'Étape validée',               icon: 'pi-check',        color: '#16a34a' },
-  STEP_REJECTED:           { label: 'Étape refusée',               icon: 'pi-times',        color: '#b91c1c' },
+  PROCESS_STARTED:         { label: 'Validation démarrée',         icon: 'pi-play',         color: 'var(--hy-brand)' },
+  PROCESS_COMPLETED:       { label: 'Validation terminée',         icon: 'pi-check-circle', color: 'var(--hy-ok)' },
+  PROCESS_REJECTED:        { label: 'Paiement refusé',             icon: 'pi-times',        color: 'var(--hy-bad)' },
+  PROCESS_CANCELLED:       { label: 'Validation annulée',          icon: 'pi-ban',          color: 'var(--hy-ink-2)' },
+  STEP_STARTED:            { label: 'Étape de validation commencée', icon: 'pi-hourglass', color: 'var(--hy-brand)' },
+  STEP_COMPLETED:          { label: 'Étape validée',               icon: 'pi-check',        color: 'var(--hy-ok)' },
+  STEP_REJECTED:           { label: 'Étape refusée',               icon: 'pi-times',        color: 'var(--hy-bad)' },
   // TASK 3 — proof document attached (Finance folder)
-  CASH_TRANSIT_CONFIRMED:  { label: 'Argent reçu',                 icon: 'pi-inbox',        color: '#16a34a' },
-  CASH_MOVEMENT_REVERSED:  { label: 'Contre-passée',               icon: 'pi-replay',       color: '#b91c1c' },
-  CASH_VOID_REQUESTED:     { label: 'Annulation demandée',         icon: 'pi-question-circle', color: '#d97706' },
-  PAYMENT_VOUCHER_OPENED:  { label: 'Bon pour paiement ouvert',    icon: 'pi-file',         color: '#0891b2' },
-  PAYMENT_VOUCHER_PROOF:   { label: 'Preuve du bon jointe',        icon: 'pi-paperclip',    color: '#7c3aed' },
-  PAYMENT_REASON_WRITTEN:  { label: 'Raison écrite, sans document', icon: 'pi-comment',     color: '#0891b2' },
-  PAYMENT_SOURCE_ATTACHED: { label: 'Document du paiement joint',  icon: 'pi-paperclip',    color: '#7c3aed' },
-  PAYMENT_LINKED_TO_FACTURE: { label: 'Liée à une facture',        icon: 'pi-link',         color: '#0891b2' },
-  DOCUMENT_ATTACHED_TO_MOVEMENT: { label: 'Pièce justificative jointe', icon: 'pi-paperclip', color: '#7c3aed' },
+  CASH_TRANSIT_CONFIRMED:  { label: 'Argent reçu',                 icon: 'pi-inbox',        color: 'var(--hy-ok)' },
+  CASH_MOVEMENT_REVERSED:  { label: 'Contre-passée',               icon: 'pi-replay',       color: 'var(--hy-bad)' },
+  CASH_VOID_REQUESTED:     { label: 'Annulation demandée',         icon: 'pi-question-circle', color: 'var(--hy-wait)' },
+  PAYMENT_VOUCHER_OPENED:  { label: 'Bon pour paiement ouvert',    icon: 'pi-file',         color: 'var(--hy-brand)' },
+  PAYMENT_VOUCHER_PROOF:   { label: 'Preuve du bon jointe',        icon: 'pi-paperclip',    color: 'var(--hy-info)' },
+  PAYMENT_REASON_WRITTEN:  { label: 'Raison écrite, sans document', icon: 'pi-comment',     color: 'var(--hy-brand)' },
+  PAYMENT_SOURCE_ATTACHED: { label: 'Document du paiement joint',  icon: 'pi-paperclip',    color: 'var(--hy-info)' },
+  PAYMENT_LINKED_TO_FACTURE: { label: 'Liée à une facture',        icon: 'pi-link',         color: 'var(--hy-brand)' },
+  DOCUMENT_ATTACHED_TO_MOVEMENT: { label: 'Pièce justificative jointe', icon: 'pi-paperclip', color: 'var(--hy-info)' },
 };
 
 export function timelineActionVisual(action: string | null | undefined) {
   return TIMELINE_ACTION_VISUAL[String(action ?? '').toUpperCase()] ??
-         { label: action || 'Événement', icon: 'pi-circle-fill', color: '#94a3b8' };
+         { label: action || 'Événement', icon: 'pi-circle-fill', color: 'var(--hy-ink-2)' };
 }
 
 /** Parse the event details JSON defensively (null when not valid JSON). */
@@ -335,15 +335,15 @@ export interface MovementTypeVisual {
 
 export const MOVEMENT_TYPE_VISUAL: Record<MovementType, MovementTypeVisual> = {
   IN: {
-    icon: 'pi-arrow-circle-down', color: '#16a34a', soft: '#f0fdf4',
+    icon: 'pi-arrow-circle-down', color: 'var(--hy-ok)', soft: 'var(--hy-ok-soft)',
     label: 'Encaissement', verb: 'Encaisser',
   },
   OUT: {
-    icon: 'pi-arrow-circle-up', color: '#dc2626', soft: '#fef2f2',
+    icon: 'pi-arrow-circle-up', color: 'var(--hy-bad)', soft: 'var(--hy-bad-soft)',
     label: 'Paiement', verb: 'Payer',
   },
   TRANSFER: {
-    icon: 'pi-arrows-h', color: '#0891b2', soft: '#ecfeff',
+    icon: 'pi-arrows-h', color: 'var(--hy-brand)', soft: 'var(--hy-brand-soft)',
     label: 'Transfert', verb: 'Transférer',
   },
 };
@@ -362,15 +362,15 @@ export interface MovementStatusVisual {
 }
 
 export const MOVEMENT_STATUS_VISUAL: Record<MovementStatus, MovementStatusVisual> = {
-  DRAFT:  { icon: 'pi-pencil',       color: '#64748b', soft: '#f1f5f9',  label: 'Brouillon' },
-  POSTED: { icon: 'pi-check-circle', color: '#16a34a', soft: '#f0fdf4',  label: 'Comptabilisé' },
-  VOID:   { icon: 'pi-ban',          color: '#b91c1c', soft: '#fef2f2',  label: 'Annulé' },
-  IN_TRANSIT: { icon: 'pi-truck',    color: '#b45309', soft: '#fffbeb',  label: 'En transit' },
+  DRAFT:  { icon: 'pi-pencil',       color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)',  label: 'Brouillon' },
+  POSTED: { icon: 'pi-check-circle', color: 'var(--hy-ok)', soft: 'var(--hy-ok-soft)',  label: 'Comptabilisé' },
+  VOID:   { icon: 'pi-ban',          color: 'var(--hy-bad)', soft: 'var(--hy-bad-soft)',  label: 'Annulé' },
+  IN_TRANSIT: { icon: 'pi-truck',    color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)',  label: 'En transit' },
 };
 
 /** Visual used while an approval process is running on a DRAFT movement. */
 const PENDING_VISUAL: MovementStatusVisual = {
-  icon: 'pi-clock', color: '#d97706', soft: '#fffbeb', label: 'En attente',
+  icon: 'pi-clock', color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)', label: 'En attente',
 };
 
 /**
@@ -379,7 +379,7 @@ const PENDING_VISUAL: MovementStatusVisual = {
  * owner must see at a glance that the payment was REFUSED, not still pending.
  */
 export const REJECTED_VISUAL: MovementStatusVisual = {
-  icon: 'pi-times-circle', color: '#b91c1c', soft: '#fef2f2', label: 'Rejeté',
+  icon: 'pi-times-circle', color: 'var(--hy-bad)', soft: 'var(--hy-bad-soft)', label: 'Rejeté',
 };
 
 /** Timeline actions that mark an approval as refused (backend: ProcessService + CashService). */
@@ -421,9 +421,9 @@ export function movementStatusVisual(
 
 /** Pot type → visuals. */
 export const POT_TYPE_VISUAL: Record<PotType, { icon: string; color: string; soft: string; label: string }> = {
-  COMPANY: { icon: 'pi-building', color: '#b45309', soft: '#fffbeb', label: 'Centrale' },
-  PROJECT: { icon: 'pi-briefcase', color: '#0d9488', soft: '#f0fdfa', label: 'Chantier' },
-  BANK:    { icon: 'pi-building-columns', color: '#1d4ed8', soft: '#eff6ff', label: 'Banque' },
+  COMPANY: { icon: 'pi-building', color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)', label: 'Centrale' },
+  PROJECT: { icon: 'pi-briefcase', color: 'var(--hy-brand)', soft: 'var(--hy-brand-soft)', label: 'Chantier' },
+  BANK:    { icon: 'pi-building-columns', color: 'var(--hy-brand)', soft: 'var(--hy-brand-soft)', label: 'Banque' },
   CURRENT: { icon: 'pi-user', color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)', label: 'Compte courant' },
 };
 
@@ -434,9 +434,9 @@ export function potTypeVisual(t: PotType | string | null | undefined) {
 
 /** Party type → visuals + French label. */
 export const PARTY_TYPE_VISUAL: Record<PartyType, { icon: string; color: string; soft: string; label: string }> = {
-  SUB:      { icon: 'pi-users',    color: '#7c3aed', soft: '#f5f3ff', label: 'Sous-traitant' },
-  SUPPLIER: { icon: 'pi-shopping-cart', color: '#b45309', soft: '#fffbeb', label: 'Fournisseur' },
-  OTHER:    { icon: 'pi-user',     color: '#64748b', soft: '#f1f5f9', label: 'Autre' },
+  SUB:      { icon: 'pi-users',    color: 'var(--hy-info)', soft: 'var(--hy-info-soft)', label: 'Sous-traitant' },
+  SUPPLIER: { icon: 'pi-shopping-cart', color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)', label: 'Fournisseur' },
+  OTHER:    { icon: 'pi-user',     color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)', label: 'Autre' },
 };
 
 /** « Fournisseur et sous-traitant » when it is both. */

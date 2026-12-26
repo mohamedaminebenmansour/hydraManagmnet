@@ -51,64 +51,64 @@ export interface RoleVisual {
  */
 export const ROLE_VISUAL: Record<string, RoleVisual> = {
   OWNER: {
-    icon: 'pi-crown', color: '#b45309', soft: '#fffbeb',
+    icon: 'pi-crown', color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)',
     label: 'Gérant', description: 'Propriétaire de l\'entreprise'
   },
   DIRECTION: {
-    icon: 'pi-briefcase', color: '#7c3aed', soft: '#f5f3ff',
+    icon: 'pi-briefcase', color: 'var(--hy-info)', soft: 'var(--hy-info-soft)',
     label: 'Direction', description: 'DG / Direction générale'
   },
   CHEF_PROJET: {
-    icon: 'pi-briefcase', color: '#6366f1', soft: '#eef2ff',
+    icon: 'pi-briefcase', color: 'var(--hy-info)', soft: 'var(--hy-info-soft)',
     label: 'Chef de projet', description: 'Pilote les chantiers'
   },
   CONDUCTEUR: {
-    icon: 'pi-compass', color: '#4f46e5', soft: '#eef2ff',
+    icon: 'pi-compass', color: 'var(--hy-info)', soft: 'var(--hy-info-soft)',
     label: 'Conducteur', description: 'Conducteur de travaux'
   },
   INGENIEUR: {
-    icon: 'pi-calculator', color: '#2563eb', soft: '#eff6ff',
+    icon: 'pi-calculator', color: 'var(--hy-brand)', soft: 'var(--hy-brand-soft)',
     label: 'Ingénieur', description: 'Bureau d\'études'
   },
   BUREAU: {
-    icon: 'pi-pencil', color: '#2563eb', soft: '#eff6ff',
+    icon: 'pi-pencil', color: 'var(--hy-brand)', soft: 'var(--hy-brand-soft)',
     label: 'Bureau d\'études', description: 'Études techniques'
   },
   QA: {
-    icon: 'pi-verified', color: '#16a34a', soft: '#f0fdf4',
+    icon: 'pi-verified', color: 'var(--hy-ok)', soft: 'var(--hy-ok-soft)',
     label: 'Qualité', description: 'Contrôle qualité / réception'
   },
   DOC_CTRL: {
-    icon: 'pi-file-edit', color: '#0891b2', soft: '#ecfeff',
+    icon: 'pi-file-edit', color: 'var(--hy-brand)', soft: 'var(--hy-brand-soft)',
     label: 'Contrôle doc.', description: 'Documentation'
   },
   ACHAT: {
-    icon: 'pi-shopping-cart', color: '#b45309', soft: '#fffbeb',
+    icon: 'pi-shopping-cart', color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)',
     label: 'Achat', description: 'Achats / fournisseurs'
   },
   FINANCE: {
-    icon: 'pi-wallet', color: '#0d9488', soft: '#f0fdfa',
+    icon: 'pi-wallet', color: 'var(--hy-brand)', soft: 'var(--hy-brand-soft)',
     label: 'Finance', description: 'Comptabilité / paiements'
   },
   CHEF_CHANTIER: {
-    icon: 'pi-hammer', color: '#dc2626', soft: '#fef2f2',
+    icon: 'pi-hammer', color: 'var(--hy-bad)', soft: 'var(--hy-bad-soft)',
     label: 'Chef de chantier', description: 'Team leader terrain'
   },
   HSE: {
-    icon: 'pi-shield', color: '#ea580c', soft: '#fff7ed',
+    icon: 'pi-shield', color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)',
     label: 'HSE', description: 'Sécurité / environnement'
   },
   SOUS_TRAITANT: {
-    icon: 'pi-truck', color: '#ca8a04', soft: '#fefce8',
+    icon: 'pi-truck', color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)',
     label: 'Sous-traitant', description: 'Accès restreint externe'
   },
 };
 
 /** Retourne la visualisation d'un rôle métier, ou un fallback neutre. */
 export function roleVisual(role: string | null | undefined): RoleVisual {
-  if (!role) return { icon: 'pi-user', color: '#64748b', soft: '#f8fafc', label: '—' };
+  if (!role) return { icon: 'pi-user', color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)', label: '—' };
   return ROLE_VISUAL[role.toUpperCase()] || {
-    icon: 'pi-user', color: '#64748b', soft: '#f8fafc', label: role
+    icon: 'pi-user', color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)', label: role
   };
 }
 
@@ -135,14 +135,14 @@ export interface ProjectRoleVisual {
 }
 
 export const PROJECT_ROLE_VISUAL: Record<string, ProjectRoleVisual> = {
-  ADMIN:    { icon: 'pi-shield', color: '#dc2626', soft: '#fef2f2', label: 'Admin projet' },
-  MANAGER:  { icon: 'pi-briefcase', color: '#f97316', soft: '#fff7ed', label: 'Gestionnaire' },
-  ENGINEER: { icon: 'pi-cog', color: '#2563eb', soft: '#eff6ff', label: 'Ingénieur projet' },
-  VIEWER:   { icon: 'pi-eye', color: '#6b7280', soft: '#f1f5f9', label: 'Lecture seule' },
+  ADMIN:    { icon: 'pi-shield', color: 'var(--hy-bad)', soft: 'var(--hy-bad-soft)', label: 'Admin projet' },
+  MANAGER:  { icon: 'pi-briefcase', color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)', label: 'Gestionnaire' },
+  ENGINEER: { icon: 'pi-cog', color: 'var(--hy-brand)', soft: 'var(--hy-brand-soft)', label: 'Ingénieur projet' },
+  VIEWER:   { icon: 'pi-eye', color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)', label: 'Lecture seule' },
 };
 
 export function projectRoleVisual(role: string | null | undefined): ProjectRoleVisual {
-  if (!role) return { icon: 'pi-eye', color: '#6b7280', soft: '#f1f5f9', label: 'Lecture' };
+  if (!role) return { icon: 'pi-eye', color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)', label: 'Lecture' };
   return PROJECT_ROLE_VISUAL[role.toUpperCase()] || PROJECT_ROLE_VISUAL['VIEWER'];
 }
 
@@ -158,10 +158,10 @@ export interface StatusVisual {
 }
 
 export const PROCESS_STATUS_VISUAL: Record<string, StatusVisual> = {
-  RUNNING:   { icon: 'pi-play',         color: '#0891b2', soft: '#ecfeff',  label: 'En cours' },
-  COMPLETED: { icon: 'pi-check-circle', color: '#16a34a', soft: '#f0fdf4', label: 'Terminé' },
-  REJECTED:  { icon: 'pi-times-circle', color: '#dc2626', soft: '#fef2f2', label: 'Refusé' },
-  CANCELLED: { icon: 'pi-ban',          color: '#64748b', soft: '#f1f5f9', label: 'Annulé' },
+  RUNNING:   { icon: 'pi-play',         color: 'var(--hy-brand)', soft: 'var(--hy-brand-soft)',  label: 'En cours' },
+  COMPLETED: { icon: 'pi-check-circle', color: 'var(--hy-ok)', soft: 'var(--hy-ok-soft)', label: 'Terminé' },
+  REJECTED:  { icon: 'pi-times-circle', color: 'var(--hy-bad)', soft: 'var(--hy-bad-soft)', label: 'Refusé' },
+  CANCELLED: { icon: 'pi-ban',          color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)', label: 'Annulé' },
 };
 
 export function processStatusVisual(s: string | null | undefined): StatusVisual {
@@ -169,10 +169,10 @@ export function processStatusVisual(s: string | null | undefined): StatusVisual 
 }
 
 export const STEP_STATUS_VISUAL: Record<string, StatusVisual> = {
-  PENDING:  { icon: 'pi-clock',         color: '#ea580c', soft: '#fff7ed', label: 'En attente' },
-  DONE:     { icon: 'pi-check-circle',  color: '#16a34a', soft: '#f0fdf4', label: 'Terminé' },
-  REJECTED: { icon: 'pi-times-circle',  color: '#dc2626', soft: '#fef2f2', label: 'Refusé' },
-  SKIPPED:  { icon: 'pi-minus-circle',  color: '#94a3b8', soft: '#f8fafc', label: 'Passé' },
+  PENDING:  { icon: 'pi-clock',         color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)', label: 'En attente' },
+  DONE:     { icon: 'pi-check-circle',  color: 'var(--hy-ok)', soft: 'var(--hy-ok-soft)', label: 'Terminé' },
+  REJECTED: { icon: 'pi-times-circle',  color: 'var(--hy-bad)', soft: 'var(--hy-bad-soft)', label: 'Refusé' },
+  SKIPPED:  { icon: 'pi-minus-circle',  color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)', label: 'Passé' },
 };
 
 export function stepStatusVisual(s: string | null | undefined): StatusVisual {
@@ -204,13 +204,13 @@ export interface ProcessTypeVisual {
 }
 
 export const PROCESS_TYPE_VISUAL: Record<string, ProcessTypeVisual> = {
-  PAYMENT:    { icon: 'pi-wallet', color: '#0891b2', soft: '#ecfeff', gradient: 'linear-gradient(135deg, #22d3ee 0%, #0891b2 100%)', label: 'Paiement', description: 'Approbation et décaissement' },
-  MATERIAL:   { icon: 'pi-shopping-cart', color: '#b45309', soft: '#fffbeb', gradient: 'linear-gradient(135deg, #fbbf24 0%, #b45309 100%)', label: 'Achat matière', description: 'Besoin stock → BC → BL → facture' },
-  SUBCONTRACT:{ icon: 'pi-users', color: '#7c3aed', soft: '#f5f3ff', gradient: 'linear-gradient(135deg, #a78bfa 0%, #7c3aed 100%)', label: 'Sous-traitance', description: 'Commande et réception sous-traitant' },
-  SITE:       { icon: 'pi-briefcase', color: '#0d9488', soft: '#f0fdfa', gradient: 'linear-gradient(135deg, #2dd4bf 0%, #0d9488 100%)', label: 'Réception chantier', description: 'PV de réception d\'ouvrage' },
-  HSE:        { icon: 'pi-shield', color: '#ea580c', soft: '#fff7ed', gradient: 'linear-gradient(135deg, #fb923c 0%, #ea580c 100%)', label: 'HSE', description: 'Inspection sécurité / environnement' },
-  DOC:        { icon: 'pi-file-edit', color: '#2563eb', soft: '#eff6ff', gradient: 'linear-gradient(135deg, #60a5fa 0%, #2563eb 100%)', label: 'Documentaire', description: 'Cycle de vie documentaire' },
-  OTHER:      { icon: 'pi-sitemap', color: '#64748b', soft: '#f8fafc', gradient: 'linear-gradient(135deg, #94a3b8 0%, #64748b 100%)', label: 'Autre', description: 'Processus personnalisé' }
+  PAYMENT:    { icon: 'pi-wallet', color: 'var(--hy-brand)', soft: 'var(--hy-brand-soft)', gradient: 'var(--hy-brand)', label: 'Paiement', description: 'Approbation et décaissement' },
+  MATERIAL:   { icon: 'pi-shopping-cart', color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)', gradient: 'var(--hy-wait)', label: 'Achat matière', description: 'Besoin stock → BC → BL → facture' },
+  SUBCONTRACT:{ icon: 'pi-users', color: 'var(--hy-info)', soft: 'var(--hy-info-soft)', gradient: 'var(--hy-info)', label: 'Sous-traitance', description: 'Commande et réception sous-traitant' },
+  SITE:       { icon: 'pi-briefcase', color: 'var(--hy-brand)', soft: 'var(--hy-brand-soft)', gradient: 'var(--hy-brand)', label: 'Réception chantier', description: 'PV de réception d\'ouvrage' },
+  HSE:        { icon: 'pi-shield', color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)', gradient: 'var(--hy-wait)', label: 'HSE', description: 'Inspection sécurité / environnement' },
+  DOC:        { icon: 'pi-file-edit', color: 'var(--hy-brand)', soft: 'var(--hy-brand-soft)', gradient: 'var(--hy-brand)', label: 'Documentaire', description: 'Cycle de vie documentaire' },
+  OTHER:      { icon: 'pi-sitemap', color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)', gradient: 'var(--hy-ink-2)', label: 'Autre', description: 'Processus personnalisé' }
 };
 
 export function processTypeVisual(templateKey: string | null | undefined): ProcessTypeVisual {
@@ -230,19 +230,19 @@ export interface DocTypeVisual {
 }
 
 export const DOC_TYPE_VISUAL: Record<string, DocTypeVisual> = {
-  APD:           { icon: 'pi-file',        color: '#64748b', soft: '#f1f5f9' },
-  ETUDE:         { icon: 'pi-book',        color: '#2563eb', soft: '#eff6ff' },
-  PLAN:          { icon: 'pi-map',         color: '#7c3aed', soft: '#f5f3ff' },
-  PV_RECEPTION:  { icon: 'pi-verified',    color: '#16a34a', soft: '#f0fdf4' },
-  MARCHE:        { icon: 'pi-briefcase',   color: '#b45309', soft: '#fffbeb' },
-  FACTURE:       { icon: 'pi-euro',        color: '#dc2626', soft: '#fef2f2' },
-  SITUATION:     { icon: 'pi-chart-line',  color: '#0891b2', soft: '#ecfeff' },
-  BON_LIVRAISON: { icon: 'pi-truck',       color: '#ca8a04', soft: '#fefce8' },
-  BON_PAIEMENT:  { icon: 'pi-receipt',     color: '#0f766e', soft: '#f0fdfa' },
-  RAPPORT:       { icon: 'pi-file-edit',   color: '#475569', soft: '#f8fafc' },
-  PHOTO:         { icon: 'pi-camera',      color: '#db2777', soft: '#fdf2f8' },
-  HSE:           { icon: 'pi-shield',      color: '#ea580c', soft: '#fff7ed' },
-  AUTRE:         { icon: 'pi-file',        color: '#64748b', soft: '#f1f5f9' }
+  APD:           { icon: 'pi-file',        color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)' },
+  ETUDE:         { icon: 'pi-book',        color: 'var(--hy-brand)', soft: 'var(--hy-brand-soft)' },
+  PLAN:          { icon: 'pi-map',         color: 'var(--hy-info)', soft: 'var(--hy-info-soft)' },
+  PV_RECEPTION:  { icon: 'pi-verified',    color: 'var(--hy-ok)', soft: 'var(--hy-ok-soft)' },
+  MARCHE:        { icon: 'pi-briefcase',   color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)' },
+  FACTURE:       { icon: 'pi-euro',        color: 'var(--hy-bad)', soft: 'var(--hy-bad-soft)' },
+  SITUATION:     { icon: 'pi-chart-line',  color: 'var(--hy-brand)', soft: 'var(--hy-brand-soft)' },
+  BON_LIVRAISON: { icon: 'pi-truck',       color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)' },
+  BON_PAIEMENT:  { icon: 'pi-receipt',     color: 'var(--hy-brand-strong)', soft: 'var(--hy-brand-soft)' },
+  RAPPORT:       { icon: 'pi-file-edit',   color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)' },
+  PHOTO:         { icon: 'pi-camera',      color: 'var(--hy-bad)', soft: 'var(--hy-bad-soft)' },
+  HSE:           { icon: 'pi-shield',      color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)' },
+  AUTRE:         { icon: 'pi-file',        color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)' }
 };
 
 export function docTypeVisual(t: string | null | undefined): DocTypeVisual {
@@ -250,12 +250,12 @@ export function docTypeVisual(t: string | null | undefined): DocTypeVisual {
 }
 
 export const DOC_STATUS_VISUAL: Record<string, StatusVisual> = {
-  DRAFT:      { icon: 'pi-pencil',       color: '#64748b', soft: '#f1f5f9',  label: 'Brouillon' },
-  IN_REVIEW:  { icon: 'pi-clock',        color: '#ea580c', soft: '#fff7ed',  label: 'En revue' },
-  APPROVED:   { icon: 'pi-check-circle', color: '#16a34a', soft: '#f0fdf4',  label: 'Approuvé' },
-  REJECTED:   { icon: 'pi-times-circle', color: '#dc2626', soft: '#fef2f2',  label: 'Rejeté' },
-  SUPERSEDED: { icon: 'pi-history',      color: '#94a3b8', soft: '#f8fafc',  label: 'Obsolète' },
-  ARCHIVED:   { icon: 'pi-folder',      color: '#64748b', soft: '#f1f5f9',  label: 'Archivé' }
+  DRAFT:      { icon: 'pi-pencil',       color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)',  label: 'Brouillon' },
+  IN_REVIEW:  { icon: 'pi-clock',        color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)',  label: 'En revue' },
+  APPROVED:   { icon: 'pi-check-circle', color: 'var(--hy-ok)', soft: 'var(--hy-ok-soft)',  label: 'Approuvé' },
+  REJECTED:   { icon: 'pi-times-circle', color: 'var(--hy-bad)', soft: 'var(--hy-bad-soft)',  label: 'Rejeté' },
+  SUPERSEDED: { icon: 'pi-history',      color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)',  label: 'Obsolète' },
+  ARCHIVED:   { icon: 'pi-folder',      color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)',  label: 'Archivé' }
 };
 
 export function docStatusVisual(s: string | null | undefined): StatusVisual {
@@ -276,12 +276,12 @@ export interface ActionToneVisual {
 }
 
 export const ACTION_TONE_VISUAL: Record<ActionTone, ActionToneVisual> = {
-  primary: { color: '#0ea5e9', soft: '#f0f9ff', icon: 'pi-bolt',       label: 'Principal' },
-  success: { color: '#16a34a', soft: '#f0fdf4', icon: 'pi-check',      label: 'Confirmer' },
-  warn:    { color: '#f59e0b', soft: '#fffbeb', icon: 'pi-clock',      label: 'En attente' },
-  danger:  { color: '#dc2626', soft: '#fef2f2', icon: 'pi-times',      label: 'Refuser' },
-  info:    { color: '#2563eb', soft: '#eff6ff', icon: 'pi-info-circle', label: 'Info' },
-  muted:   { color: '#64748b', soft: '#f8fafc', icon: 'pi-minus',      label: 'Neutre' },
+  primary: { color: 'var(--hy-brand)', soft: 'var(--hy-brand-soft)', icon: 'pi-bolt',       label: 'Principal' },
+  success: { color: 'var(--hy-ok)', soft: 'var(--hy-ok-soft)', icon: 'pi-check',      label: 'Confirmer' },
+  warn:    { color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)', icon: 'pi-clock',      label: 'En attente' },
+  danger:  { color: 'var(--hy-bad)', soft: 'var(--hy-bad-soft)', icon: 'pi-times',      label: 'Refuser' },
+  info:    { color: 'var(--hy-brand)', soft: 'var(--hy-brand-soft)', icon: 'pi-info-circle', label: 'Info' },
+  muted:   { color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)', icon: 'pi-minus',      label: 'Neutre' },
 };
 
 // ============================================================================
@@ -312,29 +312,13 @@ export function folderIcon(name: string | null | undefined): string {
 //  9. AVATAR — dégradé déterministe depuis un UUID
 // ============================================================================
 
-/**
- * Génère un dégradé de couleur déterministe depuis un UUID.
- * Utile pour les avatars d'utilisateurs sans photo de profil.
- */
+/** The colour behind the initials of a person: always the same one for the same person, among the calm colours of the tokens. */
 export function avatarGradient(seed: string | null | undefined): string {
-  if (!seed) return 'linear-gradient(135deg, #94a3b8, #64748b)';
-  const colors = [
-    ['#0ea5e9', '#0284c7'],
-    ['#8b5cf6', '#6d28d9'],
-    ['#ec4899', '#be185d'],
-    ['#f59e0b', '#b45309'],
-    ['#10b981', '#047857'],
-    ['#06b6d4', '#0e7490'],
-    ['#ef4444', '#b91c1c'],
-    ['#84cc16', '#4d7c0f'],
-  ];
-  // Hash simple du seed → index 0..7
+  if (!seed) return 'var(--hy-ink-2)';
+  const colors = ['var(--hy-brand)', 'var(--hy-ok)', 'var(--hy-info)', 'var(--hy-wait)'];
   let hash = 0;
-  for (let i = 0; i < seed.length; i++) {
-    hash = (hash * 31 + seed.charCodeAt(i)) & 0x7fffffff;
-  }
-  const [a, b] = colors[hash % colors.length];
-  return `linear-gradient(135deg, ${a} 0%, ${b} 100%)`;
+  for (let i = 0; i < seed.length; i++) hash = (hash * 31 + seed.charCodeAt(i)) & 0x7fffffff;
+  return colors[hash % colors.length];
 }
 
 /** Initiales d'un nom (max 2 lettres). */

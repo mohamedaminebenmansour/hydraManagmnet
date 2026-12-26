@@ -6,7 +6,7 @@ export const START_MANIFEST: ModuleManifest = {
   code: 'mise-en-route',
   label: 'Mise en route',
   menu: [
-    { label: 'Mise en route', icon: 'pi-flag', path: '/mise-en-route', perm: PERM.ORG_SETTINGS, color: '#0f766e', order: 129,
+    { label: 'Mise en route', icon: 'pi-flag', path: '/mise-en-route', perm: PERM.ORG_SETTINGS, color: 'var(--hy-brand-strong)', order: 129,
       tab: { place: 'reglages', label: 'Mise en route', order: 0.5 } },
   ]
 };

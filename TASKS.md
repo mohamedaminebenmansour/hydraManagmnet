@@ -151,7 +151,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T207 | **Ready to try, step 4.** A company shows only the pages it needs | claude | review | `feature/simple-start` | T206 |
 | T208 | **Ready to try, step 5.** T22 for « Argent » | claude | review | `feature/argent-pages` | T207 |
 | T209 | **Ready to try, step 6.** T22 for « Achats » and « Stock » | claude | review | `feature/stock-pages` | T208 |
-| T210 | **Ready to try, step 7.** T22 for « Chantiers » | claude | todo | — | T209 |
+| T210 | **Ready to try, step 7.** T22 for « Chantiers » | claude | review | `feature/chantier-pages` | T209 |
 | T211 | **Ready to try, step 8.** T22 for « Réglages » | claude | todo | — | T210 |
 | T212 | **Ready to try, step 9.** T50: the biggest screens split | claude | todo | — | T211 |
 | T213 | **Ready to try, step 10.** Everything together again, and the page of the owner | claude | todo | — | T212 |
@@ -354,6 +354,7 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 ## Handoff notes
 
 - **Ready to try (claude, 26/12/2026): T203 to T213, asked by the owner: « fix all problems, then the next ten steps ». No new module, no new right.** Each branch is cut from the one before: merge in the order of the numbers.
+- **T210: branch `feature/chantier-pages`.** « Chantiers » with the shared pieces: tabs of a chantier, documents, register (rebuilt on the grid, it had no style), costs, entries, « Processus », journal; the colours of `core/models` and `shared/` come from the tokens; no English date and no raw code on a process or in the journal. `my-tasks` (used by no page) removed. Left: `p-dialog` windows; « Registre » and the journal have no Excel; on a phone « Coûts par lot » still scrolls sideways inside its table.
 - **T209: branch `feature/stock-pages`.** « Stock » and « Achats » with the shared pieces. « En stock » and « Mouvements » are new inside: filters, pages, total and Excel by the server (`/api/stock/lists/**`), and a panel for the acts of a row. On a phone, the open tab is brought into view. Left: `p-dialog` windows, « Emplacements » still a plain table without Excel, `move-form` still long (T212).
 - **T208: branch `feature/argent-pages`.** « Argent » with the shared pieces: Caisses, Banque (two lists), Bons, Comptages, Écarts, Clôtures, one account, one operation, one third party, payment settings, « Contrôle Excel ». Colours and sizes come from the tokens; the buttons are `hydra-button`, the ones that open a page are real links. Left: `p-dialog` windows, « Vue d'ensemble » and « Espace Finance » still repeat balances.
 - **T207: branch `feature/simple-start`.** Simple menu by default (D312, V181): five tabs at most in a place, the other pages under « Plus »; « Mise en route » opens the whole menu for the company. Also: several first visits of a chantier made its folders twice and showed an error, corrected in `ProjectService` (`FoldersOnceTest`).  The robot now opens every page of the menu (it missed the closed groups). Three tests no longer take a digit of an id or an hour for an amount.

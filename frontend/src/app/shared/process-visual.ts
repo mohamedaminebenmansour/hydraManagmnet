@@ -27,57 +27,57 @@ export interface ProcessTypeVisual {
 export const PROCESS_TYPE_VISUAL: Record<string, ProcessTypeVisual> = {
   PAYMENT: {
     icon: 'pi-wallet',
-    color: '#0891b2',
-    soft: '#ecfeff',
-    gradient: 'linear-gradient(135deg, #22d3ee 0%, #0891b2 100%)',
+    color: 'var(--hy-brand)',
+    soft: 'var(--hy-brand-soft)',
+    gradient: 'var(--hy-brand)',
     label: 'Paiement',
     description: 'Approbation et décaissement (sous-traitant, fournisseur, etc.)'
   },
   MATERIAL: {
     icon: 'pi-shopping-cart',
-    color: '#b45309',
-    soft: '#fffbeb',
-    gradient: 'linear-gradient(135deg, #fbbf24 0%, #b45309 100%)',
+    color: 'var(--hy-wait)',
+    soft: 'var(--hy-wait-soft)',
+    gradient: 'var(--hy-wait)',
     label: 'Achat matière',
     description: 'Besoin stock → BC → BL → facture'
   },
   SUBCONTRACT: {
     icon: 'pi-users',
-    color: '#7c3aed',
-    soft: '#f5f3ff',
-    gradient: 'linear-gradient(135deg, #a78bfa 0%, #7c3aed 100%)',
+    color: 'var(--hy-info)',
+    soft: 'var(--hy-info-soft)',
+    gradient: 'var(--hy-info)',
     label: 'Sous-traitance',
     description: 'Commande et réception d\'un lot sous-traitant'
   },
   SITE: {
     icon: 'pi-briefcase',
-    color: '#0d9488',
-    soft: '#f0fdfa',
-    gradient: 'linear-gradient(135deg, #2dd4bf 0%, #0d9488 100%)',
+    color: 'var(--hy-brand)',
+    soft: 'var(--hy-brand-soft)',
+    gradient: 'var(--hy-brand)',
     label: 'Réception chantier',
     description: 'Réception d\'ouvrage / PV de réception'
   },
   HSE: {
     icon: 'pi-shield',
-    color: '#ea580c',
-    soft: '#fff7ed',
-    gradient: 'linear-gradient(135deg, #fb923c 0%, #ea580c 100%)',
+    color: 'var(--hy-wait)',
+    soft: 'var(--hy-wait-soft)',
+    gradient: 'var(--hy-wait)',
     label: 'HSE',
     description: 'Inspection sécurité / environnement'
   },
   DOC: {
     icon: 'pi-file-edit',
-    color: '#2563eb',
-    soft: '#eff6ff',
-    gradient: 'linear-gradient(135deg, #60a5fa 0%, #2563eb 100%)',
+    color: 'var(--hy-brand)',
+    soft: 'var(--hy-brand-soft)',
+    gradient: 'var(--hy-brand)',
     label: 'Documentaire',
     description: 'Cycle de vie documentaire (revue / approbation)'
   },
   OTHER: {
     icon: 'pi-sitemap',
-    color: '#64748b',
-    soft: '#f8fafc',
-    gradient: 'linear-gradient(135deg, #94a3b8 0%, #64748b 100%)',
+    color: 'var(--hy-ink-2)',
+    soft: 'var(--hy-ground)',
+    gradient: 'var(--hy-ink-2)',
     label: 'Autre',
     description: 'Processus métier personnalisé'
   }
@@ -106,27 +106,27 @@ export interface RoleVisual {
  * qualité vert, ingénieur indigo, etc.).
  */
 export const ROLE_VISUAL: Record<string, RoleVisual> = {
-  OWNER:        { icon: 'pi-crown',      color: '#b45309', soft: '#fffbeb', label: 'Gérant' },
-  DIRECTION:    { icon: 'pi-briefcase',  color: '#7c3aed', soft: '#f5f3ff', label: 'Direction' },
-  CHEF_PROJET:  { icon: 'pi-briefcase',  color: '#0d9488', soft: '#f0fdfa', label: 'Chef de projet' },
-  CONDUCTEUR:   { icon: 'pi-compass',    color: '#0d9488', soft: '#f0fdfa', label: 'Conducteur' },
-  INGENIEUR:    { icon: 'pi-calculator', color: '#4f46e5', soft: '#eef2ff', label: 'Ingénieur' },
-  BUREAU:       { icon: 'pi-pencil',     color: '#4f46e5', soft: '#eef2ff', label: 'Bureau d\'études' },
-  QA:           { icon: 'pi-verified',   color: '#16a34a', soft: '#f0fdf4', label: 'Qualité' },
-  DOC_CTRL:     { icon: 'pi-file-edit',  color: '#2563eb', soft: '#eff6ff', label: 'Contrôle doc.' },
-  ACHAT:        { icon: 'pi-shopping-cart', color: '#b45309', soft: '#fffbeb', label: 'Achat' },
-  FINANCE:      { icon: 'pi-wallet',     color: '#0891b2', soft: '#ecfeff', label: 'Finance' },
-  CHEF_CHANTIER:{ icon: 'pi-hammer',     color: '#dc2626', soft: '#fef2f2', label: 'Chef de chantier' },
-  TEAM_LEAD:    { icon: 'pi-users',      color: '#dc2626', soft: '#fef2f2', label: 'Chef d\'équipe' },
-  MECHANIC:     { icon: 'pi-wrench',     color: '#0d9488', soft: '#f0fdfa', label: 'Mécanicien' },
-  HSE:          { icon: 'pi-shield',     color: '#ea580c', soft: '#fff7ed', label: 'HSE' },
-  SOUS_TRAITANT:{ icon: 'pi-truck',      color: '#ca8a04', soft: '#fefce8', label: 'Sous-traitant' }
+  OWNER:        { icon: 'pi-crown',      color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)', label: 'Gérant' },
+  DIRECTION:    { icon: 'pi-briefcase',  color: 'var(--hy-info)', soft: 'var(--hy-info-soft)', label: 'Direction' },
+  CHEF_PROJET:  { icon: 'pi-briefcase',  color: 'var(--hy-brand)', soft: 'var(--hy-brand-soft)', label: 'Chef de projet' },
+  CONDUCTEUR:   { icon: 'pi-compass',    color: 'var(--hy-brand)', soft: 'var(--hy-brand-soft)', label: 'Conducteur' },
+  INGENIEUR:    { icon: 'pi-calculator', color: 'var(--hy-info)', soft: 'var(--hy-info-soft)', label: 'Ingénieur' },
+  BUREAU:       { icon: 'pi-pencil',     color: 'var(--hy-info)', soft: 'var(--hy-info-soft)', label: 'Bureau d\'études' },
+  QA:           { icon: 'pi-verified',   color: 'var(--hy-ok)', soft: 'var(--hy-ok-soft)', label: 'Qualité' },
+  DOC_CTRL:     { icon: 'pi-file-edit',  color: 'var(--hy-brand)', soft: 'var(--hy-brand-soft)', label: 'Contrôle doc.' },
+  ACHAT:        { icon: 'pi-shopping-cart', color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)', label: 'Achat' },
+  FINANCE:      { icon: 'pi-wallet',     color: 'var(--hy-brand)', soft: 'var(--hy-brand-soft)', label: 'Finance' },
+  CHEF_CHANTIER:{ icon: 'pi-hammer',     color: 'var(--hy-bad)', soft: 'var(--hy-bad-soft)', label: 'Chef de chantier' },
+  TEAM_LEAD:    { icon: 'pi-users',      color: 'var(--hy-bad)', soft: 'var(--hy-bad-soft)', label: 'Chef d\'équipe' },
+  MECHANIC:     { icon: 'pi-wrench',     color: 'var(--hy-brand)', soft: 'var(--hy-brand-soft)', label: 'Mécanicien' },
+  HSE:          { icon: 'pi-shield',     color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)', label: 'HSE' },
+  SOUS_TRAITANT:{ icon: 'pi-truck',      color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)', label: 'Sous-traitant' }
 };
 
 export function roleVisual(role: string | null | undefined): RoleVisual {
-  if (!role) return { icon: 'pi-user', color: '#64748b', soft: '#f8fafc', label: role || '—' };
+  if (!role) return { icon: 'pi-user', color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)', label: role || '—' };
   const v = ROLE_VISUAL[role.toUpperCase()];
-  return v || { icon: 'pi-user', color: '#64748b', soft: '#f8fafc', label: role };
+  return v || { icon: 'pi-user', color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)', label: role };
 }
 
 /** Tous les rôles actifs (pour les selects du builder). */
@@ -145,13 +145,13 @@ export interface StepStatusVisual {
 }
 
 export const STEP_STATUS_VISUAL: Record<string, StepStatusVisual> = {
-  PENDING:  { icon: 'pi-clock',         color: '#ea580c', soft: '#fff7ed', label: 'En attente' },
-  DONE:     { icon: 'pi-check-circle',  color: '#16a34a', soft: '#f0fdf4', label: 'Terminé' },
-  REJECTED: { icon: 'pi-times-circle',  color: '#dc2626', soft: '#fef2f2', label: 'Refusé' },
-  SKIPPED:  { icon: 'pi-minus-circle',  color: '#94a3b8', soft: '#f8fafc', label: 'Passé' },
-  RUNNING:  { icon: 'pi-play',          color: '#0891b2', soft: '#ecfeff', label: 'En cours' },
-  COMPLETED:{ icon: 'pi-check-circle',  color: '#16a34a', soft: '#f0fdf4', label: 'Clôturé' },
-  CANCELLED:{ icon: 'pi-ban',           color: '#64748b', soft: '#f1f5f9', label: 'Annulé' }
+  PENDING:  { icon: 'pi-clock',         color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)', label: 'En attente' },
+  DONE:     { icon: 'pi-check-circle',  color: 'var(--hy-ok)', soft: 'var(--hy-ok-soft)', label: 'Terminé' },
+  REJECTED: { icon: 'pi-times-circle',  color: 'var(--hy-bad)', soft: 'var(--hy-bad-soft)', label: 'Refusé' },
+  SKIPPED:  { icon: 'pi-minus-circle',  color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)', label: 'Passé' },
+  RUNNING:  { icon: 'pi-play',          color: 'var(--hy-brand)', soft: 'var(--hy-brand-soft)', label: 'En cours' },
+  COMPLETED:{ icon: 'pi-check-circle',  color: 'var(--hy-ok)', soft: 'var(--hy-ok-soft)', label: 'Clôturé' },
+  CANCELLED:{ icon: 'pi-ban',           color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)', label: 'Annulé' }
 };
 
 export function stepStatusVisual(s: string | null | undefined): StepStatusVisual {

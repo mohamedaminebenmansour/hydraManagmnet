@@ -1,6 +1,5 @@
 import { Component, Input, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
@@ -13,6 +12,7 @@ import { LoadErrorComponent } from '@app/shared/load-error.component';
 import {
   RoleNeeded, ProjectTemplateConfig, PendingApproval, roleLabel,
 } from '@app/core/models/process.model';
+import { ButtonComponent } from '@app/shared/ui/button.component';
 
 /**
  * ProjectRulesTabComponent — the "Règles" tab on the chantier page.
@@ -21,7 +21,7 @@ import {
  */
 @Component({
     selector: 'app-project-rules-tab',
-    imports: [FormsModule, ButtonModule, InputTextModule, SelectModule, ToggleSwitchModule, DatePickerModule, LoadErrorComponent],
+    imports: [ButtonComponent, FormsModule, InputTextModule, SelectModule, ToggleSwitchModule, DatePickerModule, LoadErrorComponent],
     template: `
     <section class="rules-tab">
       <!-- ═══ 1. Rôles du chantier ═══ -->
@@ -48,13 +48,11 @@ import {
                     @if (mainAbsence(r)) {
                       <div class="absence-info">
                         <span class="absence-badge">Absent jusqu'au {{ fmtDate(mainAbsence(r)) }}</span>
-                        <button pButton label="Fin d'absence" size="small" severity="warn" [text]="true"
-                                (click)="endAbsence(r.currentAssignee?.userId || null)"></button>
+                        <hydra-button label="Fin d'absence" kind="quiet" (press)="endAbsence(r.currentAssignee?.userId || null)" />
                       </div>
                     } @else {
                       @if (r.currentAssignee?.userId) {
-                        <button pButton label="Marquer absent" size="small" severity="warn" [text]="true"
-                                (click)="openAbsencePicker(r.currentAssignee?.userId || '')"></button>
+                        <hydra-button label="Marquer absent" kind="quiet" (press)="openAbsencePicker(r.currentAssignee?.userId || '')" />
                       }
                     }
                   </td>
@@ -66,13 +64,11 @@ import {
                     @if (subAbsence(r)) {
                       <div class="absence-info">
                         <span class="absence-badge">Absent jusqu'au {{ fmtDate(subAbsence(r)) }}</span>
-                        <button pButton label="Fin d'absence" size="small" severity="warn" [text]="true"
-                                (click)="endAbsence(r.currentAssignee?.substituteUserId || null)"></button>
+                        <hydra-button label="Fin d'absence" kind="quiet" (press)="endAbsence(r.currentAssignee?.substituteUserId || null)" />
                       </div>
                     } @else {
                       @if (r.currentAssignee?.substituteUserId) {
-                        <button pButton label="Marquer absent" size="small" severity="warn" [text]="true"
-                                (click)="openAbsencePicker(r.currentAssignee?.substituteUserId || '')"></button>
+                        <hydra-button label="Marquer absent" kind="quiet" (press)="openAbsencePicker(r.currentAssignee?.substituteUserId || '')" />
                       }
                     }
                   </td>
@@ -81,8 +77,7 @@ import {
             </tbody>
           </table>
           @if (canManage) {
-            <button pButton label="Enregistrer les rôles" icon="pi pi-save"
-                    (click)="saveRoles()" [loading]="savingRoles()" [disabled]="!rolesDirty()"></button>
+            <hydra-button label="Enregistrer les rôles" icon="save" kind="main" [busy]="savingRoles()" [disabled]="!rolesDirty()" (press)="saveRoles()" />
           }
         }
       </div>
@@ -161,10 +156,8 @@ import {
             <p-datepicker [(ngModel)]="absenceDate" [minDate]="today" dateFormat="dd/mm/yy"
                           placeholder="Choisir une date" [inline]="true" />
             <div class="absence-actions">
-              <button pButton label="Annuler" severity="secondary" [text]="true"
-                      (click)="absencePickerUserId.set(null)"></button>
-              <button pButton label="Confirmer" severity="warn"
-                      (click)="confirmAbsence()" [disabled]="!absenceDate"></button>
+              <hydra-button label="Annuler" kind="quiet" (press)="absencePickerUserId.set(null)" />
+              <hydra-button label="Confirmer" kind="main" [disabled]="!absenceDate" (press)="confirmAbsence()" />
             </div>
             @if (absenceError()) {
               <div class="absence-error">{{ absenceError() }}</div>
@@ -175,38 +168,38 @@ import {
     </section>
   `,
     styles: [`
-    .rules-tab { display: flex; flex-direction: column; gap: 20px; padding: 4px 0; }
-    .block { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px 18px; }
-    h3 { margin: 0 0 6px; font-size: 15px; color: #0f172a; display: inline-flex; align-items: center; gap: 8px;
-         i { color: #7c3aed; } }
-    .hint { font-size: 12px; color: #64748b; margin: 0 0 12px; }
-    .hint-extra { font-size: 12px; color: #94a3b8; margin: 0 0 12px; font-style: italic; }
-    .empty { color: #94a3b8; font-size: 13px; }
-    .loading { color: #64748b; padding: 8px 0; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th { text-align: left; color: #64748b; font-weight: 600; padding: 6px 8px; border-bottom: 1px solid #e2e8f0; }
-    td { padding: 8px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
-    .rt-role { font-weight: 600; color: #0f172a; }
+    .rules-tab { display: flex; flex-direction: column; gap: 20px; padding: var(--hy-1) 0; }
+    .block { background: var(--hy-surface); border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); padding: var(--hy-4) 18px; }
+    h3 { margin: 0 0 6px; font-size: var(--hy-text); color: var(--hy-ink); display: inline-flex; align-items: center; gap: var(--hy-2);
+         i { color: var(--hy-info); } }
+    .hint { font-size: var(--hy-text-s); color: var(--hy-ink-2); margin: 0 0 var(--hy-3); }
+    .hint-extra { font-size: var(--hy-text-s); color: var(--hy-ink-2); margin: 0 0 var(--hy-3); font-style: italic; }
+    .empty { color: var(--hy-ink-2); font-size: var(--hy-text-s); }
+    .loading { color: var(--hy-ink-2); padding: var(--hy-2) 0; }
+    table { width: 100%; border-collapse: collapse; font-size: var(--hy-text-s); }
+    th { text-align: left; color: var(--hy-ink-2); font-weight: 600; padding: 6px var(--hy-2); border-bottom: 1px solid var(--hy-line); }
+    td { padding: var(--hy-2); border-bottom: 1px solid var(--hy-line); vertical-align: middle; }
+    .rt-role { font-weight: 600; color: var(--hy-ink); }
     .rt-select { min-width: 180px; }
-    .absence-info { margin-top: 4px; display: flex; align-items: center; gap: 6px; }
-    .absence-badge { font-size: 11px; color: #d97706; font-weight: 600; background: #fffbeb; padding: 2px 6px; border-radius: 4px; }
-    .rule-row { display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      padding: 10px 0; border-bottom: 1px solid #f1f5f9; flex-wrap: wrap; }
+    .absence-info { margin-top: var(--hy-1); display: flex; align-items: center; gap: 6px; }
+    .absence-badge { font-size: var(--hy-text-s); color: var(--hy-wait); font-weight: 600; background: var(--hy-wait-soft); padding: 2px 6px; border-radius: 4px; }
+    .rule-row { display: flex; align-items: center; justify-content: space-between; gap: var(--hy-3);
+      padding: 10px 0; border-bottom: 1px solid var(--hy-line); flex-wrap: wrap; }
     .rule-toggle { display: flex; align-items: center; gap: 10px; }
-    .rule-name { font-weight: 600; color: #0f172a; }
-    .rule-key { font-size: 10px; color: #94a3b8; }
-    .rule-threshold { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #64748b;
+    .rule-name { font-weight: 600; color: var(--hy-ink); }
+    .rule-key { font-size: var(--hy-text-s); color: var(--hy-ink-2); }
+    .rule-threshold { display: flex; align-items: center; gap: 6px; font-size: var(--hy-text-s); color: var(--hy-ink-2);
       input { width: 90px; } }
-    .rule-error { width: 100%; color: #dc2626; font-size: 12px; margin-top: 4px; }
-    .late-row { background: #fef2f2; }
-    .late-text { color: #dc2626; font-weight: 700; }
-    .amt { color: #0d9488; font-weight: 600; margin-left: 4px; }
+    .rule-error { width: 100%; color: var(--hy-bad); font-size: var(--hy-text-s); margin-top: var(--hy-1); }
+    .late-row { background: var(--hy-bad-soft); }
+    .late-text { color: var(--hy-bad); font-weight: 700; }
+    .amt { color: var(--hy-brand); font-weight: 600; margin-left: var(--hy-1); }
     .absence-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.4);
       z-index: 999; display: flex; align-items: center; justify-content: center; }
-    .absence-dialog { background: #fff; border-radius: 12px; padding: 20px; min-width: 320px;
-      h4 { margin: 0 0 12px; color: #0f172a; } }
-    .absence-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
-    .absence-error { color: #dc2626; font-size: 12px; margin-top: 8px; }
+    .absence-dialog { background: var(--hy-surface); border-radius: var(--hy-r-l); padding: 20px; min-width: 320px;
+      h4 { margin: 0 0 var(--hy-3); color: var(--hy-ink); } }
+    .absence-actions { display: flex; justify-content: flex-end; gap: var(--hy-2); margin-top: var(--hy-3); }
+    .absence-error { color: var(--hy-bad); font-size: var(--hy-text-s); margin-top: var(--hy-2); }
     @media (max-width: 640px) { .rule-row { flex-direction: column; align-items: flex-start; } }
   `]
 })

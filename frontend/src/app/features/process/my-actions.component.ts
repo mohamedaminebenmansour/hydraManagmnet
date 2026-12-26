@@ -10,6 +10,7 @@ import { ListQuery, emptyQuery, fromParams, toApiParams, toParams } from '@app/s
 import {
   ACTION_TYPE_LABELS, MyAction, MyActionTab, MyActionsService, actionTarget,
 } from '@app/core/services/my-actions.service';
+import { PageComponent } from '@app/shared/ui/page.component';
 
 const TABS: { key: MyActionTab; label: string; icon: string }[] = [
   { key: 'TODO', label: 'À faire', icon: 'pi-inbox' },
@@ -18,11 +19,11 @@ const TABS: { key: MyActionTab; label: string; icon: string }[] = [
 ];
 
 const STATE_LOOK: Record<string, StatusLook> = {
-  TODO: { label: 'À viser', icon: 'pi-hourglass', color: '#d97706', soft: '#fffbeb' },
-  LATE: { label: 'En retard', icon: 'pi-clock', color: '#dc2626', soft: '#fef2f2' },
-  DONE: { label: 'Visé', icon: 'pi-check-circle', color: '#16a34a', soft: '#f0fdf4' },
-  REJECTED: { label: 'Refusé', icon: 'pi-times-circle', color: '#dc2626', soft: '#fef2f2' },
-  SKIPPED: { label: 'Annulé', icon: 'pi-ban', color: '#64748b', soft: '#f1f5f9' },
+  TODO: { label: 'À viser', icon: 'pi-hourglass', color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)' },
+  LATE: { label: 'En retard', icon: 'pi-clock', color: 'var(--hy-bad)', soft: 'var(--hy-bad-soft)' },
+  DONE: { label: 'Visé', icon: 'pi-check-circle', color: 'var(--hy-ok)', soft: 'var(--hy-ok-soft)' },
+  REJECTED: { label: 'Refusé', icon: 'pi-times-circle', color: 'var(--hy-bad)', soft: 'var(--hy-bad-soft)' },
+  SKIPPED: { label: 'Annulé', icon: 'pi-ban', color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)' },
 };
 
 /** Line state shown in the « État » column. */
@@ -47,13 +48,9 @@ const AMOUNT = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 3, maximu
 @Component({
     selector: 'app-my-actions',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [DecisionsComponent, FilterBarComponent, GridComponent],
+    imports: [PageComponent, DecisionsComponent, FilterBarComponent, GridComponent],
     template: `
-    <section class="my-actions">
-      <header class="head">
-        <h1><i class="pi pi-inbox" aria-hidden="true"></i> Mes actions</h1>
-        <p>Les visas qui vous attendent. Une action disparaît dès qu'une personne autorisée l'a faite.</p>
-      </header>
+    <hydra-page class="my-actions" title="Mes actions" sub="Les visas qui vous attendent. Une action disparaît dès qu'une personne autorisée l'a faite.">
 
       <div class="tabs" role="tablist" aria-label="Onglets de Mes actions">
         @for (t of tabs; track t.key) {
@@ -77,22 +74,20 @@ const AMOUNT = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 3, maximu
                     [emptyText]="emptyText()" (rowClick)="open($event)" (pageChange)="toPage($event)"
                     (retry)="load(query(), tab())" />
       }
-    </section>
+    </hydra-page>
   `,
     styles: [`
-    .my-actions { display: flex; flex-direction: column; gap: 16px; }
+    .my-actions { display: flex; flex-direction: column; gap: var(--hy-4); }
     h2 { margin: 0; font-size: var(--hy-text-l); }
-    .head h1 { margin: 0 0 4px; font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
-    .head h1 i { color: #d97706; }
-    .head p { margin: 0; color: #64748b; font-size: 14px; }
-    .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
-    .tab { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px;
-           border: 1px solid #cbd5e1; background: #fff; color: #334155; font: inherit; font-weight: 600; cursor: pointer; }
-    .tab.on { background: #1e293b; color: #fff; border-color: #1e293b; }
-    .tab:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
-    .n { min-width: 22px; padding: 0 6px; border-radius: 999px; background: #e2e8f0; color: #0f172a; font-size: 12px; text-align: center; }
-    .tab.on .n { background: #fff; }
-    .n.warn { background: #dc2626; color: #fff; }
+    .head h1 i { color: var(--hy-wait); }
+    .tabs { display: flex; gap: var(--hy-2); flex-wrap: wrap; }
+    .tab { display: inline-flex; align-items: center; gap: var(--hy-2); padding: var(--hy-2) 14px; border-radius: 999px;
+           border: 1px solid var(--hy-line); background: var(--hy-surface); color: var(--hy-ink); font: inherit; font-weight: 600; cursor: pointer; }
+    .tab.on { background: var(--hy-ink); color: var(--hy-on-brand); border-color: var(--hy-ink); }
+    .tab:focus-visible { outline: 2px solid var(--hy-brand); outline-offset: 2px; }
+    .n { min-width: 22px; padding: 0 6px; border-radius: 999px; background: var(--hy-line); color: var(--hy-ink); font-size: var(--hy-text-s); text-align: center; }
+    .tab.on .n { background: var(--hy-surface); }
+    .n.warn { background: var(--hy-bad); color: var(--hy-on-brand); }
   `]
 })
 export class MyActionsComponent {

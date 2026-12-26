@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal, untracked } from '@angular/core';
-import { ButtonModule } from 'primeng/button';
+import { ButtonComponent } from '@app/shared/ui/button.component';
 
 export type CardPlace = 'title' | 'amount' | 'state' | 'date' | 'place';
 
@@ -51,13 +51,13 @@ export interface StatusLook { label: string; icon: string; color: string; soft: 
 @Component({
     selector: 'hydra-grid',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [ButtonModule],
+    imports: [ButtonComponent],
     template: `
     @if (error()) {
       <div class="blank error" role="alert">
         <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
         <p>Impossible de charger la liste.</p>
-        <button pButton type="button" label="Réessayer" icon="pi pi-refresh" size="small" (click)="retry.emit()"></button>
+        <hydra-button label="Réessayer" icon="retry" kind="main" (press)="retry.emit()" />
       </div>
     } @else if (loading() && rows().length === 0) {
       <!-- The shape of the list while it loads: the page does not jump when the rows arrive. -->
@@ -72,7 +72,7 @@ export interface StatusLook { label: string; icon: string; color: string; soft: 
           @if (outside(); as n) {
             <p class="outside" role="status">{{ n > 1 ? n + ' lignes existent' : '1 ligne existe' }} sans ces filtres.</p>
           }
-          <button pButton type="button" [label]="outside() ? 'Tout afficher' : 'Effacer les filtres'" icon="pi pi-filter-slash" size="small" [outlined]="true" (click)="clearFilters.emit()"></button>
+          <hydra-button [label]="outside() ? 'Tout afficher' : 'Effacer les filtres'" icon="close" (press)="clearFilters.emit()" />
         }
         <ng-content select="[empty]" />
       </div>
@@ -160,11 +160,9 @@ export interface StatusLook { label: string; icon: string; color: string; soft: 
       </div>
       <nav class="pager" aria-label="Pages">
         <span>Lignes {{ firstRow() }}–{{ lastRow() }} sur {{ total() }}</span>
-        <button pButton type="button" label="Précédent" icon="pi pi-chevron-left" size="small" [text]="true"
-                [disabled]="page() === 0" (click)="pageChange.emit(page() - 1)"></button>
+        <hydra-button label="Précédent" icon="back" kind="quiet" [disabled]="page() === 0" (press)="pageChange.emit(page() - 1)" />
         <span>Page {{ page() + 1 }} / {{ pageCount() }}</span>
-        <button pButton type="button" label="Suivant" icon="pi pi-chevron-right" iconPos="right" size="small"
-                [text]="true" [disabled]="page() + 1 >= pageCount()" (click)="pageChange.emit(page() + 1)"></button>
+        <hydra-button label="Suivant" icon="open" kind="quiet" [disabled]="page() + 1 >= pageCount()" (press)="pageChange.emit(page() + 1)" />
       </nav>
     }
   `,
@@ -192,7 +190,7 @@ export interface StatusLook { label: string; icon: string; color: string; soft: 
     tfoot th { white-space: normal; } /* on one line it widened the first column and pushed the last amount out */
     tfoot td.num { text-align: end; }
     tfoot .chosen th, tfoot .chosen td { background: var(--hy-brand-soft); }
-    .sort { border: 0; background: transparent; font: inherit; color: inherit; cursor: pointer; display: inline-flex; gap: 4px; align-items: center; padding: 0; }
+    .sort { border: 0; background: transparent; font: inherit; color: inherit; cursor: pointer; display: inline-flex; gap: var(--hy-1); align-items: center; padding: 0; }
     .chip { display: inline-flex; white-space: nowrap; align-items: center; gap: 6px; padding: 3px var(--hy-2); border-radius: var(--hy-r-s);
             font-size: var(--hy-text-s); font-weight: 600; background: var(--s); color: var(--c); }
     .blank { background: var(--hy-surface); border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); padding: var(--hy-6) var(--hy-4); text-align: center;
@@ -259,7 +257,7 @@ export class GridComponent {
   loading = input(false);
   error = input(false);
   emptyText = input('Aucune ligne ne correspond aux filtres.');
-  statusVisual = input<(status: string) => StatusLook>(s => ({ label: s, icon: 'pi-circle', color: '#475569', soft: '#f1f5f9' }));
+  statusVisual = input<(status: string) => StatusLook>(s => ({ label: s, icon: 'pi-circle', color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)' }));
 
   rowClick = output<Record<string, unknown>>();
   sortChange = output<string>();

@@ -6,16 +6,16 @@
   @if (doc(); as d) {
   <div class="head">
     <div class="head-left">
-      <p-button icon="pi pi-arrow-left" label="Retour" [text]="true" (onClick)="back()" />
+      <hydra-button label="Retour" icon="back" kind="quiet" (press)="back()" />
       <span class="ref">{{ d.reference }}</span>
       <h2 class="title">{{ d.title }}</h2>
       <p-tag [value]="statusLabel(d.status)" [severity]="statusSeverity(d.status)" />
     </div>
     @if (canUpload()) {
-      <p-button icon="pi pi-refresh" label="Nouvelle révision" (onClick)="openRev()" />
+      <hydra-button label="Nouvelle révision" icon="retry" kind="main" (press)="openRev()" />
     }
     @if (canLink()) {
-      <p-button icon="pi pi-link" label="Lier à un ticket" [outlined]="true" (onClick)="openLink()" />
+      <hydra-button label="Lier à un signalement" icon="link" (press)="openLink()" />
     }
   </div>
 
@@ -31,21 +31,17 @@
         <div class="m"><span class="k">Modifié le</span><span class="v">{{ fmtDate(d.updatedAt) }}</span></div>
         @if (d.ticketId) {
           <div class="m">
-            <span class="k">Ticket lié</span>
+            <span class="k">Signalement lié</span>
             <span class="v">
-              <span class="ticket-chip" (click)="openTicket()" title="Ouvrir le ticket">
-                <i class="pi pi-ticket"></i> {{ d.ticketId }}
-              </span>
+              <hydra-button label="Ouvrir le signalement" icon="ticket" kind="quiet" (press)="openTicket()" />
               @if (canLink()) {
-                <p-button icon="pi pi-times" [rounded]="true" [text]="true" severity="danger"
-                          (onClick)="unlinkTicket()" [attr.aria-label]="'Délier le ticket'"
-                          [loading]="linking()" />
+                <hydra-button [label]="'Retirer le lien'" icon="close" kind="quiet" [busy]="linking()" (press)="unlinkTicket()" />
               }
             </span>
           </div>
         } @else {
           <div class="m">
-            <span class="k">Ticket lié</span>
+            <span class="k">Signalement lié</span>
             <span class="v muted">Aucun</span>
           </div>
         }
@@ -125,21 +121,21 @@
     </div>
   </div>
   <ng-template pTemplate="footer">
-    <p-button label="Fermer" [text]="true" (onClick)="showRevDialog = false" [disabled]="uploading()" />
+    <hydra-button label="Fermer" kind="quiet" [disabled]="uploading()" (press)="showRevDialog = false" />
   </ng-template>
 </p-dialog>
 
 <p-dialog [(visible)]="showLinkDialog" [modal]="true" [style]="{ width: '480px' }"
-          header="Lier à un ticket" [draggable]="false">
+          header="Lier à un signalement" [draggable]="false">
   <div class="dlg-form">
     @if (ticketsError()) {
-      <app-load-error message="Impossible de charger les tickets du chantier." (retry)="loadTicketOptions()" />
+      <app-load-error message="Impossible de charger les signalements du chantier." (retry)="loadTicketOptions()" />
     } @else if (ticketOptions().length) {
       <div class="field">
-        <label>Ticket</label>
+        <label>Signalement</label>
         <p-select [options]="ticketOptions()" [(ngModel)]="selectedTicketId"
                   [filter]="true" filterBy="title" [showClear]="true"
-                  placeholder="Choisir un ticket (vide = détacher)"
+                  placeholder="Choisir un signalement (vide = retirer le lien)"
                   optionLabel="title" optionValue="id" styleClass="w100">
           <ng-template let-t pTemplate="item">
             <span>{{ ticketLabel(t) }}</span>
@@ -148,13 +144,12 @@
       </div>
     } @else if (!ticketsLoading()) {
       <div class="field">
-        <div class="muted">Aucun ticket disponible pour ce chantier.</div>
+        <div class="muted">Aucun signalement pour ce chantier.</div>
       </div>
     }
   </div>
   <ng-template pTemplate="footer">
-    <p-button label="Annuler" [text]="true" (onClick)="showLinkDialog = false" [disabled]="linking()" />
-    <p-button label="Enregistrer" icon="pi pi-check" (onClick)="saveLink()"
-              [loading]="linking()" />
+    <hydra-button label="Annuler" kind="quiet" [disabled]="linking()" (press)="showLinkDialog = false" />
+    <hydra-button label="Enregistrer" icon="approve" kind="main" [busy]="linking()" (press)="saveLink()" />
   </ng-template>
 </p-dialog>

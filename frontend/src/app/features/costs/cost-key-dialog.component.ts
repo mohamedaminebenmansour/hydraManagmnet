@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, model, output, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MessageService } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { SelectModule } from 'primeng/select';
@@ -12,6 +11,7 @@ import { formatAmount } from '@app/core/models/cash.model';
 import {
   COST_NATURES, CostKeyState, CostOptions, CostShare, DraftShare, keyProblem, natureLabel, placeLabel, splitEqually, toDraft, toRequest,
 } from '@app/core/models/cost.model';
+import { ButtonComponent } from '@app/shared/ui/button.component';
 
 const NO_LOT = [
   { value: 'SITE', label: 'Frais de chantier (installation, gardiennage…)' },
@@ -25,7 +25,7 @@ const NO_LOT = [
 @Component({
     selector: 'app-cost-key-dialog',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [FormsModule, ButtonModule, DialogModule, InputNumberModule, SelectModule],
+    imports: [ButtonComponent, FormsModule, DialogModule, InputNumberModule, SelectModule],
     template: `
     <p-dialog header="Imputer la dépense" [(visible)]="visible" [modal]="true" [style]="{ width: 'min(680px, 96vw)' }">
       @if (state(); as s) {
@@ -35,7 +35,7 @@ const NO_LOT = [
         @if (s.suggestion.length) {
           <div class="hint">
             <span><i class="pi pi-lightbulb" aria-hidden="true"></i> Dernière fois avec ce fournisseur : {{ words(s.suggestion) }}</span>
-            <button pButton type="button" label="Reprendre" icon="pi pi-check" size="small" [outlined]="true" (click)="take(s.suggestion)"></button>
+            <hydra-button label="Reprendre" icon="approve" (press)="take(s.suggestion)" />
           </div>
         }
         @for (l of lines(); track $index; let i = $index) {
@@ -79,36 +79,34 @@ const NO_LOT = [
                                  [maxFractionDigits]="6" [min]="0" [max]="100" styleClass="w-100" />
                   @if (s.amount != null && l.percent) { <small>soit {{ fmt(s.amount * l.percent / 100) }}</small> }
                 </div>
-                <button pButton type="button" label="Retirer" icon="pi pi-trash" size="small" severity="danger" [text]="true"
-                        (click)="remove(i)"></button>
+                <hydra-button label="Retirer" icon="remove" kind="quiet" (press)="remove(i)" />
               }
             </div>
           </fieldset>
         }
-        <button pButton type="button" label="Partager entre plusieurs lots ou chantiers" icon="pi pi-plus" size="small" [text]="true"
-                (click)="add()"></button>
+        <hydra-button label="Partager entre plusieurs lots ou chantiers" icon="add" kind="quiet" (press)="add()" />
         @if (problem(); as p) { <p class="warn"><i class="pi pi-info-circle" aria-hidden="true"></i> {{ p }}</p> }
         <div class="actions">
-          <p-button label="Fermer" severity="secondary" [text]="true" (onClick)="visible.set(false)" />
-          <p-button label="Enregistrer" icon="pi pi-check" [loading]="busy()" [disabled]="!!problem()" (onClick)="save(s)" />
+          <hydra-button label="Fermer" kind="quiet" (press)="visible.set(false)" />
+          <hydra-button label="Enregistrer" icon="approve" kind="main" [busy]="busy()" [disabled]="!!problem()" (press)="save(s)" />
         </div>
       }
     </p-dialog>
   `,
     styles: [`
-    .who { margin: 0 0 12px; }
-    .hint { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px;
-            padding: 10px 12px; background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 8px; color: #115e59; }
-    .line { border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px 12px 4px; margin: 0 0 10px; min-width: 0; }
-    .line legend { font-size: 13px; font-weight: 700; color: #475569; padding: 0 6px; }
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; align-items: end; }
+    .who { margin: 0 0 var(--hy-3); }
+    .hint { display: flex; align-items: center; justify-content: space-between; gap: var(--hy-3); flex-wrap: wrap; margin-bottom: var(--hy-3);
+            padding: 10px var(--hy-3); background: var(--hy-brand-soft); border: 1px solid var(--hy-brand); border-radius: var(--hy-r-s); color: var(--hy-brand-strong); }
+    .line { border: 1px solid var(--hy-line); border-radius: var(--hy-r); padding: var(--hy-2) var(--hy-3) var(--hy-1); margin: 0 0 10px; min-width: 0; }
+    .line legend { font-size: var(--hy-text-s); font-weight: 700; color: var(--hy-ink-2); padding: 0 6px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--hy-3); align-items: end; }
     .wide { grid-column: 1 / -1; }
-    .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; min-width: 0; }
-    .field label { font-size: 13px; font-weight: 600; color: #475569; }
-    .field small { color: #64748b; }
-    .req { color: #dc2626; }
-    .warn { color: #b45309; margin: 8px 0; }
-    .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+    .field { display: flex; flex-direction: column; gap: var(--hy-1); margin-bottom: 10px; min-width: 0; }
+    .field label { font-size: var(--hy-text-s); font-weight: 600; color: var(--hy-ink-2); }
+    .field small { color: var(--hy-ink-2); }
+    .req { color: var(--hy-bad); }
+    .warn { color: var(--hy-wait); margin: var(--hy-2) 0; }
+    .actions { display: flex; justify-content: flex-end; gap: var(--hy-2); margin-top: var(--hy-2); }
     :host ::ng-deep .w-100 { width: 100%; }
     @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
   `]

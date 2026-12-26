@@ -5,7 +5,7 @@ export const HOME_MANIFEST: ModuleManifest = {
   code: 'home',
   label: 'Accueil',
   menu: [
-    { label: 'Accueil', icon: 'pi-home', path: '/', perm: '', color: '#0ea5e9', order: 10,
+    { label: 'Accueil', icon: 'pi-home', path: '/', perm: '', color: 'var(--hy-brand)', order: 10,
       tab: { place: 'accueil', label: 'Aujourd\'hui', order: 1 } },
   ]
 };

@@ -1,7 +1,6 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, ActivatedRoute, RouterLink } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
+import { Router, ActivatedRoute } from '@angular/router';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { MultiSelectModule } from 'primeng/multiselect';
@@ -15,6 +14,8 @@ import {
   MOVEMENT_NATURES, NATURE_LABELS, PAYMENT_MODES, PAYMENT_MODE_LABELS,
 } from '@app/core/models/process.model';
 import { ROLE_OPTIONS, roleVisual } from '@app/shared/process-visual';
+import { ButtonComponent } from '@app/shared/ui/button.component';
+import { PageComponent } from '@app/shared/ui/page.component';
 
 interface DraftStep {
   id: string;
@@ -29,25 +30,14 @@ interface DraftStep {
 
 @Component({
     selector: 'app-process-builder',
-    imports: [
-        FormsModule, ButtonModule, InputTextModule, SelectModule, MultiSelectModule, ToggleSwitchModule, RouterLink,
+    imports: [PageComponent, ButtonComponent, FormsModule, InputTextModule, SelectModule, MultiSelectModule, ToggleSwitchModule,
     ],
     styleUrl: './process-builder.component.scss',
     template: `
     <section class="builder">
-      <nav class="bc">
-        <a routerLink="/processus"><i class="pi pi-sitemap"></i> Processus</a>
-        <i class="pi pi-angle-right"></i>
-        <span>{{ isEdit() ? 'Modifier la règle' : 'Créer une règle' }}</span>
-      </nav>
-
-      <header class="builder-hero">
-        <div class="hero-icon"><i class="pi pi-sitemap"></i></div>
-        <div class="hero-text">
-          <h1>{{ isEdit() ? 'Modifier la règle d’approbation' : 'Créer une règle d’approbation' }}</h1>
-          <p>Quoi, quand, qui valide, puis aperçu et test.</p>
-        </div>
-      </header>
+      <hydra-page [title]="isEdit() ? 'Modifier la règle d’approbation' : 'Créer une règle d’approbation'" sub="Quoi, quand, qui valide, puis aperçu et test.">
+        <hydra-button action label="Processus" icon="back" kind="quiet" link="/processus" />
+      </hydra-page>
 
       <ol class="stepper">
         <li [class.active]="screen() === 1" [class.done]="screen() > 1" (click)="goto(1)">
@@ -76,7 +66,7 @@ interface DraftStep {
           </header>
           <div class="form-grid">
             <div class="quoi-tiles">
-              <div class="quoi-tile active" style="--tile-c:#0891b2">
+              <div class="quoi-tile active" style="--tile-c:var(--hy-brand)">
                 <i class="pi pi-wallet"></i>
                 <div class="qt-name">Paiement</div>
                 <div class="qt-sub">Approbation de paiement</div>
@@ -100,11 +90,8 @@ interface DraftStep {
             </div>
 
             <div class="form-actions">
-              <button pButton type="button" label="Annuler" severity="secondary" [text]="true"
-                      (click)="router.navigate(['/processus'])"></button>
-              <button pButton type="button" [label]="isEdit() ? 'Continuer' : 'Créer & continuer'"
-                      icon="pi pi-arrow-right"
-                      (click)="continueFromQuoi()" [loading]="saving()" [disabled]="!name().trim()"></button>
+              <hydra-button label="Annuler" kind="quiet" (press)="router.navigate(['/processus'])" />
+              <hydra-button [label]="isEdit() ? 'Continuer' : 'Créer & continuer'" icon="open" kind="main" [busy]="saving()" [disabled]="!name().trim()" (press)="continueFromQuoi()" />
             </div>
           </div>
         </div>
@@ -194,11 +181,8 @@ interface DraftStep {
           }
 
           <div class="form-actions">
-            <button pButton label="Retour" icon="pi pi-arrow-left" severity="secondary" [text]="true"
-                    (click)="goto(1)"></button>
-            <button pButton label="Continuer" icon="pi pi-arrow-right"
-                    (click)="continueFromQuand()" [loading]="saving()"
-                    [disabled]="!!amountError('amount_min') || !!amountError('amount_max')"></button>
+            <hydra-button label="Retour" icon="back" kind="quiet" (press)="goto(1)" />
+            <hydra-button label="Continuer" icon="open" kind="main" [busy]="saving()" [disabled]="!!amountError('amount_min') || !!amountError('amount_max')" (press)="continueFromQuand()" />
           </div>
         </div>
       }
@@ -238,25 +222,19 @@ interface DraftStep {
                   </label>
                 </div>
                 <div class="step-actions">
-                  <button pButton label="Monter" size="small" severity="info" [text]="true"
-                          (click)="moveStep(i, -1)" [disabled]="i === 0"></button>
-                  <button pButton label="Descendre" size="small" severity="info" [text]="true"
-                          (click)="moveStep(i, 1)" [disabled]="i === steps().length - 1"></button>
-                  <button pButton label="Supprimer" size="small" severity="danger" [text]="true"
-                          (click)="removeStep(i)" [loading]="saving()"></button>
+                  <hydra-button label="Monter" kind="quiet" [disabled]="i === 0" (press)="moveStep(i, -1)" />
+                  <hydra-button label="Descendre" kind="quiet" [disabled]="i === steps().length - 1" (press)="moveStep(i, 1)" />
+                  <hydra-button label="Supprimer" kind="quiet" [busy]="saving()" (press)="removeStep(i)" />
                 </div>
               </li>
             }
           </ol>
 
-          <button pButton label="Ajouter une étape" icon="pi pi-plus" severity="info" [outlined]="true"
-                  (click)="addStep()" [loading]="saving()"></button>
+          <hydra-button label="Ajouter une étape" icon="add" [busy]="saving()" (press)="addStep()" />
 
           <div class="form-actions">
-            <button pButton label="Retour" icon="pi pi-arrow-left" severity="secondary" [text]="true"
-                    (click)="goto(2)"></button>
-            <button pButton label="Continuer" icon="pi pi-arrow-right"
-                    (click)="goto(4); loadSentence()"></button>
+            <hydra-button label="Retour" icon="back" kind="quiet" (press)="goto(2)" />
+            <hydra-button label="Continuer" icon="open" kind="main" (press)="goto(4); loadSentence()" />
           </div>
         </div>
       }
@@ -287,9 +265,7 @@ interface DraftStep {
               <p-select [options]="projects()" optionValue="id" optionLabel="name"
                         [ngModel]="testProject()" (ngModelChange)="testProject.set($event)"
                         placeholder="Chantier"></p-select>
-              <button pButton label="Tester" icon="pi pi-play" severity="info"
-                      (click)="runTest()" [loading]="testing()"
-                      [disabled]="testAmount() == null || !testProject()"></button>
+              <hydra-button label="Tester" icon="open" kind="main" [busy]="testing()" [disabled]="testAmount() == null || !testProject()" (press)="runTest()" />
             </div>
             @if (!testProject()) {
               <div class="chip-err">Choisissez un chantier</div>
@@ -313,10 +289,8 @@ interface DraftStep {
           </div>
 
           <div class="form-actions">
-            <button pButton label="Retour" icon="pi pi-arrow-left" severity="secondary" [text]="true"
-                    (click)="goto(3)"></button>
-            <button pButton label="Enregistrer" icon="pi pi-check"
-                    (click)="saveAndFinish()" [loading]="saving()"></button>
+            <hydra-button label="Retour" icon="back" kind="quiet" (press)="goto(3)" />
+            <hydra-button label="Enregistrer" icon="approve" kind="main" [busy]="saving()" (press)="saveAndFinish()" />
           </div>
         </div>
       }

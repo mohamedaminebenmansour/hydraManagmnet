@@ -1,7 +1,6 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { TextareaModule } from 'primeng/textarea';
 import { MessageService } from 'primeng/api';
@@ -44,7 +43,7 @@ import {
     selector: 'app-approval-desk',
     imports: [
         FormsModule, RouterLink,
-        ButtonModule, DialogModule, TextareaModule, PaymentRibComponent, PaymentWithholdingComponent, VoucherCardComponent,
+        DialogModule, TextareaModule, PaymentRibComponent, PaymentWithholdingComponent, VoucherCardComponent,
         PageComponent, ButtonComponent, StatusComponent, LoadingComponent, EmptyComponent,
     ],
     styleUrl: './approval-desk.component.scss',
@@ -225,12 +224,8 @@ import {
           <small>Le commentaire est obligatoire et apparaîtra dans l'historique.</small>
         </div>
         <ng-template pTemplate="footer">
-          <button pButton label="Annuler" severity="secondary" [text]="true"
-                  (click)="closeRejectDialog()"></button>
-          <button pButton label="Confirmer le rejet" icon="pi pi-times" severity="danger"
-                  [disabled]="!rejectComment.trim() || acting()"
-                  [loading]="acting()"
-                  (click)="confirmReject()"></button>
+          <hydra-button label="Annuler" kind="quiet" (press)="closeRejectDialog()" />
+          <hydra-button label="Confirmer le rejet" icon="close" kind="danger" [busy]="acting()" [disabled]="!rejectComment.trim() || acting()" (press)="confirmReject()" />
         </ng-template>
       </p-dialog>
     </hydra-page>
