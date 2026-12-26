@@ -57,6 +57,18 @@ class CompanyStartTest extends WebCompany {
         assertThat(home()).as("finished: no longer on the home page").isNull();
     }
 
+    /** ME-9 (D312): the menu starts simple for everybody of the company; only who changes the settings opens it whole, and it goes back. */
+    @Test
+    void theMenuIsSimple_untilTheCompanyAsksForEveryPage() {
+        String finance = signIn(user("FINANCE", false));
+        assertThat(JsonPath.<Boolean>read(ok(get(finance, "/api/auth/me")), "$.simpleMenu")).isTrue();
+        assertThat(put(finance, PATH + "/marks/MENU_ALL", "{\"reason\":\"Tout montrer\"}").statusCode()).isEqualTo(403);
+        assertThat(JsonPath.<Boolean>read(ok(mark("MENU_ALL", "Tout montrer")), "$.simpleMenu")).isFalse();
+        assertThat(JsonPath.<Boolean>read(ok(get(finance, "/api/auth/me")), "$.simpleMenu")).isFalse();
+        assertThat(JsonPath.<Boolean>read(ok(delete(gerant, PATH + "/marks/MENU_ALL")), "$.simpleMenu")).isTrue();
+        assertThat(JsonPath.<Boolean>read(ok(get(finance, "/api/auth/me")), "$.simpleMenu")).isTrue();
+    }
+
     /** ME-4: exact to the millime, once, also when two people press, and it can be taken back. */
     @Test
     void theBalanceBeforeTheFirstStatement_entersOnce_andIsNoIncome() {

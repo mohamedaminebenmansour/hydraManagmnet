@@ -35,7 +35,7 @@ const PASSWORD = process.env['HYDRA_DEMO_PASSWORD'] ?? '';
  */
 const KNOWN: { page: RegExp; problem: RegExp; why: string }[] = [];
 const known = (url: string, problem: string) => KNOWN.some(k => k.page.test(url.split('?')[0]) && k.problem.test(problem));
-const MAX_PAGES = 60;
+const MAX_PAGES = 90;
 
 async function signIn(page: Page, email: string): Promise<void> {
   await page.goto('/login');

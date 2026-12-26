@@ -56,7 +56,7 @@ const ONE_LINE = 5;
 
 /** The groups of a place that have a page for this person, with their pages. Empty when there is nothing to choose between, or few pages. */
 export function groupsOf(place: Place): { label: TabGroup; pages: MenuEntry[] }[] {
-  if (place.pages.length <= ONE_LINE) return [];
+  if (place.pages.filter(p => !p.tab.more).length <= ONE_LINE) return [];
   const groups = TAB_GROUPS.map(label => ({ label, pages: place.pages.filter(p => p.tab.group === label) })).filter(g => g.pages.length > 0);
   return groups.length > 1 ? groups : [];
 }

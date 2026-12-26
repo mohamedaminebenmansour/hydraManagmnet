@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import tn.hydra.support.TestCompany;
 import tn.hydra.support.WebCompany;
 
 /** T170 (docs/modules/field/heures-par-metier.md HM1 to HM6, D289): the sheets of a month by trade and by article. Invented data only. */
@@ -75,7 +76,7 @@ class WorkforceTest extends WebCompany {
 
         String seen = month(chef);
         assertThat(JsonPath.<Boolean>read(seen, "$.seesCost")).isFalse();
-        assertThat(seen).doesNotContain("368").doesNotContain("500");
+        assertThat(TestCompany.withoutMarks(seen)).doesNotContain("368").doesNotContain("500");
         assertThat(JsonPath.<Object>read(seen, "$.totals.paid")).isNull();
         refused(get(member("CHEF_CHANTIER", otherSite), "/api/workforce?projectId=" + site), 404, "PROJECT_NOT_FOUND");
         refused(get(stranger(), "/api/workforce?projectId=" + site), 404, "PROJECT_NOT_FOUND");

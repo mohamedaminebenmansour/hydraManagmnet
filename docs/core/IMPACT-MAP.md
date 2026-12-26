@@ -36,7 +36,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `check_setting` | V95 | check | dossier |  |
 | `company_list_item` | V119 | guard | market, quality, stock |  |
 | `company_profile` | V54 | cash, organization, process, purchase | config, field, letter, market, start, subcontract, takeout | ⚠ |
-| `company_start_mark` | V154 | start | — |  |
+| `company_start_mark` | V154 | start | auth |  |
 | `control_pass` | V119 | guard | dossier, process, purchase |  |
 | `control_rule` | V119 | guard | dossier |  |
 | `cost_key` | V75 | cost | cash |  |

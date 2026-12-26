@@ -21,6 +21,8 @@ export interface Me {
   mustSetSecondStep?: boolean;
   /** T68: « Ma caisse » is in the menu of this person only. */
   holdsCashBox?: boolean;
+  /** T207: the rare pages of each place wait under « Plus ». */
+  simpleMenu?: boolean;
   /** T201: this is the support, reading until this hour. */
   support?: { until: string; role: string } | null;
 }

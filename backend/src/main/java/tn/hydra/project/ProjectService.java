@@ -504,10 +504,11 @@ public class ProjectService {
                 """, projectId, code, name, sortOrder);
     }
 
+    /** T207: several first visits at the same moment make the same folder once; the others are given this one. */
     private UUID insertFolder(UUID projectId, UUID parentId, String code, String name, int sortOrder) {
         return jdbc.queryForObject("""
-                insert into doc_folder (project_id, parent_id, code, name, sort_order)
-                values (?, ?, ?, ?, ?) returning id
+                insert into doc_folder (project_id, parent_id, code, name, sort_order) values (?, ?, ?, ?, ?)
+                on conflict (project_id, code) where code is not null do update set code = excluded.code returning id
                 """, UUID.class, projectId, parentId, code, name, sortOrder);
     }
 

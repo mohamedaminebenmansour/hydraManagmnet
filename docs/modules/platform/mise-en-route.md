@@ -12,6 +12,7 @@
 | ME-5 | One press on Petite, Moyenne or Structurée fills who decides of orders and requests (`docs/modules/process/circuit-par-taille.md`), who pays, and the controls; and says which roles nobody holds. A change made by hand on a control is kept; a circuit already written is replaced and the page says it before | `SizePlan` |
 | ME-6 | No size blocks more than the first day, and none makes money leave alone | same |
 | ME-7 | The home page shows « Mise en route : n sur 6 » to who may change the settings, until the six lines are answered or the person puts it away | `HomeQuery`, mark `PAGE` |
+| ME-9 | The menu starts simple (T207, D312): in a place with more than five pages, the pages of the first weeks are the tabs and the others wait under « Plus ». No page, address or right changes, « Ctrl K » finds all. « Montrer toutes les pages », at the end of this page, opens the whole menu for the company, and it goes back | `core/modules/simple-menu.ts`, mark `MENU_ALL`, `simpleMenu` of `/api/auth/me` |
 | ME-8 | The page reads and links. Each act stays in the page and the rules of its module | `start-words.ts` |
 
 | | Petite | Moyenne | Structurée |
@@ -21,7 +22,7 @@
 | Controls that ask a reason | none more than the first day | order written twice, payment made twice | 9 |
 
 ## Short plan (as built)
-- Data: V154 (`company_start_mark`). Back: `start/`, `/api/company-start` (GET; PUT `/size`; PUT and DELETE `/marks/{item}`), `POST /api/bank/accounts/{potId}/opening`.
+- Data: V154 (`company_start_mark`), V181 (`MENU_ALL`). Back: `start/`, `/api/company-start` (GET; PUT `/size`; PUT and DELETE `/marks/{item}`), `POST /api/bank/accounts/{potId}/opening`.
 - Permissions: the page `ORG_SETTINGS`; the size also `PROCESS_ADMIN`; the balance of a bank `BANK_RECONCILE` and `CASH_GAP_DECIDE`.
 - Front: `features/start/`. Corrected on the way: the roles offered for a person now come from the server, so « Magasinier », « Chef d'équipe » (T162), « Métreur » and the roles of the company can be given on the page « Personnes ».
 - Tests: `start/CompanyStartTest` (a company from nothing to 6 of 6, the rights, two people at once, exact to the millime), `start.spec.ts`.

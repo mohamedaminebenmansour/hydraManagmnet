@@ -95,7 +95,7 @@ import { dfmt } from './controle-format';
     }
 
     .ctl-page {
-      display: flex; flex-direction: column; min-height: 100%;
+      display: flex; flex-direction: column;
       background: var(--ctl-bg); color: var(--ctl-ink);
       font-family: "Public Sans", "Segoe UI", Roboto, Arial, sans-serif;
     }

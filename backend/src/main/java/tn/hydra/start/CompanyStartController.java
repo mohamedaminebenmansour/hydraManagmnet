@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
  * T157 « Mise en route », for who holds the settings of the company.
  *   GET    /api/company-start               the six lines, and what each size writes
  *   PUT    /api/company-start/size          one press; also needs the right to configure the circuits
- *   PUT    /api/company-start/marks/{item}  « Rien à reprendre » of a line, RATES or PAGE, with a reason
+ *   PUT    /api/company-start/marks/{item}  « Rien à reprendre » of a line, RATES, PAGE or MENU_ALL, with a reason
  *   DELETE same address
  */
 @RestController
