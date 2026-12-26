@@ -37,6 +37,7 @@ bordereau_line = Lignes du bordereau
 ouvrage = Ouvrages
 project_start_skip = Dossier de départ, passé
 company_start_mark = Départ de l'entreprise
+dated_paper = Papiers à renouveler
 material_approval = Agréments de matériel
 item_need = Besoins par article
 article_test_need = Essais demandés par article

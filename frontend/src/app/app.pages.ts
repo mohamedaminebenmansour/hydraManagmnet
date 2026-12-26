@@ -123,6 +123,8 @@ export const PAGES: Routes = [
     loadComponent: () => import('./features/market/tests-page.component').then(m => m.TestsPageComponent) },
   { path: 'a-reclamer', canActivate: [permGuard(PERM.MARKET_READ)],
     loadComponent: () => import('./features/market/claim/claims.component').then(m => m.ClaimsComponent) },
+  { path: 'papiers', canActivate: [permGuard(PERM.LETTER_READ)],
+    loadComponent: () => import('./features/letter/dated/papers.component').then(m => m.DatedPapersComponent) },
   { path: 'courriers', canActivate: [permGuard(PERM.LETTER_READ)],
     loadComponent: () => import('./features/letter/letters.component').then(m => m.LettersComponent) },
   { path: 'tresorerie/prevision', canActivate: [permGuard(PERM.BANK_READ)],

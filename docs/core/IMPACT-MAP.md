@@ -52,6 +52,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `ctl_st_line` | V55 | controle | — |  |
 | `ctl_validation` | V55 | controle | — |  |
 | `data_takeout` | V180 | takeout | — |  |
+| `dated_paper` | V188 | letter | — |  |
 | `doc_folder` | V8 | cash, config, document, project, stock | market, purchase, security, takeout, timeline | ⚠ |
 | `doc_folder_template` | V8 | — | config, document, project, security |  |
 | `doc_number_series` | V65 | letter | — |  |
@@ -89,7 +90,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `machine_paper` | V164 | machine | — |  |
 | `material_approval` | V187 | purchase | — |  |
 | `mkt_bill_step` | V107 | market | — |  |
-| `mkt_caution` | V110 | market | — |  |
+| `mkt_caution` | V110 | market | letter |  |
 | `mkt_claim` | V124 | market | letter |  |
 | `mkt_claim_setting` | V124 | market | — |  |
 | `mkt_contract_card` | V122 | market | config, subcontract |  |
@@ -216,7 +217,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `sub_contract_text` | V178 | subcontract | — |  |
 | `sub_day_added` | V173 | subcontract | — |  |
 | `sub_dispute` | V162 | subcontract | cash |  |
-| `sub_guarantee` | V156 | subcontract | cash |  |
+| `sub_guarantee` | V156 | subcontract | cash, letter |  |
 | `sub_model` | V178 | subcontract | — |  |
 | `sub_model_version` | V178 | subcontract | — |  |
 | `sub_statement_answer` | V162 | subcontract | cash |  |

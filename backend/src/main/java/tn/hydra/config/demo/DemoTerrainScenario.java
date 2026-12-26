@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import tn.hydra.field.SiteDayService;
@@ -13,6 +14,7 @@ import tn.hydra.field.crew.CrewSheet;
 import tn.hydra.field.SiteDayService.NewLine;
 import tn.hydra.field.SiteTeams;
 import tn.hydra.field.meeting.Meetings;
+import tn.hydra.letter.dated.DatedPapers;
 import tn.hydra.field.plan.WeekTasks;
 import tn.hydra.guard.CompanyLists;
 import tn.hydra.machine.Breakdowns;
@@ -58,12 +60,14 @@ public class DemoTerrainScenario implements DemoScenario {
     private final CrewNames names;
     private final WeekTasks week;
     private final Meetings meetings;
+    private final DatedPapers papers;
 
     @Value("${HYDRA_DEMO_MONEY:false}")
     private boolean enabled;
 
     public DemoTerrainScenario(JdbcTemplate jdbc, SubcontractAccess people, ContractService contracts, AttachmentService attachments, SiteTeams teams,
-                               SiteDayService days, Breakdowns breakdowns, SiteRequestAsk needs, ExtraService extras, CompanyLists lists, CrewNames names, WeekTasks week, Meetings meetings) {
+                               SiteDayService days, Breakdowns breakdowns, SiteRequestAsk needs, ExtraService extras, CompanyLists lists, CrewNames names, WeekTasks week, Meetings meetings, DatedPapers papers) {
+        this.papers = papers;
         this.meetings = meetings;
         this.week = week;
         this.names = names;
@@ -163,6 +167,9 @@ public class DemoTerrainScenario implements DemoScenario {
         as(ctx, DemoScenarioRunner.GERANT_EMAIL, a -> {
             meetings.decide(a, people.me(a), new Meetings.NewDecision(UUID.randomUUID(), ctx.projectId(), day, "Baliser la traversée de piste", ctx.userId(CHIEF), null, ctx.today().plusDays(2)));
             meetings.decide(a, people.me(a), new Meetings.NewDecision(UUID.randomUUID(), ctx.projectId(), day, "Donner le plan du carrefour", null, "Représentant du client Démo", ctx.today().minusDays(2)));
+            paper(ctx, a, "INSURANCE", "Entreprise Démo", "RC-DEMO-1", 18, null);
+            paper(ctx, a, "TAX", "Entreprise Démo", null, -3, "À demander au bureau de contrôle des impôts");
+            paper(ctx, a, "MACHINE", "Pelle Démo", null, 75, "Visite périodique");
             meetings.save(people.me(a), new Meetings.Write(ctx.projectId(), day, "Gérant, chef de chantier, représentant du client", "Accès par la piste nord jusqu'à la fin du mois.", 0));
             return null;
         });
@@ -195,5 +202,9 @@ public class DemoTerrainScenario implements DemoScenario {
 
     private UUID article(DemoContext ctx, int order) {
         return UUID.fromString(jdbc.queryForObject("select article_key from bordereau_article where org_id = ? and project_id = ? and sort_order = ?", String.class, ctx.orgId(), ctx.projectId(), order));
+    }
+
+    private void paper(DemoContext ctx, Authentication a, String kind, String who, String number, int days, String note) {
+        papers.add(people.me(a), new DatedPapers.Write(UUID.randomUUID(), null, kind, who, number, ctx.today().plusDays(days), 30, note, 0));
     }
 }

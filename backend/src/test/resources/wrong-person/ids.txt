@@ -55,6 +55,7 @@
 /api/history/{kind} = 'TICKET'
 /api/history/{kind}?id = ticket
 /api/item-needs/{id} = item_need
+/api/dated-papers/{id} = dated_paper
 /api/material-approvals/{id} = material_approval
 /api/item-settings/families/{id} = item_family
 /api/items/{id} = stock_item

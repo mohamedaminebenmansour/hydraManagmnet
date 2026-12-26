@@ -589,6 +589,15 @@ rate = Taux par an | percent
 cancelled_at = Retiré le | time
 cancelled_by = Retiré par | ref:app_user
 
+[dated_paper] Papier à renouveler (title = who)
+kind = Papier | INSURANCE:Assurance, TAX:Attestation fiscale, SOCIAL:Attestation CNSS, APPROVAL:Agrément de l'entreprise, MACHINE:Visite d'un engin, PERMIT:Autorisation, OTHER:Autre papier
+who = De qui
+reference = Numéro
+ends_on = Finit le | date
+remind_days = Prévenir avant (jours) | number
+note = Note
+closed_at = Plus suivi depuis le | time
+
 [let_letter] Courrier
 direction = Sens | OUT:Envoyé, IN:Reçu
 dated_on = Daté du | date

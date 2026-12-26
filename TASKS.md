@@ -179,7 +179,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T235 | **Road 4, step 3.** Promised and done, causes (`docs/product/ROAD-4.md`) | claude | review | `feature/site-week` | T234 |
 | T236 | **Road 4, step 7.** « Fin de chantier »: what is missing to be paid to the end (`docs/product/ROAD-4.md`) | claude | review | `feature/site-closing` | T226 |
 | T237 | **Road 4, step 8.** « Agréments » of material by the client (`docs/product/ROAD-4.md`) | claude | review | `feature/material-agreements` | T236 |
-| T238 | **Road 4, step 9.** Papers that end, one list (`docs/product/ROAD-4.md`) | — | todo | — | T237 |
+| T238 | **Road 4, step 9.** Papers that end, one list (`docs/product/ROAD-4.md`) | claude | review | `feature/papers-that-end` | T237 |
 | T239 | **Road 4, step 13.** File of the works given to the client (`docs/product/ROAD-4.md`) | — | todo | — | T237 |
 | T240 | **Road 4, step 16.** What one metre really cost, beside the next offer (`docs/product/ROAD-4.md`) | — | todo | — | two finished chantiers |
 | T241 | **Road 4, step 17.** Backup restored alone each month (`docs/product/ROAD-4.md`) | — | todo | — | the real server |
@@ -382,6 +382,7 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 ## Handoff notes
 
 - **Road 4 (claude, 26/12/2026): T228, T234, T235, T229, T227, T226, T236, T237, T238, T230, asked by the owner: « twenty new steps, make the first ten ».** Plan `docs/product/ROAD-4.md`. Each branch is cut from the one before, after T223.
+- **T238: branch `feature/papers-that-end`.** « Papiers à renouveler »: papers that end, one list, a line in « À faire » 30 days before (docs/modules/letter/papiers.md, D318, V188)
 - **T237: branch `feature/material-agreements`.** « Agréments »: material shown to the client and the answer, said before the order (docs/modules/purchase/agrements.md, D317, V187)
 - **T236: branch `feature/site-closing`.** « Fin de chantier » on the market: eight steps, the money each holds, dates said once (docs/modules/market/fin-de-chantier.md, D316, V186)
 - **T226: branch `feature/people-import`.** A list of people pasted from Excel in « Nos gens » (PT-18). The first month is not imported: a day worked is written on its sheet only.

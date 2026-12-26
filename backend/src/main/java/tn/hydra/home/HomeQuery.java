@@ -19,6 +19,7 @@ import tn.hydra.process.BlockersQuery;
 import tn.hydra.process.MyActionsService;
 import tn.hydra.letter.LetterHome;
 import tn.hydra.letter.LetterQuery;
+import tn.hydra.letter.dated.DatedPapers;
 import tn.hydra.letter.RemindHome;
 import tn.hydra.market.MarketQuery;
 import tn.hydra.market.claim.ClaimHome;
@@ -74,7 +75,7 @@ public class HomeQuery {
     /** What matters first among lines equally late: decide, money I hold, redo, pay, bank, receive, check, the rest. */
     static final List<String> ORDER = List.of("CASH_MOVEMENT", "PURCHASE_ORDER", "SITE_REQUEST", "SITE_NEED", "VOICE", "VOICE_REPLY", "BANK_APPROVAL", "MONEY_CHECK", "MONEY_REQUEST", "PARTY_RIB", "CASH_GAP",
             "CASH_TRANSIT", "CASH_COUNT", "BOX_LEFT", "CASH_SIGN", "CASH_TO_FIX", "ORDER_TO_FIX", "NEED_WHY", "INVOICE_LATE", "INVOICE_WEEK", "BANK",
-            "BANK_LINE", "BANK_REVIEW", "DELIVERY", "DELIVERY_CONFIRM", "DELIVERY_GAP", "SUB_START", "SUB_ATTACHMENT", "SUB_CONTESTED", "SUB_DECIDE", "SUB_DAYS", "SUB_INVOICE", "CONTRACT_DELAY", "STOP_TODO", "MONEY_TO_CLAIM", "EXTRA_PRICE", "REMIND", "LETTER_ANSWER", "LETTER_CHASE", "MARKET_CHECK", "CHECK_GAP", "START_CHECK", "SITE_ENTRY", "MACHINE_DOWN", "PHONE_SILENT", "SOUND_STUCK", "TROUBLE", "SITE_TEST_CHECK", "SITE_TEST_BACK", "SITE_TEST_RESULT", "TICKET_FREE", "MY_TICKETS", "TICKET", "INVOICE_DRAFT", "MONTH", "VOUCHER");
+            "BANK_LINE", "BANK_REVIEW", "DELIVERY", "DELIVERY_CONFIRM", "DELIVERY_GAP", "SUB_START", "SUB_ATTACHMENT", "SUB_CONTESTED", "SUB_DECIDE", "SUB_DAYS", "SUB_INVOICE", "CONTRACT_DELAY", "STOP_TODO", "MONEY_TO_CLAIM", "EXTRA_PRICE", "REMIND", "PAPER_ENDS", "LETTER_ANSWER", "LETTER_CHASE", "MARKET_CHECK", "CHECK_GAP", "START_CHECK", "SITE_ENTRY", "MACHINE_DOWN", "PHONE_SILENT", "SOUND_STUCK", "TROUBLE", "SITE_TEST_CHECK", "SITE_TEST_BACK", "SITE_TEST_RESULT", "TICKET_FREE", "MY_TICKETS", "TICKET", "INVOICE_DRAFT", "MONTH", "VOUCHER");
 
     private static final ZoneId TUNIS = ZoneId.of("Africa/Tunis");
 
@@ -109,11 +110,13 @@ public class HomeQuery {
     private final CompanyStartService companyStart;
     private final TroubleService troubles;
     private final VoicePrivate sounds;
+    private final DatedPapers papers;
 
     public HomeQuery(MachineQuery machines, ToPriceQuery toPrice, DeliveryHome arrived, JdbcTemplate jdbc, AppUserRepository users, MyActionsService actions, FactureQuery invoices, PayableQuery owed, BankLineQuery bank,
                      PurchaseOrderListService orders, TicketService tickets, VoucherQuery vouchers, PeriodCloseService periods,
                      HomeMoneyQuery money, AlertQuery alerts, SubcontractHome subcontracts, MarketQuery markets, DelayHome delays, LetterHome letters, ClaimHome claims, SiteTestHome siteTests, CheckQuery checks, HeldMoney held,
-                     BlockersQuery blockers, CostQuery costs, MyTicketsQuery myCash, StartingBalanceQuery starts, PhoneSilence phones, CompanyStartService companyStart, TroubleService troubles, VoicePrivate sounds) {
+                     BlockersQuery blockers, CostQuery costs, MyTicketsQuery myCash, StartingBalanceQuery starts, PhoneSilence phones, CompanyStartService companyStart, TroubleService troubles, VoicePrivate sounds, DatedPapers papers) {
+        this.papers = papers;
         this.sounds = sounds;
         this.troubles = troubles;
         this.companyStart = companyStart;
@@ -186,6 +189,10 @@ public class HomeQuery {
         }
         if (can(auth, LetterQuery.READ) && can(auth, LetterQuery.WRITE)) {
             for (LetterHome.Todo t : letters.todo(me)) add(lines, t.code(), t.count(), t.late(), t.oldest(), text(t.target()));           // T95
+        }
+        if (can(auth, LetterQuery.READ) && can(auth, LetterQuery.WRITE)) {
+            DatedPapers.Todo t = papers.todo(me);
+            add(lines, "PAPER_ENDS", t.count(), t.late(), t.oldest(), null);                                                              // T238
         }
         if (can(auth, LetterQuery.WRITE) || can(auth, "PURCHASE_WRITE") || can(auth, "SUBCONTRACT_WRITE")) {
             RemindHome.Todo again = letters.reminders(me);                                                                                 // T191

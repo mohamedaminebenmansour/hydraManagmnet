@@ -39,6 +39,7 @@ public class RecordNames {
             Map.entry("cash_movement", "coalesce(t.number, t.label, 'Opération sans numéro')"),
             Map.entry("mkt_decompte", "'n°' || t.number"),
             Map.entry("mkt_stop_cause", "t.label"),
+            Map.entry("dated_paper", "t.who"),
             Map.entry("let_letter", "coalesce(t.number, t.subject)"),
             Map.entry("let_model", "t.label"),
             Map.entry("sub_model", "t.label"),
