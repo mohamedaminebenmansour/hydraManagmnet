@@ -21,6 +21,7 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
+import java.util.List;
 import java.util.UUID;
 
 /** « Pointage » (docs/modules/field/pointage.md): who reads the sheets of a chantier reads its month. */
@@ -34,8 +35,12 @@ public class CrewController {
     private final SiteEntryQuery people;
     private final CrewMonth months;
     private final CrewNames names;
+    private final CrewPersons persons;
+    private final CrewWeeks weeks;
 
-    public CrewController(SiteEntryQuery people, CrewMonth months, CrewNames names) {
+    public CrewController(SiteEntryQuery people, CrewMonth months, CrewNames names, CrewPersons persons, CrewWeeks weeks) {
+        this.persons = persons;
+        this.weeks = weeks;
         this.names = names;
         this.people = people;
         this.months = months;
@@ -51,6 +56,29 @@ public class CrewController {
     public ResponseEntity<byte[]> export(@RequestParam(required = false) UUID projectId, @RequestParam(required = false) String month, @RequestParam(required = false) String who,
                                          @RequestParam(required = false) String q, Authentication auth) {
         return ResponseEntity.ok().header("Content-Disposition", "attachment; filename=\"pointage.xlsx\"").contentType(EXCEL).body(months.export(people.me(auth), projectId, first(month), who, q));
+    }
+
+    @GetMapping("/month/people")
+    public CrewPersons.Page persons(@RequestParam(required = false) UUID projectId, @RequestParam(required = false) String month, @RequestParam(required = false) String q,
+                                    @RequestParam(defaultValue = "0") int page, Authentication auth) {
+        return persons.page(people.me(auth), projectId, first(month), q, page);
+    }
+
+    @GetMapping("/month/people/export")
+    public ResponseEntity<byte[]> personsExport(@RequestParam(required = false) UUID projectId, @RequestParam(required = false) String month, @RequestParam(required = false) String q, Authentication auth) {
+        return ResponseEntity.ok().header("Content-Disposition", "attachment; filename=\"pointage-personnes.xlsx\"").contentType(EXCEL).body(persons.export(people.me(auth), projectId, first(month), q));
+    }
+
+    @GetMapping("/weeks")
+    public List<CrewWeeks.Week> weeks(@RequestParam(required = false) UUID projectId, @RequestParam(required = false) String month, Authentication auth) {
+        return weeks.weeks(people.me(auth), projectId, first(month));
+    }
+
+    @PostMapping("/weeks")
+    @PreAuthorize("hasAuthority('PERM_FIELD_CHECK')")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void check(@RequestBody CrewWeeks.Check body, Authentication auth) {
+        weeks.check(people.me(auth), body);
     }
 
     @GetMapping("/people")

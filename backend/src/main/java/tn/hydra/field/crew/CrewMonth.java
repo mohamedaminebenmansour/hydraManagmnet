@@ -14,6 +14,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -36,7 +37,7 @@ public class CrewMonth {
     /** people: who worked. hours: people × hours. idle: people who came and did not work (rain, breakdown, waiting). */
     public record Cell(LocalDate day, BigDecimal people, BigDecimal hours, BigDecimal idle) {}
 
-    /** team: the subcontractor, null = ours. personDays: the cells added up. */
+    /** team: the subcontractor, null = ours. personDays: the cells added up, a named half day counts for a half. */
     public record Row(String name, String team, List<Cell> cells, BigDecimal personDays, BigDecimal hours) {}
 
     /** total of the rows found; missing: days without a sheet. */
@@ -104,8 +105,11 @@ public class CrewMonth {
             all.computeIfAbsent(new Key(rs.getString(1), rs.getString(2)), k -> new ArrayList<>())
                     .add(new Cell(rs.getObject(3, LocalDate.class), rs.getBigDecimal(4), rs.getBigDecimal(5), rs.getBigDecimal(6)));
         }, org, project, Date.valueOf(month), Date.valueOf(month.plusMonths(1)));
+        Map<String, BigDecimal> halves = new HashMap<>();   // PT-14: somebody named who came half a day is half a day here too
+        jdbc.query("select r.name, count(*) * 0.5 from site_day_worker x join site_day d on d.id = x.day_id join site_resource r on r.id = x.resource_id where x.org_id = ? and d.project_id = ? and d.day >= ? and d.day < ? and x.mark = 'HALF' group by r.name",
+                rs -> { halves.put(rs.getString(1), rs.getBigDecimal(2)); }, org, project, Date.valueOf(month), Date.valueOf(month.plusMonths(1)));
         return all.entrySet().stream().map(e -> new Row(e.getKey().name(), e.getKey().team(), e.getValue(),
-                e.getValue().stream().map(Cell::people).reduce(BigDecimal.ZERO, BigDecimal::add), e.getValue().stream().map(Cell::hours).reduce(BigDecimal.ZERO, BigDecimal::add))).toList();
+                e.getValue().stream().map(Cell::people).reduce(BigDecimal.ZERO, BigDecimal::add).subtract(e.getKey().team() == null ? halves.getOrDefault(e.getKey().name(), BigDecimal.ZERO) : BigDecimal.ZERO), e.getValue().stream().map(Cell::hours).reduce(BigDecimal.ZERO, BigDecimal::add))).toList();
     }
 
     private static BigDecimal sum(List<Row> rows, boolean people) {

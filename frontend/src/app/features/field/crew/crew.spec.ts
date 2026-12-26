@@ -5,10 +5,11 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { CrewMonthComponent } from './crew-month.component';
-import { CrewMonth } from './crew.api';
+import { CrewWeeksComponent } from './crew-weeks.component';
+import { CrewMonth, CrewPersonRow, CrewWeek } from './crew.api';
 import { CrewNamesComponent } from './crew-names.component';
 import { DraftRow } from '../site-day-words';
-import { cellSay, crewSay, daySay, draftWorkers, marked, oneLess, phoneDays, workersBody, workersProblem } from './crew-words';
+import { cellSay, crewSay, daySay, draftWorkers, markSay, markText, marked, oneLess, personSay, phoneDays, weekSay, workersBody, workersProblem } from './crew-words';
 
 const day = (n: number, more = {}) => ({ day: `2026-11-0${n}`, sheets: 1, people: 6, missing: false, ...more });
 const MONTH: CrewMonth = {
@@ -81,5 +82,39 @@ describe('Nos gens (T215, T216)', () => {
     const call = http.expectOne('/api/crew/names');
     expect(call.request.body).toEqual({ on: true, told: true });
     f.destroy();
+  });
+});
+
+/** T217, T218: the month of each person, the week that somebody checked. Invented names only. */
+describe('Le mois de chacun et la semaine vérifiée (T217, T218)', () => {
+  const person: CrewPersonRow = { id: 'w1', name: 'Sami Deux', trade: 'Poseur', days: 1.5, halves: 1, absences: 1, hours: 12,
+    marks: [{ day: '2026-11-02', days: 1, hours: 8 }, { day: '2026-11-03', days: 0.5, hours: 4 }, { day: '2026-11-04', days: 0, hours: 0 }] };
+  const week: CrewWeek = { from: '2026-11-02', to: '2026-11-08', sheets: 5, missing: 1, checkedBy: null, checkedAt: null, changed: [], mayCheck: true };
+
+  it('reads like the notebook: 1, a half, A', () => {
+    expect(['02', '03', '04', '05'].map(d => markText(person, '2026-11-' + d))).toEqual(['1', '½', 'A', '']);
+    expect(markSay(person, '2026-11-04')).toBe('mer. 4, Sami Deux : absent');
+    expect(personSay(person)).toBe('1,5 journées, dont 1 demi-journée, 1 absence, 12 h');
+    expect(weekSay(week)).toBe('5 jours écrits, 1 sans fiche');
+    expect(weekSay({ ...week, checkedBy: 'Personne A', checkedAt: '2026-11-09T08:00:00Z', changed: ['2026-11-03'] })).toContain('changé depuis : mar. 3');
+  });
+
+  it('one press checks a week; what changed after can be checked again', () => {
+    TestBed.configureTestingModule({ imports: [CrewWeeksComponent], providers: [provideZoneChangeDetection(), provideHttpClient(), provideHttpClientTesting()] });
+    const f = TestBed.createComponent(CrewWeeksComponent), http = TestBed.inject(HttpTestingController), el = f.nativeElement as HTMLElement;
+    f.componentRef.setInput('projectId', 'p1');
+    f.componentRef.setInput('month', '2026-11');
+    f.detectChanges();
+    http.expectOne(r => r.method === 'GET' && r.url === '/api/crew/weeks').flush([week]);
+    f.detectChanges();
+    expect(el.textContent).toContain('À vérifier');
+    el.querySelector('button')!.click();
+    const call = http.expectOne(r => r.method === 'POST');
+    expect(call.request.body).toEqual({ projectId: 'p1', week: '2026-11-02' });
+    call.flush(null);
+    http.expectOne(r => r.method === 'GET').flush([{ ...week, checkedBy: 'Personne A', checkedAt: '2026-11-09T08:00:00Z' }]);
+    f.detectChanges();
+    expect(el.textContent).toContain('Vérifiée');
+    expect(el.querySelector('button')).toBeNull();
   });
 });

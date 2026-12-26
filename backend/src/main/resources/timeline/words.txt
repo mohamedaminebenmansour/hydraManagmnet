@@ -836,6 +836,11 @@ resource_id = Métier | ref:site_resource
 archived_at = Retirée le | time
 erased_at = Nom effacé le | time
 
+[crew_week_check] Semaine vérifiée
+week = Semaine du | date
+checked_by = Vérifiée par | ref:app_user
+checked_at = Vérifiée le | time
+
 [crew_setting] Noms de nos employés
 names = HYDRA garde les noms | bool
 changed_by = Changé par | ref:app_user

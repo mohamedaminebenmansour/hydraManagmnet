@@ -1,5 +1,5 @@
 import { DraftRow, num, qty, todayInTunis } from '../site-day-words';
-import { CrewCell, CrewDay, CrewMark, CrewRow, CrewWorker } from './crew.api';
+import { CrewCell, CrewDay, CrewMark, CrewPersonRow, CrewRow, CrewWeek, CrewWorker } from './crew.api';
 
 const DAYS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
 const weekday = (iso: string) => new Date(iso + 'T12:00:00Z').getUTCDay();
@@ -78,4 +78,24 @@ export function oneLess(rows: readonly DraftRow[], trade: string): DraftRow[] {
 export function crewNames(all: readonly CrewWorker[]): string {
   const here = all.filter(w => w.mark !== 'ABSENT').map(w => w.hours === 8 ? w.name : `${w.name} (${qty(w.hours)} h)`), gone = all.filter(w => w.mark === 'ABSENT').map(w => w.name);
   return [here.join(', '), gone.length ? `Absent${gone.length > 1 ? 's' : ''} : ${gone.join(', ')}` : ''].filter(Boolean).join('. ');
+}
+
+// ---- T217, T218: the month of each person, the week that somebody checked ----
+
+export function markText(p: CrewPersonRow, day: string): string {
+  const m = p.marks.find(x => x.day === day);
+  return !m ? '' : m.days === 0 ? 'A' : m.days === 0.5 ? '½' : qty(m.days);
+}
+export function markSay(p: CrewPersonRow, day: string): string {
+  const m = p.marks.find(x => x.day === day);
+  return `${dayShort(day)}, ${p.name} : ` + (!m ? 'pas sur la fiche' : m.days === 0 ? 'absent' : `${qty(m.hours)} h`);
+}
+/** « 18 journées, 2 demi-journées, 1 absence, 152 h » */
+export function personSay(p: CrewPersonRow): string {
+  const s = (n: number) => n > 1 ? 's' : '';
+  return [`${qty(p.days)} journée${s(p.days)}`, p.halves ? `dont ${p.halves} demi-journée${s(p.halves)}` : '', p.absences ? `${p.absences} absence${s(p.absences)}` : '', `${qty(p.hours)} h`].filter(Boolean).join(', ');
+}
+export function weekSay(w: CrewWeek): string {
+  const s = (n: number) => n > 1 ? 's' : '', by = w.checkedAt ? `par ${w.checkedBy}, le ${w.checkedAt.slice(8, 10)}/${w.checkedAt.slice(5, 7)}` : '';
+  return [`${w.sheets} jour${s(w.sheets)} écrit${s(w.sheets)}`, w.missing ? `${w.missing} sans fiche` : '', by && `vérifiée ${by}`, w.changed.length ? `changé depuis : ${w.changed.map(dayShort).join(', ')}` : ''].filter(Boolean).join(', ');
 }

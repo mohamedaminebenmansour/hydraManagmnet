@@ -16,11 +16,20 @@ export interface CrewWorker { id?: string; name: string; trade: string; mark: Cr
 export interface CrewPerson { id: string; name: string; trade: string; archived: boolean; lastDay: string | null; lastSite: string | null; version: number }
 export interface CrewPeople { on: boolean; canSwitch: boolean; canWrite: boolean; items: CrewPerson[]; total: number; page: number; size: number }
 
+export interface CrewMarkDay { day: string; days: number; hours: number }
+export interface CrewPersonRow { id: string; name: string; trade: string; marks: CrewMarkDay[]; days: number; halves: number; absences: number; hours: number }
+export interface CrewPersons { on: boolean; items: CrewPersonRow[]; total: number; page: number; size: number; days: number; absences: number; hours: number }
+export interface CrewWeek { from: string; to: string; sheets: number; missing: number; checkedBy: string | null; checkedAt: string | null; changed: string[]; mayCheck: boolean }
+
 @Injectable({ providedIn: 'root' })
 export class CrewApi {
   private readonly http = inject(HttpClient);
   month(params: Record<string, string>): Observable<CrewMonth> { return this.http.get<CrewMonth>('/api/crew/month', { params }); }
   export(params: Record<string, string>): Observable<Blob> { return this.http.get('/api/crew/month/export', { params, responseType: 'blob' }); }
+  persons(params: Record<string, string>): Observable<CrewPersons> { return this.http.get<CrewPersons>('/api/crew/month/people', { params }); }
+  exportPersons(params: Record<string, string>): Observable<Blob> { return this.http.get('/api/crew/month/people/export', { params, responseType: 'blob' }); }
+  weeks(params: Record<string, string>): Observable<CrewWeek[]> { return this.http.get<CrewWeek[]>('/api/crew/weeks', { params }); }
+  checkWeek(projectId: string, week: string): Observable<void> { return this.http.post<void>('/api/crew/weeks', { projectId, week }); }
   people(params: Record<string, string>): Observable<CrewPeople> { return this.http.get<CrewPeople>('/api/crew/people', { params }); }
   switchNames(on: boolean, told: boolean): Observable<void> { return this.http.put<void>('/api/crew/names', { on, told }); }
   savePerson(id: string | null, body: { name: string; trade: string; archived: boolean; version: number | null }): Observable<void> {
