@@ -85,7 +85,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `let_letter` | V123 | letter | dossier, market |  |
 | `let_model` | V123 | letter | — |  |
 | `let_setting` | V123 | letter | — |  |
-| `machine_breakdown` | V164 | machine | timeline |  |
+| `machine_breakdown` | V164 | machine | field, timeline |  |
 | `machine_paper` | V164 | machine | — |  |
 | `mkt_bill_step` | V107 | market | — |  |
 | `mkt_caution` | V110 | market | — |  |
@@ -172,12 +172,12 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `site_message_phone` | V169 | voice | mobile, notice |  |
 | `site_problem` | V137 | mobile | — |  |
 | `site_problem_media` | V137 | mobile | — |  |
-| `site_request` | V153 | need | dossier, notice, process, subcontract, timeline, trial, voice |  |
+| `site_request` | V153 | need | dossier, field, notice, process, subcontract, timeline, trial, voice |  |
 | `site_request_act` | V153 | need | dossier, subcontract, trial |  |
 | `site_request_photo` | V153 | need | dossier |  |
 | `site_resource` | V126 | field, machine | article, config, mobile, need, subcontract, timeline | ⚠ |
 | `site_resource_rate` | V126 | field | — |  |
-| `site_team` | V151 | field | mobile, timeline |  |
+| `site_team` | V151 | field | config, mobile, timeline |  |
 | `site_team_line` | V151 | field | — |  |
 | `site_test` | V135 | quality | — |  |
 | `site_test_file` | V135 | quality | — |  |
@@ -185,6 +185,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `site_test_rule` | V135 | quality | — |  |
 | `site_test_setting` | V135 | quality | — |  |
 | `site_test_value` | V135 | quality | — |  |
+| `site_week_task` | V184 | field | — |  |
 | `site_worker` | V182 | field | — |  |
 | `site_worker_name` | V182 | field | timeline |  |
 | `sound_heard` | V172 | voice | — |  |

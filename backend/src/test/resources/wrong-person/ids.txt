@@ -38,6 +38,8 @@
 /api/costs/key/{kind} = 'FACTURE'
 /api/costs/key/{kind}/{id} = facture
 /api/crew/people/{id} = site_worker
+/api/site-week/tasks/{id} = site_week_task
+/api/site-week/tasks/{id}/answer = site_week_task
 /api/documents/by-reference/{reference} = 'VOISIN'
 /api/documents/{id} = document
 /api/documents/{id}/revisions/{revId} = document_revision

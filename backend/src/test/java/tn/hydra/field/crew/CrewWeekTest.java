@@ -64,6 +64,7 @@ class CrewWeekTest extends WebCompany {
         refused(post(gerant, "/api/crew/weeks", body.replace(monday.toString(), monday.plusWeeks(8).toString())), 409, "WEEK_NOT_OVER");
         refused(post(gerant, "/api/crew/weeks", body.replace(monday.toString(), monday.minusWeeks(1).toString())), 409, "WEEK_EMPTY");
 
+        assertThat(JsonPath.<List<Boolean>>read(ok(get(member("CHEF_CHANTIER", site), "/api/crew/weeks?" + month)), mine + ".mayCheck")).as("no button that the server refuses").containsExactly(false);
         ok(post(member("CHEF_PROJET", site), "/api/crew/weeks", body));
         String w = ok(get(gerant, "/api/crew/weeks?" + month));
         assertThat(JsonPath.<List<Integer>>read(w, mine + ".sheets")).containsExactly(2);

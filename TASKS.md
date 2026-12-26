@@ -169,12 +169,20 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T225 | **Road 3, step 12.** Advances given to a person beside the days worked, never a pay (`docs/product/ROAD-3.md`) | — | todo | — | T224 |
 | T226 | **Road 3, step 13.** Import people and the first month from an Excel (`docs/product/ROAD-3.md`) | — | todo | — | T225 |
 | T227 | **Road 3, step 14.** Machines by touch, picture of the counter (`docs/product/ROAD-3.md`) | — | todo | — | T226 |
-| T228 | **Road 3, step 15.** Planned against present: teams of tomorrow (`docs/product/ROAD-3.md`) | — | todo | — | T227 |
+| T228 | **Road 3, step 15.** Planned against present: teams of tomorrow (`docs/product/ROAD-3.md`) | claude | review | `feature/site-week` | T227 |
 | T229 | **Road 3, step 16.** One page to print per chantier for the weekly meeting (`docs/product/ROAD-3.md`) | — | todo | — | T228 |
 | T230 | **Road 3, step 17.** Arabic words on the pages of the site (`docs/product/ROAD-3.md`) | — | todo | — | T229 |
 | T231 | **Road 3, step 18.** Three people, five timed tasks (`docs/product/ROAD-3.md`) | — | todo | — | T230 |
 | T232 | **Road 3, step 19.** One real month beside the Excel (`docs/product/ROAD-3.md`) | — | todo | — | T231 |
 | T233 | **Road 3, step 20.** What it saved, and the price tested with three companies (`docs/product/ROAD-3.md`) | — | todo | — | T232 |
+| T234 | **Road 4, step 2.** What can stop the week, read by HYDRA (`docs/product/ROAD-4.md`) | claude | review | `feature/site-week` | T228 |
+| T235 | **Road 4, step 3.** Promised and done, causes (`docs/product/ROAD-4.md`) | claude | review | `feature/site-week` | T234 |
+| T236 | **Road 4, step 7.** « Fin de chantier »: what is missing to be paid to the end (`docs/product/ROAD-4.md`) | — | todo | — | T226 |
+| T237 | **Road 4, step 8.** « Agréments » of material by the client (`docs/product/ROAD-4.md`) | — | todo | — | T236 |
+| T238 | **Road 4, step 9.** Papers that end, one list (`docs/product/ROAD-4.md`) | — | todo | — | T237 |
+| T239 | **Road 4, step 13.** File of the works given to the client (`docs/product/ROAD-4.md`) | — | todo | — | T237 |
+| T240 | **Road 4, step 16.** What one metre really cost, beside the next offer (`docs/product/ROAD-4.md`) | — | todo | — | two finished chantiers |
+| T241 | **Road 4, step 17.** Backup restored alone each month (`docs/product/ROAD-4.md`) | — | todo | — | the real server |
 | T42 | **Road step 34.** What is missing: before the work of a subcontractor (G0), before the month closes (G7) | claude | done | `feature/what-is-missing-before` | T200 |
 | T66 | **New « Prévision »**: picture of the 13 weeks, minimum and lowest week, a line tried in another week by drag or buttons, nothing stored (`docs/modules/cash/prevision-13-semaines.md` PV11, D186). No migration | claude | done (PR #176) | `claude/project-thread-b5p9kp` | T31, T45 |
 | T67 | **Design study, step 1**: menu that can be narrowed, « Bon de caisse » button on site, right main button for finance, header number (`docs/product/design-study-2026-12/README.md`). Front only. Left: the five pages of the site manager | account2 | done (PR #191) | `feature/design-step-1` | T56, T58, T60 |
@@ -373,6 +381,8 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 
 ## Handoff notes
 
+- **Road 4 (claude, 26/12/2026): T228, T234, T235, T229, T227, T226, T236, T237, T238, T230, asked by the owner: « twenty new steps, make the first ten ».** Plan `docs/product/ROAD-4.md`. Each branch is cut from the one before, after T223.
+- **T228, T234, T235: branch `feature/site-week`.** « La semaine »: page `/semaine`, V184, D314. Also corrected: the button « C'est juste » (T218) was shown to a chef that the server refuses.
 - **Road 3 (claude, 26/12/2026): T214 to T233, asked by the owner: « study the design, pointage and all details, twenty new steps, make the first ten ».** Each branch is cut from the one before, after T213.
 - **T223: branch `feature/one-money-page`.** One page of balances: « Caisses » took « Vue d'ensemble » and « Espace Finance »; the last design faults seen are corrected (FAULTS-SEEN.md is empty).
 - **T222: branch `feature/complete-lists`.** Journal, Emplacements, Registre and Utilisateurs: pages, total and Excel written by the server; `listState` for every list page; « Coûts par lot » as cards on a phone.

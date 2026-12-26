@@ -78,6 +78,6 @@ public class CrewWeeks {
     }
 
     private boolean checks(AppUser me, UUID site) {
-        return Boolean.TRUE.equals(jdbc.queryForObject("select hydra_sees_project(?, ?, 'FIELD_CHECK')", Boolean.class, site, me.getId()));
+        return Boolean.TRUE.equals(jdbc.queryForObject("select hydra_sees_project(?, ?, 'FIELD_CHECK') and hydra_has_permission(?, 'FIELD_CHECK')", Boolean.class, site, me.getId(), me.getId()));
     }
 }

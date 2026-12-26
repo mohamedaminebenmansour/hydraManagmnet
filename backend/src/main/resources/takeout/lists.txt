@@ -197,6 +197,7 @@ site_worker_name = Noms de nos gens
 site_day_worker = Présences
 crew_setting = Noms, réglage
 crew_week_check = Semaines vérifiées
+site_week_task = Travaux de la semaine
 site_team = Équipes
 site_team_line = Lignes des équipes
 machine_breakdown = Pannes

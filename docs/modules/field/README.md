@@ -47,6 +47,7 @@ Deliveries, work done and cash vouchers seen on site, with photos, checked once 
 11. `docs/modules/field/a-ecouter.md` — `/a-ecouter`, a voice, a WhatsApp file or a call becomes a request or a problem (T176), VO-1 to VO-16, D293
 13. `docs/modules/field/dire-telephone.md` — « Dire » in the phone app, without network: the message before its sound, the same voice twice, the question answered by voice (T183), DT-1 to DT-11, D298
 12. `docs/modules/field/ecouter-vite.md` — ten voices in ten minutes: the next message, keys, « Confier à… », known speakers, WhatsApp answer (T185), EV-1 to EV-11, D297
+16. `docs/modules/field/semaine.md` — `/semaine`, the works of the week, what can stop them, what was done (T228, T234, T235), SW-1 to SW-8
 15. `docs/modules/field/pointage.md` — `/pointage`, who was there day by day, read from the sheets (T214), PT-1 to PT-4, and the names of our own people on a sheet (T215, T216), PT-5 to PT-13, the month of each person and the week that is checked (T217, T218), PT-14 to PT-16, D313
 14. `docs/modules/field/sons-gardes.md` — the sounds in files, « Message privé », how long they are kept, who heard (T186), SK1 to SK8, D300
 

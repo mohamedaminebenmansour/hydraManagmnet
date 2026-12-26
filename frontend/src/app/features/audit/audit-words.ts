@@ -174,6 +174,7 @@ export const ACTIONS: Record<string, string> = {
   SUBCONTRACT_LATE_PROPOSED: 'Retard proposé en déduction',
   SUBCONTRACT_PROOFS_CHANGED: 'Papiers du contrat modifiés', SUBCONTRACT_SIGNED: 'Contrat marqué signé', SUBCONTRACT_UNSIGNED: 'Signature du contrat retirée',
   ITEM_NEED_ADDED: 'Besoin du chantier ajouté', ITEM_NEED_REMOVED: 'Besoin du chantier retiré',
+  SITE_WEEK_WRITTEN: 'Semaine : travail écrit', SITE_WEEK_ANSWERED: 'Semaine : réponse donnée', SITE_WEEK_REMOVED: 'Semaine : travail retiré', SITE_WEEK_COPIED: 'Semaine : travaux repris',
   CREW_WEEK_CHECKED: 'Semaine de pointage vérifiée',
   // contrôle Excel
   CONTROLE_IMPORTED: 'Excel de caisse importé', CONTROLE_JUSTIFIED: 'Ligne justifiée', CONTROLE_VALIDATED: 'Contrôle validé', CONTROLE_ARTICLE_CHANGED: 'Article du contrôle modifié',
@@ -187,6 +188,7 @@ export const ENTITIES: Record<string, { icon: string; label: string }> = {
   crew_setting: { icon: 'pi-users', label: 'Noms des employés' }, site_worker: { icon: 'pi-user', label: 'Employé' },
   site_entry: { icon: 'pi-camera', label: 'Saisie de terrain' }, site_request: { icon: 'pi-inbox', label: 'Demande du chantier' }, trouble: { icon: 'pi-info-circle', label: 'Souci dans HYDRA' }, data_takeout: { icon: 'pi-file-excel', label: 'Données emportées' }, support_access: { icon: 'pi-lock', label: 'Accès du support' }, site_message: { icon: 'pi-microphone', label: 'Message du chantier' }, voice_setting: { icon: 'pi-microphone', label: 'Qui écoute' }, site_day: { icon: 'pi-calendar', label: 'Fiche du jour' }, site_team: { icon: 'pi-users', label: 'Équipe de chantier' }, machine_breakdown: { icon: 'pi-wrench', label: 'Panne' }, site_resource: { icon: 'pi-truck', label: 'Métier ou engin' }, site_condition: { icon: 'pi-calendar', label: 'Condition de chantier' }, document: { icon: 'pi-file', label: 'Document' }, doc_folder: { icon: 'pi-folder', label: 'Dossier' },
   tag: { icon: 'pi-tag', label: 'Étiquette' }, ticket: { icon: 'pi-megaphone', label: 'Signalement' },
+  site_week_task: { icon: 'pi-list-check', label: 'Travail de la semaine' },
   crew_week_check: { icon: 'pi-calendar', label: 'Semaine vérifiée' },
   process_template: { icon: 'pi-sitemap', label: 'Modèle de circuit' }, process_template_step: { icon: 'pi-sitemap', label: 'Étape du modèle' },
   process_instance: { icon: 'pi-sitemap', label: 'Circuit' }, process_step_instance: { icon: 'pi-sitemap', label: 'Étape du circuit' },

@@ -12,6 +12,7 @@ import tn.hydra.field.crew.CrewNames;
 import tn.hydra.field.crew.CrewSheet;
 import tn.hydra.field.SiteDayService.NewLine;
 import tn.hydra.field.SiteTeams;
+import tn.hydra.field.plan.WeekTasks;
 import tn.hydra.guard.CompanyLists;
 import tn.hydra.machine.Breakdowns;
 import tn.hydra.market.extra.ExtraService;
@@ -54,12 +55,14 @@ public class DemoTerrainScenario implements DemoScenario {
     private final ExtraService extras;
     private final CompanyLists lists;
     private final CrewNames names;
+    private final WeekTasks week;
 
     @Value("${HYDRA_DEMO_MONEY:false}")
     private boolean enabled;
 
     public DemoTerrainScenario(JdbcTemplate jdbc, SubcontractAccess people, ContractService contracts, AttachmentService attachments, SiteTeams teams,
-                               SiteDayService days, Breakdowns breakdowns, SiteRequestAsk needs, ExtraService extras, CompanyLists lists, CrewNames names) {
+                               SiteDayService days, Breakdowns breakdowns, SiteRequestAsk needs, ExtraService extras, CompanyLists lists, CrewNames names, WeekTasks week) {
+        this.week = week;
         this.names = names;
         this.jdbc = jdbc;
         this.people = people;
@@ -93,6 +96,7 @@ public class DemoTerrainScenario implements DemoScenario {
         contract(ctx, digger);
         sheets(ctx);
         asked(ctx, digger);
+        week(ctx);
         log.info("[DemoTerrainScenario] done — 1 contract, 2 attachements, 1 team, 3 sheets, 1 breakdown, 2 needs, 1 extra work");
     }
 
@@ -132,6 +136,28 @@ public class DemoTerrainScenario implements DemoScenario {
         UUID digger = jdbc.queryForObject("select id from site_resource where org_id = ? and name = 'Tractopelle 1'", UUID.class, ctx.orgId());
         as(ctx, CHIEF, a -> {
             breakdowns.report(a, people.me(a), new Breakdowns.NewBreakdown(UUID.randomUUID(), digger, ctx.projectId(), ctx.today().minusDays(1), "Fuite au flexible du bras"), null);
+            return null;
+        });
+    }
+
+    /** T228: last week with its answers, and this week with one thing missing. */
+    private void week(DemoContext ctx) {
+        LocalDate monday = ctx.today().with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY));
+        UUID team = jdbc.queryForObject("select id from site_team where org_id = ? and project_id = ? limit 1", UUID.class, ctx.orgId(), ctx.projectId());
+        UUID contract = jdbc.queryForObject("select id from sub_contract where org_id = ? and project_id = ? limit 1", UUID.class, ctx.orgId(), ctx.projectId());
+        promise(ctx, monday.minusWeeks(1), "Pose de conduite, piste nord", article(ctx, 3), team, null, "600", "ML", null, "DONE", null);
+        promise(ctx, monday.minusWeeks(1), "Regards R4 à R6", null, team, null, "3", "U", null, "NOT", "Matériel pas livré");
+        promise(ctx, monday.minusWeeks(1), "Fouille en tranchée, piste nord", article(ctx, 2), null, contract, "400", "M3", null, "PART", "Engin en panne");
+        promise(ctx, monday, "Pose de conduite, piste sud", article(ctx, 3), team, null, "500", "ML", null, null, null);
+        promise(ctx, monday, "Regards R4 à R6", null, team, null, "3", "U", "Tampons en fonte", null, null);
+        promise(ctx, monday, "Remblai, piste nord", article(ctx, 2), null, contract, null, null, null, null, null);
+    }
+
+    private void promise(DemoContext ctx, LocalDate week, String what, UUID article, UUID team, UUID contract, String quantity, String uom, String missing, String result, String cause) {
+        UUID id = UUID.randomUUID();
+        as(ctx, DemoScenarioRunner.GERANT_EMAIL, a -> {
+            this.week.save(people.me(a), new WeekTasks.Write(id, ctx.projectId(), week, what, article, team, contract, 63, quantity == null ? null : n(quantity), uom, missing, null, null));
+            if (result != null) this.week.answer(people.me(a), id, new WeekTasks.Answer(result, cause, 0));
             return null;
         });
     }

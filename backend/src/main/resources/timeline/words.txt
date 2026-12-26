@@ -841,6 +841,23 @@ week = Semaine du | date
 checked_by = Vérifiée par | ref:app_user
 checked_at = Vérifiée le | time
 
+[site_week_task] Travail de la semaine (title = what)
+week = Semaine du | date
+what = Travail
+article_id = Article | ref:project_article
+team_id = Équipe | ref:site_team
+contract_id = Sous-traitant | ref:sub_contract
+days = -
+quantity = Quantité prévue
+uom = Unité
+missing = Il manque
+missing_by = Qui s'en occupe | ref:app_user
+result = Résultat | DONE:Fait, PART:En partie, NOT:Pas fait
+cause = Cause
+result_by = Répondu par | ref:app_user
+result_at = Répondu le | time
+copied_from = -
+
 [crew_setting] Noms de nos employés
 names = HYDRA garde les noms | bool
 changed_by = Changé par | ref:app_user
@@ -1151,7 +1168,7 @@ can_approve = Approuver | bool
 can_delete = Supprimer | bool
 
 [company_list_item] Liste de l'entreprise (title = label)
-list = Liste | TEST:Essais, CLAUSE:Clauses des contrats, LOSS_CAUSE:Causes de perte de matériel, EXTRA_CAUSE:Causes de travail en plus, BRAND_REASON:Raisons d'une marque imposée
+list = Liste | TEST:Essais, CLAUSE:Clauses des contrats, LOSS_CAUSE:Causes de perte de matériel, EXTRA_CAUSE:Causes de travail en plus, WEEK_CAUSE:Causes d'un travail pas fait, BRAND_REASON:Raisons d'une marque imposée
 label = Nom
 words = Mots reconnus
 sort_order = -
