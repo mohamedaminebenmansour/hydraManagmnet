@@ -62,7 +62,7 @@ public class MachineQuery {
             """;
 
     private static final String BREAKDOWNS = """
-            with may as materialized (select p.id, hydra_sees_project(p.id, ?, 'MACHINE_READ') as read, hydra_sees_project(p.id, ?, 'MACHINE_REPAIR') as repair from project p where p.org_id = ?)
+            with may as materialized (select p.id, hydra_sees_project(p.id, ?, 'MACHINE_READ') as read, hydra_sees_project(p.id, ?, 'MACHINE_REPAIR') and hydra_has_permission(?, 'MACHINE_REPAIR') as repair from project p where p.org_id = ?)
             select b.id, b.project_id, p.name, b.started_on, b.what, b.document_id is not null, coalesce(u.full_name, u.email), b.missing, b.repaired_on, b.repair, coalesce(v.full_name, v.email),
                    coalesce(b.repaired_on, ?) - b.started_on, may.read, b.repaired_on is null and may.repair, b.resource_id
               from machine_breakdown b join project p on p.id = b.project_id join may on may.id = p.id join app_user u on u.id = b.reported_by left join app_user v on v.id = b.repaired_by
@@ -81,9 +81,9 @@ public class MachineQuery {
         return new Page(sorted, sites(me), mayRepair(me));
     }
 
-    /** On one chantier at least. */
+    /** On one chantier at least, and with this right: a member sees the chantier whatever the right. */
     private boolean mayRepair(AppUser me) {
-        return Boolean.TRUE.equals(jdbc.queryForObject("select exists (select 1 from project p where p.org_id = ? and hydra_sees_project(p.id, ?, 'MACHINE_REPAIR'))", Boolean.class, me.getOrgId(), me.getId()));
+        return Boolean.TRUE.equals(jdbc.queryForObject("select exists (select 1 from project p where p.org_id = ? and hydra_sees_project(p.id, ?, 'MACHINE_REPAIR')) and hydra_has_permission(?, 'MACHINE_REPAIR')", Boolean.class, me.getOrgId(), me.getId(), me.getId()));
     }
 
     private static int rank(Row r) { return r.down() != null ? 0 : r.noted() != null ? 1 : 2; }
@@ -148,7 +148,7 @@ public class MachineQuery {
             return new Held(rs.getObject(15, UUID.class), new Breakdown(rs.getObject(1, UUID.class), seen ? rs.getObject(2, UUID.class) : null, seen ? rs.getString(3) : null, rs.getObject(4, LocalDate.class),
                     seen ? rs.getString(5) : null, seen && rs.getBoolean(6), seen ? rs.getString(7) : null, seen ? rs.getString(8) : null, rs.getObject(9, LocalDate.class), seen ? rs.getString(10) : null,
                     seen ? rs.getString(11) : null, Math.max(0, rs.getInt(12)), seen, rs.getBoolean(14)));
-        }, me.getId(), me.getId(), me.getOrgId(), Date.valueOf(today), me.getOrgId(), machine, machine);
+        }, me.getId(), me.getId(), me.getId(), me.getOrgId(), Date.valueOf(today), me.getOrgId(), machine, machine);
     }
 
     /** The last 60 sheets of the year. */

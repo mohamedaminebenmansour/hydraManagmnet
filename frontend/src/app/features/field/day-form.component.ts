@@ -68,7 +68,7 @@ const LAST_SITE = 'hydra.fiche.chantier';
               <p class="wait"><hydra-icon name="info" /> {{ s.today!.day.authorName }} a déjà écrit la fiche de ce jour. Seule cette personne, ou qui vérifie les saisies, peut la changer.</p>
               <div><hydra-button icon="read" label="Voir la journée" [link]="'/fiches/' + site() + '/' + day()" /></div>
             } @else {
-              <hydra-photos label="Photos" hint="facultatives" [max]="max" [(files)]="files" />
+              <hydra-photos label="Photos" hint="facultatives : le travail, le compteur d'un engin" [max]="max" [(files)]="files" />
               @if (s.before && !s.today && !people().length && !machines().length && !workers().length) {
                 <div><hydra-button icon="redo" [label]="'Reprendre l\\'équipe du ' + date(s.before.day.day)" (press)="copy()" /></div>
               }
@@ -82,7 +82,7 @@ const LAST_SITE = 'hydra.fiche.chantier';
               }
               @if (s.names?.on) { <app-crew-people [trades]="names('PEOPLE')" [(workers)]="workers" (workersChange)="dirty.set(true)" (added)="named($event)" /> }
               <app-day-rows id="day-people" [named]="!!s.names?.on" [names]="names('PEOPLE')" [articles]="s.articles" [teams]="s.teams ?? []" [main]="main()" [(rows)]="people" />
-              <app-day-rows id="day-machines" [machine]="true" [names]="names('MACHINE')" [articles]="s.articles" [teams]="s.teams ?? []" [main]="main()" [(rows)]="machines" />
+              <app-day-rows id="day-machines" [machine]="true" [names]="names('MACHINE')" [articles]="s.articles" [teams]="s.teams ?? []" [main]="main()" [(rows)]="machines" (rowsChange)="dirty.set(true)" />
               @if (s.articles.length) {
                 <section>
                   <h3>Quantité faite</h3>

@@ -28,6 +28,12 @@ import { DraftRow, LENT, hoursOf, newRow, num, qty } from './site-day-words';
           </span>
           <label class="hours"><input class="hy-input" inputmode="decimal" aria-label="Heures de chacun" [value]="r.hours" (input)="patch(i, { hours: $any($event.target).value })" /> h</label>
           <button type="button" class="drop" [attr.aria-label]="'Retirer ' + (r.name || 'la ligne')" (click)="drop(i)"><hydra-icon name="close" /></button>
+          @if (machine() && r.name) {
+            <div class="touch" role="group" [attr.aria-label]="r.name + ' aujourd\\'hui'">
+              <button type="button" [attr.aria-pressed]="!r.idle && !none(r)" (click)="state(i, '')">A travaillé</button>
+              @for (x of idles; track x.value) { <button type="button" [attr.aria-pressed]="r.idle === x.value" (click)="state(i, x.value)">{{ x.value === 'RAIN' ? 'Arrêt pluie' : x.label }}</button> }
+            </div>
+          }
           @if (!opened(r)) { <button type="button" class="more" (click)="patch(i, { more: true })">{{ moreWords() }}</button> }
           @else {
             @if (machine()) {
@@ -40,10 +46,10 @@ import { DraftRow, LENT, hoursOf, newRow, num, qty } from './site-day-words';
                 @for (t of teams(); track t.id) { <option [value]="t.id" [selected]="r.team === t.id">{{ (machine() ? 'Engin de ' : 'Équipe de ') + t.label }}</option> }
               </select>
             }
-            <select class="hy-input" aria-label="Arrêt" [value]="r.idle" (change)="patch(i, { idle: $any($event.target).value })">
+            @if (!machine()) { <select class="hy-input" aria-label="Arrêt" [value]="r.idle" (change)="patch(i, { idle: $any($event.target).value })">
               <option value="">{{ none(r) ? 'Pourquoi aucune heure ?' : 'Pas d\\'arrêt' }}</option>
               @for (x of idles; track x.value) { <option [value]="x.value" [selected]="r.idle === x.value">{{ x.label }}</option> }
-            </select>
+            </select> }
           }
           @if (opened(r) && articles().length > 1) {
             <select class="hy-input" aria-label="Article de cette ligne" [value]="r.article" (change)="patch(i, { article: $any($event.target).value })">
@@ -54,7 +60,11 @@ import { DraftRow, LENT, hoursOf, newRow, num, qty } from './site-day-words';
           }
         </div>
       }
-      <div><hydra-button icon="add" [label]="machine() ? 'Ajouter un engin' : 'Ajouter un métier'" (press)="add()" /></div>
+      @if (absent().length) {
+        <div class="known" role="group" aria-label="Engins de la société"><span>Un autre engin, d'une touche :</span>
+          @for (n of absent(); track n) { <button type="button" (click)="bring(n)"><hydra-icon name="add" /> <bdi>{{ n }}</bdi></button> }</div>
+      }
+      <div><hydra-button icon="add" [label]="machine() ? 'Écrire un autre engin' : 'Ajouter un métier'" (press)="add()" /></div>
     </section>
   `,
   styles: `
@@ -74,6 +84,13 @@ import { DraftRow, LENT, hoursOf, newRow, num, qty } from './site-day-words';
     .drop { border: 0; color: var(--hy-ink-2); }
     .more { grid-column: 1 / -1; justify-self: start; min-height: var(--hy-touch); padding: 0 var(--hy-1); border: 0; background: none; color: var(--hy-brand); font: 600 var(--hy-text-s)/1.2 var(--hy-font); cursor: pointer; }
     button:focus-visible { outline: 3px solid var(--hy-focus); outline-offset: 1px; }
+    .touch, .known { display: flex; grid-column: 1 / -1; flex-wrap: wrap; align-items: center; gap: var(--hy-2); }
+    .known span { flex: 1 1 100%; color: var(--hy-ink-2); font-size: var(--hy-text-s); }
+    .touch button, .known button { display: inline-flex; align-items: center; justify-content: center; gap: var(--hy-1); min-height: var(--hy-touch); padding: 0 var(--hy-3); border: 1px solid var(--hy-field-line);
+      border-radius: var(--hy-r); background: var(--hy-surface); color: var(--hy-ink); font: 600 var(--hy-text)/1.2 var(--hy-font); cursor: pointer; }
+    .touch button { flex: 1 1 auto; }
+    .touch [aria-pressed=true] { border-color: var(--hy-brand); background: var(--hy-brand); color: var(--hy-on-brand); }
+    .touch [aria-pressed=true]:not(:first-child) { border-color: var(--hy-wait); background: var(--hy-wait-soft); color: var(--hy-wait); }
     .hours { display: flex; align-items: center; gap: var(--hy-1); }
     .hours input { width: 64px; text-align: end; }
     .fuel { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--hy-2); }
@@ -99,11 +116,22 @@ export class DayRowsComponent {
 
   protected none(r: DraftRow): boolean { return num(r.hours) === 0; }
   /** The usual row stays on two lines of a phone; the exception shows its two choices. */
-  protected opened(r: DraftRow): boolean { return !!(r.more || r.idle || r.article || r.fuel || r.team) || this.none(r); }
+  protected opened(r: DraftRow): boolean { return !!(r.more || r.article || r.fuel || r.team) || !this.machine() && (!!r.idle || this.none(r)); }
   protected readonly moreWords = computed(() => {
-    const words = [...(this.machine() ? ['gasoil'] : []), 'arrêt', ...(this.teams().length ? ['pour un sous-traitant'] : []), ...(this.articles().length > 1 ? ['autre article'] : [])].join(', ');
+    const words = [...(this.machine() ? ['gasoil'] : ['arrêt']), ...(this.teams().length ? ['pour un sous-traitant'] : []), ...(this.articles().length > 1 ? ['autre article'] : [])].join(', ');
     return words[0].toUpperCase() + words.slice(1);
   });
+  /** T227: the machines the company knows and that are not on this sheet: one touch instead of a name to write. */
+  protected readonly absent = computed(() => {
+    const here = new Set(this.rows().map(r => r.name.trim().toLowerCase()));
+    return this.machine() ? this.names().filter(n => !here.has(n.trim().toLowerCase())).slice(0, 12) : [];
+  });
+  protected bring(name: string): void { this.rows.update(all => [...all.filter(r => r.name.trim()), { ...newRow(), name }]); }
+  /** Stopped = the usual 8 hours become zero; hours that somebody typed stay (a half day). Back to work = 8 again when it was zero. */
+  protected state(i: number, idle: DraftRow['idle']): void {
+    const h = this.rows()[i].hours;
+    this.patch(i, { idle, hours: idle && h === '8' ? '0' : !idle && num(h) === 0 ? '8' : h });
+  }
   protected add(): void { this.rows.update(all => [...all, newRow()]); }
   protected drop(i: number): void { this.rows.update(all => all.filter((_, x) => x !== i)); }
   protected all8(): void { this.rows.update(all => all.map(r => r.idle ? r : { ...r, hours: '8' })); }

@@ -69,6 +69,10 @@ class MachineTest extends WebCompany {
         assertThat(text(page, "$.machines[0].down.what")).isEqualTo("Fuite d'huile");
         assertThat(num(page, "$.machines[0].down.days")).isEqualByComparingTo("3");
         assertThat(JsonPath.<Object>read(ok(get(mechanic, "/api/machines/" + machine)), "$.money")).as("no amount for the mechanic").isNull();
+        assertThat(JsonPath.<Boolean>read(page, "$.mayRepair")).isTrue();
+        String seen = ok(get(member("TEAM_LEAD", site), "/api/machines"));
+        assertThat(JsonPath.<Boolean>read(seen, "$.mayRepair")).as("no button that the server refuses").isFalse();
+        assertThat(JsonPath.<List<Object>>read(seen, "$..[?(@.mayRepair == true || @.canRepair == true)]")).isEmpty();
         ok(post(mechanic, "/api/machines/breakdowns/" + id + "/missing", "{\"missing\":\"Flexible 1/2\"}"));
         assertThat(text(ok(get(chef, "/api/machines")), "$.machines[0].down.missing")).isEqualTo("Flexible 1/2");
         refused(repaired(mechanic, id.toString(), day.minusDays(1), "Flexible changé"), 400, "MACHINE_REPAIR_DAY");
