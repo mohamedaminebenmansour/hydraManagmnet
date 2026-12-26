@@ -1,6 +1,5 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
 import { CashService } from '@app/core/services/cash.service';
 import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
@@ -8,6 +7,8 @@ import { CashPot, balanceText, formatAmount, potTypeVisual } from '@app/core/mod
 import { BankPotDialogComponent } from './bank-pot-dialog.component';
 import { CurrentAccountDialogComponent } from './current-account-dialog.component';
 import { CashSettingsCardComponent } from './cash-settings-card.component';
+import { ButtonComponent } from '@app/shared/ui/button.component';
+import { PageComponent } from '@app/shared/ui/page.component';
 
 /**
  * PotListComponent — /tresorerie/caisses
@@ -15,30 +16,22 @@ import { CashSettingsCardComponent } from './cash-settings-card.component';
  */
 @Component({
     selector: 'app-pot-list',
-    imports: [ButtonModule, RouterLink, BankPotDialogComponent, CurrentAccountDialogComponent, CashSettingsCardComponent],
+    imports: [PageComponent, ButtonComponent, RouterLink, BankPotDialogComponent, CurrentAccountDialogComponent, CashSettingsCardComponent],
     styleUrl: './pot-list.component.scss',
     template: `
-    <section class="pot-list">
-      <header class="pl-head">
-        <div>
-          <h1><i class="pi pi-building"></i> Caisses</h1>
-          <p>Caisse centrale + caisses chantier. Cliquez pour voir l'historique.</p>
-        </div>
-        <div class="pl-head-actions">
+    <hydra-page class="pot-list" title="Caisses" sub="Banques, caisse centrale et caisses des chantiers. Touchez une carte pour son historique.">
+        <ng-container ngProjectAs="[action]">
           @if (canManage) {
-            <button pButton label="Ajouter un compte courant" icon="pi pi-user" [outlined]="true" (click)="currentVisible.set(true)"></button>
-            <button pButton label="Ajouter un compte bancaire" icon="pi pi-building-columns" [outlined]="true"
-                    (click)="bankVisible.set(true)"></button>
+            <hydra-button label="Ajouter un compte courant" icon="person" (press)="currentVisible.set(true)" />
+            <hydra-button label="Ajouter un compte bancaire" icon="bank" (press)="bankVisible.set(true)" />
           }
           @if (canPost) {
-            <button pButton label="Demandes d'argent" icon="pi pi-inbox" [outlined]="true" routerLink="/tresorerie/demandes"></button>
+            <hydra-button label="Demandes d'argent" icon="todo" link="/tresorerie/demandes" />
           }
           @if (canDraft) {
-            <button pButton label="Nouvelle opération" icon="pi pi-plus"
-                    routerLink="/tresorerie/operations/new"></button>
+            <hydra-button label="Nouvelle opération" icon="add" kind="main" link="/tresorerie/operations/new" />
           }
-        </div>
-      </header>
+        </ng-container>
       <app-bank-pot-dialog [(visible)]="bankVisible" (created)="reload()" />
       <app-current-account-dialog [(visible)]="currentVisible" (created)="reload()" />
       <app-cash-settings-card />
@@ -51,7 +44,7 @@ import { CashSettingsCardComponent } from './cash-settings-card.component';
           <h3>Aucune caisse</h3>
           @if (canCreateCompany) {
             <p>Créez la caisse centrale de l'entreprise pour commencer.</p>
-            <button pButton label="Créer la caisse centrale" icon="pi pi-plus" (click)="ensureCompany()"></button>
+            <hydra-button label="Créer la caisse centrale" icon="add" kind="main" (press)="ensureCompany()" />
           } @else {
             <p>Aucune caisse de vos chantiers pour le moment.</p>
           }
@@ -59,11 +52,7 @@ import { CashSettingsCardComponent } from './cash-settings-card.component';
       } @else {
         <div class="pl-grid">
           @for (p of pots(); track p.id) {
-            <a [routerLink]="['/tresorerie/caisses', p.id]" class="pot-card"
-               [class.company]="p.type === 'COMPANY'"
-               [style.--pot-color]="pv(p.type).color"
-               [style.--pot-soft]="pv(p.type).soft">
-              <div class="pc-band"></div>
+            <a [routerLink]="['/tresorerie/caisses', p.id]" class="pot-card">
               <div class="pc-body">
                 <div class="pc-icon"><i class="pi" [class]="pv(p.type).icon"></i></div>
                 <div class="pc-info">
@@ -88,7 +77,7 @@ import { CashSettingsCardComponent } from './cash-settings-card.component';
           }
         </div>
       }
-    </section>
+    </hydra-page>
   `
 })
 export class PotListComponent implements OnInit {

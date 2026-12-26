@@ -74,7 +74,7 @@ export function taxError(items: Tax[]): string {
     .top input { flex: 1; font-weight: 600; }
     .months { display: flex; flex-wrap: wrap; gap: var(--hy-1); margin: 0; padding: 0; border: 0; }
     legend { margin-bottom: var(--hy-1); font-size: var(--hy-text-s); color: var(--hy-ink-2); }
-    .months label { position: relative; padding: 4px 8px; border: 1px solid var(--hy-line); border-radius: var(--hy-r-s); font-size: var(--hy-text-s); cursor: pointer; }
+    .months label { position: relative; padding: var(--hy-1) var(--hy-2); border: 1px solid var(--hy-line); border-radius: var(--hy-r-s); font-size: var(--hy-text-s); cursor: pointer; }
     .months label.on { border-color: var(--hy-brand); background: var(--hy-brand-soft); color: var(--hy-brand-strong); font-weight: 600; }
     .months label:focus-within { outline: 3px solid var(--hy-focus); outline-offset: 1px; }
     .months input { position: absolute; opacity: 0; width: 1px; height: 1px; }

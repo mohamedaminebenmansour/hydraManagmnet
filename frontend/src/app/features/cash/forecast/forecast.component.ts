@@ -113,7 +113,7 @@ const NONE: StatusLook = { label: '—', icon: 'pi-minus', color: 'var(--hy-ink-
     .part a { color: inherit; }
     .sentence .part { display: flex; gap: var(--hy-2); align-items: center; font-size: var(--hy-text); color: var(--hy-info); }
     .figures { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .state { display: flex; gap: var(--hy-2); align-items: center; justify-self: start; margin: calc(-1 * var(--hy-4)) 0 0; padding: 4px 10px;
+    .state { display: flex; gap: var(--hy-2); align-items: center; justify-self: start; margin: calc(-1 * var(--hy-4)) 0 0; padding: var(--hy-1) 10px;
       border-radius: var(--hy-r-s); font-weight: 600; }
     .trial { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hy-2) var(--hy-3); padding: var(--hy-3) var(--hy-4); border-radius: var(--hy-r-l); background: var(--hy-info-soft); }
     .trial p { flex: 1 1 320px; display: flex; gap: var(--hy-2); margin: 0; }

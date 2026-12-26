@@ -3,7 +3,6 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { PaymentRibComponent } from './rib/payment-rib.component';
-import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { TextareaModule } from 'primeng/textarea';
@@ -34,6 +33,7 @@ import {
   timelineActionVisual, parseTimelineDetails,
   REJECTED_VISUAL, movementRejected, moneyKindLabel,
 } from '@app/core/models/cash.model';
+import { ButtonComponent } from '@app/shared/ui/button.component';
 
 /**
  * /tresorerie/operations/:id : all fields + status chip + audit timeline (B6, GET /timeline).
@@ -47,7 +47,7 @@ import {
  */
 @Component({
     selector: 'app-movement-detail',
-    imports: [MachinePaperCardComponent, HistoryComponent, RecordChainComponent, BankSeenComponent, ButtonModule, DialogModule, InputTextModule, InputNumberModule, TextareaModule, FormsModule, RouterLink,
+    imports: [ButtonComponent, MachinePaperCardComponent, HistoryComponent, RecordChainComponent, BankSeenComponent, DialogModule, InputTextModule, InputNumberModule, TextareaModule, FormsModule, RouterLink,
         DocumentFileActionsComponent, DraftPostComponent, PaymentRibComponent, PaymentSourceComponent, PaymentWithholdingComponent, CostKeyCardComponent, VoucherCardComponent], // PHASE-B-DOC-ACTIONS
     styleUrl: './movement-detail.component.scss',
     template: `
@@ -265,12 +265,11 @@ import {
               <a [routerLink]="['/mes-actions']">Mes actions</a>
             </div>
             @if (extra()?.canTakeBack) {
-              <button pButton label="Reprendre ma demande" icon="pi pi-undo" [outlined]="true" [loading]="acting()" (click)="takeBack(m.processInstanceId!)"></button>
+              <hydra-button label="Reprendre ma demande" icon="redo" [busy]="acting()" (press)="takeBack(m.processInstanceId!)" />
             }
           } @else if (m.status === 'DRAFT') {
             @if (canDraft && m.movementType !== 'OUT') {
-              <button pButton label="Modifier" icon="pi pi-pencil" severity="info" [outlined]="true"
-                      [routerLink]="['/tresorerie/operations', m.id, 'edit']"></button>
+              <hydra-button label="Modifier" icon="sign" [link]="'/tresorerie/operations/' + m.id + '/' + 'edit'" />
             }
             @if (m.movementType === 'OUT') {
               <!-- B5: no naked post for OUT — approval workflow only -->
@@ -287,14 +286,13 @@ import {
                 </div>
               }
               @if (canSubmit) {
-                <button pButton [label]="isRejected() ? 'Corriger et renvoyer' : 'Compléter et envoyer'" icon="pi pi-send"
-                        [routerLink]="['/tresorerie/operations', m.id, 'edit']"></button>
+                <hydra-button [label]="isRejected() ? 'Corriger et renvoyer' : 'Compléter et envoyer'" icon="send" kind="main" [link]="'/tresorerie/operations/' + m.id + '/' + 'edit'" />
               }
             } @else {
               <app-draft-post [allowed]="canPost" [refusal]="extra()?.otherMustPost ?? null" [busy]="acting() || asking()" (post)="post()" />
             }
             @if (extra()?.canCancel) {
-              <button pButton label="Abandonner" icon="pi pi-times" severity="danger" [outlined]="true" [loading]="acting()" (click)="giveUp()"></button>
+              <hydra-button label="Abandonner" icon="close" [busy]="acting()" (press)="giveUp()" />
             }
           } @else if (m.status === 'IN_TRANSIT') {
             <div class="md-note warn">
@@ -303,14 +301,11 @@ import {
               « {{ potName(m.toPotId) }} ». Le détenteur de la caisse confirme la réception.
             </div>
             @if (m.canConfirm) {
-              <button pButton label="Reçu" icon="pi pi-check"
-                      [loading]="acting()" (click)="confirmReceived(null)"></button>
-              <button pButton label="Reçu en partie" icon="pi pi-percentage" severity="warn" [outlined]="true"
-                      (click)="showPartialDialog(m)"></button>
+              <hydra-button label="Reçu" icon="approve" kind="main" [busy]="acting()" (press)="confirmReceived(null)" />
+              <hydra-button label="Reçu en partie" icon="taxes" (press)="showPartialDialog(m)" />
             }
             @if (canVoid) {
-              <button pButton label="Annuler l'envoi" icon="pi pi-ban" severity="danger" [outlined]="true"
-                      (click)="showVoidDialog()"></button>
+              <hydra-button label="Annuler l'envoi" icon="stop" (press)="showVoidDialog()" />
             }
           } @else if (m.status === 'POSTED') {
             <div class="md-note info">
@@ -321,10 +316,8 @@ import {
               }
             </div>
             @if (canVoid && !m.reversedById && !m.reversesId) {
-              <button pButton label="Annuler" icon="pi pi-ban" severity="danger" [outlined]="true"
-                      (click)="showVoidDialog()"></button>
-              <button pButton label="Contre-passer" icon="pi pi-replay" severity="secondary" [outlined]="true"
-                      (click)="showReverseDialog()"></button>
+              <hydra-button label="Annuler" icon="stop" (press)="showVoidDialog()" />
+              <hydra-button label="Contre-passer" icon="redo" (press)="showReverseDialog()" />
             }
           } @else {
             <div class="md-note muted">
@@ -371,7 +364,7 @@ import {
         <div class="md-empty">
           <i class="pi pi-exclamation-circle"></i>
           <p>Opération introuvable.</p>
-          <button pButton label="Retour à la trésorerie" severity="info" routerLink="/tresorerie"></button>
+          <hydra-button label="Retour à la trésorerie" kind="main" link="/tresorerie" />
         </div>
         }
       }
@@ -390,10 +383,8 @@ import {
                     placeholder="Ex: erreur de saisie, paiement annulé…"></textarea>
         </div>
         <ng-template pTemplate="footer">
-          <p-button label="Retour" [text]="true" (onClick)="voidVisible = false" />
-          <p-button label="Confirmer l'annulation" icon="pi pi-ban" severity="danger"
-                    [disabled]="!voidReason.trim()" [loading]="acting()"
-                    (onClick)="confirmVoid()" />
+          <hydra-button label="Retour" kind="quiet" (press)="voidVisible = false" />
+          <hydra-button label="Confirmer l'annulation" icon="stop" kind="danger" [busy]="acting()" [disabled]="!voidReason.trim()" (press)="confirmVoid()" />
         </ng-template>
       </p-dialog>
 
@@ -408,9 +399,8 @@ import {
                     placeholder="Ex : montant saisi deux fois"></textarea>
         </div>
         <ng-template pTemplate="footer">
-          <p-button label="Retour" [text]="true" (onClick)="reverseVisible = false" />
-          <p-button label="Contre-passer" icon="pi pi-replay" severity="danger"
-                    [disabled]="!reverseReason.trim()" [loading]="acting()" (onClick)="confirmReverse()" />
+          <hydra-button label="Retour" kind="quiet" (press)="reverseVisible = false" />
+          <hydra-button label="Contre-passer" icon="redo" kind="danger" [busy]="acting()" [disabled]="!reverseReason.trim()" (press)="confirmReverse()" />
         </ng-template>
       </p-dialog>
 
@@ -428,10 +418,8 @@ import {
                     placeholder="Ex : il manque 500 TND"></textarea>
         </div>
         <ng-template pTemplate="footer">
-          <p-button label="Retour" [text]="true" (onClick)="partialVisible = false" />
-          <p-button label="Enregistrer" icon="pi pi-check"
-                    [disabled]="partialAmount == null" [loading]="acting()"
-                    (onClick)="confirmReceived(partialAmount)" />
+          <hydra-button label="Retour" kind="quiet" (press)="partialVisible = false" />
+          <hydra-button label="Enregistrer" icon="approve" kind="main" [busy]="acting()" [disabled]="partialAmount == null" (press)="confirmReceived(partialAmount)" />
         </ng-template>
       </p-dialog>
     </section>
@@ -518,8 +506,8 @@ export class MovementDetailComponent implements OnInit {
    */
   sourceBadge(ev: { source?: string | null }): { label: string; color: string } | null {
     switch (String(ev.source ?? '')) {
-      case 'process_instance': return { label: 'Validation', color: '#0d9488' };
-      case 'process_step':     return { label: 'Étape', color: '#0891b2' };
+      case 'process_instance': return { label: 'Validation', color: 'var(--hy-brand)' };
+      case 'process_step':     return { label: 'Étape', color: 'var(--hy-brand)' };
       default: return null; // 'cash_movement' rows need no badge
     }
   }

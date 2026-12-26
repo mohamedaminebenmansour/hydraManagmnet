@@ -47,15 +47,15 @@ interface ProjKpi { name: string; dj: number; d: number; }
       [sort]="amountSort" />
   `,
     styles: [`
-    h1 { font-size: 22px; margin: 0 0 4px; color: var(--ctl-ink, #16212b); letter-spacing: -.015em; }
-    .lead { color: var(--ctl-muted, #58656f); max-width: 80ch; font-size: 14px; margin: 0; }
-    .kpis { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
-    .kpi { background: var(--ctl-panel, #fff); border: 1px solid var(--ctl-line, #dbe1df);
-      border-radius: var(--ctl-radius, 10px); padding: 14px 16px; }
-    .kpi span { display: block; font-size: 12px; color: var(--ctl-muted, #58656f); }
-    .kpi b { display: block; font-family: var(--ctl-font-num); font-weight: 500; font-size: 21px;
-      margin-top: 4px; font-variant-numeric: tabular-nums; }
-    .kpi small { color: var(--ctl-muted, #58656f); font-size: 12px; }
+    h1 { font-size: var(--hy-title); margin: 0 0 var(--hy-1); color: var(--ctl-ink); letter-spacing: -.015em; }
+    .lead { color: var(--ctl-muted); max-width: 80ch; font-size: var(--hy-text); margin: 0; }
+    .kpis { display: grid; gap: var(--hy-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
+    .kpi { background: var(--ctl-panel); border: 1px solid var(--ctl-line);
+      border-radius: var(--ctl-radius, 10px); padding: 14px var(--hy-4); }
+    .kpi span { display: block; font-size: var(--hy-text-s); color: var(--ctl-muted); }
+    .kpi b { display: block; font-family: var(--ctl-font-num); font-weight: 500; font-size: var(--hy-title);
+      margin-top: var(--hy-1); font-variant-numeric: tabular-nums; }
+    .kpi small { color: var(--ctl-muted); font-size: var(--hy-text-s); }
   `]
 })
 export class ControleJustifComponent implements OnInit {

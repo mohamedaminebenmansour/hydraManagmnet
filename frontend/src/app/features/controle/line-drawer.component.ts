@@ -2,7 +2,6 @@ import { Component, HostListener, computed, effect, inject, signal } from '@angu
 import { DateInputComponent } from '@app/shared/forms/date-input.component';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
 import { DrawerModule } from 'primeng/drawer';
 import { MessageService } from 'primeng/api';
 import { ControleStore } from './controle.store';
@@ -20,7 +19,7 @@ import {
  */
 @Component({
     selector: 'ctl-line-drawer',
-    imports: [DateInputComponent, FormsModule, ButtonModule, DrawerModule],
+    imports: [DateInputComponent, FormsModule, DrawerModule],
     template: `
     <!-- Only in the page while open: a closed drawer must not leave a mask that catches clicks -->
     @if (visible()) {
@@ -139,55 +138,55 @@ import {
     }
   `,
     styles: [`
-    .dr-head { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start;
-      padding: 16px; border-bottom: 1px solid var(--ctl-line, #dbe1df); }
-    .dr-body { overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
-    h2 { font-size: 15px; margin: 0; }
-    h3 { font-size: 13px; margin: 0; text-transform: uppercase; letter-spacing: .06em;
-      color: var(--ctl-muted, #58656f); font-weight: 600; }
-    .muted { color: var(--ctl-muted, #58656f); }
-    .small { font-size: 12px; }
-    dl.kv { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 0; font-size: 13px; }
-    dl.kv dt { color: var(--ctl-muted, #58656f); }
+    .dr-head { display: flex; justify-content: space-between; gap: var(--hy-2); align-items: flex-start;
+      padding: var(--hy-4); border-bottom: 1px solid var(--ctl-line); }
+    .dr-body { overflow-y: auto; padding: var(--hy-4); display: flex; flex-direction: column; gap: 14px; }
+    h2 { font-size: var(--hy-text); margin: 0; }
+    h3 { font-size: var(--hy-text-s); margin: 0; text-transform: uppercase; letter-spacing: .06em;
+      color: var(--ctl-muted); font-weight: 600; }
+    .muted { color: var(--ctl-muted); }
+    .small { font-size: var(--hy-text-s); }
+    dl.kv { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 0; font-size: var(--hy-text-s); }
+    dl.kv dt { color: var(--ctl-muted); }
     dl.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
-    .banner { border-radius: var(--ctl-radius, 10px); padding: 10px 14px; font-size: 13px;
-      background: var(--ctl-warn-soft, #fbf0dc); color: var(--ctl-warn, #9a5b00);
-      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .banner.info { background: var(--ctl-accent-soft, #e1eff2); color: var(--ctl-accent, #0d5c6e); }
-    .banner.warn { background: var(--ctl-warn-soft, #fbf0dc); color: var(--ctl-warn, #9a5b00); }
+    .banner { border-radius: var(--ctl-radius, 10px); padding: 10px 14px; font-size: var(--hy-text-s);
+      background: var(--ctl-warn-soft); color: var(--ctl-warn);
+      display: flex; flex-wrap: wrap; gap: var(--hy-2); align-items: center; }
+    .banner.info { background: var(--ctl-accent-soft); color: var(--ctl-accent); }
+    .banner.warn { background: var(--ctl-warn-soft); color: var(--ctl-warn); }
     .statuses { display: flex; flex-wrap: wrap; gap: 6px; }
-    .statuses button { font: inherit; font-size: 12.5px; border: 1px solid var(--ctl-line, #dbe1df);
-      background: var(--ctl-panel, #fff); color: var(--ctl-ink, #16212b);
+    .statuses button { font: inherit; font-size: var(--hy-text-s); border: 1px solid var(--ctl-line);
+      background: var(--ctl-panel); color: var(--ctl-ink);
       border-radius: 999px; padding: 5px 11px; cursor: pointer; }
     .statuses button[aria-pressed="true"] { border-color: currentColor; font-weight: 700; }
     .statuses button:disabled { opacity: .5; cursor: default; }
-    .s-none { background: var(--ctl-panel-2, #eef2f1); color: var(--ctl-muted, #58656f); }
-    .s-justifie { background: var(--ctl-ok-soft, #e3f3ea); color: var(--ctl-ok, #1d7348); }
-    .s-partiel { background: var(--ctl-warn-soft, #fbf0dc); color: var(--ctl-warn, #9a5b00); }
-    .s-non-justifie { background: var(--ctl-bad-soft, #fbe7e5); color: var(--ctl-bad, #b42318); }
-    .s-conteste { background: var(--ctl-vio-soft, #eeeafb); color: var(--ctl-vio, #5b3fb5); }
+    .s-none { background: var(--ctl-panel-2); color: var(--ctl-muted); }
+    .s-justifie { background: var(--ctl-ok-soft); color: var(--ctl-ok); }
+    .s-partiel { background: var(--ctl-warn-soft); color: var(--ctl-warn); }
+    .s-non-justifie { background: var(--ctl-bad-soft); color: var(--ctl-bad); }
+    .s-conteste { background: var(--ctl-vio-soft); color: var(--ctl-vio); }
     .form { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
-    .form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px;
-      color: var(--ctl-muted, #58656f); font-weight: 600; }
+    .form label { display: flex; flex-direction: column; gap: var(--hy-1); font-size: var(--hy-text-s);
+      color: var(--ctl-muted); font-weight: 600; }
     .form .full { grid-column: 1 / -1; }
     .form input, .form select, .form textarea {
-      font: inherit; font-size: 13px; color: var(--ctl-ink, #16212b);
-      background: var(--ctl-panel, #fff); border: 1px solid var(--ctl-line, #dbe1df);
-      border-radius: 8px; padding: 7px 10px; min-width: 0;
+      font: inherit; font-size: var(--hy-text-s); color: var(--ctl-ink);
+      background: var(--ctl-panel); border: 1px solid var(--ctl-line);
+      border-radius: var(--hy-r-s); padding: 7px 10px; min-width: 0;
     }
     .form textarea { resize: vertical; }
-    .ctl-btn { font: inherit; font-size: 13px; font-weight: 600; border-radius: 8px;
-      padding: 7px 14px; border: 1px solid var(--ctl-line, #dbe1df);
-      background: var(--ctl-panel, #fff); color: var(--ctl-ink, #16212b); cursor: pointer; }
-    .ctl-btn.primary { background: var(--ctl-accent, #0d5c6e); color: #fff; border-color: var(--ctl-accent, #0d5c6e); }
+    .ctl-btn { font: inherit; font-size: var(--hy-text-s); font-weight: 600; border-radius: var(--hy-r-s);
+      padding: 7px 14px; border: 1px solid var(--ctl-line);
+      background: var(--ctl-panel); color: var(--ctl-ink); cursor: pointer; }
+    .ctl-btn.primary { background: var(--ctl-accent); color: var(--hy-on-brand); border-color: var(--ctl-accent); }
     .ctl-btn:disabled { opacity: .5; cursor: default; }
-    .validate { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .field-errors { display: flex; flex-direction: column; gap: 4px; }
-    .field-error { color: var(--ctl-bad, #b42318); font-size: 12px; }
+    .validate { display: flex; flex-wrap: wrap; gap: var(--hy-2); align-items: center; }
+    .field-errors { display: flex; flex-direction: column; gap: var(--hy-1); }
+    .field-error { color: var(--ctl-bad); font-size: var(--hy-text-s); }
     .num { font-family: var(--ctl-font-num); font-variant-numeric: tabular-nums; }
-    .link-btn { border: none; background: none; color: var(--ctl-accent, #0d5c6e);
-      cursor: pointer; font: inherit; font-size: 13px; padding: 0; text-decoration: underline; }
-    .chip.red { background: var(--ctl-bad-soft, #fbe7e5); color: var(--ctl-bad, #b42318); }
+    .link-btn { border: none; background: none; color: var(--ctl-accent);
+      cursor: pointer; font: inherit; font-size: var(--hy-text-s); padding: 0; text-decoration: underline; }
+    .chip.red { background: var(--ctl-bad-soft); color: var(--ctl-bad); }
     @media (max-width: 400px) { .form { grid-template-columns: 1fr; } }
   `]
 })

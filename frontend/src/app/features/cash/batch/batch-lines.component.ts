@@ -114,16 +114,16 @@ import { MARK_BAD, MARK_TEXT, day, hasDelivery, lineProblem, lineWho, natureText
     .what { display: grid; gap: 2px; min-width: 0; }
     .what strong { overflow-wrap: anywhere; }
     .what small, .entry { color: var(--hy-ink-2); font-size: var(--hy-text-s); }
-    .marks { display: flex; flex-wrap: wrap; gap: 4px; }
-    .mark { padding: 1px 8px; border-radius: 999px; font-size: var(--hy-text-s); background: var(--hy-ground); color: var(--hy-ink-2); }
+    .marks { display: flex; flex-wrap: wrap; gap: var(--hy-1); }
+    .mark { padding: 1px var(--hy-2); border-radius: 999px; font-size: var(--hy-text-s); background: var(--hy-ground); color: var(--hy-ink-2); }
     .mark.warn { background: var(--hy-wait-soft); color: var(--hy-wait); font-weight: 600; }
     .num { text-align: end; font-variant-numeric: tabular-nums; }
     .cap { display: none; }
-    .reason { display: grid; gap: 4px; }
-    .nature { display: grid; gap: 4px; min-width: 0; }
+    .reason { display: grid; gap: var(--hy-1); }
+    .nature { display: grid; gap: var(--hy-1); min-width: 0; }
     .bln { color: var(--hy-ink-2); overflow-wrap: anywhere; }
     .amount { text-align: end; font-variant-numeric: tabular-nums; }
-    .problem { display: flex; gap: 4px; align-items: center; color: var(--hy-wait); font-size: var(--hy-text-s); }
+    .problem { display: flex; gap: var(--hy-1); align-items: center; color: var(--hy-wait); font-size: var(--hy-text-s); }
     select.missing { border-color: var(--hy-wait); }
     .icon { width: 40px; height: 40px; border: 0; border-radius: var(--hy-r-s); background: transparent; color: var(--hy-ink-2); cursor: pointer; }
     .icon:hover { background: var(--hy-bad-soft); color: var(--hy-bad); }

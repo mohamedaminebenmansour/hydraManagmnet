@@ -25,9 +25,9 @@ import { PartyRibService } from '@app/core/services/party-rib.service';
     }
   `,
   styles: [`
-    .pr { border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 14px; margin: 10px 0; background: #fff; }
-    .pr.warn { border-color: #fde68a; background: #fffbeb; }
-    .w { color: #92400e; font-weight: 600; margin-top: 4px; }
+    .pr { border: 1px solid var(--hy-line); border-radius: var(--hy-r); padding: 10px 14px; margin: 10px 0; background: var(--hy-surface); }
+    .pr.warn { border-color: var(--hy-wait); background: var(--hy-wait-soft); }
+    .w { color: var(--hy-wait); font-weight: 600; margin-top: var(--hy-1); }
   `],
 })
 export class PaymentRibComponent {

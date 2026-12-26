@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, OnChanges, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
 import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
 import { BankService } from '@app/core/services/bank.service';
 import { BankAccountSummary } from '@app/core/models/bank.model';
 import { formatAmount, formatDate } from '@app/core/models/cash.model';
 import { BankImportDialogComponent } from './bank-import-dialog.component';
+import { ButtonComponent } from '@app/shared/ui/button.component';
 
 /**
  * V1.2 — on a bank account page: Solde banque (date of the last statement) · Solde HYDRA at that date · Écart ·
@@ -15,13 +15,13 @@ import { BankImportDialogComponent } from './bank-import-dialog.component';
 @Component({
     selector: 'app-bank-account-card',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [RouterLink, ButtonModule, BankImportDialogComponent],
+    imports: [ButtonComponent, RouterLink, BankImportDialogComponent],
     template: `
     @if (can) {
       <section class="bac" aria-label="Rapprochement bancaire">
         <div class="bac-head">
           <h2><i class="pi pi-building-columns" aria-hidden="true"></i> Rapprochement bancaire</h2>
-          <button pButton label="Importer un relevé" icon="pi pi-upload" (click)="importVisible.set(true)"></button>
+          <hydra-button label="Importer un relevé" icon="upload" kind="main" (press)="importVisible.set(true)" />
         </div>
         @if (s(); as s) {
           <div class="bac-cards">
@@ -54,18 +54,18 @@ import { BankImportDialogComponent } from './bank-import-dialog.component';
     }
   `,
     styles: [`
-    .bac { border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 14px; margin: 12px 0; background: #fff; }
-    .bac-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .bac-head h2 { font-size: 16px; margin: 0; display: flex; gap: 8px; align-items: center; }
+    .bac { border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); padding: var(--hy-3) 14px; margin: var(--hy-3) 0; background: var(--hy-surface); }
+    .bac-head { display: flex; justify-content: space-between; align-items: center; gap: var(--hy-2); flex-wrap: wrap; }
+    .bac-head h2 { font-size: var(--hy-text); margin: 0; display: flex; gap: var(--hy-2); align-items: center; }
     .bac-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-top: 10px; }
-    .bac-card { border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; color: inherit; text-decoration: none; }
-    .bac-card.good { border-color: #86efac; background: #f0fdf4; }
-    .bac-card.bad { border-color: #fca5a5; background: #fef2f2; color: #991b1b; }
-    .bac-card.link:hover { border-color: #2563eb; }
-    .bac-label { font-size: 12px; color: #64748b; display: flex; gap: 4px; align-items: center; }
-    .bac-value { font-size: 18px; font-weight: 700; }
-    .bac-card small { color: #64748b; font-size: 11px; }
-    .bac-empty { color: #64748b; margin: 8px 0 0; }
+    .bac-card { border: 1px solid var(--hy-line); border-radius: var(--hy-r); padding: 10px var(--hy-3); color: inherit; text-decoration: none; }
+    .bac-card.good { border-color: var(--hy-ok); background: var(--hy-ok-soft); }
+    .bac-card.bad { border-color: var(--hy-bad); background: var(--hy-bad-soft); color: var(--hy-bad); }
+    .bac-card.link:hover { border-color: var(--hy-brand); }
+    .bac-label { font-size: var(--hy-text-s); color: var(--hy-ink-2); display: flex; gap: var(--hy-1); align-items: center; }
+    .bac-value { font-size: var(--hy-text-l); font-weight: 700; }
+    .bac-card small { color: var(--hy-ink-2); font-size: var(--hy-text-s); }
+    .bac-empty { color: var(--hy-ink-2); margin: var(--hy-2) 0 0; }
   `]
 })
 export class BankAccountCardComponent implements OnChanges {

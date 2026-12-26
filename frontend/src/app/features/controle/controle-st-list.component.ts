@@ -52,31 +52,31 @@ import { VLABEL, money, slug } from './controle-format';
     <p class="muted small">Solde positif : nous lui devons encore. Négatif : il a reçu plus que ses travaux enregistrés.</p>
   `,
   styles: [`
-    h1 { font-size: 22px; margin: 0 0 4px; color: var(--ctl-ink, #16212b); letter-spacing: -.015em; }
-    .lead { color: var(--ctl-muted, #58656f); max-width: 80ch; font-size: 14px; margin: 0; }
-    .muted { color: var(--ctl-muted, #58656f); }
-    .small { font-size: 12px; }
-    .ctl-tw { overflow-x: auto; border: 1px solid var(--ctl-line, #dbe1df);
-      border-radius: var(--ctl-radius, 10px); background: var(--ctl-panel, #fff); }
-    table { border-collapse: collapse; width: 100%; font-size: 13px; }
-    th { text-align: left; font-weight: 600; color: var(--ctl-muted, #58656f); font-size: 12px;
-      padding: 8px 10px; border-bottom: 1px solid var(--ctl-line, #dbe1df);
-      background: var(--ctl-panel-2, #eef2f1); white-space: nowrap; }
+    h1 { font-size: var(--hy-title); margin: 0 0 var(--hy-1); color: var(--ctl-ink); letter-spacing: -.015em; }
+    .lead { color: var(--ctl-muted); max-width: 80ch; font-size: var(--hy-text); margin: 0; }
+    .muted { color: var(--ctl-muted); }
+    .small { font-size: var(--hy-text-s); }
+    .ctl-tw { overflow-x: auto; border: 1px solid var(--ctl-line);
+      border-radius: var(--ctl-radius, 10px); background: var(--ctl-panel); }
+    table { border-collapse: collapse; width: 100%; font-size: var(--hy-text-s); }
+    th { text-align: left; font-weight: 600; color: var(--ctl-muted); font-size: var(--hy-text-s);
+      padding: var(--hy-2) 10px; border-bottom: 1px solid var(--ctl-line);
+      background: var(--ctl-panel-2); white-space: nowrap; }
     th.num, td.num { font-family: var(--ctl-font-num); font-variant-numeric: tabular-nums;
       text-align: right; white-space: nowrap; }
-    td { padding: 8px 10px; border-bottom: 1px solid var(--ctl-line, #dbe1df); }
+    td { padding: var(--hy-2) 10px; border-bottom: 1px solid var(--ctl-line); }
     tr:last-child td { border-bottom: 0; }
     tbody tr.click { cursor: pointer; }
-    tbody tr.click:hover td { background: var(--ctl-accent-soft, #e1eff2); }
-    .pos { color: var(--ctl-ok, #1d7348); }
-    .neg { color: var(--ctl-bad, #b42318); }
-    .pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600;
+    tbody tr.click:hover td { background: var(--ctl-accent-soft); }
+    .pos { color: var(--ctl-ok); }
+    .neg { color: var(--ctl-bad); }
+    .pill { display: inline-flex; align-items: center; gap: 6px; font-size: var(--hy-text-s); font-weight: 600;
       padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
     .pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-    .s-none { background: var(--ctl-panel-2, #eef2f1); color: var(--ctl-muted, #58656f); }
-    .s-valide { background: var(--ctl-ok-soft, #e3f3ea); color: var(--ctl-ok, #1d7348); }
-    .s-a-revoir { background: var(--ctl-warn-soft, #fbf0dc); color: var(--ctl-warn, #9a5b00); }
-    .s-conteste { background: var(--ctl-vio-soft, #eeeafb); color: var(--ctl-vio, #5b3fb5); }
+    .s-none { background: var(--ctl-panel-2); color: var(--ctl-muted); }
+    .s-valide { background: var(--ctl-ok-soft); color: var(--ctl-ok); }
+    .s-a-revoir { background: var(--ctl-warn-soft); color: var(--ctl-warn); }
+    .s-conteste { background: var(--ctl-vio-soft); color: var(--ctl-vio); }
   `]
 })
 export class ControleStListComponent {

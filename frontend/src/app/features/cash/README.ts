@@ -45,7 +45,7 @@
  *      CTAs → operations/new prefilled (Payer / Encaisser) + link to pot detail
  *
  *  DESIGN SYSTEM:
- *      Colors: IN green #16a34a · OUT red #dc2626 · TRANSFER cyan #0891b2
+ *      Colors: IN green var(--hy-ok) · OUT red var(--hy-bad) · TRANSFER cyan var(--hy-brand)
  *      Status: DRAFT slate · POSTED green · VOID red-muted
  *      Amounts: formatAmount() → "1 500,000 TND" (fr-FR, 3 decimals)
  *      Icons carry meaning (arrow-down=in, arrow-up=out, arrows-h=transfer)

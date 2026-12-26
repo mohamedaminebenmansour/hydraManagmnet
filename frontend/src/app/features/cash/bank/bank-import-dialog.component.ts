@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, model, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DialogModule } from 'primeng/dialog';
-import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
@@ -10,6 +9,7 @@ import { BankService, serverCode, serverMessage } from '@app/core/services/bank.
 import {
   BANK_FIELDS, BankImportResult, BankPreview, BankProfile, profileUsable,
 } from '@app/core/models/bank.model';
+import { ButtonComponent } from '@app/shared/ui/button.component';
 
 type Step = 'file' | 'columns' | 'done';
 
@@ -22,7 +22,7 @@ type Step = 'file' | 'columns' | 'done';
 @Component({
     selector: 'app-bank-import-dialog',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [FormsModule, DialogModule, ButtonModule, SelectModule, InputNumberModule, InputTextModule],
+    imports: [ButtonComponent, FormsModule, DialogModule, SelectModule, InputNumberModule, InputTextModule],
     template: `
     <p-dialog header="Importer un relevé bancaire" [(visible)]="visible" [modal]="true"
               [style]="{ width: 'min(960px, 96vw)' }" (onHide)="reset()">
@@ -102,32 +102,30 @@ type Step = 'file' | 'columns' | 'done';
         }
       }
       <ng-template pTemplate="footer">
-        <p-button label="Fermer" [text]="true" (onClick)="visible.set(false)" />
+        <hydra-button label="Fermer" kind="quiet" (press)="visible.set(false)" />
         @if (step() === 'columns') {
           @if (gap() && isOwner()) {
-            <p-button label="Importer quand même" icon="pi pi-exclamation-triangle" severity="warn"
-                      [disabled]="!forceReason.trim()" [loading]="busy()" (onClick)="run(true)" />
+            <hydra-button label="Importer quand même" icon="late" kind="main" [busy]="busy()" [disabled]="!forceReason.trim()" (press)="run(true)" />
           }
-          <p-button label="Importer" icon="pi pi-upload" [disabled]="!usable()"
-                    [loading]="busy()" (onClick)="run(false)" />
+          <hydra-button label="Importer" icon="upload" kind="main" [busy]="busy()" [disabled]="!usable()" (press)="run(false)" />
         }
       </ng-template>
     </p-dialog>
   `,
     styles: [`
-    .bi-file { display: inline-flex; gap: 8px; align-items: center; padding: 10px 14px; border: 1px dashed #94a3b8;
-               border-radius: 8px; cursor: pointer; }
+    .bi-file { display: inline-flex; gap: var(--hy-2); align-items: center; padding: 10px 14px; border: 1px dashed var(--hy-ink-2);
+               border-radius: var(--hy-r-s); cursor: pointer; }
     .bi-file input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-    .bi-pickers { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-bottom: 10px; }
-    .bi-field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
-    .bi-table { max-height: 300px; overflow: auto; border: 1px solid #e2e8f0; border-radius: 6px; }
-    .bi-table table { border-collapse: collapse; font-size: 12px; width: 100%; }
-    .bi-table th, .bi-table td { border-bottom: 1px solid #f1f5f9; padding: 4px 6px; text-align: start; white-space: nowrap; }
-    .bi-table th { position: sticky; top: 0; background: #f8fafc; }
-    .bi-head td { font-weight: 700; background: #eff6ff; }
-    .bi-err { color: #b91c1c; }
-    .bi-warn { color: #92400e; }
-    .bi-done i { color: #15803d; }
+    .bi-pickers { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--hy-2); margin-bottom: 10px; }
+    .bi-field { display: flex; flex-direction: column; gap: var(--hy-1); margin-bottom: var(--hy-2); }
+    .bi-table { max-height: 300px; overflow: auto; border: 1px solid var(--hy-line); border-radius: var(--hy-r-s); }
+    .bi-table table { border-collapse: collapse; font-size: var(--hy-text-s); width: 100%; }
+    .bi-table th, .bi-table td { border-bottom: 1px solid var(--hy-line); padding: var(--hy-1) 6px; text-align: start; white-space: nowrap; }
+    .bi-table th { position: sticky; top: 0; background: var(--hy-ground); }
+    .bi-head td { font-weight: 700; background: var(--hy-brand-soft); }
+    .bi-err { color: var(--hy-bad); }
+    .bi-warn { color: var(--hy-wait); }
+    .bi-done i { color: var(--hy-ok); }
   `]
 })
 export class BankImportDialogComponent {

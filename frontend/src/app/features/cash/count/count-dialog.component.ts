@@ -1,8 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, model, output, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
@@ -10,6 +8,7 @@ import { formatAmount } from '@app/core/models/cash.model';
 import { CountResult, DENOMINATIONS, countTotal } from '@app/core/models/cash-count.model';
 import { serverMessage } from '@app/core/services/bank.service';
 import { CashCountService } from '@app/core/services/cash-count.service';
+import { ButtonComponent } from '@app/shared/ui/button.component';
 
 /**
  * V1.4 (D144, `31` ESP-02) — « Compter la caisse »: notes and coins, or only the total. The count is blind: the
@@ -18,7 +17,7 @@ import { CashCountService } from '@app/core/services/cash-count.service';
 @Component({
     selector: 'app-count-dialog',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [FormsModule, RouterLink, ButtonModule, DialogModule, InputNumberModule, InputTextModule],
+    imports: [ButtonComponent, FormsModule, DialogModule, InputNumberModule, InputTextModule],
     template: `
     <p-dialog [header]="result() ? 'Résultat du comptage' : 'Compter la caisse'" [(visible)]="visible" [modal]="true"
               [style]="{ width: 'min(560px, 96vw)' }">
@@ -38,9 +37,9 @@ import { CashCountService } from '@app/core/services/cash-count.service';
         </p>
         <div class="actions">
           @if (r.gapStatus === 'OPEN' && !mine()) {
-            <a pButton label="Expliquer l'écart" icon="pi pi-comment" [outlined]="true" [routerLink]="'/tresorerie/ecarts'"></a>
+            <hydra-button label="Expliquer l'écart" icon="claim" link="/tresorerie/ecarts" />
           }
-          <p-button label="Terminer" icon="pi pi-check" (onClick)="visible.set(false)" />
+          <hydra-button label="Terminer" icon="approve" kind="main" (press)="visible.set(false)" />
         </div>
       } @else {
         <p class="hint">Comptez l'argent avant de regarder le solde. HYDRA affiche l'écart après l'enregistrement.</p>
@@ -71,28 +70,27 @@ import { CashCountService } from '@app/core/services/cash-count.service';
           <input id="cnt-note" pInputText [ngModel]="note()" (ngModelChange)="note.set($event)" maxlength="300" />
         </div>
         <div class="actions">
-          <p-button label="Fermer" severity="secondary" [text]="true" (onClick)="visible.set(false)" />
-          <p-button [label]="total() === 0 ? 'La caisse est vide, enregistrer' : 'Enregistrer et signer'" icon="pi pi-check"
-                    [loading]="busy()" [disabled]="total() == null" (onClick)="save()" />
+          <hydra-button label="Fermer" kind="quiet" (press)="visible.set(false)" />
+          <hydra-button [label]="total() === 0 ? 'La caisse est vide, enregistrer' : 'Enregistrer et signer'" icon="approve" kind="main" [busy]="busy()" [disabled]="total() == null" (press)="save()" />
         </div>
       }
     </p-dialog>
   `,
     styles: [`
-    .hint { color: #475569; margin: 0 0 12px; }
+    .hint { color: var(--hy-ink-2); margin: 0 0 var(--hy-3); }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; }
-    .cell { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .cell { display: flex; flex-direction: column; gap: var(--hy-1); min-width: 0; }
     .cell ::ng-deep .p-inputnumber, .cell ::ng-deep input { width: 100%; min-width: 0; }
-    .cell label { font-size: 13px; font-weight: 600; color: #475569; }
-    .total { font-size: 18px; margin: 12px 0; }
-    .link { background: none; border: 0; color: #0f766e; font: inherit; font-weight: 600; cursor: pointer; padding: 10px 0 0; }
-    .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
-    .res { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 0 0 12px; }
-    .res div { border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px; }
-    .res dt { font-size: 12px; color: #64748b; }
+    .cell label { font-size: var(--hy-text-s); font-weight: 600; color: var(--hy-ink-2); }
+    .total { font-size: var(--hy-text-l); margin: var(--hy-3) 0; }
+    .link { background: none; border: 0; color: var(--hy-brand-strong); font: inherit; font-weight: 600; cursor: pointer; padding: 10px 0 0; }
+    .actions { display: flex; justify-content: flex-end; gap: var(--hy-2); margin-top: var(--hy-3); }
+    .res { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 0 0 var(--hy-3); }
+    .res div { border: 1px solid var(--hy-line); border-radius: var(--hy-r); padding: 10px; }
+    .res dt { font-size: var(--hy-text-s); color: var(--hy-ink-2); }
     .res dd { margin: 0; font-weight: 700; }
-    .res .bad { border-color: #fde68a; background: #fffbeb; color: #92400e; }
-    .res .good { border-color: #bbf7d0; background: #f0fdf4; color: #166534; }
+    .res .bad { border-color: var(--hy-wait); background: var(--hy-wait-soft); color: var(--hy-wait); }
+    .res .good { border-color: var(--hy-ok); background: var(--hy-ok-soft); color: var(--hy-ok); }
     :host ::ng-deep .w-100, :host ::ng-deep .w-100 input { width: 100%; }
   `]
 })

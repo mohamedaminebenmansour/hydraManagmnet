@@ -3,7 +3,6 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
 import { OperationList } from './operation-list';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
 import { PartyService } from '@app/core/services/party.service';
 import { CashService } from '@app/core/services/cash.service';
 import { AuthService } from '@app/core/auth.service';
@@ -32,7 +31,7 @@ import { avatarGradient, initials } from '@app/shared/hydra-design';
  */
 @Component({
     selector: 'app-party-detail',
-    imports: [ButtonComponent, LoadErrorComponent, HistoryComponent, ButtonModule, RouterLink, PartyAddressCardComponent, PartyTermsCardComponent, PartyRibCardComponent],
+    imports: [ButtonComponent, LoadErrorComponent, HistoryComponent, RouterLink, PartyAddressCardComponent, PartyTermsCardComponent, PartyRibCardComponent],
     styleUrl: './party-detail.component.scss',
     template: `
     <section class="party-detail">
@@ -72,16 +71,13 @@ import { avatarGradient, initials } from '@app/shared/hydra-design';
           @if (canDraft && !p.mergedInto && !asking()) {
             <div class="pd-cta">
               @if (receives()) {
-                <button pButton label="Encaisser" icon="pi pi-arrow-circle-down" [routerLink]="['/tresorerie/operations/new']" [queryParams]="{ partyId: p.id, type: 'IN' }"></button>
+                <hydra-button label="Encaisser" icon="receive" kind="main" [params]="{ partyId: p.id, type: 'IN' }" link="/tresorerie/operations/new" />
               }
               @if (pays()) {
-              <button pButton label="Payer ce tiers" icon="pi pi-arrow-circle-up"
-                      severity="danger"
-                      [routerLink]="['/tresorerie/operations/new']"
-                      [queryParams]="{ partyId: p.id, type: 'OUT' }"></button>
+              <hydra-button label="Payer ce tiers" icon="pay" kind="main" [params]="{ partyId: p.id, type: 'OUT' }" link="/tresorerie/operations/new" />
               }
               @if (pays() && canSubmit) {
-                <button pButton label="Ce qu'on lui doit" icon="pi pi-file" [outlined]="true" [routerLink]="'/tresorerie/a-payer'" [queryParams]="{ supplierId: p.id }"></button>
+                <hydra-button label="Ce qu'on lui doit" icon="document" [params]="{ supplierId: p.id }" link="/tresorerie/a-payer" />
               }
             </div>
           }

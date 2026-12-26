@@ -52,7 +52,7 @@ export class ButtonComponent {
   readonly busy = input(false);
   readonly disabled = input(false);
   /** With `link`: the filter of the page it opens. */
-  readonly params = input<Record<string, string>>();
+  readonly params = input<Record<string, string | number | null>>();
   readonly link = input<string>();
   readonly press = output<void>();
 }

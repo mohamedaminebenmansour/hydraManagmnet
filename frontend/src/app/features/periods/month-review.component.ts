@@ -3,7 +3,6 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
 import { formatAmount, formatDate } from '@app/core/models/cash.model';
 import { localDay } from '@app/core/models/payable.model';
 import { serverMessage } from '@app/core/services/bank.service';
@@ -12,6 +11,8 @@ import { MonthCheck, MonthReview, PeriodService } from '@app/core/services/perio
 import { MonthCompareComponent } from './month-compare.component';
 import { MonthProofsComponent } from './month-proofs.component';
 import { LoadErrorComponent } from '@app/shared/load-error.component';
+import { ButtonComponent } from '@app/shared/ui/button.component';
+import { PageComponent } from '@app/shared/ui/page.component';
 
 /** Where to fix a check, or null. Pure: tested in month-review.spec.ts. */
 export function checkLink(code: string, month = '', target: string | null = null): { path: string; query: Record<string, string>; label: string } | null {
@@ -55,16 +56,14 @@ export function asksReason(r: Pick<MonthReview, 'blocks' | 'warnings' | 'canForc
 @Component({
     selector: 'app-month-review',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [FormsModule, RouterLink, ButtonModule, LoadErrorComponent, MonthCompareComponent, MonthProofsComponent],
+    imports: [PageComponent, ButtonComponent, FormsModule, RouterLink, LoadErrorComponent, MonthCompareComponent, MonthProofsComponent],
     template: `
     <section class="page">
-      <a class="back" [routerLink]="'/clotures'"><i class="pi pi-arrow-left" aria-hidden="true"></i> Clôtures</a>
+      <hydra-button label="Clôtures" icon="back" kind="quiet" link="/clotures" />
       @if (review(); as r) {
-        <header class="head">
-          <h1>{{ r.state.closed ? 'Mois clôturé' : 'Valider le mois' }} : {{ r.state.label }}</h1>
-          <button pButton label="Exporter Excel (comptable)" icon="pi pi-file-excel" [outlined]="true"
-                  [loading]="exporting()" (click)="exportExcel()"></button>
-        </header>
+        <hydra-page [title]="(r.state.closed ? 'Mois clôturé' : 'Valider le mois') + ' : ' + r.state.label">
+          <ng-container ngProjectAs="[action]"><hydra-button label="Exporter Excel (comptable)" icon="export" [busy]="exporting()" (press)="exportExcel()" /></ng-container>
+        </hydra-page>
         @if (projectId) { <p class="muted">Un seul chantier. La banque et les dérogations se regardent pour toute la société.</p> }
         @if (r.state.closed) {
           <p class="box ok"><i class="pi pi-lock" aria-hidden="true"></i> Clôturé par {{ r.state.closedBy }} le {{ date(r.state.closedAt) }}.</p>
@@ -135,9 +134,7 @@ export function asksReason(r: Pick<MonthReview, 'blocks' | 'warnings' | 'canForc
               <p class="muted">Réglez les points bloquants. Seul le gérant peut clôturer malgré eux.</p>
             }
             <p class="muted">Après la clôture, plus rien ne change jusqu'à la fin de ce mois, mois d'avant compris. Une erreur se corrige par « Contre-passer » dans un mois ouvert.</p>
-            <button pButton [label]="r.blocks.length ? 'Clôturer quand même' : 'Valider et clôturer ' + r.state.label" icon="pi pi-lock"
-                    [severity]="r.blocks.length ? 'warn' : 'success'" [loading]="busy()"
-                    [disabled]="r.blocks.length > 0 && !r.canForce || asks(r) && reason().trim().length < 3" (click)="close(r)"></button>
+            <hydra-button [label]="r.blocks.length ? 'Clôturer quand même' : 'Valider et clôturer ' + r.state.label" icon="private" kind="main" [busy]="busy()" [disabled]="r.blocks.length > 0 && !r.canForce || asks(r) && reason().trim().length < 3" (press)="close(r)" />
           </div>
         }
       } @else if (error()) {
@@ -148,28 +145,28 @@ export function asksReason(r: Pick<MonthReview, 'blocks' | 'warnings' | 'canForc
     </section>
   `,
     styles: [`
+    :host > section > hydra-button, section > hydra-button { align-self: flex-start; }
+    td a { color: var(--hy-brand); }
     .page { display: flex; flex-direction: column; gap: 10px; max-width: 1000px; }
-    .back { color: #475569; text-decoration: none; }
-    .head { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; }
-    h1 { margin: 0; font-size: 22px; font-weight: 800; }
-    h2 { margin: 14px 0 0; font-size: 16px; }
-    .muted { color: #64748b; margin: 0; }
-    .box { margin: 0; border: 1px solid; border-radius: 10px; padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; }
+    h1 { margin: 0; font-size: var(--hy-title); font-weight: 800; }
+    h2 { margin: 14px 0 0; font-size: var(--hy-text); }
+    .muted { color: var(--hy-ink-2); margin: 0; }
+    .box { margin: 0; border: 1px solid; border-radius: var(--hy-r); padding: 10px 14px; display: flex; flex-wrap: wrap; gap: var(--hy-2); justify-content: space-between; }
     .box i { margin-inline-end: 4px; }
     .box a { font-weight: 600; color: inherit; }
-    .ok { border-color: #bbf7d0; background: #f0fdf4; color: #166534; justify-content: flex-start; align-items: center; }
-    .bad { border-color: #fca5a5; background: #fef2f2; color: #991b1b; }
-    .warn { border-color: #fde68a; background: #fffbeb; color: #92400e; }
+    .ok { border-color: var(--hy-ok); background: var(--hy-ok-soft); color: var(--hy-ok); justify-content: flex-start; align-items: center; }
+    .bad { border-color: var(--hy-bad); background: var(--hy-bad-soft); color: var(--hy-bad); }
+    .warn { border-color: var(--hy-wait); background: var(--hy-wait-soft); color: var(--hy-wait); }
     .scroll { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; background: #fff; }
-    th, td { padding: 8px 10px; border-bottom: 1px solid #e2e8f0; text-align: start; }
-    th { font-size: 13px; color: #475569; }
+    table { width: 100%; border-collapse: collapse; background: var(--hy-surface); }
+    th, td { padding: var(--hy-2) 10px; border-bottom: 1px solid var(--hy-line); text-align: start; }
+    th { font-size: var(--hy-text-s); color: var(--hy-ink-2); }
     .n { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .ov { margin: 0; padding-inline-start: 18px; }
-    .ov li { margin: 4px 0; }
-    .close { border-top: 2px solid #e2e8f0; padding-top: 12px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
-    textarea { width: 100%; font: inherit; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px; }
-    label { font-weight: 600; font-size: 13px; }
+    .ov li { margin: var(--hy-1) 0; }
+    .close { border-top: 2px solid var(--hy-line); padding-top: 12px; display: flex; flex-direction: column; gap: var(--hy-2); align-items: flex-start; }
+    textarea { width: 100%; font: inherit; border: 1px solid var(--hy-line); border-radius: var(--hy-r-s); padding: var(--hy-2); }
+    label { font-weight: 600; font-size: var(--hy-text-s); }
   `]
 })
 export class MonthReviewComponent {

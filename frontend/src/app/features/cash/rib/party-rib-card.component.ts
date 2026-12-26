@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MessageService } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { RadioButtonModule } from 'primeng/radiobutton';
@@ -12,6 +11,7 @@ import { formatDate } from '@app/core/models/cash.model';
 import { RIB_CHECKS, RIB_STATUS, Rib, RibCheck, RibState, formatRib, ribProblem } from '@app/core/models/party-rib.model';
 import { serverMessage } from '@app/core/services/bank.service';
 import { PartyRibService } from '@app/core/services/party-rib.service';
+import { ButtonComponent } from '@app/shared/ui/button.component';
 
 /**
  * V1.5 (D145, `39` R9) — the RIB on the page of a third party. One person proposes, another checks it with the third
@@ -20,15 +20,14 @@ import { PartyRibService } from '@app/core/services/party-rib.service';
 @Component({
     selector: 'app-party-rib-card',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [FormsModule, ButtonModule, DialogModule, InputTextModule, RadioButtonModule],
+    imports: [ButtonComponent, FormsModule, DialogModule, InputTextModule, RadioButtonModule],
     template: `
     @if (state(); as s) {
       <section class="rib" aria-label="RIB du tiers">
         <div class="head">
           <h2><i class="pi pi-building-columns" aria-hidden="true"></i> RIB</h2>
           @if (canPropose && !s.waiting) {
-            <button pButton [label]="s.active ? 'Changer le RIB' : 'Ajouter un RIB'" icon="pi pi-pencil" size="small"
-                    [outlined]="true" (click)="openForm()"></button>
+            <hydra-button [label]="s.active ? 'Changer le RIB' : 'Ajouter un RIB'" icon="sign" (press)="openForm()" />
           }
         </div>
         @if (s.active; as a) {
@@ -49,11 +48,10 @@ import { PartyRibService } from '@app/core/services/party-rib.service';
             }
             <div class="actions">
               @if (w.mine && canPropose) {
-                <button pButton label="Annuler ma proposition" icon="pi pi-times" size="small" [text]="true"
-                        [loading]="busy()" (click)="cancel(w)"></button>
+                <hydra-button label="Annuler ma proposition" icon="close" kind="quiet" [busy]="busy()" (press)="cancel(w)" />
               }
               @if (s.canDecide) {
-                <button pButton label="Vérifier et décider" icon="pi pi-check" size="small" (click)="openDecision()"></button>
+                <hydra-button label="Vérifier et décider" icon="approve" kind="main" (press)="openDecision()" />
               }
             </div>
           </div>
@@ -95,9 +93,8 @@ import { PartyRibService } from '@app/core/services/party-rib.service';
       }
       <p class="muted">Une autre personne doit le valider avant qu'il serve aux virements.</p>
       <div class="actions">
-        <p-button label="Fermer" severity="secondary" [text]="true" (onClick)="formVisible.set(false)" />
-        <p-button label="Envoyer pour validation" icon="pi pi-send" [loading]="busy()"
-                  [disabled]="!!problem(rib) || (!!state()?.active && !reason.trim())" (onClick)="send()" />
+        <hydra-button label="Fermer" kind="quiet" (press)="formVisible.set(false)" />
+        <hydra-button label="Envoyer pour validation" icon="send" kind="main" [busy]="busy()" [disabled]="!!problem(rib) || (!!state()?.active && !reason.trim())" (press)="send()" />
       </div>
     </p-dialog>
 
@@ -121,30 +118,28 @@ import { PartyRibService } from '@app/core/services/party-rib.service';
           <input id="rib-note" pInputText [(ngModel)]="note" maxlength="300" />
         </div>
         <div class="actions">
-          <p-button label="Refuser" icon="pi pi-times" severity="danger" [outlined]="true" [loading]="busy()"
-                    [disabled]="!note.trim()" (onClick)="decide(w, false)" />
-          <p-button label="Valider" icon="pi pi-check" [loading]="busy()" [disabled]="!check"
-                    (onClick)="decide(w, true)" />
+          <hydra-button label="Refuser" icon="close" [busy]="busy()" [disabled]="!note.trim()" (press)="decide(w, false)" />
+          <hydra-button label="Valider" icon="approve" kind="main" [busy]="busy()" [disabled]="!check" (press)="decide(w, true)" />
         </div>
       }
     </p-dialog>
   `,
     styles: [`
-    .rib { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 16px; margin: 12px 0; }
+    .rib { background: var(--hy-surface); border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); padding: var(--hy-3) var(--hy-4); margin: var(--hy-3) 0; }
     .head { display: flex; justify-content: space-between; align-items: center; }
-    .head h2 { margin: 0; font-size: 16px; display: flex; gap: 8px; align-items: center; }
-    p { margin: 8px 0; }
+    .head h2 { margin: 0; font-size: var(--hy-text); display: flex; gap: var(--hy-2); align-items: center; }
+    p { margin: var(--hy-2) 0; }
     .num { font-variant-numeric: tabular-nums; }
-    .muted { color: #64748b; }
-    .ok { color: #16a34a; font-weight: 600; }
-    .bad { color: #b45309; }
-    .wait { border: 1px solid #fde68a; background: #fffbeb; border-radius: 10px; padding: 4px 12px 10px; }
-    .field { display: flex; flex-direction: column; gap: 4px; margin: 10px 0; }
-    .field label, legend { font-size: 13px; font-weight: 600; color: #475569; }
-    fieldset { border: 0; padding: 0; margin: 12px 0; }
-    .opt { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
-    .actions { display: flex; justify-content: flex-end; gap: 8px; }
-    summary { cursor: pointer; color: #475569; font-weight: 600; }
+    .muted { color: var(--hy-ink-2); }
+    .ok { color: var(--hy-ok); font-weight: 600; }
+    .bad { color: var(--hy-wait); }
+    .wait { border: 1px solid var(--hy-wait); background: var(--hy-wait-soft); border-radius: var(--hy-r); padding: var(--hy-1) var(--hy-3) 10px; }
+    .field { display: flex; flex-direction: column; gap: var(--hy-1); margin: 10px 0; }
+    .field label, legend { font-size: var(--hy-text-s); font-weight: 600; color: var(--hy-ink-2); }
+    fieldset { border: 0; padding: 0; margin: var(--hy-3) 0; }
+    .opt { display: flex; gap: var(--hy-2); align-items: center; margin: var(--hy-2) 0; }
+    .actions { display: flex; justify-content: flex-end; gap: var(--hy-2); }
+    summary { cursor: pointer; color: var(--hy-ink-2); font-weight: 600; }
   `]
 })
 export class PartyRibCardComponent {

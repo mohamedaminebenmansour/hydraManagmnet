@@ -14,6 +14,7 @@ export const ICONS = {
   filter: 'pi-sliders-h', redo: 'pi-replay', count: 'pi-calculator', sign: 'pi-pencil',
   more: 'pi-chevron-down', menu: 'pi-bars', signIn: 'pi-sign-in', signOut: 'pi-power-off', export: 'pi-file-excel',
   narrow: 'pi-angle-double-left', widen: 'pi-angle-double-right',
+  save: 'pi-save', link: 'pi-link', stop: 'pi-ban', copy: 'pi-copy', call: 'pi-phone', key: 'pi-key',
   // things
   todo: 'pi-inbox', bell: 'pi-bell', person: 'pi-user', document: 'pi-file', photo: 'pi-camera', voice: 'pi-microphone', ticket: 'pi-receipt', history: 'pi-history',
   delivery: 'pi-truck', work: 'pi-hammer', problem: 'pi-megaphone', month: 'pi-calendar', empty: 'pi-inbox', busy: 'pi-spinner',

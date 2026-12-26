@@ -19,7 +19,7 @@ import { MoneyComponent } from '@app/shared/ui/money.component';
     </ul>
   `,
   styles: `
-    h2 { margin: var(--hy-4) 0 0; font-size: 16px; }
+    h2 { margin: var(--hy-4) 0 0; font-size: var(--hy-text); }
     p { margin: var(--hy-1) 0 var(--hy-2); color: var(--hy-ink-2); }
     ul { display: grid; gap: var(--hy-1); margin: 0; padding: 0; list-style: none; }
     li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--hy-3); padding: var(--hy-3) var(--hy-4); border: 1px solid var(--hy-line); border-radius: var(--hy-r); background: var(--hy-surface); }

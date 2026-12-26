@@ -4,7 +4,6 @@ import { OperationList } from './operation-list';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
 import { DatePickerModule } from 'primeng/datepicker';
 import { TooltipModule } from 'primeng/tooltip';
 import { CashService } from '@app/core/services/cash.service';
@@ -35,7 +34,7 @@ import { StartMarkComponent } from '@app/features/depart/start-mark.component';
  */
 @Component({
     selector: 'app-pot-detail',
-    imports: [ButtonComponent, LoadErrorComponent, StartMarkComponent, HistoryComponent, ButtonModule, RouterLink, FormsModule, DatePickerModule, TooltipModule, PotLedgerPanelComponent, CashBoxCardComponent, BankAccountCardComponent],
+    imports: [ButtonComponent, LoadErrorComponent, StartMarkComponent, HistoryComponent, RouterLink, FormsModule, DatePickerModule, TooltipModule, PotLedgerPanelComponent, CashBoxCardComponent, BankAccountCardComponent],
     styleUrl: './pot-detail.component.scss',
     template: `
     <section class="pot-detail">
@@ -80,17 +79,9 @@ import { StartMarkComponent } from '@app/features/depart/start-mark.component';
         <!-- CTAs -->
         @if (canDraft) {
           <div class="pd-actions">
-            <button pButton label="Encaisser" icon="pi pi-arrow-circle-down"
-                    [routerLink]="['/tresorerie/operations/new']"
-                    [queryParams]="{ toPotId: p.id, type: 'IN' }"></button>
-            <button pButton label="Payer" icon="pi pi-arrow-circle-up" severity="danger"
-                    [outlined]="true"
-                    [routerLink]="['/tresorerie/operations/new']"
-                    [queryParams]="{ fromPotId: p.id, type: 'OUT' }"></button>
-            <button pButton label="Transférer" icon="pi pi-arrows-h" severity="info"
-                    [outlined]="true"
-                    [routerLink]="['/tresorerie/operations/new']"
-                    [queryParams]="{ fromPotId: p.id, type: 'TRANSFER' }"></button>
+            <hydra-button label="Encaisser" icon="receive" kind="main" [params]="{ toPotId: p.id, type: 'IN' }" link="/tresorerie/operations/new" />
+            <hydra-button label="Payer" icon="pay" [params]="{ fromPotId: p.id, type: 'OUT' }" link="/tresorerie/operations/new" />
+            <hydra-button label="Transférer" icon="transfer" [params]="{ fromPotId: p.id, type: 'TRANSFER' }" link="/tresorerie/operations/new" />
           </div>
         }
 
@@ -105,8 +96,7 @@ import { StartMarkComponent } from '@app/features/depart/start-mark.component';
               <p-datepicker [(ngModel)]="stmtTo" dateFormat="dd/mm/yy"
                             [showIcon]="true" placeholder="Au" appendTo="body"
                             (onSelect)="reloadStatement()" (onClear)="reloadStatement()" />
-              <button pButton label="Actualiser" icon="pi pi-refresh" severity="secondary"
-                      [text]="true" (click)="reloadStatement()"></button>
+              <hydra-button label="Actualiser" icon="retry" kind="quiet" (press)="reloadStatement()" />
             </div>
           </header>
 
@@ -181,14 +171,8 @@ import { StartMarkComponent } from '@app/features/depart/start-mark.component';
             <div class="pdm-head-right">
               @if (operations.rows().length || !operations.failed()) { <span class="pdm-count">{{ operations.rows().length }}{{ operations.more() ? ' premières' : operations.rows().length > 1 ? ' opérations' : ' opération' }}</span> }
               <div class="view-toggle">
-                <button aria-label="Tableau" pButton [text]="true" [outlined]="mvViewMode() !== 'table'"
-                        icon="pi pi-list" pTooltip="Tableau" tooltipPosition="top"
-                        (click)="viewModeService.set('movements', 'table')"
-                        [style.class]="mvViewMode() === 'table' ? 'vt-active' : ''"></button>
-                <button aria-label="Cartes" pButton [text]="true" [outlined]="mvViewMode() !== 'cards'"
-                        icon="pi pi-th-large" pTooltip="Cartes" tooltipPosition="top"
-                        (click)="viewModeService.set('movements', 'cards')"
-                        [style.class]="mvViewMode() === 'cards' ? 'vt-active' : ''"></button>
+                <hydra-button label="Tableau" icon="todo" kind="quiet" (press)="viewModeService.set('movements', 'table')" [style.class]="mvViewMode() === 'table' ? 'vt-active' : ''" />
+                <hydra-button label="Cartes" icon="menu" kind="quiet" (press)="viewModeService.set('movements', 'cards')" [style.class]="mvViewMode() === 'cards' ? 'vt-active' : ''" />
               </div>
             </div>
           </header>

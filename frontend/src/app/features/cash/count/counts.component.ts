@@ -1,9 +1,8 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { Subscription } from 'rxjs';
 import { formatAmount, formatDate, isBox } from '@app/core/models/cash.model';
@@ -16,22 +15,18 @@ import { triggerBrowserDownload } from '@app/core/services/document.service';
 import { FilterBarComponent, FilterDef, ListView } from '@app/shared/list/filter-bar.component';
 import { GridColumn, GridComponent } from '@app/shared/list/grid.component';
 import { ListQuery, emptyQuery, fromParams, toApiParams, toParams } from '@app/shared/list/list-query';
+import { ButtonComponent } from '@app/shared/ui/button.component';
+import { PageComponent } from '@app/shared/ui/page.component';
+import { CountTabsComponent } from './count-tabs.component';
 
 /** V1.4 (D144) — « Comptages »: every count of the boxes I see. A click shows it, and lets me sign it. */
 @Component({
     selector: 'app-cash-counts',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [FormsModule, RouterLink, ButtonModule, DialogModule, FilterBarComponent, GridComponent],
+    imports: [CountTabsComponent, PageComponent, ButtonComponent, FormsModule, DialogModule, FilterBarComponent, GridComponent],
     template: `
-    <section class="page">
-      <header class="head">
-        <h1><i class="pi pi-calculator" aria-hidden="true"></i> Comptages de caisse</h1>
-        <p>Un comptage ne se modifie jamais : en cas d'erreur, la caisse est comptée à nouveau.</p>
-      </header>
-      <nav class="tabs" aria-label="Comptages et écarts">
-        <a class="on" aria-current="page" [routerLink]="'/tresorerie/comptages'"><i class="pi pi-calculator" aria-hidden="true"></i> Comptages</a>
-        <a [routerLink]="'/tresorerie/ecarts'"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> Écarts</a>
-      </nav>
+    <hydra-page class="page" title="Comptages de caisse" sub="Un comptage ne se modifie jamais : en cas d'erreur, la caisse est comptée à nouveau.">
+      <app-count-tabs current="/tresorerie/comptages" />
 
       <hydra-filter-bar listKey="cash-counts" [query]="query()" [filters]="filters()" [total]="total()" [defaultViews]="views"
                         searchPlaceholder="N° PV, caisse ou personne…" [exporting]="exporting()"
@@ -74,36 +69,29 @@ import { ListQuery, emptyQuery, fromParams, toApiParams, toParams } from '@app/s
             }
             <div class="actions">
               @if (c.toSign === 'HOLDER') {
-                <p-button label="Pas d'accord" icon="pi pi-times" severity="danger" [outlined]="true" [loading]="busy()"
-                          (onClick)="sign(c, false)" />
+                <hydra-button label="Pas d'accord" icon="close" [busy]="busy()" (press)="sign(c, false)" />
               }
-              <p-button label="Signer" icon="pi pi-check" [loading]="busy()" (onClick)="sign(c, true)" />
+              <hydra-button label="Signer" icon="approve" kind="main" [busy]="busy()" (press)="sign(c, true)" />
             </div>
           }
           @if (c.canCancel) {
             <div class="actions">
-              <p-button label="Annuler la demande" icon="pi pi-ban" severity="secondary" [outlined]="true" [loading]="busy()"
-                        (onClick)="cancel(c)" />
+              <hydra-button label="Annuler la demande" icon="stop" [busy]="busy()" (press)="cancel(c)" />
             </div>
           }
         }
       </p-dialog>
-    </section>
+    </hydra-page>
   `,
     styles: [`
-    .page { display: flex; flex-direction: column; gap: 12px; }
-    .head h1 { margin: 0 0 4px; font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
-    .head p { margin: 0; color: #64748b; font-size: 14px; }
-    .sum { margin: 0; color: #475569; }
-    .tabs { display: flex; gap: 8px; }
-    .tabs a { color: #475569; text-decoration: none; font-weight: 600; padding: 6px 12px; border-bottom: 3px solid transparent; }
-    .tabs a.on { color: #0f766e; border-color: #0d9488; }
-    .muted { color: #64748b; }
+    .page { display: flex; flex-direction: column; gap: var(--hy-3); }
+    .sum { margin: 0; color: var(--hy-ink-2); }
+    .muted { color: var(--hy-ink-2); }
     .facts { list-style: none; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
     .piece { margin-right: 10px; white-space: nowrap; }
-    .lbl { display: block; font-weight: 600; font-size: 13px; margin-bottom: 4px; }
-    textarea { width: 100%; font: inherit; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px; }
-    .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+    .lbl { display: block; font-weight: 600; font-size: var(--hy-text-s); margin-bottom: var(--hy-1); }
+    textarea { width: 100%; font: inherit; border: 1px solid var(--hy-line); border-radius: var(--hy-r-s); padding: var(--hy-2); }
+    .actions { display: flex; justify-content: flex-end; gap: var(--hy-2); margin-top: var(--hy-3); }
   `]
 })
 export class CashCountsComponent {

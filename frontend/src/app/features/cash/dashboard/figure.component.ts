@@ -32,13 +32,13 @@ import { moneyText } from '@app/shared/ui/money.component';
     a:hover { border-color: var(--hy-brand); background: var(--hy-ground); }
     a:focus-visible { outline: 3px solid var(--hy-focus); outline-offset: 2px; }
     .label { display: flex; align-items: center; gap: var(--hy-2); color: var(--hy-ink-2); font-size: var(--hy-text-s); font-weight: 600; }
-    strong { font-size: 1.5rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+    strong { font-size: var(--hy-title); line-height: 1.2; font-variant-numeric: tabular-nums; }
     .n { white-space: nowrap; } /* « 1 200 000,000 » never cut; the unit may go under it */
     strong.bad { color: var(--hy-bad); }
     strong.none { font-size: var(--hy-text-l); color: var(--hy-ink-2); }
     small { margin-inline-start: var(--hy-1); font-size: var(--hy-text-s); font-weight: 500; color: var(--hy-ink-2); }
     .note { font-size: var(--hy-text-s); color: var(--hy-ink-2); }
-    @media (max-width: 600px) { a, div { padding: var(--hy-3); } strong { font-size: 1.05rem; } }
+    @media (max-width: 600px) { a, div { padding: var(--hy-3); } strong { font-size: var(--hy-text-l); } }
   `,
   host: { '[attr.data-figure]': 'label()' },
 })

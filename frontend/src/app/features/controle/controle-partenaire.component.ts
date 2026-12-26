@@ -1,6 +1,5 @@
 import { Component, computed, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
 import { ControleStore } from './controle.store';
 import { LinesTableComponent } from './lines-table.component';
 import { ValidationBlockComponent } from './validation-block.component';
@@ -27,7 +26,7 @@ interface PartnerSection {
  */
 @Component({
     selector: 'app-controle-partenaire',
-    imports: [RouterLink, ButtonModule, LinesTableComponent, ValidationBlockComponent],
+    imports: [RouterLink, LinesTableComponent, ValidationBlockComponent],
     template: `
     <div class="no-print">
       <button class="ctl-btn" type="button" (click)="print()">
@@ -103,39 +102,39 @@ interface PartnerSection {
     }
   `,
     styles: [`
-    h1 { font-size: 22px; margin: 0 0 4px; color: var(--ctl-ink, #16212b); letter-spacing: -.015em; }
-    .lead { color: var(--ctl-muted, #58656f); max-width: 80ch; font-size: 14px; margin: 0; }
-    .muted { color: var(--ctl-muted, #58656f); }
+    h1 { font-size: var(--hy-title); margin: 0 0 var(--hy-1); color: var(--ctl-ink); letter-spacing: -.015em; }
+    .lead { color: var(--ctl-muted); max-width: 80ch; font-size: var(--hy-text); margin: 0; }
+    .muted { color: var(--ctl-muted); }
     .num { font-family: var(--ctl-font-num); font-variant-numeric: tabular-nums; }
-    .pos { color: var(--ctl-ok, #1d7348); }
+    .pos { color: var(--ctl-ok); }
     .no-print { display: flex; justify-content: flex-end; }
-    .ctl-btn { font: inherit; font-size: 13px; font-weight: 600; border-radius: 8px;
-      padding: 7px 14px; border: 1px solid var(--ctl-line, #dbe1df);
-      background: var(--ctl-panel, #fff); color: var(--ctl-ink, #16212b); cursor: pointer;
+    .ctl-btn { font: inherit; font-size: var(--hy-text-s); font-weight: 600; border-radius: var(--hy-r-s);
+      padding: 7px 14px; border: 1px solid var(--ctl-line);
+      background: var(--ctl-panel); color: var(--ctl-ink); cursor: pointer;
       display: inline-flex; align-items: center; gap: 6px; }
-    .card { background: var(--ctl-panel, #fff); border: 1px solid var(--ctl-line, #dbe1df);
-      border-radius: var(--ctl-radius, 10px); padding: 16px; display: flex; flex-direction: column;
-      gap: 12px; min-width: 0; }
-    h2 { font-size: 15px; margin: 0; }
-    h3 { font-size: 13px; margin: 0 0 8px; text-transform: uppercase; letter-spacing: .06em;
-      color: var(--ctl-muted, #58656f); font-weight: 600; }
-    .sheet-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: baseline; }
-    .sheet-head a { color: var(--ctl-accent, #0d5c6e); text-decoration: none; font-size: 13px; }
-    .kpis { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
-    .kpi { background: var(--ctl-panel, #fff); border: 1px solid var(--ctl-line, #dbe1df);
-      border-radius: var(--ctl-radius, 10px); padding: 14px 16px; }
-    .kpi span { display: block; font-size: 12px; color: var(--ctl-muted, #58656f); }
-    .kpi b { display: block; font-family: var(--ctl-font-num); font-weight: 500; font-size: 21px;
-      margin-top: 4px; font-variant-numeric: tabular-nums; }
-    .kpi small { color: var(--ctl-muted, #58656f); font-size: 12px; }
-    .split { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
-    .ctl-tw { overflow-x: auto; border: 1px solid var(--ctl-line, #dbe1df);
-      border-radius: var(--ctl-radius, 10px); background: var(--ctl-panel, #fff); }
-    table { border-collapse: collapse; width: 100%; font-size: 13px; }
-    td { padding: 8px 10px; border-bottom: 1px solid var(--ctl-line, #dbe1df); }
+    .card { background: var(--ctl-panel); border: 1px solid var(--ctl-line);
+      border-radius: var(--ctl-radius, 10px); padding: var(--hy-4); display: flex; flex-direction: column;
+      gap: var(--hy-3); min-width: 0; }
+    h2 { font-size: var(--hy-text); margin: 0; }
+    h3 { font-size: var(--hy-text-s); margin: 0 0 var(--hy-2); text-transform: uppercase; letter-spacing: .06em;
+      color: var(--ctl-muted); font-weight: 600; }
+    .sheet-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--hy-2); align-items: baseline; }
+    .sheet-head a { color: var(--ctl-accent); text-decoration: none; font-size: var(--hy-text-s); }
+    .kpis { display: grid; gap: var(--hy-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
+    .kpi { background: var(--ctl-panel); border: 1px solid var(--ctl-line);
+      border-radius: var(--ctl-radius, 10px); padding: 14px var(--hy-4); }
+    .kpi span { display: block; font-size: var(--hy-text-s); color: var(--ctl-muted); }
+    .kpi b { display: block; font-family: var(--ctl-font-num); font-weight: 500; font-size: var(--hy-title);
+      margin-top: var(--hy-1); font-variant-numeric: tabular-nums; }
+    .kpi small { color: var(--ctl-muted); font-size: var(--hy-text-s); }
+    .split { display: grid; gap: var(--hy-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
+    .ctl-tw { overflow-x: auto; border: 1px solid var(--ctl-line);
+      border-radius: var(--ctl-radius, 10px); background: var(--ctl-panel); }
+    table { border-collapse: collapse; width: 100%; font-size: var(--hy-text-s); }
+    td { padding: var(--hy-2) 10px; border-bottom: 1px solid var(--ctl-line); }
     tr:last-child td { border-bottom: 0; }
     td.num { font-family: var(--ctl-font-num); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
-    .empty { padding: 24px; text-align: center; color: var(--ctl-muted, #58656f); }
+    .empty { padding: var(--hy-5); text-align: center; color: var(--ctl-muted); }
     @media print {
       .no-print, .ctl-filters, .ctl-more, .ctl-btn, button { display: none !important; }
     }

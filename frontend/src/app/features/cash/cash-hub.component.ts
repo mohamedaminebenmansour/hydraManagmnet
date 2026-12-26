@@ -1,13 +1,13 @@
 import { Component, DestroyRef, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
 import { CashService } from '@app/core/services/cash.service';
 import { PartyService } from '@app/core/services/party.service';
 import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
 import { CashPot, balanceText, potTypeVisual } from '@app/core/models/cash.model';
 import { StartMarkComponent } from '@app/features/depart/start-mark.component';
+import { PageComponent } from '@app/shared/ui/page.component';
 
 /**
  * The total of the accounts, only when every balance is known. One hidden until the count (D154), one not read or one still loading:
@@ -33,14 +33,10 @@ export function totalText(ids: readonly string[], balances: Readonly<Record<stri
  */
 @Component({
     selector: 'app-cash-hub',
-    imports: [StartMarkComponent, ButtonModule, RouterLink],
+    imports: [PageComponent, StartMarkComponent, RouterLink],
     styleUrl: './cash-hub.component.scss',
     template: `
-    <section class="cash-hub">
-      <header class="hub-head">
-        <h1>Vue d'ensemble</h1>
-        <p>Caisses, paiements et tiers, en un coup d'œil.</p>
-      </header>
+    <hydra-page class="cash-hub" title="Vue d'ensemble" sub="Caisses, paiements et tiers, en un coup d'œil.">
       <app-start-mark />
 
       <!-- Quick stats -->
@@ -147,7 +143,7 @@ export function totalText(ids: readonly string[], balances: Readonly<Record<stri
         </section>
       }
 
-    </section>
+    </hydra-page>
   `
 })
 export class CashHubComponent implements OnInit {

@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { RadioButtonModule } from 'primeng/radiobutton';
 import { MessageService } from 'primeng/api';
@@ -9,6 +8,7 @@ import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
 import { BankService, serverMessage } from '@app/core/services/bank.service';
 import { BANK_CONTROL_OPTIONS, BankCreateControl } from '@app/core/models/bank.model';
+import { ButtonComponent } from '@app/shared/ui/button.component';
 
 /**
  * D141 — « Règles de la trésorerie », for the gérant (ORG_SETTINGS): the amount above which another person
@@ -18,7 +18,7 @@ import { BANK_CONTROL_OPTIONS, BankCreateControl } from '@app/core/models/bank.m
 @Component({
     selector: 'app-cash-settings-card',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [FormsModule, RouterLink, ButtonModule, InputNumberModule, RadioButtonModule],
+    imports: [ButtonComponent, FormsModule, RouterLink, InputNumberModule, RadioButtonModule],
     template: `
     @if (can && loaded()) {
       <details class="csc">
@@ -55,17 +55,17 @@ import { BANK_CONTROL_OPTIONS, BankCreateControl } from '@app/core/models/bank.m
         </div>
         <p class="csc-note">Le gérant n'est jamais bloqué ; ce qu'il fait au-delà du seuil est journalisé.</p>
         <p><a [routerLink]="'/tresorerie/reglages-paiement'"><i class="pi pi-receipt" aria-hidden="true"></i> Modes de paiement et modèle du bon</a></p>
-        <p-button label="Enregistrer" icon="pi pi-save" [loading]="saving()" (onClick)="save()" />
+        <hydra-button label="Enregistrer" icon="save" kind="main" [busy]="saving()" (press)="save()" />
       </details>
     }
   `,
     styles: [`
-    .csc { border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 14px; background: #fff; margin: 12px 0; }
-    .csc summary { cursor: pointer; font-weight: 700; display: flex; gap: 8px; align-items: center; }
-    .csc-field { display: flex; flex-direction: column; gap: 6px; margin: 12px 0; border: 0; padding: 0; }
+    .csc { border: 1px solid var(--hy-line); border-radius: var(--hy-r); padding: 10px 14px; background: var(--hy-surface); margin: var(--hy-3) 0; }
+    .csc summary { cursor: pointer; font-weight: 700; display: flex; gap: var(--hy-2); align-items: center; }
+    .csc-field { display: flex; flex-direction: column; gap: 6px; margin: var(--hy-3) 0; border: 0; padding: 0; }
     .csc-field legend { font-weight: 600; margin-bottom: 6px; }
-    .csc-opt { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 6px; }
-    .csc-opt small, .csc-note { color: #64748b; }
+    .csc-opt { display: flex; gap: var(--hy-2); align-items: flex-start; margin-bottom: 6px; }
+    .csc-opt small, .csc-note { color: var(--hy-ink-2); }
   `]
 })
 export class CashSettingsCardComponent implements OnInit {

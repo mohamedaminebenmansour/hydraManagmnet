@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { Subscription } from 'rxjs';
 import { AuthService } from '@app/core/auth.service';
@@ -15,29 +15,23 @@ import { VoucherService } from '@app/core/services/voucher.service';
 import { FilterBarComponent, FilterDef } from '@app/shared/list/filter-bar.component';
 import { GridColumn, GridComponent } from '@app/shared/list/grid.component';
 import { ListQuery, emptyQuery, fromParams, toApiParams, toParams } from '@app/shared/list/list-query';
+import { PageComponent } from '@app/shared/ui/page.component';
+import { TabsComponent } from '@app/shared/ui/tabs.component';
+import { ButtonComponent } from '@app/shared/ui/button.component';
 
 /** V1.9 (D150) — « Bons pour paiement »: every number, what a paid bon still misses, and the payments without any bon. */
 @Component({
     selector: 'app-vouchers',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [RouterLink, FilterBarComponent, GridComponent],
+    imports: [ButtonComponent, TabsComponent, PageComponent, FilterBarComponent, GridComponent],
     template: `
-    <section class="page">
-      <header class="head">
-        <div>
-          <h1><i class="pi pi-receipt" aria-hidden="true"></i> Bons pour paiement</h1>
-          <p>HYDRA crée et numérote le bon quand vous envoyez un paiement. Cliquez sur une ligne pour l'ouvrir.</p>
-        </div>
-        @if (canSet) {
-          <a class="set" [routerLink]="'/tresorerie/reglages-paiement'"><i class="pi pi-sliders-h" aria-hidden="true"></i> Modes et modèle du bon</a>
+    <hydra-page class="page" title="Bons pour paiement" sub="HYDRA crée et numérote le bon quand vous envoyez un paiement. Cliquez sur une ligne pour l'ouvrir.">
+        <ng-container ngProjectAs="[action]">
+          @if (canSet) {
+          <hydra-button label="Modes et modèle du bon" icon="settings" link="/tresorerie/reglages-paiement" />
         }
-      </header>
-      <nav class="tabs" aria-label="Bons pour paiement">
-        @for (t of tabs; track t.key) {
-          <a [class.on]="tab() === t.key" [attr.aria-current]="tab() === t.key ? 'page' : null" [routerLink]="[]"
-             [queryParams]="t.key === 'ALL' ? {} : { tab: t.key }"><i class="pi" [class]="t.icon" aria-hidden="true"></i> {{ t.label }}</a>
-        }
-      </nav>
+        </ng-container>
+      <hydra-tabs label="Bons pour paiement" [tabs]="tabs" [current]="tab()" />
 
       <hydra-filter-bar listKey="vouchers" [query]="query()" [filters]="filters()" [total]="total()"
                         searchPlaceholder="N° du bon, bénéficiaire ou désignation…" [exporting]="exporting()"
@@ -47,18 +41,11 @@ import { ListQuery, emptyQuery, fromParams, toApiParams, toParams } from '@app/s
       <hydra-grid [columns]="columns" [rows]="rows()" [total]="total()" [page]="query().page" [size]="query().size"
                   [loading]="loading()" [error]="error()" [statusVisual]="look" [emptyText]="empty()"
                   (rowClick)="open($event)" (pageChange)="toPage($event)" (retry)="load(query())" />
-    </section>
+    </hydra-page>
   `,
     styles: [`
-    .page { display: flex; flex-direction: column; gap: 12px; }
-    .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
-    .head h1 { margin: 0 0 4px; font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
-    .head p { margin: 0; color: #64748b; font-size: 14px; }
-    .set { color: #0f766e; font-weight: 600; text-decoration: none; border: 1px solid #99f6e4; border-radius: 8px; padding: 8px 12px; }
-    .sum { margin: 0; color: #475569; }
-    .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
-    .tabs a { color: #475569; text-decoration: none; font-weight: 600; padding: 6px 12px; border-bottom: 3px solid transparent; }
-    .tabs a.on { color: #0f766e; border-color: #0d9488; }
+    .page { display: flex; flex-direction: column; gap: var(--hy-3); }
+    .sum { margin: 0; color: var(--hy-ink-2); }
   `]
 })
 export class VouchersComponent {
@@ -72,9 +59,9 @@ export class VouchersComponent {
   readonly canSet = inject(AuthService).can(PERM.ORG_SETTINGS);
   readonly look = voucherLook;
   readonly tabs = [
-    { key: 'ALL', label: 'Tous', icon: 'pi-list' },
-    { key: 'TODO', label: 'À compléter', icon: 'pi-exclamation-circle' },
-    { key: 'NONE', label: 'Payés sans bon', icon: 'pi-question-circle' },
+    { key: 'ALL', label: 'Tous', link: '/tresorerie/bons' },
+    { key: 'TODO', label: 'À compléter', link: '/tresorerie/bons', params: { tab: 'TODO' } },
+    { key: 'NONE', label: 'Payés sans bon', link: '/tresorerie/bons', params: { tab: 'NONE' } },
   ];
   readonly columns: GridColumn[] = [
     { key: 'state', label: 'État', kind: 'status' },

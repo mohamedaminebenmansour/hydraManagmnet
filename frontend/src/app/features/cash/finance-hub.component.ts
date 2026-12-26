@@ -1,7 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
 import { DatePickerModule } from 'primeng/datepicker';
 import { SelectModule } from 'primeng/select';
 import { DialogModule } from 'primeng/dialog';
@@ -36,7 +35,7 @@ import {
     selector: 'app-finance-hub',
     imports: [
         FormsModule, RouterLink,
-        ButtonModule, DatePickerModule, SelectModule, DialogModule,
+        DatePickerModule, SelectModule, DialogModule,
         PageComponent, ButtonComponent, ListRowComponent, EmptyComponent, LoadingComponent,
     ],
     styleUrl: './finance-hub.component.scss',
@@ -113,10 +112,8 @@ import {
           </small>
         </div>
         <ng-template pTemplate="footer">
-          <button pButton label="Annuler" severity="secondary" [text]="true"
-                  (click)="exportOpen = false"></button>
-          <button pButton label="Exporter CSV" icon="pi pi-download"
-                  [loading]="exporting()" (click)="runExport()"></button>
+          <hydra-button label="Annuler" kind="quiet" (press)="exportOpen = false" />
+          <hydra-button label="Exporter CSV" icon="download" kind="main" [busy]="exporting()" (press)="runExport()" />
         </ng-template>
       </p-dialog>
     </hydra-page>

@@ -10,6 +10,7 @@ import { FilterBarComponent, FilterDef } from '@app/shared/list/filter-bar.compo
 import { GridColumn, GridComponent } from '@app/shared/list/grid.component';
 import { ListQuery, emptyQuery, fromParams, toApiParams, toParams } from '@app/shared/list/list-query';
 import { BankTabsComponent } from './bank-tabs.component';
+import { PageComponent } from '@app/shared/ui/page.component';
 
 /**
  * D154 — operations of a bank account that HYDRA has and that the imported statements do not show: a cheque not cashed
@@ -18,14 +19,9 @@ import { BankTabsComponent } from './bank-tabs.component';
 @Component({
     selector: 'app-bank-unseen',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [FilterBarComponent, GridComponent, BankTabsComponent],
+    imports: [PageComponent, FilterBarComponent, GridComponent, BankTabsComponent],
     template: `
-    <section class="bu">
-      <header>
-        <h1><i class="pi pi-eye-slash" aria-hidden="true"></i> Pas encore vues en banque</h1>
-        <p>Opérations validées que les relevés importés ne montrent pas : chèque pas encore encaissé, virement non parti,
-          saisie en double.</p>
-      </header>
+    <hydra-page class="bu" title="Pas encore vues en banque" sub="Opérations validées que les relevés importés ne montrent pas : chèque pas encore encaissé, virement non parti, saisie en double.">
       <app-bank-tabs />
 
       <hydra-filter-bar listKey="bank-unseen" [query]="query()" [filters]="filters()" [total]="total()"
@@ -37,13 +33,11 @@ import { BankTabsComponent } from './bank-tabs.component';
                   [loading]="loading()" [error]="error()"
                   emptyText="Tout ce que HYDRA a payé ou reçu est sur les relevés importés."
                   (rowClick)="open($event)" (pageChange)="toPage($event)" (retry)="load(query())" />
-    </section>
+    </hydra-page>
   `,
     styles: [`
-    .bu { display: flex; flex-direction: column; gap: 12px; }
-    h1 { margin: 0 0 4px; font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
-    header p { margin: 0; color: #64748b; font-size: 14px; }
-    .sum { margin: 0; color: #475569; }
+    .bu { display: flex; flex-direction: column; gap: var(--hy-3); }
+    .sum { margin: 0; color: var(--hy-ink-2); }
   `]
 })
 export class BankUnseenComponent {
