@@ -17,12 +17,10 @@ public class AuditController {
 
     private final AuditService service;
     private final JournalQuery journal;
-    private final tn.hydra.user.AppUserRepository users;
 
-    public AuditController(AuditService service, JournalQuery journal, tn.hydra.user.AppUserRepository users) {
+    public AuditController(AuditService service, JournalQuery journal) {
         this.service = service;
         this.journal = journal;
-        this.users = users;
     }
 
     /**
@@ -54,7 +52,7 @@ public class AuditController {
                                      @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to, @RequestParam(required = false) String action,
                                      @RequestParam(required = false) String entityType, @RequestParam(required = false) String q,
                                      @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "50") int size, Authentication auth) {
-        return journal.page(org(auth), new JournalQuery.Filter(userId, from, to, action, entityType, q), page, size);
+        return journal.page(journal.org(auth), new JournalQuery.Filter(userId, from, to, action, entityType, q), page, size);
     }
 
     /** T222: the same lines in Excel, with the words of the screen. */
@@ -63,10 +61,8 @@ public class AuditController {
     public ResponseEntity<byte[]> journalExcel(@RequestParam(required = false) UUID userId, @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
                                                @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to, @RequestParam(required = false) String action,
                                                @RequestParam(required = false) String entityType, @RequestParam(required = false) String q, Authentication auth) {
-        return ExcelTable.file("journal.xlsx", journal.excel(org(auth), new JournalQuery.Filter(userId, from, to, action, entityType, q)));
+        return ExcelTable.file("journal.xlsx", journal.excel(journal.org(auth), new JournalQuery.Filter(userId, from, to, action, entityType, q)));
     }
-
-    private UUID org(Authentication auth) { return users.findByEmail(auth.getName()).orElseThrow().getOrgId(); }
 
     /**
      * One-shot filter metadata: distinct actions + entity types + total count

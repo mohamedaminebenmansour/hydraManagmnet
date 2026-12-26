@@ -1,8 +1,10 @@
 package tn.hydra.audit;
 
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import tn.hydra.common.ExcelTable;
+import tn.hydra.user.AppUserRepository;
 
 import java.sql.Timestamp;
 import java.time.LocalDate;
@@ -26,7 +28,14 @@ public class JournalQuery {
 
     private final JdbcTemplate jdbc;
 
-    public JournalQuery(JdbcTemplate jdbc) { this.jdbc = jdbc; }
+    private final AppUserRepository users;
+
+    public JournalQuery(JdbcTemplate jdbc, AppUserRepository users) {
+        this.jdbc = jdbc;
+        this.users = users;
+    }
+
+    UUID org(Authentication auth) { return users.findByEmail(auth.getName()).orElseThrow().getOrgId(); }
 
     public Page page(UUID org, Filter f, int page, int size) {
         int p = Math.max(page, 0), s = Math.clamp(size, 1, 200);
