@@ -16,6 +16,7 @@
 | 9 | [7-DESIGN-DETAILS.md](7-DESIGN-DETAILS.md) | Every detail and when to use it: margins, layouts, menus, cards, dashboards, alerts, pop-ups, notices, icons; office and site app; what is wrong today, counted |
 | 10 | [8-VIDEOS.md](8-VIDEOS.md) | Four videos the owner likes: cards, menus, notices, movement; what to take, what to leave |
 | 11 | [9-MONEY-AND-SITE-APPS.md](9-MONEY-AND-SITE-APPS.md) | Professional money products, site apps, Flutter pieces, and what makes people love a work app |
+| 12 | [10-WORKERS-TWO-MODES.md](10-WORKERS-TWO-MODES.md) | Site and management modes: where the idea can fail, touches and time for a subcontractor, questions for the lawyer |
 
 ## In short
 
