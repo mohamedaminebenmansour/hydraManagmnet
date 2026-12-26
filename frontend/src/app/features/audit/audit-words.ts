@@ -47,7 +47,7 @@ export const ACTIONS: Record<string, string> = {
   STARTING_BALANCE_CHECKED: 'Solde de départ vérifié', STARTING_BALANCE_UNCHECKED: 'Solde de départ remis « non vérifié »',
   STOCK_EXIT_CREATED: 'Sortie de matériel écrite', SITE_DAY_CREATED: 'Fiche du jour écrite', SITE_DAY_CHANGED: 'Fiche du jour modifiée', SITE_RESOURCE_CHANGED: 'Métier ou engin modifié',
   MACHINE_DOWN: 'Engin en panne', MACHINE_MISSING: 'Pièce manquante notée', MACHINE_REPAIRED: 'Engin réparé', MACHINE_NAMED: 'Engin nommé sur un papier',
-  DATA_TAKEOUT_ASKED: 'Téléchargement de toutes les données demandé', DATA_TAKEN_OUT: 'Toutes les données emportées',
+  DATA_TAKEOUT_ASKED: 'Téléchargement de toutes les données demandé', DATA_TAKEN_OUT: 'Toutes les données emportées', ACCOUNTANT_MONTH_MADE: 'Mois du comptable téléchargé',
   SUPPORT_OPENED: 'Accès du support ouvert', SUPPORT_ENTERED: 'Support entré', SUPPORT_CLOSED: 'Accès du support fermé', SUPPORT_CLOSED_ALONE: 'Accès du support fermé tout seul, à l’heure',
   FUEL_EXPLAINED: 'Écart de gasoil expliqué', MACHINE_BURNS: 'Litres par heure d’un engin écrits',
   SITE_RESOURCE_ADDED: 'Métier ou engin ajouté', SITE_CONDITION_ADDED: 'Condition de chantier ajoutée', SITE_CONDITION_ARCHIVED: 'Condition de chantier retirée',

@@ -113,6 +113,7 @@ tax_rate_use = Taux utilisés
 purchase_tax = Taxes sur achats
 purchase_tax_value = Valeurs taxes sur achats
 period_close = Mois validés
+accountant_pack = Envois au comptable
 month_compare = Mois comparés
 check_month = Mois contrôlés
 check_setting = Réglages des contrôles

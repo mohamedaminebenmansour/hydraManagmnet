@@ -9,6 +9,7 @@ import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
@@ -27,7 +28,10 @@ public class WithholdingExport {
         this.query = query;
     }
 
-    byte[] write(UUID org, String month, String state, String q) {
+    byte[] write(UUID org, String month, String state, String q) { return ExcelTable.write(Map.of("Retenues à la source", table(org, month, state, q))); }
+
+    /** Also a sheet of the month of the accountant (T207). */
+    public ExcelTable.Table table(UUID org, String month, String state, String q) {
         String text = plain(q);
         WithholdingQuery.Register register = query.register(org);
         Set<UUID> wrong = register.wrong().stream().map(WithholdingQuery.WrongPaper::id).collect(Collectors.toSet());
@@ -40,7 +44,7 @@ public class WithholdingExport {
                 .filter(w -> month == null || month.isBlank() || w.month().equals(month)).filter(w -> plain(w.party() + " " + w.number()).contains(text))
                 .forEach(w -> rows.add(new Object[] {null, null, w.party(), w.taxId(), null, null, null, null, null, null, null, null, words("WRONG"), w.number(), w.issuedOn()}));
         rows.add(new Object[] {"Total", null, null, null, null, null, null, null, sum(lines, Line::settled), sum(lines, Line::base), sum(lines, Line::amount), sum(lines, l -> l.settled().subtract(l.amount())), null, null, null});
-        return ExcelTable.write("Retenues à la source", HEAD, rows);
+        return new ExcelTable.Table(HEAD, rows);
     }
 
     /** Same codes as the screen (withholding.api.ts). */

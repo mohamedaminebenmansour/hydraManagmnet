@@ -8,6 +8,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 
 | Table | Créée | Écrite par | Lue par | Risque |
 |---|---|---|---|---|
+| `accountant_pack` | V182 | period | — |  |
 | `answer_voice` | V142 | answer, voice | field, mobile, need, takeout, trial | ⚠ |
 | `app_user` | V1 | auth, config, operator, user | audit, cash, check, controle, dossier, event, field, guard, history, letter, machine, market, mobile, need, notice, opening, period, process, project, purchase, quality, role, security, start, stock, subcontract, takeout, tax, ticket, timeline, trial, voice | ⚠ |
 | `article_test_need` | V119 | quality | — |  |
@@ -30,13 +31,13 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `cash_movement_document` | V20 | cash | dossier |  |
 | `cash_operation_key` | V80 | cash | — |  |
 | `cash_pot` | V20 | cash, config | field, home, mobile, need, opening, period, process, project, purchase, start, timeline, trial |  |
-| `change_log` | V61 | — | dossier, history, timeline |  |
+| `change_log` | V61 | — | dossier, history, operator, period, timeline |  |
 | `check_decision` | V95 | check | — |  |
 | `check_month` | V98 | check | — |  |
 | `check_setting` | V95 | check | dossier |  |
 | `company_list_item` | V119 | guard | market, quality, stock |  |
 | `company_plan` | V181 | operator | — |  |
-| `company_profile` | V54 | cash, organization, process, purchase | config, field, letter, market, start, subcontract, takeout | ⚠ |
+| `company_profile` | V54 | cash, organization, process, purchase | config, field, letter, market, period, start, subcontract, takeout | ⚠ |
 | `company_start_mark` | V154 | start | — |  |
 | `control_pass` | V119 | guard | dossier, process, purchase |  |
 | `control_rule` | V119 | guard | dossier |  |
@@ -54,8 +55,8 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `doc_folder` | V8 | cash, config, document, project, stock | purchase, security, takeout, timeline | ⚠ |
 | `doc_folder_template` | V8 | — | config, document, project, security |  |
 | `doc_number_series` | V65 | letter | — |  |
-| `document` | V10 | config | cash, document, dossier, letter, market, process, project, purchase, security, stock, takeout, ticket, user |  |
-| `document_revision` | V10 | — | cash, document, dossier, field, letter, market, process, project, takeout, ticket |  |
+| `document` | V10 | config | cash, document, dossier, letter, market, operator, period, process, project, purchase, security, stock, takeout, ticket, user |  |
+| `document_revision` | V10 | — | cash, document, dossier, field, letter, market, operator, period, process, project, takeout, ticket |  |
 | `document_tag` | V10 | — | — | orpheline |
 | `domain_event` | V47 | event | — |  |
 | `event_log` | V1 | audit, operator | cash, period, user | ⚠ |
@@ -65,7 +66,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `facture` | V34 | field, purchase, subcontract | cash, check, cost, dossier, machine, mobile, period, withholding | ⚠ |
 | `facture_line` | V34 | — | cost, purchase, stock |  |
 | `facture_situation` | V148 | subcontract | cash, dossier |  |
-| `facture_tax` | V114 | purchase | withholding |  |
+| `facture_tax` | V114 | purchase | period, withholding |  |
 | `folder_access` | V15 | security | — |  |
 | `folder_access_default` | V131 | security | — |  |
 | `fuel_word` | V179 | machine | — |  |
@@ -91,12 +92,12 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `mkt_claim` | V124 | market | letter |  |
 | `mkt_claim_setting` | V124 | market | — |  |
 | `mkt_contract_card` | V122 | market | config, subcontract |  |
-| `mkt_decompte` | V91 | market | letter, opening, project, start, tax |  |
+| `mkt_decompte` | V91 | market | letter, opening, period, project, start, tax |  |
 | `mkt_decompte_line` | V91 | market | — |  |
 | `mkt_delay_setting` | V122 | market | — |  |
 | `mkt_expected_date` | V110 | market | — |  |
 | `mkt_interest_rate` | V124 | market | — |  |
-| `mkt_market` | V91 | market | cash, config, letter, opening, project, start, subcontract, tax |  |
+| `mkt_market` | V91 | market | cash, config, letter, opening, period, project, start, subcontract, tax |  |
 | `mkt_receipt_place` | V107 | market | — |  |
 | `mkt_retention_back` | V110 | market | — |  |
 | `mkt_service_order` | V122 | market | letter |  |
@@ -116,7 +117,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `notice_sent` | V103 | notice | — |  |
 | `notice_setting` | V103 | notice | — |  |
 | `number_format` | V121 | common | — |  |
-| `organization` | V1 | config, operator | cash, dossier, letter, market, organization, purchase, subcontract, takeout, tax, trial, user, voice, withholding |  |
+| `organization` | V1 | config, operator | cash, dossier, letter, market, organization, period, purchase, subcontract, takeout, tax, trial, user, voice, withholding |  |
 | `ouvrage` | V36 | project | ticket |  |
 | `party` | V20 | cash, config, withholding | article, check, cost, dossier, field, letter, machine, market, mobile, need, opening, period, process, purchase, start, stock, subcontract, tax, ticket, timeline, trial, voice | ⚠ |
 | `party_rib` | V72 | cash | process |  |
@@ -166,7 +167,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `site_media` | V76 | field | cash, dossier, mobile |  |
 | `site_message` | V166 | voice | dossier, notice, period, process, subcontract, timeline, trial |  |
 | `site_message_link` | V166 | voice | dossier, subcontract |  |
-| `site_message_part` | V166 | voice | dossier, mobile, notice, takeout |  |
+| `site_message_part` | V166 | voice | dossier, mobile, notice, operator, takeout |  |
 | `site_message_phone` | V169 | voice | mobile, notice |  |
 | `site_problem` | V137 | mobile | — |  |
 | `site_problem_media` | V137 | mobile | — |  |
@@ -229,7 +230,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `ticket_comment` | V50 | ticket | config |  |
 | `toxic_pair_override` | V1 | user | — |  |
 | `trial_setting` | V175 | trial | — |  |
-| `trouble` | V175 | trial | — |  |
+| `trouble` | V175 | trial | operator |  |
 | `user_role` | V1 | auth, config, operator, user | cash, field, process, project, role, security, start, ticket | ⚠ |
 | `voice_phone` | V168 | voice | — |  |
 | `voice_setting` | V166 | voice | need, trial |  |

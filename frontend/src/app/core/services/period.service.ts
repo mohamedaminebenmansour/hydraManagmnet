@@ -23,6 +23,9 @@ export interface MonthCheck { code: string; level: 'BLOCK' | 'REASON' | 'WARN'; 
 /** T38 S3: one control of « Deux preuves » the day the month was closed. */
 export interface MonthProof { code: string; question: string; lines: number; open: number; accepted: number; gap: number }
 
+/** T207: at null = no file yet. */
+export interface AccountantKnown { at: string | null; by: string | null; provisional: boolean; changed: number; toAsk: number }
+
 export interface MonthReview {
   state: MonthState;
   canForce: boolean;
@@ -54,6 +57,11 @@ export class PeriodService {
   exportReview(month: string, projectId: string | null): Observable<Blob> {
     return this.http.get('/api/periods/review/export', { params: projectId ? { month, projectId } : { month }, responseType: 'blob' });
   }
+
+  /** T207: the last file of the accountant for this month, and what changed or is missing. */
+  accountant(month: string): Observable<AccountantKnown> { return this.http.get<AccountantKnown>('/api/periods/accountant', { params: { month } }); }
+
+  accountantFile(month: string): string { return `/api/periods/accountant/file?month=${encodeURIComponent(month)}`; }
 
   /** forceReason: only the gérant may close with money in transit or unexplained bank lines (logged); a control of the company may ask one too (T42). */
   close(month: string, projectId: string | null, forceReason: string | null = null): Observable<MonthState> {

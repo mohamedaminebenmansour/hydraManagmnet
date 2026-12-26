@@ -12,7 +12,7 @@ One page shows what blocks the month and what only needs attention; then the mon
 | Screens | `frontend/src/app/features/periods/` |
 | Pages | `/clotures`, `/clotures/:month` |
 | API | `/api/periods` |
-| Tables | `period_close` |
+| Tables | `period_close`, `accountant_pack` |
 | Permissions | `CASH_READ`, `PERIOD_CLOSE`, `PERIOD_REOPEN` |
 | Tests | `backend/src/test/java/tn/hydra/period/` |
 
@@ -33,3 +33,4 @@ One page shows what blocks the month and what only needs attention; then the mon
 Owner to decide: a month can be closed before it ends.
 
 « Valider le mois » and the comparison with the Excel leave out an operation reversed in the same month (T200, D305, `ReversedPair`).
+5. `docs/modules/period/mois-du-comptable.md`: the month in one file for the accountant (T207)

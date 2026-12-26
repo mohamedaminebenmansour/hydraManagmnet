@@ -9,6 +9,7 @@ import { localDay } from '@app/core/models/payable.model';
 import { serverMessage } from '@app/core/services/bank.service';
 import { triggerBrowserDownload } from '@app/core/services/document.service';
 import { MonthCheck, MonthReview, PeriodService } from '@app/core/services/period.service';
+import { AccountantMonthComponent } from './accountant-month.component';
 import { MonthCompareComponent } from './month-compare.component';
 import { MonthProofsComponent } from './month-proofs.component';
 import { LoadErrorComponent } from '@app/shared/load-error.component';
@@ -55,14 +56,14 @@ export function asksReason(r: Pick<MonthReview, 'blocks' | 'warnings' | 'canForc
 @Component({
     selector: 'app-month-review',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [FormsModule, RouterLink, ButtonModule, LoadErrorComponent, MonthCompareComponent, MonthProofsComponent],
+    imports: [FormsModule, RouterLink, ButtonModule, LoadErrorComponent, AccountantMonthComponent, MonthCompareComponent, MonthProofsComponent],
     template: `
     <section class="page">
       <a class="back" [routerLink]="'/clotures'"><i class="pi pi-arrow-left" aria-hidden="true"></i> Clôtures</a>
       @if (review(); as r) {
         <header class="head">
           <h1>{{ r.state.closed ? 'Mois clôturé' : 'Valider le mois' }} : {{ r.state.label }}</h1>
-          <button pButton label="Exporter Excel (comptable)" icon="pi pi-file-excel" [outlined]="true"
+          <button pButton label="Exporter Excel (contrôles)" icon="pi pi-file-excel" [outlined]="true"
                   [loading]="exporting()" (click)="exportExcel()"></button>
         </header>
         @if (projectId) { <p class="muted">Un seul chantier. La banque et les dérogations se regardent pour toute la société.</p> }
@@ -113,6 +114,7 @@ export function asksReason(r: Pick<MonthReview, 'blocks' | 'warnings' | 'canForc
         }
 
         @if (!projectId) {
+          <app-accountant-month [month]="r.state.month" [closed]="r.state.closed || !!r.state.closedWith" />
           <app-month-compare id="excel" [month]="r.state.month" (saved)="load()" />
           <h2>Dérogations du mois ({{ r.overrideCount }})</h2>
           @if (!r.overrides.length) { <p class="muted">Aucune : chaque contrôle a été respecté.</p> }

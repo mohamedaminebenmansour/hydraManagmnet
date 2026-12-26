@@ -1,5 +1,6 @@
 package tn.hydra.period;
 
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -22,8 +23,10 @@ public class PeriodController {
     private final PeriodCloseService svc;
     private final MonthReviewService reviews;
     private final MonthCompare compare;
+    private final AccountantMonth accountant;
 
-    public PeriodController(PeriodCloseService svc, MonthReviewService reviews, MonthCompare compare) {
+    public PeriodController(PeriodCloseService svc, MonthReviewService reviews, MonthCompare compare, AccountantMonth accountant) {
+        this.accountant = accountant;
         this.compare = compare;
         this.reviews = reviews;
         this.svc = svc;
@@ -62,6 +65,23 @@ public class PeriodController {
     @PreAuthorize("hasAuthority('PERM_PERIOD_CLOSE') and hasAuthority('PERM_CASH_READ')")
     @PutMapping("/api/periods/compare")
     public MonthCompare.Page saveCompare(Authentication auth, @RequestBody MonthCompare.SaveRequest body) { return compare.save(auth, body); }
+
+    /** T207: when the last file of this month was made, what changed since, and what the accountant will ask for. */
+    @PreAuthorize("hasAuthority('PERM_PERIOD_CLOSE') and hasAuthority('PERM_CASH_READ')")
+    @GetMapping("/api/periods/accountant")
+    public AccountantMonth.Known accountant(Authentication auth, @RequestParam String month) { return accountant.known(auth, month); }
+
+    /** T207: the month in one file. The browser saves it while the server makes it. */
+    @PreAuthorize("hasAuthority('PERM_PERIOD_CLOSE') and hasAuthority('PERM_CASH_READ')")
+    @GetMapping("/api/periods/accountant/file")
+    public void accountantFile(Authentication auth, @RequestParam String month, HttpServletResponse response) {
+        accountant.write(auth, month, name -> {
+            response.setContentType("application/zip");
+            response.setHeader(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + name + ".zip\"");
+            response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
+            return response.getOutputStream();
+        });
+    }
 
     @PreAuthorize("hasAuthority('PERM_PERIOD_CLOSE')")
     @PostMapping("/api/periods/close")
