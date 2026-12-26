@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.hydra.cash.count.BalanceVisibility;
 import tn.hydra.cash.forecast.ForecastItems.Item;
+import tn.hydra.common.AskedOnce;
 import tn.hydra.common.ExcelTable;
 import tn.hydra.market.ExpectedMoney;
 import tn.hydra.market.MarketComing;
@@ -143,7 +144,12 @@ public class ForecastQuery {
         return ExcelTable.write(sheets);
     }
 
+    /** The dashboard, its alerts and the home page read the same forecast: calculated once for a page (VI-8). */
     Plan plan(AppUser me, boolean countFirst, LocalDate today) {
+        return AskedOnce.inThisPage(ForecastQuery.class, "plan", List.of(me.getId(), countFirst, today), () -> calculated(me, countFirst, today));
+    }
+
+    private Plan calculated(AppUser me, boolean countFirst, LocalDate today) {
         LocalDate monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
         LocalDate end = monday.plusWeeks(WEEKS).minusDays(1);
         boolean owner = Boolean.TRUE.equals(me.getIsOwner());
@@ -233,7 +239,7 @@ public class ForecastQuery {
         jdbc.query("""
                 select v.id, v.reference, v.doc_date, v.due_date, v.left_to_pay, s.name, p.name, v.kind = 'INVOICE'
                   from payable v join project p on p.id = v.project_id left join party s on s.id = v.party_id
-                 where v.org_id = ? and (? or hydra_sees_project(v.project_id, ?, 'CASH_READ'))
+                 where v.org_id = ? and (? or v.project_id in (select x.id from project x where x.org_id = ? and hydra_sees_project(x.id, ?, 'CASH_READ')))
                 """, rs -> {
             Date due = rs.getDate(4);
             BigDecimal left = rs.getBigDecimal(5);
@@ -252,7 +258,7 @@ public class ForecastQuery {
             }
             lines.add(new Line(date, week(date, today, monday), invoice ? "FACTURE" : "SUBCONTRACT", (invoice ? "Facture " : "Travail validé, facture à recevoir : ") + rs.getString(2),
                     who(rs.getString(6), rs.getString(7)), null, left, date.isBefore(today), due == null, false, rs.getObject(1, UUID.class), true));
-        }, me.getOrgId(), owner, me.getId());
+        }, me.getOrgId(), owner, me.getOrgId(), me.getId());
         return sum;
     }
 

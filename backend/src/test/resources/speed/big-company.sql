@@ -1,7 +1,8 @@
 -- T187: makes one company big. Every record it has is copied with its links, so a page reads the same kind of work, many times more of it.
 -- select big_company(<company>, <times the work>, <times the chantiers>, <times the articles>). Test databases only: it needs the owner of the database.
+-- money: how many times the invoices and the payments (T211), as the work when not said. days: over how long the copies go back.
 -- Work = requests, orders, deliveries, days, payments, bank lines... Its copies go back one day each, over a year.
-create or replace function big_company(org uuid, work int, sites int, items int) returns table (tab text, rows bigint) language plpgsql as $$
+create or replace function big_company(org uuid, work int, sites int, items int, money int default null, days int default 360) returns table (tab text, rows bigint) language plpgsql as $$
 declare
   t record; c record; cols text; vals text; times int; made bigint; mine text;
   -- No company written in these: they belong to the record above them.
@@ -18,6 +19,7 @@ declare
     'sub_contract','sub_contract_line','sub_contract_clause','sub_contract_check','sub_amendment','sub_amendment_line','sub_supply_term','sub_guarantee','mkt_market','mkt_caution','mkt_contract_card',
     'mkt_receipt_place','mkt_service_order','mkt_signed','mkt_signed_line','mkt_expected_date','mkt_retention_back','groupement','groupement_member','site_team','site_team_line','site_resource',
     'site_resource_rate','stock_location','project_process_template','machine_paper'];
+  per_money text[] := array['cash_movement','payment_allocation','payment_withholding','payment_reason','payment_voucher','facture','facture_line','facture_tax','facture_situation','bank_line','bank_line_part'];
   per_item text[] := array['stock_item','item_alias','item_old_code','supplier_item_name'];
 begin
   perform set_config('session_replication_role', 'replica', true);
@@ -25,7 +27,7 @@ begin
   for t in select r.oid, r.relname::text as name from pg_class r where r.relkind = 'r' and r.relnamespace = 'public'::regnamespace
       and r.relname <> all (kept) and r.relname !~ '(_setting|^ctl_.*)$'
       and (child ? r.relname::text or exists (select 1 from pg_attribute a where a.attrelid = r.oid and a.attname = 'org_id')) order by child ? r.relname::text, r.relname loop
-    times := case when t.name = any (per_site) then sites when t.name = any (per_item) then items else work end;
+    times := case when t.name = any (per_site) then sites when t.name = any (per_item) then items when t.name = any (per_money) then coalesce(money, work) else work end;
     mine := case when child ? t.name then format('r.%I in (select id from copied)', child ->> t.name) else format('r.org_id = %L', org) end;
     if exists (select 1 from pg_attribute a where a.attrelid = t.oid and a.attname = 'id' and a.atttypid = 'uuid'::regtype) then
       execute format('insert into copied select id, %s from %I r where %s on conflict do nothing', times, t.name, mine);
@@ -38,7 +40,7 @@ begin
   for t in select r.oid, r.relname::text as name from pg_class r where r.relkind = 'r' and r.relnamespace = 'public'::regnamespace
       and r.relname <> all (kept) and r.relname !~ '(_setting|^ctl_.*)$'
       and (child ? r.relname::text or exists (select 1 from pg_attribute a where a.attrelid = r.oid and a.attname = 'org_id')) order by child ? r.relname::text, r.relname loop
-    times := case when t.name = any (per_site) then sites when t.name = any (per_item) then items else work end;
+    times := case when t.name = any (per_site) then sites when t.name = any (per_item) then items when t.name = any (per_money) then coalesce(money, work) else work end;
     mine := case when child ? t.name then format('r.%I in (select id from copied)', child ->> t.name) else format('r.org_id = %L', org) end;
     cols := null; vals := null;
     for c in
@@ -53,9 +55,9 @@ begin
         when c.name = 'org_id' then 'r.org_id'
         when c.type = 'uuid' then format('pg_temp.of(r.%I, k)', c.name)
         when c.type = 'text' and c.single and not c.chosen and c.name !~ '(type|kind|status|currency)$' then format('r.%I || ''-'' || k', c.name)
-        when c.type in ('integer', 'bigint') and c.single and times <> work then format('r.%I', c.name)
-        when c.name = 'month' and times = work then 'r.month - (k % 12) * interval ''1 month'''
-        when c.type in ('date', 'timestamp with time zone') and times = work then format('r.%I - (k %% 360) * interval ''1 day''', c.name)
+        when c.type in ('integer', 'bigint') and c.single and times in (sites, items) then format('r.%I', c.name)
+        when c.name = 'month' and times not in (sites, items) then 'r.month - (k % 12) * interval ''1 month'''
+        when c.type in ('date', 'timestamp with time zone') and times not in (sites, items) then format('r.%I - (k %% %s) * interval ''1 day''', c.name, days)
         else format('r.%I', c.name) end);
     end loop;
     execute format('insert into %1$I (%2$s) select %3$s from %1$I r cross join generate_series(1, %4$s) k where %5$s on conflict do nothing', t.name, cols, vals, times, mine);

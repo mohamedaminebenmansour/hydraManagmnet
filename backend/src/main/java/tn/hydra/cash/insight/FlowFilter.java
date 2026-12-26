@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * The one filter of « Où va l'argent » (MT2): the same for the tree, the flat list, the totals and the Excel file.
@@ -53,16 +54,29 @@ public record FlowFilter(@DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDat
 
     /** A condition with its parameters, ready to be completed by the path of the tree. */
     static final class Where {
-        private final String flow;
+        private final String flow, inside;
         final StringBuilder sql = new StringBuilder(" where true");
         final List<Object> args = new ArrayList<>();
 
         /** dates: the only conditions read with the money itself. */
         Where() { this(""); }
 
-        private Where(String dates) { flow = FLOW.formatted(dates); }
+        private Where(String dates) {
+            inside = dates;
+            flow = FLOW.formatted(dates);
+        }
 
         String from() { return flow + NAMES + sql; }
+
+        /** T211: the same lines, of these payments only: read with the money itself, so nothing is worked out for the others. */
+        Where of(List<UUID> payments) {
+            Where w = new Where(inside + " and f.movement_id = any (?::uuid[])");
+            w.sql.setLength(0);
+            w.sql.append(sql);
+            w.args.addAll(args);
+            w.args.add(1 + (int) inside.chars().filter(c -> c == '?').count(), payments.stream().map(UUID::toString).collect(Collectors.joining(",", "{", "}")));
+            return w;
+        }
 
         Where and(String condition, Object... values) {
             sql.append(" and ").append(condition);

@@ -7,6 +7,7 @@ import tn.hydra.cash.CashService.MovementDetailResponse;
 import tn.hydra.cash.CashService.MovementResponse;
 import tn.hydra.cash.CashService.MovementTimeline;
 import tn.hydra.cash.CashService.MovementTimelineEvent;
+import tn.hydra.cash.ledger.MoneySight;
 import tn.hydra.exception.ResourceNotFoundException;
 import tn.hydra.purchase.PurchaseOrderService;
 import tn.hydra.user.AppUser;
@@ -270,8 +271,8 @@ public class MovementReads {
             sql.append(" and movement_date <= ?");
             args.add(Date.valueOf(to));
         }
-        sql.append(" and hydra_sees_money(project_id, from_pot_id, to_pot_id, created_by, ?)");
-        args.add(me.getId());
+        sql.append(" and ").append(MoneySight.sql("cash_movement.project_id", "cash_movement"));
+        args.addAll(MoneySight.args(me));
         sql.append(" order by movement_date desc, created_at desc, id");
         if (size != null) {
             sql.append(" limit ? offset ?");
@@ -356,8 +357,8 @@ public class MovementReads {
             sql.append(" and m.movement_date <= ?");
             args.add(Date.valueOf(to));
         }
-        sql.append(" and hydra_sees_money(m.project_id, m.from_pot_id, m.to_pot_id, m.created_by, ?)");
-        args.add(me.getId());
+        sql.append(" and ").append(MoneySight.sql("m.project_id", "m"));
+        args.addAll(MoneySight.args(me));
         sql.append(" order by m.movement_date desc, m.created_at desc");
 
         return jdbc.queryForList(sql.toString(), args.toArray())

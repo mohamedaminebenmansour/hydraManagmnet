@@ -87,20 +87,23 @@ class DemoScenarioRunnerTest {
         assertThat(ticketCount).isEqualTo(11);
     }
 
+    /** The other companies of the database, whichever test made them: the demo writes nothing in them. */
     @Test
-    void realOrganisationIsUntouched() {
-        UUID firstOrg = jdbc.queryForObject(
-                "select id from organization where id <> ? order by created_at limit 1",
-                UUID.class, DEMO_ORG_ID);
-        Integer users = jdbc.queryForObject("select count(*) from app_user where org_id = ?",
-                Integer.class, firstOrg);
-        assertThat(users).isLessThanOrEqualTo(1);
-        Integer projects = jdbc.queryForObject("select count(*) from project where org_id = ?",
-                Integer.class, firstOrg);
-        assertThat(projects).isZero();
-        Integer tickets = jdbc.queryForObject("select count(*) from ticket where org_id = ?",
-                Integer.class, firstOrg);
-        assertThat(tickets).isZero();
+    void realOrganisationIsUntouched() throws Exception {
+        String others = """
+                select (select count(*) from app_user where org_id <> ?) as people, (select count(*) from project where org_id <> ?) as sites, (select count(*) from ticket where org_id <> ?) as tickets
+                """;
+        UUID real = UUID.randomUUID();
+        jdbc.update("insert into organization (id, name) values (?, 'Entreprise voisine')", real);
+        try {
+            var before = jdbc.queryForMap(others, DEMO_ORG_ID, DEMO_ORG_ID, DEMO_ORG_ID);
+            runner.run();
+            assertThat(jdbc.queryForMap(others, DEMO_ORG_ID, DEMO_ORG_ID, DEMO_ORG_ID)).isEqualTo(before);
+            assertThat(jdbc.queryForObject("select count(*) from project where org_id <> ? and code = 'DEMO-01'", Integer.class, DEMO_ORG_ID)).isZero();
+            assertThat(jdbc.queryForObject("select count(*) from ticket where org_id <> ? and title like '[Démo]%'", Integer.class, DEMO_ORG_ID)).isZero();
+        } finally {
+            jdbc.update("delete from organization where id = ?", real);
+        }
     }
 
     @Test

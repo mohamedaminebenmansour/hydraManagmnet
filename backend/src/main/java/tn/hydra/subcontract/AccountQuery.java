@@ -3,6 +3,7 @@ package tn.hydra.subcontract;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tn.hydra.common.AskedOnce;
 import tn.hydra.common.ExcelTable;
 import tn.hydra.subcontract.OpeningQuery.Opening;
 import tn.hydra.subcontract.SubcontractAccess.Header;
@@ -65,7 +66,9 @@ public class AccountQuery {
 
     /** Every contract this person sees, with its account: the one source of the list and of « Deux preuves » (DC4). */
     @Transactional(readOnly = true)
-    public List<Standing> standings(AppUser me) {
+    public List<Standing> standings(AppUser me) { return AskedOnce.inThisPage(AccountQuery.class, "standings", List.of(me.getId()), () -> calculated(me)); }
+
+    private List<Standing> calculated(AppUser me) {
         List<Header> heads = access.headers(me, SubcontractAccess.READ);
         if (heads.isEmpty()) return List.of();
         Map<UUID, List<Line>> lines = new HashMap<>();
@@ -81,21 +84,31 @@ public class AccountQuery {
         Map<UUID, LocalDate> last = new HashMap<>();
         Map<UUID, Set<UUID>> payers = new HashMap<>();
         jdbc.query("""
-                select c.id, coalesce(sum(hydra_sub_counted(m.id, m.amount)) filter (where s.state = 'PAID'), 0),
-                       coalesce(sum(hydra_sub_counted(m.id, m.amount)) filter (where s.state = 'IN_PROGRESS'), 0),
-                       max(m.movement_date) filter (where s.state <> 'NONE'),
-                       string_agg(distinct m.created_by::text, ',') filter (where s.state <> 'NONE')
-                  from sub_contract c join cash_movement m on m.org_id = c.org_id and m.party_id = c.party_id and m.project_id = c.project_id
-                  cross join lateral (select """ + STATE_SQL + """
-                   as state) s
-                 where c.org_id = ? and c.archived_at is null
-                   and not (s.state = 'PAID' and """ + COVERED_SQL + """
-                   ) group by c.id
+                with p as materialized (
+                  select c.id as contract_id, m.id, m.amount, m.movement_date, m.created_by, s.state
+                    from sub_contract c join cash_movement m on m.org_id = c.org_id and m.party_id = c.party_id and m.project_id = c.project_id
+                    cross join lateral (select """ + STATE_SQL + """
+                     as state) s
+                   where c.org_id = ? and c.archived_at is null and s.state <> 'NONE'
+                     and not (s.state = 'PAID' and """ + COVERED_SQL + """
+                    )),
+                -- hydra_sub_counted, for all the payments at once (T211): asked one by one, 10,000 payments took a second.
+                other as (
+                  select x.movement_id, sum(x.amount) as amount
+                    from (select movement_id, facture_id, amount from payment_allocation where org_id = ?
+                          union all select movement_id, facture_id, amount from payment_withholding where org_id = ?) x
+                    join facture f on f.id = x.facture_id where f.sub_other or f.bc_id is not null or f.bl_id is not null group by x.movement_id),
+                counted as (
+                  select p.contract_id, p.state, p.movement_date, p.created_by, p.amount + coalesce(w.amount, 0) - coalesce(o.amount, 0) as amount
+                    from p left join payment_withholding w on w.movement_id = p.id left join other o on o.movement_id = p.id)
+                select contract_id, coalesce(sum(amount) filter (where state = 'PAID'), 0), coalesce(sum(amount) filter (where state = 'IN_PROGRESS'), 0),
+                       max(movement_date), string_agg(distinct created_by::text, ',')
+                  from counted group by contract_id
                 """, rs -> {
             paid.put(rs.getObject(1, UUID.class), new BigDecimal[] {rs.getBigDecimal(2), rs.getBigDecimal(3)});
             if (rs.getDate(4) != null) last.put(rs.getObject(1, UUID.class), rs.getDate(4).toLocalDate());
             if (rs.getString(5) != null) payers.put(rs.getObject(1, UUID.class), Arrays.stream(rs.getString(5).split(",")).map(UUID::fromString).collect(Collectors.toSet()));
-        }, me.getOrgId());
+        }, me.getOrgId(), me.getOrgId(), me.getOrgId());
         Map<UUID, Integer> handed = handed(me, null);
         Map<UUID, BigDecimal> vatLater = rates.vatLater(me.getOrgId(), null);
         Map<UUID, Account.Advance> advances = advances(me, null, null);

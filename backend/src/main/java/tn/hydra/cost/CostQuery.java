@@ -121,6 +121,13 @@ public class CostQuery {
                 money((BigDecimal) t[2]), money((BigDecimal) t[3]), page, size);
     }
 
+    /** The same lines, only counted. */
+    public long count(AppUser me, Filter f) {
+        List<Object> args = new ArrayList<>();
+        String where = where(me, f, args);
+        return jdbc.queryForObject("select count(*) " + FROM + where, Long.class, args.toArray());
+    }
+
     public byte[] exportParts(AppUser me, Filter f) {
         List<Object> args = new ArrayList<>();
         String where = where(me, f, args);
@@ -151,8 +158,8 @@ public class CostQuery {
         StringBuilder w = new StringBuilder(" where true");
         args.addAll(Arrays.asList(me.getOrgId(), f.projectId(), f.projectId()));        // FROM
         if (!Boolean.TRUE.equals(me.getIsOwner())) {
-            w.append(" and hydra_sees_project(c.project_id, ?, 'COST_READ')");
-            args.add(me.getId());
+            w.append(" and c.project_id in (select x.id from project x where x.org_id = ? and hydra_sees_project(x.id, ?, 'COST_READ'))");     // VI-6
+            args.addAll(List.of(me.getOrgId(), me.getId()));
         }
         one(w, args, "place", f.place(), PLACES);
         one(w, args, "kind", f.kind(), KINDS);

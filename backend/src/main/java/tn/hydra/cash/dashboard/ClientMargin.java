@@ -4,6 +4,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tn.hydra.common.AskedOnce;
 import tn.hydra.market.MarketPosition;
 import tn.hydra.market.MarketPosition.Position;
 import tn.hydra.user.AppUser;
@@ -52,29 +53,36 @@ public class ClientMargin {
         if (!CompanyDashboardQuery.can(auth, "MARKET_READ")) return out;
         boolean costs = CompanyDashboardQuery.can(auth, "COST_READ");
         Map<UUID, Position> positions = markets.byProject(me);
-        Map<UUID, Map<LocalDate, BigDecimal>> spent = costs && positions.values().stream().anyMatch(p -> p.decomptes() > 0) ? costs(me) : Map.of();
+        Map<UUID, Map<LocalDate, Day>> spent = costs && positions.values().stream().anyMatch(p -> p.decomptes() > 0) ? costs(me) : Map.of();
         positions.forEach((project, p) -> out.put(project, new Client(p, costs && p.decomptes() > 0 ? margin(me, p, spent.getOrDefault(project, Map.of())) : null)));
         return out;
     }
 
-    /** VI-6: every cost of the company by chantier and by day, read once: each chantier has its own last day. Exact, never rounded here. */
-    private Map<UUID, Map<LocalDate, BigDecimal>> costs(AppUser me) {
-        Map<UUID, Map<LocalDate, BigDecimal>> out = new HashMap<>();
-        jdbc.query("select project_id, doc_date, sum(cost) from cost_part where org_id = ? and project_id is not null and doc_date is not null and cost is not null group by 1, 2",
-                rs -> { out.computeIfAbsent(rs.getObject(1, UUID.class), k -> new HashMap<>()).put(rs.getObject(2, LocalDate.class), rs.getBigDecimal(3)); }, me.getOrgId());
-        return out;
+    /** What was promised and what was spent. */
+    record Day(BigDecimal committed, BigDecimal cost) {}
+
+    /** VI-6 and VI-8: every cost of the company by chantier and by day (null: no date), read once for a page: each chantier has its own last day. Exact, never rounded here. */
+    Map<UUID, Map<LocalDate, Day>> costs(AppUser me) {
+        return AskedOnce.inThisPage(ClientMargin.class, "costs", List.of(me.getId()), () -> {
+            Map<UUID, Map<LocalDate, Day>> out = new HashMap<>();
+            jdbc.query("select project_id, doc_date, coalesce(sum(committed), 0), coalesce(sum(cost), 0) from cost_part where org_id = ? and project_id is not null group by 1, 2",
+                    rs -> { out.computeIfAbsent(rs.getObject(1, UUID.class), k -> new HashMap<>()).put(rs.getObject(2, LocalDate.class), new Day(rs.getBigDecimal(3), rs.getBigDecimal(4))); },
+                    me.getOrgId());
+            return out;
+        });
     }
 
-    private Margin margin(AppUser me, Position p, Map<LocalDate, BigDecimal> costs) {
+    private Margin margin(AppUser me, Position p, Map<LocalDate, Day> costs) {
         boolean owner = Boolean.TRUE.equals(me.getIsOwner());
         if (!owner && !Boolean.TRUE.equals(jdbc.queryForObject("select hydra_sees_project(?, ?, 'COST_READ')", Boolean.class, p.projectId(), me.getId()))) {
             return null;
         }
         BigDecimal works = p.openedHt() == null ? p.worksHt() : p.worksHt().subtract(p.openedHt()), before = BigDecimal.ZERO, after = BigDecimal.ZERO;
-        for (Map.Entry<LocalDate, BigDecimal> day : costs.entrySet()) {
+        for (Map.Entry<LocalDate, Day> day : costs.entrySet()) {
+            if (day.getKey() == null) continue;
             if (p.openedOn() != null && !day.getKey().isAfter(p.openedOn())) continue;
-            if (day.getKey().isAfter(p.asOf())) after = after.add(day.getValue());
-            else before = before.add(day.getValue());
+            if (day.getKey().isAfter(p.asOf())) after = after.add(day.getValue().cost());
+            else before = before.add(day.getValue().cost());
         }
         return of(works, before, after, p.asOf(), p.openedOn() == null ? null : p.openedOn().plusDays(1));
     }

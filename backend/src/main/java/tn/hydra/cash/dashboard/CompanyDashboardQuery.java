@@ -216,11 +216,11 @@ public class CompanyDashboardQuery {
     /** Chantiers in progress that this person may open; the worst first (the lowest encaissé − payé). */
     private List<Site> sites(AppUser me, LocalDate today, List<AlertQuery.Alert> all, boolean seesCost, Map<UUID, ClientMargin.Client> markets) {
         Map<UUID, SiteMoney.Sums> sums = money.byProject(me, today);
+        Map<UUID, Map<LocalDate, ClientMargin.Day>> costs = seesCost ? clients.costs(me) : Map.of();
         boolean owner = Boolean.TRUE.equals(me.getIsOwner());
         return jdbc.query("""
-                select p.id, p.name, p.client_name, p.contract_value, coalesce(c.committed, 0) as committed, coalesce(c.cost, 0) as cost
+                select p.id, p.name, p.client_name, p.contract_value
                   from project p
-                  left join (select project_id, sum(committed) as committed, sum(cost) as cost from cost_part where org_id = ? group by project_id) c on c.project_id = p.id
                  where p.org_id = ? and p.kind = 'CHANTIER' and p.status = 'ACTIF' and (? or hydra_sees_project(p.id, ?, 'PROJECT_READ'))
                 """, (rs, i) -> {
             UUID id = rs.getObject("id", UUID.class);
@@ -228,10 +228,14 @@ public class CompanyDashboardQuery {
             AlertQuery.Alert a = all.stream().filter(x -> x.code() == AlertKind.SITE_CASH && id.equals(x.subject())).findFirst().orElse(null);
             ClientMargin.Client market = markets.get(id);
             return new Site(id, rs.getString("name"), rs.getString("client_name"), ClientMargin.worth(rs.getBigDecimal("contract_value"), market),
-                    seesCost ? rs.getBigDecimal("committed") : null, seesCost ? rs.getBigDecimal("cost") : null, s.in(), s.out(), s.balance(),
+                    seesCost ? total(costs.get(id), ClientMargin.Day::committed) : null, seesCost ? total(costs.get(id), ClientMargin.Day::cost) : null, s.in(), s.out(), s.balance(),
                     a != null, a != null && a.snoozed(), market == null || market.margin() == null ? null : market.margin().amount());
-        }, me.getOrgId(), me.getOrgId(), owner, me.getId()).stream()
+        }, me.getOrgId(), owner, me.getId()).stream()
                 .sorted(Comparator.comparing(Site::balance).thenComparing(Site::name)).toList();
+    }
+
+    private static BigDecimal total(Map<LocalDate, ClientMargin.Day> days, Function<ClientMargin.Day, BigDecimal> what) {
+        return days == null ? BigDecimal.ZERO : days.values().stream().map(what).reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     static Owed owed(Map<UUID, ClientMargin.Client> markets) {

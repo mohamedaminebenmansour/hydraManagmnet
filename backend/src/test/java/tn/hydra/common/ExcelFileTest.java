@@ -1,12 +1,18 @@
 package tn.hydra.common;
 
+import org.apache.commons.compress.archivers.zip.Zip64Mode;
+import org.apache.poi.xssf.streaming.SXSSFWorkbook;
 import org.junit.jupiter.api.Test;
 import tn.hydra.exception.BadRequestException;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -41,6 +47,30 @@ class ExcelFileTest {
     @Test
     void aTextNamedExcel_saysItCannotBeRead() {
         assertThatThrownBy(() -> ExcelFile.open("bonjour".getBytes(StandardCharsets.UTF_8))).isInstanceOf(BadRequestException.class).hasMessageContaining("ne peut pas être lu");
+    }
+
+    /** T211: a bank or an accounting program writes its Excel line by line, and marks it « very large » even with two lines. */
+    @Test
+    void anExcelWrittenLineByLine_isRead() throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        try (SXSSFWorkbook wb = new SXSSFWorkbook()) {
+            wb.setZip64Mode(Zip64Mode.Always);
+            wb.createSheet("Relevé").createRow(0).createCell(0).setCellValue("VIREMENT RECU");
+            wb.write(out);
+        }
+        assertThat(SheetRows.read(out.toByteArray(), "releve.xlsx", 500)).isEqualTo(List.of(List.of("VIREMENT RECU")));
+    }
+
+    /** What HYDRA writes, any program reads: the simple reader of Java refuses more files than Excel does. */
+    @Test
+    void anExcelWrittenByHydra_isAnOrdinaryFile() throws IOException {
+        byte[] file = ExcelTable.write("Liste", new String[] {"Nom", "Montant"}, List.<Object[]>of(new Object[] {"Alpha", new BigDecimal("12.500")}));
+        int parts = 0;
+        try (ZipInputStream z = new ZipInputStream(new ByteArrayInputStream(file))) {
+            while (z.getNextEntry() != null) { z.readAllBytes(); parts++; }
+        }
+        assertThat(parts).isGreaterThan(5);
+        assertThat(SheetRows.read(file, "liste.xlsx", 10)).isEqualTo(List.of(List.of("Nom", "Montant"), List.of("Alpha", "12.5")));
     }
 
     private static void refused(byte[] file) {

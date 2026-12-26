@@ -95,7 +95,8 @@ public class PartyListQuery {
                     .append(" where v.org_id = ?");
             args.add(me.getOrgId());
             if (!Boolean.TRUE.equals(me.getIsOwner())) {
-                w.append(" and hydra_sees_project(v.project_id, ?, '" + PayableService.PERMISSION + "')");
+                w.append(" and v.project_id in (select x.id from project x where x.org_id = ? and hydra_sees_project(x.id, ?, '" + PayableService.PERMISSION + "'))");
+                args.add(me.getOrgId());
                 args.add(me.getId());
             }
             w.append(" group by v.party_id) o on o.party = p.id");

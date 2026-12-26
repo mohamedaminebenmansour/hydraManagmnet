@@ -3,6 +3,7 @@ package tn.hydra.check;
 import org.springframework.core.annotation.Order;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
+import tn.hydra.cash.ledger.MoneySight;
 import tn.hydra.exception.ResourceNotFoundException;
 import tn.hydra.user.AppUser;
 
@@ -37,8 +38,7 @@ class TwoPersonsCheck implements Check {
               from cash_movement m left join party t on t.id = m.party_id left join project p on p.id = m.project_id
              where m.org_id = ? and m.movement_type = 'OUT' and m.status = 'POSTED' and m.reverses_id is null and m.amount > ?
                and not exists (select 1 from cash_movement r where r.reverses_id = m.id and r.status = 'POSTED')
-               and hydra_sees_money(m.project_id, m.from_pot_id, m.to_pot_id, m.created_by, ?)
-            """;
+               and """ + MoneySight.sql("m.project_id", "m") + "\n";
 
     private final JdbcTemplate jdbc;
 
@@ -62,6 +62,14 @@ class TwoPersonsCheck implements Check {
 
     @Override public String limitWords() { return "Montant au-dessus duquel deux personnes sont demandées"; }
 
+    /** The parameters of PAYMENTS, then the others. */
+    private static List<Object> args(AppUser me, Object limit, Object... more) {
+        List<Object> all = new ArrayList<>(List.of(me.getOrgId(), limit));
+        all.addAll(MoneySight.args(me));
+        all.addAll(List.of(more));
+        return all;
+    }
+
     @Override
     public List<Line> lines(AppUser me, BigDecimal limit) {
         return jdbc.query("select m.id, m.number, m.label, m.amount, m.movement_date, m.created_by, m.project_id, t.name as party, p.name as project,"
@@ -74,7 +82,7 @@ class TwoPersonsCheck implements Check {
                     rs.getString("party") == null ? "" : rs.getString("party"), project == null ? List.of() : List.of(project),
                     rs.getString("project") == null ? "" : rs.getString("project"), persons.contains(",") ? amount : limit, amount,
                     rs.getObject("movement_date", LocalDate.class), persons + "|" + limit.toPlainString(), rs.getObject("created_by", UUID.class) == null ? Set.of() : Set.of(rs.getObject("created_by", UUID.class)));
-        }, me.getOrgId(), limit, me.getId());
+        }, args(me, limit).toArray());
     }
 
     @Override
@@ -82,7 +90,7 @@ class TwoPersonsCheck implements Check {
         record Payment(UUID id, String number, String label, LocalDate day, BigDecimal amount) {}
         Payment m = jdbc.query("select m.id, m.number, m.label, m.movement_date, m.amount" + PAYMENTS + " and m.id::text = ?",
                 (rs, i) -> new Payment(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getObject(4, LocalDate.class), rs.getBigDecimal(5)),
-                me.getOrgId(), limit, me.getId(), key).stream().findFirst()
+                args(me, limit, key).toArray()).stream().findFirst()
                 .orElseThrow(() -> new ResourceNotFoundException("CHECK_LINE_NOT_FOUND", "Ligne de contrôle introuvable."));
         List<Proof> seen = new ArrayList<>(jdbc.query("select coalesce(u.full_name, u.email), substr(w.how, 3), (w.at at time zone 'Africa/Tunis')::date"
                         + " from cash_movement m cross join lateral (" + SEEN + ") w join app_user u on u.id = w.user_id where m.id = ? and m.org_id = ? order by w.how, w.at",

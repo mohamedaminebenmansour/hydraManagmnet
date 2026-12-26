@@ -29,7 +29,7 @@ export function accountantWords(k: AccountantKnown, closed: boolean): string[] {
   `,
   styles: `
     :host { display: grid; justify-items: start; gap: var(--hy-2); }
-    h2 { margin: var(--hy-4) 0 0; font-size: 16px; }
+    h2 { margin: var(--hy-4) 0 0; font-size: var(--hy-text-l); }
     p { margin: 0; color: var(--hy-ink-2); }
     .say { color: var(--hy-ink); }
   `,

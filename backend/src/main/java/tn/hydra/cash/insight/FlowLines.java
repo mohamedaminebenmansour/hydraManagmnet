@@ -46,11 +46,21 @@ public class FlowLines {
         int page = Math.max(0, asked);
         int size = askedSize <= 0 || askedSize > 200 ? 50 : askedSize;
         FlowFilter.Where w = where(auth, f, view, path);
-        List<Line> items = jdbc.query(SELECT + w.from() + ORDER + " limit ? offset ?", (rs, i) -> line(rs), w.with(size, (long) page * size));
+        // T211: which payments are on this page, with the cheap columns; the proof and the source of each are then read for these alone, not for the 20,000 of the company.
+        record Found(UUID payment, int place) {}
+        List<Found> found = jdbc.query("select f.movement_id, row_number() over (partition by f.movement_id order by f.amount desc, p.name nulls last, f.nature nulls last) as place" + w.from()
+                + ORDER + " limit ? offset ?", (rs, i) -> new Found(rs.getObject(1, UUID.class), rs.getInt(2)), w.with(size, (long) page * size));
+        List<Line> items = List.of();
+        if (!found.isEmpty()) {
+            FlowFilter.Where these = w.of(found.stream().map(Found::payment).distinct().toList());
+            // The first payment may have parts at the end of the page before.
+            items = jdbc.query(SELECT + these.from() + ORDER + " limit ? offset ?", (rs, i) -> line(rs), these.with(found.size(), found.getFirst().place() - 1));
+        }
+        List<Line> shown = items;
         return jdbc.queryForObject("""
                 select count(*), coalesce(sum(f.amount) filter (where f.branch = 'IN'), 0), coalesce(sum(f.amount) filter (where f.branch = 'OUT'), 0),
                        coalesce(sum(f.amount) filter (where f.branch = 'TRANSFER'), 0)
-                """ + w.from(), (rs, i) -> new Page(items, rs.getLong(1), rs.getBigDecimal(2), rs.getBigDecimal(3), rs.getBigDecimal(4), page, size),
+                """ + w.from(), (rs, i) -> new Page(shown, rs.getLong(1), rs.getBigDecimal(2), rs.getBigDecimal(3), rs.getBigDecimal(4), page, size),
                 w.args.toArray());
     }
 

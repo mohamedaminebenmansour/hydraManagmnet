@@ -2,6 +2,7 @@ package tn.hydra.cash.payable;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import tn.hydra.common.AskedOnce;
 import tn.hydra.common.ExcelTable;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.subcontract.SubDues;
@@ -13,6 +14,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -40,6 +42,7 @@ public class PayableQuery {
     /** What is owed and due soon. oldest: the first due date. */
     public record Due(long count, BigDecimal left, LocalDate oldest) {}
 
+    private static final Due NOTHING = new Due(0, BigDecimal.ZERO, null);
     private static final String JOIN = " v join project p on p.id = v.project_id left join party s on s.id = v.party_id";
 
     private final JdbcTemplate jdbc;
@@ -71,11 +74,22 @@ public class PayableQuery {
         return ExcelTable.write("À payer", new String[] {"Document", "N°", "Fournisseur ou sous-traitant", "Chantier", "Date", "Échéance", "Net à payer", "Payé", "En validation", "Reste à payer", "Pourquoi cette échéance"}, lines);
     }
 
-    /** Late, or due within 7 days: the lines of « Accueil » and the figure of the dashboard. */
+    /** Late, or due within 7 days: the lines of « Accueil » and the figure of the dashboard. band null: all that is owed. */
     public Due due(AppUser me, String permission, String band) {
+        Map<String, Due> all = AskedOnce.inThisPage(PayableQuery.class, "dues", List.of(me.getId(), permission), () -> dues(me, permission));
+        return all.entrySet().stream().filter(e -> band == null || band.equals(e.getKey())).map(Map.Entry::getValue).reduce(NOTHING, (a, b) ->
+                new Due(a.count() + b.count(), a.left().add(b.left()), a.oldest() == null || b.oldest() != null && b.oldest().isBefore(a.oldest()) ? b.oldest() : a.oldest()));
+    }
+
+    /** By band, the same limits as the filter: one question for the three figures of a page. */
+    private Map<String, Due> dues(AppUser me, String permission) {
         List<Object> args = new ArrayList<>();
-        String where = from(dues.of(me), args) + where(me, permission, new Filter(null, null, null, band, null), args);
-        return jdbc.queryForObject("select count(*), coalesce(sum(v.left_to_pay), 0), min(v.due_date)" + where, (rs, i) -> new Due(rs.getLong(1), rs.getBigDecimal(2), day(rs, 3)), args.toArray());
+        String where = from(dues.of(me), args) + where(me, permission, new Filter(null, null, null, null, null), args);
+        Map<String, Due> out = new HashMap<>();
+        jdbc.query("select case when v.due_date is null then 'NONE' when v.due_date < current_date then 'LATE' when v.due_date <= current_date + 7 then 'WEEK' else 'LATER' end,"
+                + " count(*), coalesce(sum(v.left_to_pay), 0), min(v.due_date)" + where + " group by 1",
+                rs -> { out.put(rs.getString(1), new Due(rs.getLong(2), rs.getBigDecimal(3), day(rs, 4))); }, args.toArray());
+        return Map.copyOf(out);
     }
 
     private List<Row> rows(Map<UUID, SubDues.Due> said, String where, List<Object> args, String tail) {
@@ -93,7 +107,8 @@ public class PayableQuery {
         StringBuilder w = new StringBuilder(" where v.org_id = ?");
         args.add(me.getOrgId());
         if (!Boolean.TRUE.equals(me.getIsOwner())) {
-            w.append(" and hydra_sees_project(v.project_id, ?, ?)");
+            w.append(" and v.project_id in (select x.id from project x where x.org_id = ? and hydra_sees_project(x.id, ?, ?))");
+            args.add(me.getOrgId());
             args.add(me.getId());
             args.add(permission);
         }

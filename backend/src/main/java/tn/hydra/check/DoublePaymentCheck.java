@@ -3,6 +3,7 @@ package tn.hydra.check;
 import org.springframework.core.annotation.Order;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
+import tn.hydra.cash.ledger.MoneySight;
 import tn.hydra.exception.ResourceNotFoundException;
 import tn.hydra.user.AppUser;
 
@@ -32,7 +33,7 @@ class DoublePaymentCheck implements Check {
                  and not exists (select 1 from cash_movement r where r.reverses_id = m.id and r.status = 'POSTED')
                  and (m.status = 'POSTED' or m.status = 'DRAFT' and exists (
                        select 1 from process_instance i where i.id = m.process_instance_id and i.status = 'RUNNING'))
-                 and hydra_sees_money(m.project_id, m.from_pot_id, m.to_pot_id, m.created_by, ?)
+                 and """ + MoneySight.sql("m.project_id", "m") + """
               ) named where party_id is not null      -- BL8: a ticket whose name is not one known supplier cannot be compared
             )
             """;
@@ -112,17 +113,20 @@ class DoublePaymentCheck implements Check {
                 select count(*) from living l
                  where l.delivery_refs is null and l.nature in ('MATERIEL', 'LOCATION') and coalesce(l.money_kind, 'REAL') <> 'ADVANCE'
                    and not exists (select 1 from payment_allocation a join facture_delivery_ref d on d.facture_id = a.facture_id where a.movement_id = l.id)
-                """, Integer.class, me.getOrgId(), me.getId());
+                """, Integer.class, mine(me));
         if (n == null || n == 0) return null;
         return n == 1 ? "1 paiement de matériel ou de location ne donne aucun numéro de bon de livraison : il ne peut pas être contrôlé ici."
                 : n + " paiements de matériel ou de location ne donnent aucun numéro de bon de livraison : ils ne peuvent pas être contrôlés ici.";
     }
 
+    /** The parameters of LIVING. */
+    private static Object[] mine(AppUser me) { return Stream.concat(Stream.of(me.getOrgId()), MoneySight.args(me).stream()).toArray(); }
+
     private List<DeliveryGroups.Group> groups(AppUser me) {
         List<DeliveryGroups.Part> parts = jdbc.query(PARTS, (rs, i) -> new DeliveryGroups.Part(rs.getObject("id", UUID.class), rs.getString("number"),
                 rs.getObject("movement_date", LocalDate.class), "POSTED".equals(rs.getString("status")), rs.getBigDecimal("amount"),
                 rs.getObject("party_id", UUID.class), rs.getString("party"), rs.getObject("project_id", UUID.class), rs.getString("project"),
-                List.of(rs.getString("refs").split("\n")), List.of(rs.getString("keys").split("\n")), rs.getObject("created_by", UUID.class)), me.getOrgId(), me.getId());
+                List.of(rs.getString("refs").split("\n")), List.of(rs.getString("keys").split("\n")), rs.getObject("created_by", UUID.class)), mine(me));
         List<DeliveryGroups.Invoice> invoices = jdbc.query(INVOICES, (rs, i) -> new DeliveryGroups.Invoice(rs.getObject("id", UUID.class), rs.getString("reference"),
                 rs.getObject("invoice_date", LocalDate.class), rs.getBigDecimal("net_to_pay"), rs.getObject("supplier_party_id", UUID.class),
                 rs.getString("key")), me.getOrgId(), me.getId());

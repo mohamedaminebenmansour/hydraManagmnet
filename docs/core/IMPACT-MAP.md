@@ -122,12 +122,12 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `party` | V20 | cash, config, withholding | article, check, cost, dossier, field, letter, machine, market, mobile, need, opening, period, process, purchase, start, stock, subcontract, tax, ticket, timeline, trial, voice | ⚠ |
 | `party_rib` | V72 | cash | process |  |
 | `password_token` | V52 | auth | — |  |
-| `payment_allocation` | V70 | cash | check, dossier, period, withholding |  |
+| `payment_allocation` | V70 | cash | check, dossier, period, subcontract, withholding |  |
 | `payment_mode_def` | V77 | cash | — |  |
 | `payment_reason` | V101 | cash | — |  |
 | `payment_voucher` | V77 | cash | dossier |  |
 | `payment_voucher_setting` | V77 | cash | — |  |
-| `payment_withholding` | V116 | cash, withholding | purchase | ⚠ |
+| `payment_withholding` | V116 | cash, withholding | purchase, subcontract | ⚠ |
 | `period_close` | V65 | period | check |  |
 | `permission` | V1 | — | role, security |  |
 | `phone_code` | V143 | auth | — |  |

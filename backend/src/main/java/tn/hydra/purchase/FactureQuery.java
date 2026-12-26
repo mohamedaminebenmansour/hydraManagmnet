@@ -128,7 +128,8 @@ public class FactureQuery {
         StringBuilder w = new StringBuilder(" where f.org_id = ?");
         args.add(me.getOrgId());
         if (!Boolean.TRUE.equals(me.getIsOwner())) {
-            w.append(" and hydra_sees_project(f.project_id, ?, ?)");
+            w.append(" and f.project_id in (select x.id from project x where x.org_id = ? and hydra_sees_project(x.id, ?, ?))");      // VI-6
+            args.add(me.getOrgId());
             args.add(me.getId());
             args.add(permission);
         }

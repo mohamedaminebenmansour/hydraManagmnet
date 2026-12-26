@@ -1,10 +1,11 @@
 package tn.hydra.common;
 
+import org.apache.commons.compress.archivers.zip.Zip64Mode;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellStyle;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
-import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.apache.poi.xssf.streaming.SXSSFWorkbook;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -26,9 +27,10 @@ public final class ExcelTable {
         return write(Map.of(sheetName, new Table(head, rows)));
     }
 
-    /** Sheets in the order of the map. */
+    /** Sheets in the order of the map. T211: written line by line through a temporary file, erased at the end: 20,000 lines are not all kept in memory. */
     public static byte[] write(Map<String, Table> sheets) {
-        try (XSSFWorkbook wb = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+        try (SXSSFWorkbook wb = new SXSSFWorkbook(100); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            wb.setZip64Mode(Zip64Mode.AsNeeded);        // by default every file is marked « very large », and several programs then refuse it
             CellStyle date = wb.createCellStyle();
             date.setDataFormat(wb.getCreationHelper().createDataFormat().getFormat("dd/mm/yyyy"));
             CellStyle money = wb.createCellStyle();

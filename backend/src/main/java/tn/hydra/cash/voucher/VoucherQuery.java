@@ -3,6 +3,7 @@ package tn.hydra.cash.voucher;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import tn.hydra.cash.PaymentMode;
+import tn.hydra.cash.ledger.MoneySight;
 import tn.hydra.common.ExcelTable;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.user.AppUser;
@@ -59,6 +60,12 @@ public class VoucherQuery {
                 (Long) t[0], (BigDecimal) t[1], p, s);
     }
 
+    /** The same lines, only counted: the home page needs no list. */
+    public long count(AppUser me, Filter f) {
+        List<Object> args = new ArrayList<>();
+        return jdbc.queryForObject("select count(*) from (" + sql(me, f, args) + ") x", Long.class, args.toArray());
+    }
+
     public byte[] export(AppUser me, Filter f) {
         List<Object> args = new ArrayList<>();
         String sql = sql(me, f, args) + ORDER + " limit " + MAX_EXPORT;
@@ -97,8 +104,8 @@ public class VoucherQuery {
             if ("TODO".equals(f.tab())) s.append(" and cardinality(v.missing) > 0");
         }
         if (!Boolean.TRUE.equals(me.getIsOwner())) {
-            s.append(" and hydra_sees_money(m.project_id, m.from_pot_id, m.to_pot_id, m.created_by, ?)");
-            args.add(me.getId());
+            s.append(" and ").append(MoneySight.sql("m.project_id", "m"));
+            args.addAll(MoneySight.args(me));
         }
         if (f.projectId() != null) { s.append(" and m.project_id = ?"); args.add(f.projectId()); }
         if (f.partyId() != null) { s.append(" and m.party_id = ?"); args.add(f.partyId()); }

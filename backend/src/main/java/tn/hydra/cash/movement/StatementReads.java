@@ -4,6 +4,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import tn.hydra.cash.CashService.StatementLine;
+import tn.hydra.cash.ledger.MoneySight;
 import tn.hydra.user.AppUser;
 
 import java.math.BigDecimal;
@@ -81,8 +82,8 @@ public class StatementReads {
         }
         // Order: chronological by movement_date, then by created_at (stable
         // tie-break so multiple lines on the same date keep their entry order).
-        sql.append(" and hydra_sees_money(m.project_id, m.from_pot_id, m.to_pot_id, m.created_by, ?)");
-        args.add(me.getId());
+        sql.append(" and ").append(MoneySight.sql("m.project_id", "m"));
+        args.addAll(MoneySight.args(me));
         sql.append(" order by m.movement_date asc, m.created_at asc");
 
         return jdbc.queryForList(sql.toString(), args.toArray())
@@ -146,8 +147,8 @@ public class StatementReads {
             sql.append(" and m.movement_date <= ?");
             args.add(Date.valueOf(to));
         }
-        sql.append(" and hydra_sees_money(m.project_id, m.from_pot_id, m.to_pot_id, m.created_by, ?)");
-        args.add(me.getId());
+        sql.append(" and ").append(MoneySight.sql("m.project_id", "m"));
+        args.addAll(MoneySight.args(me));
         sql.append(" order by m.movement_date asc, m.created_at asc");
 
         return jdbc.queryForList(sql.toString(), args.toArray())

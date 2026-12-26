@@ -11,6 +11,8 @@
 | VI-4 | A list has pages: no answer over 200 kB, except those named in the test with their reason, and the Excel | `SpeedTest` |
 | VI-5 | **No amount is kept aside to go faster.** A wrong fast amount is worse than a slow right one | – |
 | VI-6 | A right (`hydra_sees_…`, `hydra_…_turn`) is asked once per chantier, never once per line, when the lines can be thousands. The list of the chantiers is written `with once as materialized (…)`: with a simple sub-query, PostgreSQL reads it again for each line as soon as its statistics are old, and « Demandes du chantier » went from 0,3 to 15 seconds. The same for a heavy view joined to the chantiers: made once (`materialized`), then joined (« Dépenses », 35 seconds → 0,05) | `MyActionsSql`, `ExtraQuery`, `CostQuery` |
+| VI-8 | One page asks the same heavy question once: `common/AskedOnce` shares the answer inside **one page that is read, for one person**, and it dies with the page. So VI-5 holds: the next opening adds everything again. A request that writes, and a clock, always ask | `AskedOnceTest`; used by the subcontract account, the money and the costs of the chantiers, the forecast, « On doit » |
+| VI-9 | In a view, what is needed for each line is read once for all the lines, then joined; never a function or a sub-query over a whole list for each line (V184: the costs, 1.4 s → 0.35 with 9,000 invoices) | `YearsOfWorkTest` |
 | VI-7 | A page that draws a PrimeNG piece brings its colours: `drawn(...)` in `app.routes.ts`, one line in `core/theme-parts.ts` | `tools/speed/speed.py` |
 
 ## The large company
@@ -64,9 +66,37 @@ stops a run that hangs; the limits of the pages are the ones above and did not m
 ## Not done
 - The browser keeps no data between two visits (no offline work in the browser: decision of 24/12/2026).
 - Not measured on a real cheap phone, nor on the real server: its processor and its disk decide too. To measure there: the same `speed.spec.ts` with `E2E_BASE_URL`.
-- A company with several years of work (more than about 3,000 payments): the dashboard then reads all the money at each opening. To look at when a company has 10,000 payments.
+- A company with several years of work: measured and made faster on 26/12/2026, see below. « Accueil » and the dashboard still take about 2 seconds.
 
 ## Measured again after the ten steps of 26/12/2026 (T202)
 The large company, one user at a time, `SpeedTest` alone on the computer: green. The slowest: the whole company in one download (T201) 3.5 s for 6.5 MB; « Accueil » of the finance 1.2 s; the dashboard 0.9 s; every other page under 1 s.
 On a cheap phone with slow 4G: sign-in 2.2 s, « Accueil » 2.7 s (limit 3 s). Not measured: the real server, a real phone.
 When three test runs share the computer, `SpeedTest` can fail on a page nobody touched: run it alone before looking for a cause.
+
+## After three years of work (T211, 26/12/2026)
+`YearsOfWorkTest`: the same large company with 10,000 invoices and 20,000 payments over three years, read by the gérant and the finance.
+**The copied company was too kind**: all its invoices were drafts and its payments all alike, so the costs were free to count. `speed/lived.sql` validates the invoices, joins a third to an order and some to a subcontractor,
+pays most of them, in part or whole, and gives each payment a nature. Two slow things appeared only then. A measure on copies of one record proves little: look at what the data holds first.
+
+Seconds, computer of the owner, one person at a time. « Before »: the code of the morning, on the kinder company.
+
+| Page | Before | After | Why it was slow |
+|---|---|---|---|
+| « Accueil » of the finance | 8.0 | 2.5 | The account of the subcontractors asked 3 times (0.8 each), the vouchers and the costs built whole to be counted, the forecast calculated twice |
+| Example of a notice | 7.9 | 2.5 | The same |
+| « Où va l'argent », Excel | 6.2 | 2.1 | The Excel kept whole in memory: now written as it goes (`ExcelTable`) |
+| Dashboard, its Excel, the PDF of Monday | 3.5 | 1.9 to 2.1 | The costs read twice, the forecast twice, « on doit » three times |
+| « À vérifier » (payments) | 2.8 | under 1 | The right asked for each payment (VI-6) |
+| Vouchers, Excel | 2.4 | under 1 | The same |
+| Payments with details | 2.0 | 1.0 | The same |
+
+**The same answers.** 248 answers of the money pages, four roles, asked one after the other to the old and the new code on the same lifelike company: 0 different (an Excel is compared cell by cell, a PDF by its size). The view of the costs (V184): 12,706 lines before and after, 0 different. The account of the subcontractors: 21 contracts, 0 different.
+
+**Its limits are wider** than those of `SpeedTest` (2 s a page, 3.5 s for what reads the whole company, 16 s for the whole company in one download): what remains is the addition of 20,000 payments at each opening. They go down, never up.
+**When 2 seconds is too long**: the honest next step is a total kept for each *closed* month (a closed month cannot change). It breaks VI-5 as written, so the owner decides (Y-16); not needed before a company has about 20,000 payments.
+
+**An Excel must stay ordinary.** The writer line by line marks each file « very large » (ZIP64), and several programs, HYDRA's own import first, then refuse it. `ExcelTable` writes ordinary files (`Zip64Mode.AsNeeded`), and `ExcelFile` now
+reads the marked ones too: a bank or an accounting program may send one (`ExcelFileTest`).
+
+`YearsOfWorkTest` alone on the computer of the owner, 5 minutes: green. « Accueil » of the finance 3.0 s, dashboard 1.8, the Excel of the money 2.3, the whole company in one download 12.0 (16.8 MB); every simple page under 2 s.
+`SpeedTest` became faster too: « Accueil » 0.8 s (1.2 before), dashboard 0.4 (0.9 before).

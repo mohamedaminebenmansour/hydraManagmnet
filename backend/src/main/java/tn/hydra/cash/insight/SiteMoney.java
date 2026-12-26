@@ -2,6 +2,7 @@ package tn.hydra.cash.insight;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
+import tn.hydra.common.AskedOnce;
 import tn.hydra.user.AppUser;
 
 import java.math.BigDecimal;
@@ -12,6 +13,7 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -74,12 +76,14 @@ public class SiteMoney {
     }
 
     /** One line per chantier that has money, up to that day. */
-    public Map<UUID, Sums> byProject(AppUser me, LocalDate to) {
+    public Map<UUID, Sums> byProject(AppUser me, LocalDate to) { return AskedOnce.inThisPage(SiteMoney.class, "byProject", List.of(me.getId(), to), () -> summed(me, to)); }
+
+    private Map<UUID, Sums> summed(AppUser me, LocalDate to) {
         FlowFilter.Lines l = new FlowFilter(null, to, null, null, null, null, null).lines(me);
         Map<UUID, Sums> out = new HashMap<>();
         jdbc.query("select f.project_id, " + SUMS + l.sql() + " and f.project_id is not null group by f.project_id",
                 rs -> { out.put(rs.getObject(1, UUID.class), sums(rs, 2)); }, l.args());
-        return out;
+        return Map.copyOf(out);
     }
 
     /** One chantier, month by month, from its first operation up to that day, months without money included. */

@@ -1,5 +1,7 @@
 package tn.hydra.common;
 
+import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
+import org.apache.commons.compress.archivers.zip.ZipArchiveInputStream;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.ss.usermodel.WorkbookFactory;
 import tn.hydra.exception.BadRequestException;
@@ -7,8 +9,6 @@ import tn.hydra.exception.BadRequestException;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipInputStream;
 
 /**
  * T188 (MP6): the one door for an Excel somebody gives. An .xlsx is a zip: some KB can become GB, and Java keeps about ten times the text of the sheets in memory. The
@@ -47,8 +47,8 @@ public final class ExcelFile {
         long text = 0, all = 0;
         int parts = 0;
         byte[] buffer = new byte[64 * 1024];
-        try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(data))) {
-            for (ZipEntry e = zip.getNextEntry(); e != null; e = zip.getNextEntry()) {
+        try (ZipArchiveInputStream zip = new ZipArchiveInputStream(new ByteArrayInputStream(data))) {     // the one of Java refuses the files that a program wrote line by line
+            for (ZipArchiveEntry e = zip.getNextEntry(); e != null; e = zip.getNextEntry()) {
                 boolean words = e.getName().endsWith(".xml") || e.getName().endsWith(".rels");
                 for (int n = zip.read(buffer); n > 0; n = zip.read(buffer)) {
                     all += n;
@@ -57,7 +57,9 @@ public final class ExcelFile {
                 }
                 if (++parts > MAX_PARTS) throw tooBig();
             }
-        } catch (IOException e) {
+        } catch (BadRequestException e) {
+            throw e;
+        } catch (IOException | RuntimeException e) {
             throw new BadRequestException("FILE_UNREADABLE", "Ce fichier Excel ne peut pas être lu. Enregistrez-le en .xlsx ou en CSV et réessayez.");
         }
     }
