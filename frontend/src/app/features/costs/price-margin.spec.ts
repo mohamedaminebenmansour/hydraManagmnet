@@ -12,7 +12,7 @@ describe('Marge par prix (T39)', () => {
     sold: 500, sub: 800, ours: 0, left: -300, percent: -60, state: 'LOSS' };
   const page: PricePage = { items: [row, { ...row, kind: 'TODO', key: null, articleNo: null, label: 'Dépenses à imputer', lot: null, price: null, subPrice: null, contracts: 0, ahead: null, quantity: null, sold: 0, sub: 0, ours: 7,
     left: -7, percent: null, state: 'TODO' }], total: 2, page: 0, size: 50, projectId: 'p1', market: true, marketId: 'm1', margin: { amount: -307, percent: -61, cost: 807, costAfter: 40, asOf: '2026-11-30', since: null },
-    losing: 1, lost: 300, dearer: 1, ahead: 3000, apart: 7, todo: 7, found: { sold: 500, sub: 800, ours: 7, left: -307 }, lots: ['Lot 1'] };
+    losing: 1, lost: 300, dearer: 1, ahead: 3000, apart: 7, todo: 7, noCost: 0, noCostSold: 0, found: { sold: 500, sub: 800, ours: 7, left: -307 }, lots: ['Lot 1'] };
   const text = (e: Element) => (e.textContent ?? '').replace(/[\s\u00a0\u202f]+/g, ' ');
 
   beforeEach(() => TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), MessageService,
@@ -35,6 +35,16 @@ describe('Marge par prix (T39)', () => {
     expect(said).toContain('7,000 TND de dépenses n\'ont pas d\'article');
     expect(said).toContain('vendu 500,000 − sous-traitants 800,000 − nos achats 7,000 = -307,000 TND HT');
     expect(said).toContain('8,000 (le plus cher de 2)');
+  });
+
+  it('T209: a price without any cost is not a gain', () => {
+    expect(text(open(page).nativeElement)).not.toContain('sans aucun coût écrit');
+  });
+
+  it('T209: says how many, and that HYDRA does not know', () => {
+    const said = text(open({ ...page, items: [{ ...row, state: 'NO_COST', percent: null }], noCost: 2, noCostSold: 900 }).nativeElement);
+    expect(said).toContain('2 prix vendus sans aucun coût écrit (900,000 TND) : HYDRA ne sait pas ce que cela gagne.');
+    expect(said).toContain('Aucun coût écrit');
   });
 
   it('opens the article, or the expenses that have none', () => {

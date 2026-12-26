@@ -14,6 +14,7 @@ Road step 38. The dashboard already says the margin of a chantier (`docs/modules
 | **PX3** Before the work | The price of the client beside the price of the contract, HT with HT, same unit. Dearer: « Acheté plus cher que vendu », and the loss on the quantity of the contract with its avenants, always called « prévision ». With several contracts, the dearest is shown. A price that the client has not signed is not compared |
 | **PX4** Said before the signature | The control `SUB_PRICE_RULE` (W-03) already spoke on the contract and at each attachement. It now speaks also when the contract is marked signed: after that, a price changes only by an avenant. Warn, ask a reason or block: the company chooses |
 | **PX5** What has no price | Bought for a lot, for the whole chantier, or not said (« À imputer »): lines of their own, never shared between the prices by a formula. The page says their total, and that each price earns less in reality |
+| **PX7** No cost is not a gain (T209) | A price sold with not one cost linked to it says « Aucun coût écrit », without a percentage, after the prices that earn. The page counts them. Its amount stays in the total: PX2 is not touched |
 | **PX6** Who | `MARKET_READ` and `COST_READ`, both, on this chantier. Otherwise the chantier does not exist for the person |
 
 ## Screen

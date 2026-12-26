@@ -47,16 +47,16 @@ public class PriceMargin {
 
     /**
      * margin: the one of the dashboard, null before the first décompte. losing, lost: the prices that lose money and how much. dearer, ahead: bought dearer than sold.
-     * apart: the costs without an article; todo: those nobody said for what. found: the sum of the lines found by the filters. market: false when the chantier has no client market.
+     * apart: the costs without an article; todo: those nobody said for what. noCost: sold, and not one cost linked to them (PX7). found: the sum of the lines found by the filters. market: false when the chantier has no client market.
      */
     public record Page(List<Row> items, int total, int page, int size, UUID projectId, boolean market, UUID marketId, ClientMargin.Margin margin, int losing, BigDecimal lost, int dearer, BigDecimal ahead,
-                       BigDecimal apart, BigDecimal todo, Sum found, List<String> lots) {}
+                       BigDecimal apart, BigDecimal todo, int noCost, BigDecimal noCostSold, Sum found, List<String> lots) {}
 
     public record Filter(UUID projectId, String state, String lot, String q) {}
 
     private record Bought(BigDecimal price, int contracts, boolean otherUnit, BigDecimal ahead) {}
 
-    private static final List<String> ORDER = List.of("LOSS", "DEARER", "UNSOLD", "TODO", "SHARED", "OK", "NOTHING");
+    private static final List<String> ORDER = List.of("LOSS", "DEARER", "UNSOLD", "TODO", "SHARED", "OK", "NO_COST", "NOTHING");
     private static final BigDecimal ZERO = BigDecimal.ZERO.setScale(3);
 
     private final JdbcTemplate jdbc;
@@ -85,10 +85,11 @@ public class PriceMargin {
         List<Row> all = client == null ? List.of() : rows(me, client), found = all.stream().filter(r -> matches(r, f)).toList();
         int s = Math.clamp(size, 1, 200), p = Math.max(0, page);
         List<Row> losing = all.stream().filter(r -> "LOSS".equals(r.state())).toList(), dearer = all.stream().filter(r -> r.ahead() != null).toList();
+        List<Row> blind = all.stream().filter(r -> "NO_COST".equals(r.state())).toList();
         return new Page(found.stream().skip((long) p * s).limit(s).toList(), found.size(), p, s, f.projectId(), client != null, client == null ? null : client.position().marketId(),
                 client == null ? null : client.margin(), losing.size(), sum(losing, Row::left).negate(), dearer.size(), sum(dearer, Row::ahead),
                 sum(all.stream().filter(r -> r.key() == null).toList(), Row::left).negate(),
-                sum(all.stream().filter(r -> "TODO".equals(r.state())).toList(), Row::left).negate(), Sum.of(found), all.stream().map(Row::lot).filter(l -> l != null).distinct().sorted().toList());
+                sum(all.stream().filter(r -> "TODO".equals(r.state())).toList(), Row::left).negate(), blind.size(), sum(blind, Row::sold), Sum.of(found), all.stream().map(Row::lot).filter(l -> l != null).distinct().sorted().toList());
     }
 
     @Transactional(readOnly = true)
@@ -138,9 +139,9 @@ public class PriceMargin {
         BigDecimal subPrice = b == null || b.otherUnit() ? null : b.price(), ahead = s.provisional() || b == null || b.ahead() == null || b.ahead().signum() <= 0 ? null : b.ahead();
         BigDecimal sold = cut.open ? s.amount().setScale(3, RoundingMode.HALF_UP) : null, sub = cut.sub(spent), ours = cut.ours(spent), left = sold == null ? null : sold.subtract(sub).subtract(ours);
         boolean spentAny = sold != null && sub.add(ours).signum() != 0;
-        String state = sold != null && sold.signum() != 0 && left.signum() < 0 ? "LOSS" : ahead != null ? "DEARER" : sold != null && sold.signum() == 0 && spentAny ? "UNSOLD" : spentAny || sold != null && sold.signum() != 0 ? "OK" : "NOTHING";
+        String state = sold != null && sold.signum() != 0 && left.signum() < 0 ? "LOSS" : ahead != null ? "DEARER" : sold != null && sold.signum() == 0 && spentAny ? "UNSOLD" : spentAny ? "OK" : sold != null && sold.signum() != 0 ? "NO_COST" : "NOTHING";
         return new Row("ARTICLE", s.key(), s.articleNo(), s.designation(), s.unit(), lot, s.price(), s.provisional(), subPrice, b == null ? 0 : b.contracts(), b != null && b.otherUnit(), ahead, s.quantity(),
-                sold, sub, ours, left, percent(left, sold), state);
+                sold, sub, ours, left, "NO_COST".equals(state) ? null : percent(left, sold), state);          // PX7: 100 % would be a promise
     }
 
     private static Integer percent(BigDecimal left, BigDecimal sold) {
@@ -209,6 +210,7 @@ public class PriceMargin {
             case "TODO" -> "À imputer";
             case "SHARED" -> "Dépense commune";
             case "OK" -> "Gagne";
+            case "NO_COST" -> "Aucun coût écrit";
             default -> "Pas commencé";
         };
     }

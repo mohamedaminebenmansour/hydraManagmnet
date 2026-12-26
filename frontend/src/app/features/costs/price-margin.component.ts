@@ -38,6 +38,9 @@ import { PRICE_LOOK, PriceMarginApi, PricePage, PriceRow, PriceState } from './p
                 <small>Marge du chantier : {{ money(m.amount) }} TND HT, {{ m.since ? 'du ' + day(m.since) + ' ' : '' }}jusqu'au {{ day(m.asOf) }}, dernier jour décompté. C'est la même que sur le tableau de bord.</small>
                 @if (m.costAfter) { <small>Pas comptées ici : {{ money(m.costAfter) }} TND de dépenses après ce jour. Leur vente viendra avec le prochain décompte.</small> }
               }
+              @if (p.noCost) {
+                <small class="look">{{ p.noCost }} prix {{ p.noCost > 1 ? 'vendus' : 'vendu' }} sans aucun coût écrit ({{ money(p.noCostSold) }} TND) : HYDRA ne sait pas ce que cela gagne.</small>
+              }
               @if (p.apart > 0) {
                 <small class="look">{{ money(p.apart) }} TND de dépenses n'ont pas d'article : la marge de chaque prix est donc plus basse en réalité.
                   @if (p.todo > 0) { <a routerLink="/couts/depenses" [queryParams]="{ projectId: p.projectId, place: 'TODO' }">Imputer {{ money(p.todo) }} TND</a> }</small>

@@ -126,6 +126,23 @@ class PriceMarginTest extends ServerTest {
         assertThat(get(owner, "/api/projects/" + site + "/margin/export?status=LOSS").statusCode()).isEqualTo(200);
     }
 
+    /** PX7 (T209): sold, and nothing written against it. It is not the best price of the chantier. */
+    @Test
+    void aPriceWithoutAnyCost_isNotAGain() {
+        LocalDate end = today.minusDays(3);
+        expense("300", end, "LOT", trench, "100");
+        bill(q(pipe, "100") + "," + q(trench, "100"), end);
+        String all = page("");
+        assertThat(PriceMarginTest.<String>of(all, trench, "state")).isEqualTo("OK");
+        assertThat(PriceMarginTest.<String>of(all, pipe, "state")).isEqualTo("NO_COST");
+        assertThat(PriceMarginTest.<Object>of(all, pipe, "percent")).as("no 100 %").isNull();
+        assertThat(JsonPath.<List<String>>read(all, "$.items[*].state")).as("after the prices that earn").containsSubsequence("OK", "NO_COST");
+        assertThat(JsonPath.<Integer>read(all, "$.noCost")).isEqualTo(1);
+        assertThat(n(all, "$.noCostSold")).isEqualByComparingTo(PriceMarginTest.<Number>of(all, pipe, "sold").toString());
+        assertThat(sum(all, "left")).as("PX2 is not touched").isEqualByComparingTo(n(all, "$.margin.amount"));
+        assertThat(JsonPath.<Integer>read(page("?status=NO_COST"), "$.total")).isEqualTo(1);
+    }
+
     /** PX3: before the work, the prices alone. A TTC price is compared HT; another unit is not compared; the contract with its quantity gives the forecast. */
     @Test
     void beforeTheWork_aPriceBoughtDearerThanSold_isSaid() {
