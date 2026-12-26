@@ -350,6 +350,7 @@ Tests: `backend/src/test/java/tn/hydra/<package>/`. Test DB: `hydra_test` on
 - `core/MONEY-PLAN.md` — **money plan** (T173, approved D267): five books, one door for papers, one list of what is due, the part of each role; model `core/maquette/plan-argent.html`
 - `docs/product/ROAD.md`: the twenty steps to real use (T153, D269): order, two lanes, what finished means, how any AI continues.
 - `docs/product/ROAD-2.md`: the review by every expert and steps 21 to 40, from « built » to « used » (T196); its §8 is the prompt for an account.
+- `docs/product/ROAD-3.md`: steps 41 to 60, from « used by one » to « bought by several » (T203 to T217); block A is built without anybody, block B is the real month.
 - `docs/product/voice-and-contracts-2026-12/README.md`: what the real papers teach on the voice, the material and the contracts (T175, study, not approved): « À écouter », facts of a contract, clock of material, models.
 - `docs/modules/subcontract/argent-du-sous-traitant.md`: all the money of a subcontractor, workers, machines, requests that climb, company sizes, the law (T161, study).
 - `core/CHECKS.md` — which checks GitHub runs, when, and what to do when `main` is red
