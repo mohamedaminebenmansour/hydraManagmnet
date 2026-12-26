@@ -145,8 +145,8 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `project_process_template` | V18 | process | project |  |
 | `project_role_assignee` | V27 | process | project |  |
 | `project_start_skip` | V108 | project | — |  |
-| `purchase_order` | V32 | purchase | cash, cost, dossier, field, letter, need, period, process, subcontract |  |
-| `purchase_order_line` | V32 | — | cost, field, letter, need, process, purchase, stock, subcontract |  |
+| `purchase_order` | V32 | purchase | cash, config, cost, dossier, field, letter, need, period, process, subcontract |  |
+| `purchase_order_line` | V32 | — | config, cost, field, letter, need, process, purchase, stock, subcontract |  |
 | `purchase_tax` | V114 | purchase | cash, withholding |  |
 | `purchase_tax_value` | V114 | purchase | — |  |
 | `push_device` | V171 | notice, security | — | ⚠ |
@@ -172,7 +172,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `site_request` | V153 | need | dossier, notice, process, subcontract, timeline, trial, voice |  |
 | `site_request_act` | V153 | need | dossier, subcontract, trial |  |
 | `site_request_photo` | V153 | need | dossier |  |
-| `site_resource` | V126 | field, machine | article, mobile, need, subcontract, timeline | ⚠ |
+| `site_resource` | V126 | field, machine | article, config, mobile, need, subcontract, timeline | ⚠ |
 | `site_resource_rate` | V126 | field | — |  |
 | `site_team` | V151 | field | mobile, timeline |  |
 | `site_team_line` | V151 | field | — |  |
@@ -189,7 +189,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `stock_exit` | V129 | stock | article |  |
 | `stock_exit_line` | V129 | stock | article, need |  |
 | `stock_exit_photo` | V129 | stock | — |  |
-| `stock_item` | V30 | stock | article, field, imports, letter, machine, need, purchase, subcontract, timeline |  |
+| `stock_item` | V30 | stock | article, config, field, imports, letter, machine, need, purchase, subcontract, timeline |  |
 | `stock_location` | V30 | stock | field, need, purchase, subcontract |  |
 | `stock_move` | V30 | — | article, machine, need, purchase, stock, subcontract |  |
 | `stock_move_document` | V31 | stock | — |  |
@@ -199,11 +199,11 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `sub_attachment` | V87 | subcontract | article, cash, dossier, opening, period, project, start, stock, tax |  |
 | `sub_attachment_line` | V87 | subcontract | article, stock, tax |  |
 | `sub_charge` | V87 | subcontract | — |  |
-| `sub_contract` | V87 | subcontract | article, cash, dossier, field, letter, machine, market, mobile, need, opening, period, project, start, stock, tax, voice |  |
+| `sub_contract` | V87 | subcontract | article, cash, config, dossier, field, letter, machine, market, mobile, need, opening, period, project, start, stock, tax, voice |  |
 | `sub_contract_check` | V120 | subcontract | dossier |  |
 | `sub_contract_clause` | V120 | subcontract | — |  |
 | `sub_contract_fact` | V173 | subcontract | — |  |
-| `sub_contract_line` | V87 | subcontract | article, cash, field, stock, tax |  |
+| `sub_contract_line` | V87 | subcontract | article, cash, config, field, stock, tax |  |
 | `sub_contract_text` | V178 | subcontract | — |  |
 | `sub_day_added` | V173 | subcontract | — |  |
 | `sub_dispute` | V162 | subcontract | cash |  |
