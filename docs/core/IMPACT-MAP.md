@@ -87,6 +87,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `let_setting` | V123 | letter | — |  |
 | `machine_breakdown` | V164 | machine | field, timeline |  |
 | `machine_paper` | V164 | machine | — |  |
+| `material_approval` | V187 | purchase | — |  |
 | `mkt_bill_step` | V107 | market | — |  |
 | `mkt_caution` | V110 | market | — |  |
 | `mkt_claim` | V124 | market | letter |  |

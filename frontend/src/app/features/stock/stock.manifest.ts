@@ -22,6 +22,8 @@ export const STOCK_MANIFEST: ModuleManifest = {
       tab: { place: 'achats', label: 'Devis', order: 6 } },
     { label: 'Devis à comparer', icon: 'pi-arrow-right-arrow-left', path: '/stock/a-comparer', perm: PERM.PURCHASE_READ, color: 'var(--hy-brand)', order: 96,
       tab: { place: 'achats', label: 'À comparer', order: 7 } },
+    { label: 'Agréments', icon: 'pi-verified', path: '/stock/agrements', perm: PERM.PURCHASE_READ, color: 'var(--hy-brand)', order: 97,
+      tab: { place: 'achats', label: 'Agréments', order: 8 } },
     { label: 'Stock par emplacement', icon: 'pi-box', path: '/stock/stocks', perm: PERM.STOCK_VIEW, color: 'var(--hy-brand)', order: 81,
       tab: { place: 'stock', label: 'En stock', order: 2 } },
     { label: 'Mouvements de stock', icon: 'pi-history', path: '/stock/mouvements', perm: PERM.STOCK_VIEW, color: 'var(--hy-brand)', order: 82,

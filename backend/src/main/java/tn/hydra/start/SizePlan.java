@@ -22,7 +22,7 @@ enum SizePlan {
             List.of(Control.ORDER_DUPLICATE, Control.PAY_SAME)),
     STRUCTUREE(CompanySize.STRUCTUREE, PayCircuit.EQUILIBREE, 1000, 10000,
             List.of("OWNER", "DIRECTION", "FINANCE", "ACHAT", "CHEF_PROJET", "CONDUCTEUR", "CHEF_CHANTIER", "MAGASIN"),
-            List.of(Control.ORDER_DUPLICATE, Control.PAY_SAME, Control.ORDER_SUPPLIER, Control.ORDER_PRICE, Control.ORDER_OVER_MARKET, Control.DELIVERY_INVOICED,
+            List.of(Control.ORDER_DUPLICATE, Control.PAY_SAME, Control.ORDER_SUPPLIER, Control.ORDER_PRICE, Control.ORDER_OVER_MARKET, Control.ORDER_NOT_AGREED, Control.DELIVERY_INVOICED,
                     Control.INVOICE_CLOSED_MONTH, Control.SUB_NOT_SIGNED, Control.SIGNED_DIFFERENT));
 
     final CompanySize size;

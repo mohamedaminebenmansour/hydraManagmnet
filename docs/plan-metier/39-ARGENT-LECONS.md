@@ -475,6 +475,8 @@ signed = frozen, then « Corriger » with a reason or an avenant, which does not
 **D315 (26/12/2026, T229)**: a decision of a meeting is a task of « Signalements », not a new kind of record: the person finds it in their own list, and the meeting reads its state. Only somebody without an account is closed on the page of the meeting. Chosen by Claude at the request of the owner.
 
 **D316 (26/12/2026, T236)**: the end of a chantier is a list read from what exists, never a new file to fill. A person says three facts only (réception provisoire, délai de garantie, réception définitive); the delay of the guarantee is asked from the market, never given by HYDRA.
+
+**D317 (26/12/2026, T237)**: a material shown to the client and not accepted is said before the order goes, never refused by HYDRA alone: the company chooses. A material that nobody listed is not said, because only the market says what must be shown.
 The days late on our side are proposed with the sheets of these days, and a person adds them, a part of them, or none with a reason. A day counts once. The stopped workers are counted, never priced. Friday evening counts as Friday (Y-10).
 
 **D254 (24/12/2026, owner's yes to small fixes before the trial, recommended option taken, T127)**: on the phone of the site, the act done most is first and wide, everything else stays one press away; every form of the site has the same panel, photo button,

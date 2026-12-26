@@ -273,6 +273,8 @@ export const PAGES: Routes = [
     loadComponent: () => import('./features/stock/bc-form.component').then(m => m.BcFormComponent) },
   { path: 'stock/commandes/:id', canActivate: [permGuard(PERM.PURCHASE_READ)],
     loadComponent: () => import('./features/stock/bc-detail.component').then(m => m.BcDetailComponent) },
+  { path: 'stock/agrements', canActivate: [permGuard(PERM.PURCHASE_READ)],
+    loadComponent: () => import('./features/stock/agreement/agreements.component').then(m => m.AgreementsComponent) },
   // T135: supplier quotes and their comparison
   { path: 'stock/devis', canActivate: [permGuard(PERM.PURCHASE_READ)],
     loadComponent: () => import('./features/stock/quote/quotes.component').then(m => m.QuotesComponent) },

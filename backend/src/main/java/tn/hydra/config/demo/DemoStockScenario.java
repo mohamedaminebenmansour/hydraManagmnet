@@ -16,6 +16,7 @@ import tn.hydra.purchase.BonLivraisonService.CreateBlRequest;
 import tn.hydra.purchase.PurchaseOrderService;
 import tn.hydra.purchase.PurchaseOrderService.CreateBcLineRequest;
 import tn.hydra.purchase.PurchaseOrderService.CreateBcRequest;
+import tn.hydra.purchase.agreement.MaterialApprovals;
 import tn.hydra.purchase.quote.PriceRequestService;
 import tn.hydra.purchase.quote.QuoteService;
 import tn.hydra.stock.SitePlaces;
@@ -55,12 +56,15 @@ public class DemoStockScenario implements DemoScenario {
     private final SubcontractAccess people;
     private final ProcessService processes;
     private final EntityManager em;
+    private final MaterialApprovals approvals;
 
     @Value("${HYDRA_DEMO_MONEY:false}")
     private boolean enabled;
 
     public DemoStockScenario(JdbcTemplate jdbc, StockService stock, PurchaseOrderService orders, BonLivraisonService deliveries, SitePlaces places,
-                             StockExitService exits, PriceRequestService requests, QuoteService quotes, SubcontractAccess people, ProcessService processes, EntityManager em) {
+                             StockExitService exits, PriceRequestService requests, QuoteService quotes, SubcontractAccess people, ProcessService processes, EntityManager em,
+                             MaterialApprovals approvals) {
+        this.approvals = approvals;
         this.jdbc = jdbc;
         this.stock = stock;
         this.orders = orders;
@@ -118,6 +122,11 @@ public class DemoStockScenario implements DemoScenario {
         });
         as(ctx, BUYER, a -> {
             var me = people.me(a);
+            UUID shown = UUID.randomUUID();
+            approvals.add(me, new MaterialApprovals.NewLine(shown, ctx.projectId(), tube, "Tuyaux et Raccords Démo", "AG-01", today.minusDays(30), null));
+            approvals.change(me, shown, new MaterialApprovals.Change("Tuyaux et Raccords Démo", "AG-01", today.minusDays(30), "ACCEPTED", today.minusDays(21), null, 0));
+            approvals.add(me, new MaterialApprovals.NewLine(UUID.randomUUID(), ctx.projectId(), cement, "Quincaillerie Exemple", "AG-02", today.minusDays(9), null));
+            approvals.add(me, new MaterialApprovals.NewLine(UUID.randomUUID(), ctx.projectId(), elbow, null, null, null, "Fiche technique à demander au fournisseur"));
             UUID need = requests.create(me, new PriceRequestService.Need(ctx.projectId(), "Vannes DN 110 pour les regards", today.plusDays(20),
                     List.of(new PriceRequestService.Line(elbow, n("60"))), null));
             return quotes.create(me, new QuoteService.Draft(ctx.projectId(), hardware, need, "DV-DEMO-7", today.minusDays(1), today.plusDays(30), null, "INCLUDED", null, 10, 30, n("2100.000"),

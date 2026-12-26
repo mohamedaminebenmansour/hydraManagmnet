@@ -121,7 +121,7 @@ export const ACTIONS: Record<string, string> = {
   // marchés et sous-traitance
   MARKET_CREATED: 'Marché créé', MARKET_CHANGED: 'Marché modifié', MARKET_DECOMPTE_OPENED: 'Décompte ouvert', MARKET_DECOMPTE_CHANGED: 'Décompte modifié',
   MARKET_DECOMPTE_ISSUED: 'Décompte émis', MARKET_DECOMPTE_CANCELLED: 'Décompte émis repris en brouillon', MARKET_DECOMPTE_ABANDONED: 'Décompte abandonné',
-  MARKET_EXPECTED_SET: 'Date d\'encaissement donnée', MARKET_EXPECTED_CLEARED: 'Date d\'encaissement retirée', MARKET_ACCEPTANCE_SAID: 'Marché : réceptions et garantie', MARKET_RETENTION_DATES: 'Dates de la retenue de garantie changées',
+  MARKET_EXPECTED_SET: 'Date d\'encaissement donnée', MARKET_EXPECTED_CLEARED: 'Date d\'encaissement retirée', MATERIAL_APPROVAL_ADDED: 'Agrément de matériel ajouté', MATERIAL_APPROVAL_CHANGED: 'Agrément de matériel changé', MATERIAL_APPROVAL_REMOVED: 'Agrément de matériel retiré', MARKET_ACCEPTANCE_SAID: 'Marché : réceptions et garantie', MARKET_RETENTION_DATES: 'Dates de la retenue de garantie changées',
   MARKET_RETENTION_BACK: 'Retenue de garantie rendue', MARKET_RETENTION_UNMARKED: 'Encaissement rendu aux décomptes', MARKET_CAUTION_ADDED: 'Caution ajoutée', MARKET_CAUTION_CHANGED: 'Caution modifiée',
   DELAY_SETTINGS_CHANGED: 'Règles des délais et des arrêts changées', STOP_CAUSE_SAVED: 'Cause d\'arrêt enregistrée', CONTRACT_CARD_SAVED: 'Fiche contrat enregistrée',
   SERVICE_ORDER_ADDED: 'Ordre de service enregistré', SERVICE_ORDER_CANCELLED: 'Ordre de service annulé', SERVICE_ORDER_RESERVES: 'Réserves sur un ordre de service',
@@ -207,7 +207,7 @@ export const ENTITIES: Record<string, { icon: string; label: string }> = {
   mkt_caution: { icon: 'pi-shield', label: 'Caution' },
   let_letter: { icon: 'pi-envelope', label: 'Courrier' }, let_model: { icon: 'pi-envelope', label: 'Modèle de courrier' }, sub_model: { icon: 'pi-file', label: 'Modèle de contrat' }, sub_text_setting: { icon: 'pi-cog', label: 'Langue des contrats' }, let_setting: { icon: 'pi-cog', label: 'Règles des courriers' },
   cost_key: { icon: 'pi-percentage', label: 'Clé de répartition' }, tax_rate: { icon: 'pi-percentage', label: 'Taux légal' }, purchase_tax: { icon: 'pi-percentage', label: 'Taxe sur les achats' }, withholding_certificate: { icon: 'pi-file', label: 'Attestation de retenue' }, mkt_market: { icon: 'pi-briefcase', label: 'Marché' }, mkt_decompte: { icon: 'pi-file', label: 'Décompte' },
-  mkt_signed: { icon: 'pi-file', label: 'Attachement signé' }, quality_test: { icon: 'pi-check-circle', label: 'PV d\'essai' }, item_need: { icon: 'pi-list', label: 'Besoin du chantier' },
+  mkt_signed: { icon: 'pi-file', label: 'Attachement signé' }, quality_test: { icon: 'pi-check-circle', label: 'PV d\'essai' }, item_need: { icon: 'pi-list', label: 'Besoin du chantier' }, material_approval: { icon: 'pi-verified', label: 'Agrément de matériel' },
   sub_contract: { icon: 'pi-file', label: 'Contrat de sous-traitance' }, sub_attachment: { icon: 'pi-file', label: 'Attachement' }, sub_charge: { icon: 'pi-file', label: 'Charge du sous-traitant' },
   ctl_import: { icon: 'pi-file-excel', label: 'Contrôle : import' }, ctl_validation: { icon: 'pi-file-excel', label: 'Contrôle : validation' },
   mkt_claim: { icon: 'pi-wallet', label: 'Réclamation' }, mkt_claim_setting: { icon: 'pi-cog', label: 'Règles des réclamations' }, mkt_interest_rate: { icon: 'pi-percentage', label: 'Taux d\'intérêt de retard' },
