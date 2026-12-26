@@ -8,7 +8,6 @@ import { ControlPointsComponent, mayGoOn } from '@app/shared/control-points.comp
 import { catchError, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { InputNumberModule } from 'primeng/inputnumber';
@@ -27,11 +26,14 @@ const NO_ORDER = { id: '', label: 'Sans commande' };
 const OUR_TEAM = { id: '', label: 'Notre équipe' };
 const OUTSIDE = { key: '', label: 'Hors bordereau' };
 
+/** The store this delivery will make (T200): the server receives no place. */
+const NEW_STORE = 'new';
+
 /** V1.8 (D148) — the decision of the office: complete what the paper says, then accept, or refuse with a reason. */
 @Component({
     selector: 'app-field-decision',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [ButtonComponent, ControlPointsComponent, PaperChoicesComponent, DateInputComponent, FormsModule, RouterLink, ButtonModule, InputNumberModule, InputTextModule, RefusalComponent, SelectModule],
+    imports: [ButtonComponent, ControlPointsComponent, PaperChoicesComponent, DateInputComponent, FormsModule, ButtonModule, InputNumberModule, InputTextModule, RefusalComponent, SelectModule],
     template: `
     @if (options(); as o) {
       @switch (form()) {
@@ -42,8 +44,7 @@ const OUTSIDE = { key: '', label: 'Hors bordereau' };
                         [filter]="orders().length > 8" appendTo="body" styleClass="w-100" /></div>
             <div class="f"><label for="fd-l">Lieu de réception <span class="req">*</span></label>
               <p-select inputId="fd-l" [options]="o.locations" optionLabel="label" optionValue="id" [ngModel]="location()" (ngModelChange)="location.set($event)"
-                        placeholder="Choisir un lieu" appendTo="body" styleClass="w-100" />
-              @if (!o.locations.length) { <small>Aucun lieu pour ce chantier. <a [routerLink]="'/stock/emplacements'">Créer un emplacement</a></small> }</div>
+                        placeholder="Choisir un lieu" appendTo="body" styleClass="w-100" /></div>
             @if (!order()) {
               <div class="f wide"><label for="fd-p">Fournisseur</label>
                 <p-select inputId="fd-p" [options]="o.parties" optionLabel="label" optionValue="id" [ngModel]="party()" (ngModelChange)="party.set($event)"
@@ -209,7 +210,7 @@ export class FieldDecisionComponent {
         const lines = receivedLines(this.lines());
         if (!lines || !this.location()) return null;
         const order = this.options()?.orders.find(o => o.id === this.order());
-        return { reception: { locationId: this.location()!, bcId: order?.id ?? null, partyId: order ? order.partyId : this.party(), reference: this.entry().paperRef, lines } };
+        return { reception: { locationId: this.location() === NEW_STORE ? null : this.location(), bcId: order?.id ?? null, partyId: order ? order.partyId : this.party(), reference: this.entry().paperRef, lines } };
       }
       case 'CASH':
         if (!this.pot() || !this.nature() || !this.amount() || !this.date() || (this.differs() && !this.difference().trim())) return null;
@@ -235,13 +236,14 @@ export class FieldDecisionComponent {
     this.goOn.set('');
     this.failed.set(false);
     this.entries.options(e.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: o => {
+      next: found => {
+        const o = { ...found, locations: found.locations.map(l => ({ ...l, id: l.id ?? NEW_STORE })) };
         this.options.set(o);
         this.party.set(o.suggestedPartyId);
         // The only order still open for the supplier written on the paper is proposed; the person sees it and can change it.
         const open = o.suggestedPartyId ? o.orders.filter(x => x.partyId === o.suggestedPartyId && x.lines.some(l => l.left > 0)) : [];
         this.setOrder(open.length === 1 ? open[0].id : '');
-        this.location.set(o.locations.length === 1 ? o.locations[0].id : null);
+        this.location.set(o.locations.length === 1 || o.locations[0]?.id === NEW_STORE ? o.locations[0].id : null);   // the store this delivery will make is chosen too
         this.pot.set(o.pots.length === 1 ? o.pots[0].id : null);
         this.amount.set(e.amount);
         this.date.set(localDay(new Date(e.capturedAt)));

@@ -43,7 +43,7 @@ import java.util.UUID;
 /**
  * « Ce qui va se passer »: who approves, what stays on the account, what will be refused, before anything is sent. Nothing is
  * written and nothing is decided here: each rule is asked to the class that applies it when the money moves, so the answer
- * cannot differ. What looks like a mistake warns, asks a reason or blocks as the company chose (PayChecks). The other warnings never block: a date far away (farDate), more than what is due to a subcontractor (SubcontractorDue), no document linked (PaymentSources, T57), a delivery note already paid (DeliveryRefs), an advance or a cash box the payee still holds (OpenAdvance, HeldMoney) and a request already waiting on the same invoice.
+ * cannot differ. What looks like a mistake warns, asks a reason or blocks as the company chose (PayChecks). The other warnings never block: a date far away (farDate), more than what is due to a subcontractor (SubcontractorDue) or by a client (ClientDue), no document linked (PaymentSources, T57), a delivery note already paid (DeliveryRefs), an advance or a cash box the payee still holds (OpenAdvance, HeldMoney) and a request already waiting on the same invoice.
  */
 @Service
 public class OperationPreview {
@@ -82,6 +82,7 @@ public class OperationPreview {
     private final CurrentAccounts currents;
     private final PaymentSources sources;
     private final SubcontractorDue subcontractors;
+    private final ClientDue clients;
     private final PaymentWithholding withholdings;
     private final PayTotal totals;
     private final RequestStart starts;
@@ -90,7 +91,8 @@ public class OperationPreview {
     public OperationPreview(HeldMoney held, JdbcTemplate jdbc, AppUserRepository users, CashService cash, BalanceVisibility visibility,
                             CashCountRules counts, LedgerRules ledger, PartyRibRules ribs, ApprovalRuleService rules, PayChecks checks,
                             DeliveryRefs deliveries, OpenAdvance advances, CurrentAccounts currents, PaymentSources sources, SubcontractorDue subcontractors, PaymentWithholding withholdings,
-                            PayTotal totals, RequestStart starts, WorkProof proof) {
+                            PayTotal totals, RequestStart starts, WorkProof proof, ClientDue clients) {
+        this.clients = clients;
         this.proof = proof;
         this.totals = totals;
         this.starts = starts;
@@ -166,6 +168,7 @@ public class OperationPreview {
                         .ifPresent(name -> out.add(new Line("INFO", "work", "Pour " + name + " : une fois payé, il attendra sur son compte, à déduire ou offrir.")));
             }
         } else if (amount) {
+            if ("IN".equals(kind)) clients.before(me, a).ifPresent(out::add);
             BigDecimal limit = ledger.selfPostLimit(me.getOrgId());
             if (a.amount().compareTo(limit) > 0 && !Boolean.TRUE.equals(me.getIsOwner())) {
                 mayPost = false;

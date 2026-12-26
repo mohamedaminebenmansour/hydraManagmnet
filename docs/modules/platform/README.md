@@ -33,6 +33,7 @@ What every module uses: company isolation, history of every change, events, numb
 - Every page has a time and a weight that CI refuses to pass (T187, D296, `vitesse.md`): a right is asked once per chantier, a new PrimeNG piece has its line in `theme-parts.ts`, a long list has pages.
 - Every address is tried by the wrong person (T188, D295, `mauvaise-personne.md`): a new `{part}` is said in `wrong-person/ids.txt`, a new door is read in `doors.txt`; an address with `{projectId}` passes by `SiteDoor`.
 - An Excel somebody gives is opened by `common/ExcelFile` only, and a word of a CSV is written by `shared/csv-cell.ts` or `CashController.csv` (T188).
+- The company can take everything away, and the support enters only by invitation (T201, D311, `partir-et-support.md`): a new table is written in `resources/takeout/lists.txt`, a new first word of address in `auth/support/SupportPlaces`; a session of the support only reads, whatever an address does.
 - A menu entry comes from `features/<module>/<module>.manifest.ts`; its `tab` gives the place and the name (`FRONT-V2.md` §3).
 - A new screen is built with `shared/ui/` and the tokens; see `/modeles` in development.
 
@@ -42,7 +43,7 @@ What every module uses: company isolation, history of every change, events, numb
 3. `docs/core/FRONT-V2.md`, `docs/core/FRONT-COMPONENTS.md`
 4. `docs/core/FRONT-FOUNDATION.md`
 5. `docs/REAL-SERVER.md` (real environment: install, backup, restore, alert)
-6. `mise-en-route.md` (a company starts)
+6. `mise-en-route.md` (a company starts), `partir-et-support.md` (it leaves, or calls the support)
 
 Spec not yet accepted: `plan.md` (page « Plan », tab of Accueil, T105).
 

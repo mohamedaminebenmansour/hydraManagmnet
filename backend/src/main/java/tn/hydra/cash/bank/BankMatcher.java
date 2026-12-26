@@ -2,6 +2,7 @@ package tn.hydra.cash.bank;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
+import tn.hydra.cash.ledger.ReversedPair;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -10,7 +11,7 @@ import java.util.UUID;
 
 /**
  * V1.2 (D140, `15` §7.1): links a bank line to a HYDRA movement of the same account. Automatic only when sure:
- * same account, same signed amount, dates within {@link #AUTO_DAYS} days, and exactly one candidate on both sides.
+ * same account, same signed amount, dates within {@link #AUTO_DAYS} days, exactly one candidate on both sides, and not an operation that was reversed (F2), unless the bank shows the return too.
  * The amount of a movement for the account is its leg in {@code cash_pot_leg} (+ in, − out), posted or in transit.
  */
 @Component
@@ -22,6 +23,12 @@ public class BankMatcher {
     public record Proposal(UUID movementId, String number, LocalDate movementDate, String label, BigDecimal amount,
                            String partyName, int daysApart) {}
 
+    /** The bank shows both, the payment and its return: it really sent the money back. */
+    private static final String SENT_BACK = """
+            exists (select 1 from cash_movement o join cash_pot_leg og on og.movement_id = o.id and og.pot_id = l.pot_id
+                      join bank_line ol on ol.org_id = l.org_id and ol.pot_id = l.pot_id and ol.amount = og.signed_amount and ol.status = 'UNMATCHED' and abs(og.movement_date - ol.op_date) <= %d
+                     where o.id = m.reverses_id or o.reverses_id = m.id and o.status = 'POSTED')""".formatted(AUTO_DAYS);
+
     /** Candidate pairs (line, movement) of one account; the line is still open and the movement not linked. */
     private static final String PAIRS = """
             select l.id as line_id, g.movement_id
@@ -29,6 +36,8 @@ public class BankMatcher {
               join cash_pot_leg g on g.org_id = l.org_id and g.pot_id = l.pot_id and g.signed_amount = l.amount
                                  and g.status in ('POSTED', 'IN_TRANSIT')
                                  and abs(g.movement_date - l.op_date) <= %d
+              join cash_movement m on m.id = g.movement_id and (""" + ReversedPair.LIVE + " or " + SENT_BACK + """
+              )
              where l.org_id = ? and l.pot_id = ? and l.status = 'UNMATCHED'
                and not exists (select 1 from bank_seen b where b.movement_id = g.movement_id and b.pot_id = g.pot_id)
             """;
@@ -53,7 +62,7 @@ public class BankMatcher {
                 """, org, potId);
     }
 
-    /** Movements a person may link to this line: same account and amount, within a month, closest first. */
+    /** Movements a person may link to this line: same account and amount, within a month: those still true first, then the closest. */
     public List<Proposal> proposals(UUID org, UUID lineId) {
         return jdbc.query("""
                 select m.id, m.number, m.movement_date, m.label, g.signed_amount, p.name as party_name,
@@ -65,7 +74,8 @@ public class BankMatcher {
                   left join party p on p.id = m.party_id
                  where l.org_id = ? and l.id = ? and abs(g.movement_date - l.op_date) <= ?
                    and not exists (select 1 from bank_seen b where b.movement_id = g.movement_id and b.pot_id = g.pot_id)
-                 order by days, m.movement_date
+                 order by """ + ReversedPair.LIVE + """
+                 desc, days, m.movement_date
                  limit 10
                 """, (rs, i) -> new Proposal(rs.getObject(1, UUID.class), rs.getString(2),
                 rs.getDate(3).toLocalDate(), rs.getString(4), rs.getBigDecimal(5), rs.getString(6), rs.getInt(7)),

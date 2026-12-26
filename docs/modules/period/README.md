@@ -27,6 +27,9 @@ One page shows what blocks the month and what only needs attention; then the mon
 1. `docs/modules/tresorerie.md` T21–T22, D146
 2. `docs/core/FOUNDATION-STEPS.md` F8 — D136
 3. `docs/modules/period/vrai-mois.md`: comparing with the office Excel (T160), and the month of the owner day by day
+4. `docs/modules/period/ce-qui-manque.md`: what is missing before the month closes, and before a subcontractor works (T42, D306)
 
 ## 5. State and next step
 Owner to decide: a month can be closed before it ends.
+
+« Valider le mois » and the comparison with the Excel leave out an operation reversed in the same month (T200, D305, `ReversedPair`).

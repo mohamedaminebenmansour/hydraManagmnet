@@ -132,7 +132,7 @@ V80 one_money_form (D156: a draft can be given up, DRAFT → VOID in `hydra_cash
 V81 invoice_match (D157: view `purchase_line_state`; rule of the company in `company_profile.invoice_*`; reason of an accepted gap in `facture.match_*`;
 back `purchase/match/`, front `features/stock/invoice/`; tests `purchase/match/GapsTest`, `InvoiceMatchTest`). T124 (D253, no migration): `purchase/match/InvoiceMonth` says an invoice dated in a closed month, `GET /api/factures/month-check`.
 V82 money_flow (D158: views `money_flow`, one row per part of a movement, and `money_road`, money that left and has not arrived; no table;
-back `cash/insight/` (`FlowFilter`, `FlowTree`, `FlowQuery`, `FlowLines`, `FlowPath`), front `features/cash/flow/`; tests `cash/insight/FlowTreeTest`, `MoneyTreeTest`).
+back `cash/insight/` (`FlowFilter`, `FlowTree`, `FlowQuery`, `FlowLines`, `FlowPath`), front `features/cash/flow/`; who sees which line `cash/ledger/MoneySight`; tests `cash/insight/FlowTreeTest`, `MoneyTreeTest`, `cash/ledger/MoneySightTest`).
 V83 money_alerts (D159: `money_alert_setting`, what a company changed; `money_alert_snooze`, alerts postponed; the alerts are calculated;
 back `cash/alert/` (`AlertKind`, `AlertRules`, `AccountStateQuery`, `AlertQuery`, `AlertSnooze`), front `features/cash/state/`, home card `features/home/watch-card.component.ts`; test `cash/alert/MoneyAlertTest`).
 V84 money_seen_by_project (index `cash_movement (org_id, project_id)`: « Où va l'argent » checks the rights once per chantier, not once per row (T28 fix); back `cash/insight/FlowQuery.seesAll`).
@@ -233,6 +233,17 @@ V173 the facts of a subcontract (T177, D301: `sub_contract_fact` guarded by `hyd
 V174 the clock of material (T178, D302: `sub_day_added.request_id` and `idle_people`; back `subcontract/MaterialClock` = the only calculation of « who waits for whom », `WaitService`, `WaitController`; `clock` on each request; front `features/subcontract/material-waits.component.ts`, `waits.api.ts`).
 V175 the trial kit (T189, D303: `trouble`, `trial_setting`, function `hydra_next_work_day`; back `trial/` = `TrialQuery` (measures of one chantier, never by person), `TroubleService`, `SupportText`; front `features/trial/`: `/essai`, `/soucis`, `/fiches-de-role`, `/fiche-de-role/:role`, « Un souci sur cette page ? » in the shell; pictures `public/fiches/`)
 V176 voice first (T197, D304: `answer_voice.erased_at`, function `hydra_old_answers`: which voices of refusals, requests and soucis the delay may delete; `site_message_part.move_tries`, `move_next`, `stuck_at`, `voice_setting.stuck_seen_at`: a sound that cannot move to a file; `TrialQuery.Doors`)
+V177 remind by letter (T191, D307: `let_letter.about_kind`, `about_id`, `lang`, `sent_on`, `sent_by`, `let_model.subject_ar`, `body_ar`, `let_setting.remind_days`, `silent_days`, `remind_lang`; back `letter/Remind*`, `/api/reminders`, `market/LateBills`,
+`subcontract/LateWorks`; front `features/letter/remind.component.ts`; `docs/modules/letter/relancer.md`; tests `RemindTest`, `RemindRulesTest`, story `191`);
+V178 contract models (T179, D308: `sub_model`, `sub_model_version`, `sub_contract_text`, `sub_text_setting`; back `subcontract/ContractModels`, `ContractTextService`, `ContractPlaces`, `ContractPdf`,
+`StartingTexts`, `common/TextFill`, `common/AmountInArabic`, `/api/contract-models`, `/api/subcontracts/{id}/text`; front `contract-text.component.ts`, `contract-models.component.ts`; `docs/modules/subcontract/modele-de-contrat.md`;
+tests `ContractTextTest`, `ContractPlacesTest`, `AmountInArabicTest`, story `179-contract-models.mjs`)
+V179 given against laid, and the fuel (T41, D309: `fuel_word`, `item_family.tolerance_pct`, `item_family.fuel`, `site_resource.litres_per_hour`; back `stock/holder/HandsWorks`, `machine/FuelQuery`, `FuelService`,
+`/api/machines/fuel`, `/api/machines/{id}/burns`, control `FUEL_GAP`; front `machine/fuel*.ts`, page `/engins/gasoil`; `docs/modules/stock/donne-et-pose.md`; tests `FuelTest`, `HolderAccountTest`, story `41-given-against-laid.mjs`)
+No migration: margin per price (T39, D310: back `cash/dashboard/PriceMargin`, `market/SoldByArticle`, `/api/projects/{id}/margin`; front `costs/price-margin*.ts`, page `/couts/marge`;
+`docs/modules/market/marge-par-prix.md`; tests `PriceMarginTest`)
+V180 takeout and support (T201, D311: `data_takeout`, `support_access`, `support_view`, `app_user.is_support`; back `takeout/`, `resources/takeout/lists.txt`, `auth/support/`, `/api/company/takeout`,
+`/api/company/support`, `/api/support/sign-in`; front `entreprise/takeout.component.ts`, `support-access.component.ts`, `features/support/`; `docs/modules/platform/partir-et-support.md`; tests `TakeoutTest`, `TakeoutListsTest`, `SupportAccessTest`)
 V136 phone_sign_in (T128, D255: tables `mobile_setting`, `mobile_phone`; back `auth/phone/`, `mobile/MobileStart`, `/api/mobile/sign-in`, `/api/mobile/sign-out`, `/api/mobile/start`, `/api/phones`; second chain in `config/SecurityConfig`; front « Entreprise », « Connexion », `features/entreprise/phones.component.ts`; spec `docs/modules/user/connexion-telephone.md`),
 V137 phone_entries (T129, D256: `site_entry` kind `PAPER`, `paper_kind`, `phone_id`, `files_expected`; `site_media.kind`; tables `site_problem`, `site_problem_media`; `mobile_setting` voice, Wi-Fi, reminder; back `mobile/`, `field/SiteEntryIntake`, `field/SiteEntryFiles`, `/api/mobile/entries`, `/api/mobile/media/{id}`; examples `contract/mobile/examples/`),
 V138 money_request (T130, D257: tables `money_request`, `site_day_phone`; back `cash/request/`, `mobile/MobileTeam`, `mobile/MobileMoney`, `/api/cash/money-requests`, `/api/mobile/money`; front `features/cash/request/`, page `/tresorerie/demandes`; spec `docs/modules/cash/demande-argent.md`; test `mobile/MobileTeamAndMoneyTest`),
@@ -280,7 +291,7 @@ Key behaviours to remember:
 - A role's substitute acts when the main person is inactive or absent (`absent_until >= today`).
 
 Tests: `backend/src/test/java/tn/hydra/<package>/`. Test DB: `hydra_test` on
-127.0.0.1:5432 (see `backend/src/test/resources/application.properties`). On a PC, and why a class may run zero tests: `docs/core/TESTS-ON-A-PC.md`.
+127.0.0.1:5432 (see `backend/src/test/resources/application.properties`). On a PC, and why a class may run zero tests: `docs/core/TESTS-ON-A-PC.md`. After a large merge: `docs/core/EVERYTHING-TOGETHER.md` (T198).
 
 ## Frontend — `frontend/src/app/`
 
@@ -348,6 +359,9 @@ Tests: `backend/src/test/java/tn/hydra/<package>/`. Test DB: `hydra_test` on
 - `core/FULL-STORY.md` — one chantier played by every role, from the bordereau to the client's money: `FullStoryTest`, the figures that must be equal
 - `core/SCREEN-TESTS.md` — the robot that opens every page of the menu on GitHub (Playwright, job `screens`), and where its pictures are
 - `product/SCENARIOS-2.md` — every scenario of ROAD-2 played in the real application; programs in `frontend/e2e/stories/` (`lib.mjs` makes the invented company)
+- `product/TRY-BY-HAND.md` — for the owner: what only a person can prove, in order (T202)
+- `product/INVENTED-MONTH.md` — one company, two chantiers, 30 days, 38 mistakes, beside an invented Excel (T199): `e2e/stories/199-invented-month.mjs`, `clock.sh` moves the hour of the server, `month/compare.py` compares with `analyse.py`
+- `product/design-study-2026-12/FAULTS-SEEN.md` — design faults seen while playing, one line each, corrected later
 - `core/FRONT-COMPONENTS.md` — every shared component, the single money form, filters and default view per role
 - `core/ACCESS-MATRIX.md` — who sees what (menu, pages, data, folders), session rules, the test that proves it
 - `product/design-study-2026-12/` — design study (README = start): each component, each role in taps, every page with its type, where each fact is typed once. Proposals, not approved. `5-FOUNDATION.md`: messages, details on hover, warning lights by role (T107)

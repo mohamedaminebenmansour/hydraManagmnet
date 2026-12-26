@@ -87,6 +87,11 @@ public class DossierQuery {
                     select x.id, 'Facture' as title, x.reference as ref, t.name as party, x.project_id, x.invoice_date as day, x.amount_ttc as amount,
                            case x.status when 'DRAFT' then 'WAIT' when 'CANCELLED' then 'REFUSED' else 'DONE' end as state, hydra_sees_project(x.project_id, ?, 'INVOICE_READ') and %5$s as seen
                       from facture x left join party t on t.id = x.supplier_party_id"""), Map.entry(
+            Kind.LETTER, """
+                    select x.id, 'Relance écrite' as title, x.number as ref, x.party_name as party, x.project_id, coalesce(x.sent_on, x.dated_on) as day, null::numeric as amount,
+                           case when x.cancelled_at is not null then 'REFUSED' when x.sent_on is null then 'WAIT' else 'DONE' end as state,
+                           case x.about_kind when 'SUPPLIER_ORDER' then hydra_sees_project(x.project_id, ?, 'PURCHASE_READ') and %2$s when 'SUB_CONTRACT' then hydra_sees_project(x.project_id, ?, 'SUBCONTRACT_READ') and %4$s else false end as seen
+                      from let_letter x"""), Map.entry(
             Kind.PAYMENT, """
                     select x.id, case x.movement_type when 'OUT' then 'Paiement' when 'IN' then 'Entrée d''argent' else 'Transfert' end as title, coalesce(x.number, x.payment_ref) as ref, t.name as party,
                            x.project_id, x.movement_date as day, x.amount, case when x.status = 'VOID' or exists (select 1 from cash_movement r where r.reverses_id = x.id and r.status = 'POSTED') then 'REFUSED'
@@ -120,6 +125,9 @@ public class DossierQuery {
               union all select f.id, 'Validée', l.user_id, null, l.occurred_at, null from facture f join change_log l on l.org_id = f.org_id and l.table_name = 'facture' and l.row_id = f.id::text and l.op = 'UPDATE'
                          where l.after ->> 'status' = 'VALIDATED'
               union all select subject_id, 'A continué avec une raison', passed_by, null, passed_at, message || coalesce(' — « ' || reason || ' »', '') from control_pass
+              union all select id, 'Écrite', created_by, null, created_at, null from let_letter where about_id is not null
+              union all select id, 'Dite envoyée', sent_by, null, sent_on::timestamp at time zone 'Africa/Tunis', null from let_letter where sent_on is not null and about_id is not null
+              union all select id, 'Annulée', cancelled_by, null, cancelled_at, cancel_reason from let_letter where cancelled_at is not null and about_id is not null
               union all select id, 'Demandé', created_by, null, created_at, null from cash_movement
               union all select m.id, coalesce(nullif(s.name, ''), 'Visa'), s.completed_by, null, s.completed_at, s.comment from cash_movement m join process_step_instance s on s.instance_id = m.process_instance_id
                          where s.completed_at is not null and s.step_key not in ('DRAFT', 'POST')
@@ -138,6 +146,7 @@ public class DossierQuery {
               union all select id, document_id, 1 from purchase_order union all select id, document_id, 1 from bon_livraison union all select id, document_id, 1 from facture
               union all select contract_id, contract_document_id, 1 from sub_contract_check union all select contract_id, approval_document_id, 2 from sub_contract_check
               union all select id, document_id, 1 from cash_movement union all select movement_id, document_id, 2 from cash_movement_document
+              union all select letter_id, document_id, 1 from let_file where kind = 'SENT' and removed_at is null
               union all select movement_id, proof_document_id, 3 from payment_voucher union all select movement_id, document_id, 4 from payment_voucher
             ) p join document d on d.id = p.doc and d.org_id = ? and d.deleted_at is null
               join lateral (select file_name, mime_type from document_revision where document_id = d.id order by id limit 1) r on true
@@ -172,6 +181,7 @@ public class DossierQuery {
         all.addAll(rows(auth, me, Kind.ORDER, f.orders));
         List<Row> entries = rows(auth, me, Kind.ENTRY, f.entries);
         all.addAll(entries.stream().filter(e -> !e.title().startsWith("Facture")).toList());
+        all.addAll(rows(auth, me, Kind.LETTER, f.letters));
         all.addAll(rows(auth, me, Kind.DELIVERY, f.deliveries));
         all.addAll(rows(auth, me, Kind.ATTACHMENT, f.attachments));
         all.addAll(entries.stream().filter(e -> e.title().startsWith("Facture")).toList());

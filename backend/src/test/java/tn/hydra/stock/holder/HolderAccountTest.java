@@ -123,6 +123,63 @@ class HolderAccountTest extends WebCompany {
         assertThat(JsonPath.<List<Boolean>>read(page(keeper, who), "$.acts[?(@.kind == 'RETURN')].cancelled")).containsExactly(true);
     }
 
+    /** T41 GL1 to GL3: the lines add up to « Posé », the family has its own tolerance, and what he holds is read against what is left to lay. */
+    @Test
+    void theLinesMakeLaid_theFamilyHasItsTolerance_andWhatIsLeftToLay() {
+        ok(give(tube, 600));
+        need();
+        laid(540);
+        String who = holder(), page = page(keeper, who);
+        assertThat(num(page, "$.details[0].works[0].quantity")).isEqualByComparingTo("540");
+        assertThat(num(page, "$.details[0].works[0].contracted")).isEqualByComparingTo("1000");
+        assertThat(num(page, "$.details[0].works[0].laid")).as("the lines are the figure of « Chez qui ? »").isEqualByComparingTo(num(page, "$.rows[0].laid"));
+        assertThat(num(page, "$.details[0].toLay")).isEqualByComparingTo("460");
+        assertThat(num(page, "$.details[0].tooMuch")).as("he can still lay his 60").isEqualByComparingTo("0");
+        assertThat(num(page, "$.rows[0].tolerance")).isEqualByComparingTo("2");
+        assertThat(JsonPath.<Boolean>read(page, "$.rows[0].ownTolerance")).isFalse();
+        assertThat(text(page, "$.rows[0].state")).isEqualTo("LEFT");
+
+        jdbc.update("update item_family set tolerance_pct = 10 where org_id = ?", org);
+        page = page(keeper, who);
+        assertThat(text(page, "$.rows[0].state")).as("60 of 600 is 10 %").isEqualTo("SMALL");
+        assertThat(JsonPath.<Boolean>read(page, "$.rows[0].ownTolerance")).isTrue();
+        assertThat(check()).as("the payment reads the same tolerance").doesNotContain("Matériel reçu");
+        assertThat(JsonPath.<List<Object>>read(ok(get(gerant, "/api/subcontracts/" + contract + "/hands")), "$.open")).isEmpty();
+
+        laid(445);
+        page = page(keeper, who);
+        assertThat(num(page, "$.rows[0].toExplain")).as("more laid than received").isEqualByComparingTo("-385");
+        ok(give(tube, 400));
+        page = page(keeper, who);
+        assertThat(num(page, "$.rows[0].toExplain")).isEqualByComparingTo("15");
+        assertThat(num(page, "$.details[0].toLay")).isEqualByComparingTo("15");
+    }
+
+    /** GL4: one has too much, the other laid more than he received: a loan is asked on both accounts, written on none. */
+    @Test
+    void aForgottenLoan_isAskedOnBothSides() {
+        ok(give(tube, 600));
+        need();
+        laid(540);
+        String mine = holder();
+        UUID other = party("SUB", "ST-B");
+        String ct = text(ok(post(gerant, "/api/subcontracts", "{\"reference\":\"CT-2\",\"title\":\"Pose\",\"projectId\":\"" + site + "\",\"partyId\":\"" + other
+                + "\",\"priceBasis\":\"TTC\",\"vatRate\":19,\"retentionRate\":0,\"advanceCapRate\":10,\"supplyRule\":\"OFFERED\",\"note\":null,"
+                + "\"lines\":[{\"designation\":\"Pose\",\"unit\":\"ML\",\"quantity\":500,\"unitPrice\":10,\"articleId\":\"" + article + "\"}]}")), "$.id");
+        st = other;
+        ok(give(tube, 100));
+        contract = ct;
+        line = jdbc.queryForObject("select id::text from sub_contract_line where contract_id = ?::uuid", String.class, ct);
+        assertThat(JsonPath.<List<Object>>read(page(keeper, mine), "$.details[0].lends")).isEmpty();
+        laid(150);
+        assertThat(text(page(keeper, mine), "$.details[0].lends[0].party")).isEqualTo("ST-B");
+        assertThat(num(page(keeper, mine), "$.details[0].lends[0].quantity")).isEqualByComparingTo("50");
+        String his = text(page(keeper, mine), "$.details[0].lends[0].holderId");
+        assertThat(text(page(keeper, his), "$.rows[0].state")).isEqualTo("OVER");
+        assertThat(text(page(keeper, his), "$.details[0].lends[0].party")).isEqualTo("ST-A");
+        assertThat(num(page(keeper, his), "$.rows[0].toExplain")).isEqualByComparingTo("-50");
+    }
+
     @Test
     void anotherChantierAndAnotherCompany_seeNothing() {
         ok(give(tube, 100));

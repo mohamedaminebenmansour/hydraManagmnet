@@ -11,6 +11,7 @@ import tn.hydra.exception.BadRequestException;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.purchase.PurchaseOrderService;
 import tn.hydra.stock.StockExitService;
+import tn.hydra.stock.SitePlaces;
 import tn.hydra.stock.StockService;
 import tn.hydra.user.AppUser;
 
@@ -45,11 +46,13 @@ public class SiteRequestServe {
     private final SiteRequestQuery query;
     private final StockExitService exits;
     private final StockService stock;
+    private final SitePlaces stores;
     private final PurchaseOrderService orders;
     private final EventLogService audit;
     private final EntityManager em;
 
-    public SiteRequestServe(JdbcTemplate jdbc, SiteRequestQuery query, StockExitService exits, StockService stock, PurchaseOrderService orders, EventLogService audit, EntityManager em) {
+    public SiteRequestServe(JdbcTemplate jdbc, SiteRequestQuery query, StockExitService exits, StockService stock, SitePlaces stores, PurchaseOrderService orders, EventLogService audit, EntityManager em) {
+        this.stores = stores;
         this.jdbc = jdbc;
         this.query = query;
         this.exits = exits;
@@ -82,7 +85,8 @@ public class SiteRequestServe {
         r = withItem(me, r, g.itemId());
         BigDecimal quantity = quantity(r, g.quantity());
         UUID to = jdbc.queryForList("select id from stock_location where org_id = ? and project_id = ? and active and type = 'SITE' order by created_at limit 1", UUID.class, me.getOrgId(), r.projectId())
-                .stream().findFirst().orElseThrow(() -> new BusinessRuleException("NO_SITE_STORE", "Ce chantier n'a pas de dépôt : donnez le matériel directement, ou créez son dépôt dans « Stock »."));
+                .stream().findFirst().orElse(null);
+        if (to == null) to = stores.only(me, r.projectId());
         jdbc.queryForList("select pg_advisory_xact_lock(hashtextextended(?, 129))", String.valueOf(g.locationId()));
         UUID move = stock.postMove(auth, new StockService.PostMoveRequest("TRANSFER", quantity, null, LocalDate.now(TUNIS), g.locationId(), to, r.itemId(), null, null, null,
                 "Demande du chantier : " + cut(r.asker(), 80), null, null, null, r.projectId())).id();

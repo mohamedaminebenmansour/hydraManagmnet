@@ -17,6 +17,9 @@ final class FirstFamilies {
     /** MV9: costly, or easily stolen: their quantity is typed at each delivery. */
     private static final Set<String> TO_COUNT = Set.of("TPE", "TFO", "TPV", "RVA", "VPA", "CPT", "LIM", "ACI");
 
+    /** T41 (GL8): what leaves a store in litres is compared with the sheets. */
+    private static final String FUEL = "CAR";
+
     private FirstFamilies() {}
 
     private static final String JOINING = "Mode d'assemblage|||à brides;bout à bout;électro-soudable;à emboîtement;à coller;fileté;à souder|ri";
@@ -49,6 +52,7 @@ final class FirstFamilies {
         add(f, "CIM", "Ciment", "T", true, "Type|||CEM I;CEM II;CEM III;HRS|ri", "Classe|||32,5;42,5;42,5 R;52,5|ri", "Sac||kg|n|s");
         add(f, "ACI", "Acier à béton", "kg", true, "Type|||HA;rond lisse;treillis soudé|ri", "Diamètre|ø||n|rim", "Nuance|||FeE 400;FeE 500|i", "Longueur|L|m|n|s");
         add(f, "GRA", "Granulats", "m³", false, "Nature|||sable;gravillon;gravier;tout-venant;moellon;enrochement|ri", "Taille (0/d)||||i", "Origine||||s");
+        add(f, FUEL, "Carburant", "L", false, "Type|||gasoil;essence|ri");
         add(f, "DIV", "Divers", "U", false, "Désignation||||ri");
         return f;
     }
@@ -62,6 +66,6 @@ final class FirstFamilies {
             if (kind == Kind.CHOICE) for (String c : p[3].split(";")) choices.add(new Choice("c" + (choices.size() + 1), c, false));
             out.add(new Trait(null, p[0], kind, p[1], p[2], choices, p[4].contains("r"), p[4].contains("i"), p[4].contains("m"), !p[4].contains("s"), false));
         }
-        all.add(new Family(null, prefix, name, unit, named, (all.size() + 1) * 10, false, 0, out, TO_COUNT.contains(prefix)));
+        all.add(new Family(null, prefix, name, unit, named, (all.size() + 1) * 10, false, 0, out, TO_COUNT.contains(prefix), null, prefix.equals(FUEL)));
     }
 }

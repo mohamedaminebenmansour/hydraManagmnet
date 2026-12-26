@@ -8,18 +8,18 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 
 | Table | Créée | Écrite par | Lue par | Risque |
 |---|---|---|---|---|
-| `answer_voice` | V142 | answer, voice | field, mobile, need, trial | ⚠ |
-| `app_user` | V1 | auth, config, user | audit, cash, check, controle, dossier, event, field, guard, history, letter, machine, market, mobile, need, notice, opening, period, process, project, purchase, quality, role, security, start, stock, subcontract, tax, ticket, timeline, trial, voice | ⚠ |
+| `answer_voice` | V142 | answer, voice | field, mobile, need, takeout, trial | ⚠ |
+| `app_user` | V1 | auth, config, user | audit, cash, check, controle, dossier, event, field, guard, history, letter, machine, market, mobile, need, notice, opening, period, process, project, purchase, quality, role, security, start, stock, subcontract, takeout, tax, ticket, timeline, trial, voice | ⚠ |
 | `article_test_need` | V119 | quality | — |  |
 | `bank_import_profile` | V67 | cash | — |  |
 | `bank_line` | V67 | cash | opening, period, process |  |
 | `bank_line_part` | V79 | cash | process |  |
 | `bank_statement` | V67 | cash | opening, period, start |  |
-| `bon_livraison` | V33 | field, purchase | article, cash, dossier, mobile, need, stock, subcontract, trial | ⚠ |
-| `bon_livraison_line` | V33 | purchase | article, field, need, stock, subcontract |  |
+| `bon_livraison` | V33 | field, purchase | article, cash, dossier, letter, mobile, need, period, stock, subcontract, trial | ⚠ |
+| `bon_livraison_line` | V33 | purchase | article, field, letter, need, stock, subcontract |  |
 | `bon_livraison_share` | V160 | purchase | — |  |
-| `bordereau_line` | V37 | config, project | article, field, market, quality, stock, subcontract, timeline |  |
-| `bordereau_version` | V37 | project | article, config, cost, field, market, quality, stock, subcontract |  |
+| `bordereau_line` | V37 | config, project | article, cash, field, market, quality, stock, subcontract, timeline |  |
+| `bordereau_version` | V37 | project | article, cash, config, cost, field, market, quality, stock, subcontract |  |
 | `cash_batch` | V88 | cash | field |  |
 | `cash_batch_document` | V88 | cash | — |  |
 | `cash_batch_line` | V88 | cash | field |  |
@@ -35,7 +35,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `check_month` | V98 | check | — |  |
 | `check_setting` | V95 | check | dossier |  |
 | `company_list_item` | V119 | guard | market, quality, stock |  |
-| `company_profile` | V54 | cash, organization, process, purchase | config, field, letter, market, start, subcontract | ⚠ |
+| `company_profile` | V54 | cash, organization, process, purchase | config, field, letter, market, start, subcontract, takeout | ⚠ |
 | `company_start_mark` | V154 | start | — |  |
 | `control_pass` | V119 | guard | dossier, process, purchase |  |
 | `control_rule` | V119 | guard | dossier |  |
@@ -49,11 +49,12 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `ctl_st_account` | V55 | controle | — |  |
 | `ctl_st_line` | V55 | controle | — |  |
 | `ctl_validation` | V55 | controle | — |  |
-| `doc_folder` | V8 | cash, config, document, project, stock | purchase, security, timeline | ⚠ |
+| `data_takeout` | V180 | takeout | — |  |
+| `doc_folder` | V8 | cash, config, document, project, stock | purchase, security, takeout, timeline | ⚠ |
 | `doc_folder_template` | V8 | — | config, document, project, security |  |
 | `doc_number_series` | V65 | letter | — |  |
-| `document` | V10 | config | cash, document, dossier, letter, market, process, project, purchase, security, stock, ticket, user |  |
-| `document_revision` | V10 | — | cash, document, dossier, field, letter, market, process, project, ticket |  |
+| `document` | V10 | config | cash, document, dossier, letter, market, process, project, purchase, security, stock, takeout, ticket, user |  |
+| `document_revision` | V10 | — | cash, document, dossier, field, letter, market, process, project, takeout, ticket |  |
 | `document_tag` | V10 | — | — | orpheline |
 | `domain_event` | V47 | event | — |  |
 | `event_log` | V1 | audit | cash, period, user |  |
@@ -66,19 +67,20 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `facture_tax` | V114 | purchase | withholding |  |
 | `folder_access` | V15 | security | — |  |
 | `folder_access_default` | V131 | security | — |  |
+| `fuel_word` | V179 | machine | — |  |
 | `groupement` | V54 | organization | config, market |  |
 | `groupement_member` | V54 | organization | — |  |
 | `holder_act` | V161 | stock | — |  |
 | `incompatible_role_pair` | V1 | — | security |  |
 | `item_alias` | V30 | stock | imports |  |
 | `item_code_counter` | V145 | stock | — |  |
-| `item_family` | V145 | stock | purchase, timeline |  |
+| `item_family` | V145 | stock | machine, purchase, timeline |  |
 | `item_need` | V121 | purchase | article, stock |  |
 | `item_old_code` | V145 | stock | — |  |
 | `item_trait` | V145 | stock | — |  |
 | `known_device` | V133 | auth | — |  |
-| `let_file` | V123 | letter | — |  |
-| `let_letter` | V123 | letter | market |  |
+| `let_file` | V123 | letter | dossier |  |
+| `let_letter` | V123 | letter | dossier, market |  |
 | `let_model` | V123 | letter | — |  |
 | `let_setting` | V123 | letter | — |  |
 | `machine_breakdown` | V164 | machine | timeline |  |
@@ -88,7 +90,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `mkt_claim` | V124 | market | letter |  |
 | `mkt_claim_setting` | V124 | market | — |  |
 | `mkt_contract_card` | V122 | market | config, subcontract |  |
-| `mkt_decompte` | V91 | market | opening, project, start, tax |  |
+| `mkt_decompte` | V91 | market | letter, opening, project, start, tax |  |
 | `mkt_decompte_line` | V91 | market | — |  |
 | `mkt_delay_setting` | V122 | market | — |  |
 | `mkt_expected_date` | V110 | market | — |  |
@@ -99,7 +101,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `mkt_service_order` | V122 | market | letter |  |
 | `mkt_signed` | V119 | market | — |  |
 | `mkt_signed_line` | V119 | market | — |  |
-| `mkt_stop` | V122 | market | field, letter |  |
+| `mkt_stop` | V122 | market | field, letter, subcontract |  |
 | `mkt_stop_cause` | V122 | market | field, letter |  |
 | `mkt_stop_file` | V122 | market | — |  |
 | `mobile_phone` | V136 | auth | — |  |
@@ -113,7 +115,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `notice_sent` | V103 | notice | — |  |
 | `notice_setting` | V103 | notice | — |  |
 | `number_format` | V121 | common | — |  |
-| `organization` | V1 | config | cash, dossier, letter, market, organization, purchase, subcontract, tax, trial, user, voice, withholding |  |
+| `organization` | V1 | config | cash, dossier, letter, market, organization, purchase, subcontract, takeout, tax, trial, user, voice, withholding |  |
 | `ouvrage` | V36 | project | ticket |  |
 | `party` | V20 | cash, config, withholding | article, check, cost, dossier, field, letter, machine, market, mobile, need, opening, period, process, purchase, start, stock, subcontract, tax, ticket, timeline, trial, voice | ⚠ |
 | `party_rib` | V72 | cash | process |  |
@@ -137,19 +139,19 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `process_template_step` | V17 | cash, process | dossier, need, project | ⚠ |
 | `process_version` | V128 | — | process |  |
 | `process_version_step` | V128 | — | cash, process |  |
-| `project` | V5 | config, project | article, cash, check, common, cost, document, dossier, event, field, guard, home, letter, machine, market, need, opening, organization, period, process, purchase, quality, security, start, stock, subcontract, tax, ticket, timeline, trial, user, voice, withholding |  |
+| `project` | V5 | config, project | article, auth, cash, check, common, cost, document, dossier, event, field, guard, home, letter, machine, market, need, opening, organization, period, process, purchase, quality, security, start, stock, subcontract, takeout, tax, ticket, timeline, trial, user, voice, withholding |  |
 | `project_article` | V105 | project | article, market, mobile, need, purchase, quality, stock, subcontract |  |
-| `project_member` | V8 | config, project | document, field, mobile, process, role, security, ticket, user, voice |  |
+| `project_member` | V8 | auth, config, project | document, field, mobile, process, role, security, ticket, user, voice | ⚠ |
 | `project_process_template` | V18 | process | project |  |
 | `project_role_assignee` | V27 | process | project |  |
 | `project_start_skip` | V108 | project | — |  |
-| `purchase_order` | V32 | purchase | cash, cost, dossier, field, need, period, process, subcontract |  |
-| `purchase_order_line` | V32 | — | cost, field, need, process, purchase, stock, subcontract |  |
+| `purchase_order` | V32 | purchase | cash, cost, dossier, field, letter, need, period, process, subcontract |  |
+| `purchase_order_line` | V32 | — | cost, field, letter, need, process, purchase, stock, subcontract |  |
 | `purchase_tax` | V114 | purchase | cash, withholding |  |
 | `purchase_tax_value` | V114 | purchase | — |  |
 | `push_device` | V171 | notice, security | — | ⚠ |
 | `quality_test` | V119 | quality | — |  |
-| `role` | V1 | config, role | dossier, need, process, project, security, start, ticket, timeline, user |  |
+| `role` | V1 | config, role | auth, dossier, need, process, project, security, start, ticket, timeline, user |  |
 | `role_permission` | V1 | config, role | cash, field, process, project, security |  |
 | `second_step` | V133 | auth | — |  |
 | `second_step_code` | V133 | auth | — |  |
@@ -159,18 +161,18 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `site_day_condition` | V127 | field | — |  |
 | `site_day_line` | V126 | field | article, machine, mobile, subcontract |  |
 | `site_day_phone` | V138 | mobile | — |  |
-| `site_entry` | V76 | field | article, cash, dossier, mobile, notice, period, process, trial |  |
+| `site_entry` | V76 | field | article, cash, dossier, mobile, notice, period, process, subcontract, trial |  |
 | `site_media` | V76 | field | cash, dossier, mobile |  |
-| `site_message` | V166 | voice | dossier, notice, process, subcontract, timeline, trial |  |
+| `site_message` | V166 | voice | dossier, notice, period, process, subcontract, timeline, trial |  |
 | `site_message_link` | V166 | voice | dossier, subcontract |  |
-| `site_message_part` | V166 | voice | dossier, mobile, notice |  |
+| `site_message_part` | V166 | voice | dossier, mobile, notice, takeout |  |
 | `site_message_phone` | V169 | voice | mobile, notice |  |
 | `site_problem` | V137 | mobile | — |  |
 | `site_problem_media` | V137 | mobile | — |  |
 | `site_request` | V153 | need | dossier, notice, process, subcontract, timeline, trial, voice |  |
 | `site_request_act` | V153 | need | dossier, subcontract, trial |  |
 | `site_request_photo` | V153 | need | dossier |  |
-| `site_resource` | V126 | field | article, machine, mobile, need, subcontract, timeline |  |
+| `site_resource` | V126 | field, machine | article, mobile, need, subcontract, timeline | ⚠ |
 | `site_resource_rate` | V126 | field | — |  |
 | `site_team` | V151 | field | mobile, timeline |  |
 | `site_team_line` | V151 | field | — |  |
@@ -187,30 +189,36 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `stock_exit` | V129 | stock | article |  |
 | `stock_exit_line` | V129 | stock | article, need |  |
 | `stock_exit_photo` | V129 | stock | — |  |
-| `stock_item` | V30 | stock | article, field, imports, need, purchase, subcontract, timeline |  |
+| `stock_item` | V30 | stock | article, field, imports, letter, machine, need, purchase, subcontract, timeline |  |
 | `stock_location` | V30 | stock | field, need, purchase, subcontract |  |
-| `stock_move` | V30 | — | article, need, purchase, stock, subcontract |  |
+| `stock_move` | V30 | — | article, machine, need, purchase, stock, subcontract |  |
 | `stock_move_document` | V31 | stock | — |  |
 | `sub_advance_word` | V158 | subcontract | — |  |
 | `sub_amendment` | V89 | subcontract | — |  |
-| `sub_amendment_line` | V89 | subcontract | article |  |
-| `sub_attachment` | V87 | subcontract | article, cash, dossier, opening, project, start, tax |  |
-| `sub_attachment_line` | V87 | subcontract | article, tax |  |
+| `sub_amendment_line` | V89 | subcontract | article, cash, stock |  |
+| `sub_attachment` | V87 | subcontract | article, cash, dossier, opening, period, project, start, stock, tax |  |
+| `sub_attachment_line` | V87 | subcontract | article, stock, tax |  |
 | `sub_charge` | V87 | subcontract | — |  |
-| `sub_contract` | V87 | subcontract | article, cash, dossier, field, machine, market, mobile, need, opening, project, start, stock, tax, voice |  |
+| `sub_contract` | V87 | subcontract | article, cash, dossier, field, letter, machine, market, mobile, need, opening, period, project, start, stock, tax, voice |  |
 | `sub_contract_check` | V120 | subcontract | dossier |  |
 | `sub_contract_clause` | V120 | subcontract | — |  |
 | `sub_contract_fact` | V173 | subcontract | — |  |
-| `sub_contract_line` | V87 | subcontract | article, field, tax |  |
+| `sub_contract_line` | V87 | subcontract | article, cash, field, stock, tax |  |
+| `sub_contract_text` | V178 | subcontract | — |  |
 | `sub_day_added` | V173 | subcontract | — |  |
 | `sub_dispute` | V162 | subcontract | cash |  |
 | `sub_guarantee` | V156 | subcontract | cash |  |
+| `sub_model` | V178 | subcontract | — |  |
+| `sub_model_version` | V178 | subcontract | — |  |
 | `sub_statement_answer` | V162 | subcontract | cash |  |
 | `sub_supply_term` | V155 | subcontract | — |  |
+| `sub_text_setting` | V178 | subcontract | — |  |
 | `sub_wage_word` | V156 | subcontract | cash |  |
 | `supplier_item_name` | V144 | purchase | stock |  |
 | `supplier_quote` | V144 | purchase | — |  |
 | `supplier_quote_line` | V144 | purchase | stock |  |
+| `support_access` | V180 | auth | — |  |
+| `support_view` | V180 | auth | — |  |
 | `tag` | V10 | — | document |  |
 | `tax_calendar_item` | V86 | cash | withholding |  |
 | `tax_rate` | V109 | tax | — |  |
@@ -221,7 +229,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `toxic_pair_override` | V1 | user | — |  |
 | `trial_setting` | V175 | trial | — |  |
 | `trouble` | V175 | trial | — |  |
-| `user_role` | V1 | config, user | cash, field, process, project, role, security, start, ticket |  |
+| `user_role` | V1 | auth, config, user | cash, field, process, project, role, security, start, ticket | ⚠ |
 | `voice_phone` | V168 | voice | — |  |
 | `voice_setting` | V166 | voice | need, trial |  |
 | `withholding_certificate` | V116 | market, withholding | timeline | ⚠ |

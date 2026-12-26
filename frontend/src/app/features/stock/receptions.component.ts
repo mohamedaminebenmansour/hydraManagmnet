@@ -95,7 +95,7 @@ export class ReceptionsComponent {
   protected readonly filters = computed<FilterDef[]>(() => [
     { key: 'status', label: 'État', icon: 'pi-tag', kind: 'select', options: [{ value: 'DRAFT', label: 'Brouillon' }, { value: 'POSTED', label: 'Réceptionné' }, { value: 'CANCELLED', label: 'Annulé' }] },
     { key: 'projectId', label: 'Chantier', icon: 'pi-briefcase', kind: 'select', options: this.sites() },
-    { key: 'todo', label: 'À faire', icon: 'pi-clock', kind: 'select', options: [{ value: 'CONFIRM', label: 'À confirmer par nous' }, { value: 'GAP', label: 'À réclamer au fournisseur' }] },
+    { key: 'todo', label: 'À faire', icon: 'pi-clock', kind: 'select', options: [{ value: 'CONFIRM', label: 'À confirmer par nous' }, { value: 'GAP', label: 'À réclamer au fournisseur' }, { value: 'INVOICE', label: 'Sans facture validée' }] },
     { key: 'from', label: 'Du', icon: 'pi-calendar', kind: 'date' }, { key: 'to', label: 'Au', icon: 'pi-calendar', kind: 'date' },
   ]);
   protected readonly canReceive = computed(() => this.auth.can(PERM.STOCK_MOVE));

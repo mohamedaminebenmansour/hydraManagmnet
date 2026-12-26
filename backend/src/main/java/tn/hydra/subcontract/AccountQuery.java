@@ -227,14 +227,14 @@ public class AccountQuery {
     /** Columns: id, contract, source, ref, date, label, who, quantity, amount, decision, note, unit price, cancelled, unit, decided by, version, sheet now. */
     static final String CHARGE_SQL = """
             select c.id, c.contract_id, c.source, coalesce(c.stock_move_id, c.movement_id, c.lent_ref), coalesce(sm.move_date, m.movement_date, c.lent_day),
-                   coalesce(i.name || case when hydra_handed_qty(sm.id) < 0 then ' (rendu)' else '' end, c.lent_name, m.label, m.number, 'Paiement'), coalesce(t.name, mt.name, a.full_name),
-                   coalesce(hydra_handed_qty(sm.id), c.quantity), case c.source when 'STOCK' then round(hydra_handed_qty(sm.id) * c.unit_price, 3) when 'LENT' then coalesce(round(c.quantity * c.unit_price, 3), 0) when 'LATE' then c.unit_price else m.amount end, c.decision, c.note, c.unit_price,
-                   c.source = 'STOCK' and hydra_handed_qty(sm.id) = 0 or c.source = 'PAYMENT' and not (m.status = 'POSTED' and m.reverses_id is null
+                   coalesce(i.name || case when hq.q < 0 then ' (rendu)' else '' end, c.lent_name, m.label, m.number, 'Paiement'), coalesce(t.name, mt.name, a.full_name),
+                   coalesce(hq.q, c.quantity), case c.source when 'STOCK' then round(hq.q * c.unit_price, 3) when 'LENT' then coalesce(round(c.quantity * c.unit_price, 3), 0) when 'LATE' then c.unit_price else m.amount end, c.decision, c.note, c.unit_price,
+                   c.source = 'STOCK' and hq.q = 0 or c.source = 'PAYMENT' and not (m.status = 'POSTED' and m.reverses_id is null
                                                  and not exists (select 1 from cash_movement r where r.reverses_id = m.id and r.status = 'POSTED')),
                    coalesce(sm.uom, i.uom, c.unit), coalesce(u.full_name, u.email), c.version,
                    case when c.source = 'LENT' and coalesce(sl.quantity, 0) <> c.quantity then coalesce(sl.quantity, 0) end
               from sub_charge c
-              left join stock_move sm on sm.id = c.stock_move_id left join stock_item i on i.id = sm.item_id left join party t on t.id = sm.party_id
+              left join stock_move sm on sm.id = c.stock_move_id left join lateral (select hydra_handed_qty(sm.id) as q offset 0) hq on true left join stock_item i on i.id = sm.item_id left join party t on t.id = sm.party_id
               left join cash_movement m on m.id = c.movement_id left join party mt on mt.id = m.party_id
               left join app_user u on u.id = c.decided_by left join app_user a on a.id = c.lent_author
               left join sub_lent sl on c.source = 'LENT' and sl.contract_id = c.contract_id and sl.ref = c.lent_ref

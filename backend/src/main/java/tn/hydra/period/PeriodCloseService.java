@@ -9,6 +9,8 @@ import tn.hydra.check.CheckMonth;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.exception.ResourceNotFoundException;
+import tn.hydra.guard.Control;
+import tn.hydra.guard.ControlGate;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 
@@ -51,14 +53,18 @@ public class PeriodCloseService {
 
     public record ReopenRequest(String month, UUID projectId, String reason) {}
 
+    private static final tools.jackson.databind.ObjectMapper JSON = new tools.jackson.databind.ObjectMapper();
+
     private final JdbcTemplate jdbc;
+    private final ControlGate gate;
     private final AppUserRepository users;
     private final EventLogService audit;
     private final MonthChecks checks;
     private final CheckMonth proofs;
 
     public PeriodCloseService(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit,
-                              MonthChecks checks, CheckMonth proofs) {
+                              MonthChecks checks, CheckMonth proofs, ControlGate gate) {
+        this.gate = gate;
         this.proofs = proofs;
         this.jdbc = jdbc;
         this.users = users;
@@ -149,16 +155,22 @@ public class PeriodCloseService {
         if (!blocks.isEmpty() && (force.isEmpty() || !Boolean.TRUE.equals(me.getIsOwner()))) {
             throw new BusinessRuleException(blocks.get(0).code(), blocks.get(0).message());
         }
+        List<MonthChecks.Check> left = checks.warnings(me, month, projectId);                 // read before the close: it is the list the person saw
+        List<MonthChecks.Soft> soft = checks.soft(me, month, projectId);
         UUID id = jdbc.queryForObject("""
                 insert into period_close (org_id, project_id, month, closed_by) values (?, ?, ?, ?) returning id
                 """, UUID.class, me.getOrgId(), projectId, month, me.getId());
         if (projectId == null) proofs.take(me, id, month);               // T38 S3: the picture of the controls, once
-        audit.log("PERIOD_CLOSED", "period_close", id,
-                "{\"month\":\"" + month + "\",\"projectId\":" + (projectId == null ? "null" : "\"" + projectId + "\"")
-                        + (blocks.isEmpty() ? "" : ",\"forcedWith\":["
-                                + String.join(",", blocks.stream().map(b -> "\"" + b.code() + "\"").toList())
-                                + "],\"reason\":\"" + force.replace("\\", "\\\\").replace("\"", "\\\"")
-                                        .replaceAll("\\s", " ") + "\"") + "}");
+        // T42 (MB8, MB9): the controls of the company ask their reason here, and the whole list of the day is kept with it.
+        gate.pass(me, "period_close", id, projectId, soft.stream().filter(s -> s.mode() != Control.Mode.BLOCK).map(MonthChecks.Soft::found).toList(), force);
+        Map<String, Object> kept = new java.util.LinkedHashMap<>();
+        kept.put("month", month.toString());
+        kept.put("projectId", projectId == null ? null : projectId.toString());
+        if (!blocks.isEmpty()) kept.put("forcedWith", blocks.stream().map(MonthChecks.Check::code).toList());
+        if (!force.isEmpty()) kept.put("reason", force.replaceAll("\\s", " "));
+        List<String> missing = java.util.stream.Stream.concat(blocks.stream(), left.stream()).map(MonthChecks.Check::message).toList();
+        if (!missing.isEmpty()) kept.put("missing", missing);
+        audit.log("PERIOD_CLOSED", "period_close", id, JSON.writeValueAsString(kept));
         return state(auth, month, projectId);
     }
 

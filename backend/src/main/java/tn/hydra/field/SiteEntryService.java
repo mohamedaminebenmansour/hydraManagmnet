@@ -16,6 +16,7 @@ import tn.hydra.common.BusinessRuleException;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.guard.ControlGate;
 import tn.hydra.purchase.BonLivraisonService;
+import tn.hydra.stock.SitePlaces;
 import tn.hydra.user.AppUser;
 
 import java.math.BigDecimal;
@@ -78,12 +79,14 @@ public class SiteEntryService {
     private final SiteEntryChecks checks;
     private final AnswerVoice voices;
     private final PaperBecomes papers;
+    private final SitePlaces stores;
 
     @PersistenceContext
     private EntityManager em;
 
     public SiteEntryService(JdbcTemplate jdbc, SiteEntryQuery query, SiteEntryIntake intake, BonLivraisonService receipts, PaymentFacade payments, CashService cash,
-                            EventLogService audit, SiteEntryChecks checks, AnswerVoice voices, PaperBecomes papers) {
+                            EventLogService audit, SiteEntryChecks checks, AnswerVoice voices, PaperBecomes papers, SitePlaces stores) {
+        this.stores = stores;
         this.papers = papers;
         this.voices = voices;
         this.checks = checks;
@@ -155,8 +158,7 @@ public class SiteEntryService {
     // ---- what the entry becomes ----
 
     private UUID receipt(Authentication auth, Row e, Reception r) {
-        if (r == null || r.locationId() == null) throw new BadRequestException("LOCATION_REQUIRED", "Choisissez le lieu de réception.");
-        if (r.lines() == null || r.lines().isEmpty()) throw new BadRequestException("LINES_REQUIRED", "Ajoutez au moins un article reçu.");
+        if (r == null || r.lines() == null || r.lines().isEmpty()) throw new BadRequestException("LINES_REQUIRED", "Ajoutez au moins un article reçu.");
         List<BonLivraisonService.CreateBlLineRequest> lines = new ArrayList<>();
         for (Line l : r.lines()) {
             if (l.itemId() == null || l.quantity() == null || l.quantity().signum() <= 0) {
@@ -165,7 +167,7 @@ public class SiteEntryService {
             lines.add(new BonLivraisonService.CreateBlLineRequest(l.bcLineId(), l.itemId(), l.quantity(), l.uom(), null));
         }
         BonLivraisonService.BlResponse bl = receipts.create(auth, new BonLivraisonService.CreateBlRequest(e.projectId(), r.bcId(),
-                r.partyId(), first(r.reference(), e.paperRef()), r.locationId(), e.documentId(), e.note(), lines));
+                r.partyId(), first(r.reference(), e.paperRef()), r.locationId() == null ? stores.only(query.me(auth), e.projectId()) : r.locationId(), e.documentId(), e.note(), lines));
         receipts.post(auth, bl.id());
         return bl.id();
     }

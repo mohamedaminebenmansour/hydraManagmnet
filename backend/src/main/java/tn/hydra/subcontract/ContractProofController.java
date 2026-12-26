@@ -24,9 +24,11 @@ public class ContractProofController {
     private static final String VALIDATE = "hasAuthority('PERM_SUBCONTRACT_VALIDATE')";
 
     private final ContractProofService proofs;
+    private final ContractReady ready;
     private final SubcontractAccess access;
 
-    public ContractProofController(ContractProofService proofs, SubcontractAccess access) {
+    public ContractProofController(ContractProofService proofs, SubcontractAccess access, ContractReady ready) {
+        this.ready = ready;
         this.proofs = proofs;
         this.access = access;
     }
@@ -37,6 +39,13 @@ public class ContractProofController {
     @PreAuthorize("hasAuthority('PERM_SUBCONTRACT_READ')")
     public ContractProofService.Page page(@PathVariable UUID id, Authentication auth) {
         return proofs.page(access.me(auth), id);
+    }
+
+    /** T42: what is missing before he works. */
+    @GetMapping("/ready")
+    @PreAuthorize("hasAuthority('PERM_SUBCONTRACT_READ')")
+    public ContractReady.Ready ready(@PathVariable UUID id, Authentication auth) {
+        return ready.read(access.me(auth), id);
     }
 
     @PutMapping

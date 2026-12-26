@@ -24,6 +24,8 @@ import { AttachmentFormComponent } from './attachment-form.component';
 import { ChargeAddComponent } from './charge-add.component';
 import { ContractFormComponent } from './contract-form.component';
 import { ContractFactsComponent } from './contract-facts.component';
+import { ContractReadyComponent } from './contract-ready.component';
+import { ContractTextComponent } from './contract-text.component';
 import { ContractProofsComponent } from './contract-proofs.component';
 import { OpeningFormComponent } from './opening-form.component';
 import { ReleaseFormComponent } from './release-form.component';
@@ -32,6 +34,7 @@ import { DECISIONS, SOURCES, STATES, qtyText, rateText, readNumber, releasedText
 import { LawPapersComponent } from './law-papers.component';
 import { SupplyTableComponent } from './supply-table.component';
 import { StartMarkComponent } from '@app/features/depart/start-mark.component';
+import { RemindComponent } from '@app/features/letter/remind.component';
 
 type TabKey = 'compte' | 'travaux' | 'attachements' | 'deductions' | 'paiements' | 'contrat';
 
@@ -53,7 +56,7 @@ const ATT_LOOK: Record<string, StatusLook> = {
  */
 @Component({
   selector: 'app-contract',
-  imports: [DossierLinkComponent, StartMarkComponent, HistoryComponent, AmendmentFormComponent, AttachmentFormComponent, ButtonComponent, ChargeAddComponent, ContractFactsComponent, ContractFormComponent, ContractProofsComponent, DocumentFileActionsComponent, ErrorComponent, GridComponent, IconComponent,
+  imports: [ContractTextComponent, RemindComponent, DossierLinkComponent, StartMarkComponent, HistoryComponent, AmendmentFormComponent, AttachmentFormComponent, ButtonComponent, ChargeAddComponent, ContractFactsComponent, ContractFormComponent, ContractProofsComponent, ContractReadyComponent, DocumentFileActionsComponent, ErrorComponent, GridComponent, IconComponent,
     OpeningFormComponent, ReleaseFormComponent, LawPapersComponent, ContractHandsComponent, StatementAnswerComponent, SubAdvanceComponent, SupplyTableComponent,
     MoneyComponent, PageComponent, StatusComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -188,6 +191,17 @@ export class ContractComponent {
   /** Beside the account: without it the page stays whole. */
   private loadInvoices(): void {
     this.api.invoices(this.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: b => this.invoices.set(b), error: () => this.invoices.set(null) });
+  }
+
+  /** T42: read again when the contract changes, or only his guarantee. */
+  private readonly said = signal(0);
+  protected readonly mark = computed(() => [this.data(), this.said()]);
+  protected again(): void { this.said.update(n => n + 1); }
+
+  /** To the part of « Contrat » that corrects a missing thing. The parts load one after the other, so it goes there twice. */
+  protected goFix(code: string): void {
+    this.show('contrat');
+    for (const wait of [150, 900]) setTimeout(() => document.getElementById('ct-' + code.toLowerCase())?.scrollIntoView({ block: 'start' }), wait);
   }
 
   protected show(t: TabKey | undefined): void {

@@ -1,5 +1,7 @@
+import { remindPlace } from '@app/features/letter/letter-words';
 import { PERM } from '@app/core/permissions';
 import { actionTarget } from '@app/core/services/my-actions.service';
+import { nearDay } from '@app/shared/day-words';
 import { IconName } from '@app/shared/ui/icons';
 import { HomeLine } from './home.api';
 
@@ -78,6 +80,8 @@ export const KINDS: Record<string, Kind> = {
     opens: l => l.target ? ['/stock/factures/' + l.target] : ['/stock/factures', { status: 'DRAFT' }] },
   TO_PRICE: { icon: 'delivery', one: 'Livraison sans prix, à valoriser', many: 'Livraisons sans prix, à valoriser',
     date: 'La plus ancienne :', opens: () => ['/stock/a-valoriser', { status: 'NO_PRICE' }] },
+  SUB_START: { icon: 'team', one: 'Sous-traitant : il manque des choses pour commencer', many: 'Sous-traitants : il manque des choses pour commencer',
+    detail: l => l.oldest ? `Début : ${nearDay(l.oldest)}` : '', opens: l => [l.target ? '/sous-traitants/' + l.target : '/sous-traitants'] },
   SUB_ATTACHMENT: { icon: 'team', one: 'Attachement de sous-traitant à valider', many: 'Attachements de sous-traitants à valider',
     date: 'Période jusqu\'au', opens: l => l.target ? ['/sous-traitants/' + l.target, { onglet: 'attachements' }] : ['/sous-traitants'] },
   SUB_CONTESTED: { icon: 'team', one: 'Sous-traitant : ligne contestée à décider', many: 'Sous-traitants : lignes contestées à décider',
@@ -114,6 +118,8 @@ export const KINDS: Record<string, Kind> = {
     detail: () => 'Le jour prévu est passé', opens: l => ['/essais-chantier', (l.target ? { essai: l.target } : { state: 'LATE' }) as Record<string, string>] },
   LETTER_ANSWER: { icon: 'send', one: 'Courrier reçu, à répondre', many: 'Courriers reçus, à répondre',
     date: 'Le plus ancien :', opens: l => ['/courriers', (l.target ? { courrier: l.target } : { state: 'TO_ANSWER' }) as Record<string, string>] },
+  REMIND: { icon: 'send', one: 'Relance à envoyer ou à refaire', many: 'Relances à envoyer ou à refaire',
+    date: 'La plus ancienne :', opens: l => { const [kind, id, market] = (l.target ?? '').split(':'); return remindPlace(kind, id, market) ?? ['/courriers']; } },
   LETTER_CHASE: { icon: 'document', one: 'Courrier envoyé, sans cachet ou sans réponse', many: 'Courriers envoyés, sans cachet ou sans réponse',
     date: 'Le plus ancien :', opens: l => ['/courriers', (l.target ? { courrier: l.target } : { state: 'TO_PROVE,WAITING' }) as Record<string, string>] },
   CHECK_GAP: { icon: 'compare', one: 'Deux preuves : écart à régler', many: 'Deux preuves : écarts à régler', opens: () => ['/deux-preuves', { status: 'GAP' }] },

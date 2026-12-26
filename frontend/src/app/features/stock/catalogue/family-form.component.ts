@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { serverMessage } from '@app/core/services/bank.service';
+import { num, qty } from '@app/features/field/site-day-words';
 import { FieldComponent } from '@app/shared/forms/field.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
@@ -27,6 +28,10 @@ const newTrait = (): Trait => ({ id: null, label: '', kind: 'CHOICE', before: ''
     </div>
     <label class="tick"><input #w type="checkbox" [checked]="named()" (change)="named.set(w.checked)" /> Écrire le nom de la famille au début du nom des articles</label>
     <label class="tick"><input #tc type="checkbox" [checked]="toCount()" (change)="toCount.set(tc.checked)" /> À compter à chaque livraison (matériel cher, ou qui disparaît)</label>
+    <label class="tick"><input #fl type="checkbox" [checked]="fuel()" (change)="fuel.set(fl.checked)" /> Carburant des engins (les litres sortis du dépôt se comparent aux fiches du jour)</label>
+    @if (toCount()) {
+      <hydra-field label="Chutes acceptées chez un sous-traitant (%)" for="fa-tol" [optional]="true" help="Vide : le chiffre de l'entreprise (« Contrôles »)."><input #tl id="fa-tol" class="hy-input" inputmode="decimal" autocomplete="off" [value]="tolerance()" (input)="tolerance.set(tl.value)" /></hydra-field>
+    }
     <p class="example">Exemple de nom : <strong>{{ example() }}</strong></p>
 
     <h2>Caractéristiques, dans l'ordre du nom</h2>
@@ -119,6 +124,8 @@ export class FamilyFormComponent {
   protected readonly unit = signal('U');
   protected readonly named = signal(true);
   protected readonly toCount = signal(false);
+  protected readonly fuel = signal(false);
+  protected readonly tolerance = signal('');
   protected readonly stopped = signal(false);
   protected readonly traits = signal<Trait[]>([]);
   readonly touched = signal(false);
@@ -144,6 +151,8 @@ export class FamilyFormComponent {
         this.unit.set(f?.unit ?? 'U');
         this.named.set(f?.named ?? true);
         this.toCount.set(f?.toCount ?? false);
+        this.fuel.set(f?.fuel ?? false);
+        this.tolerance.set(f?.tolerance == null ? '' : qty(f.tolerance));
         this.stopped.set(f?.stopped ?? false);
         this.traits.set(f ? structuredClone(f.traits) : [{ ...newTrait(), label: 'DN', kind: 'NUMBER', before: 'DN', required: true, identity: true, mainSize: true }]);
         this.touched.set(false);
@@ -182,7 +191,9 @@ export class FamilyFormComponent {
 
   protected save(): void {
     if (this.busy()) return;
-    const f = this.family(), draft: FamilyDraft = { name: this.name(), prefix: this.prefix(), unit: this.unit(), named: this.named(), toCount: this.toCount(), order: f?.order ?? null!, stopped: this.stopped(), version: f?.version ?? null,
+    const text = this.tolerance().trim(), tolerance = text && this.toCount() ? num(text) : null;
+    if (tolerance !== null && (tolerance === undefined || Number.isNaN(tolerance) || tolerance < 0 || tolerance > 100)) { this.refused.set('Chutes acceptées : écrivez un nombre de 0 à 100.'); return; }
+    const f = this.family(), draft: FamilyDraft = { name: this.name(), prefix: this.prefix(), unit: this.unit(), named: this.named(), toCount: this.toCount(), tolerance, fuel: this.fuel(), order: f?.order ?? null!, stopped: this.stopped(), version: f?.version ?? null,
       traits: this.traits().map(t => ({ ...t, choices: t.choices.filter(c => c.key || c.label.trim()) })) };
     this.busy.set(true);
     this.refused.set('');

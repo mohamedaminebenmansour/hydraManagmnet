@@ -27,6 +27,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 /** R-54-12 (docs/modules/market/argent-a-reclamer.md): what can be asked to the clients, found again each time, with what was already decided. */
 @Service
@@ -116,7 +117,7 @@ public class ClaimQuery {
         UUID market = jdbc.queryForList("select market_id from mkt_claim where id = ? and org_id = ? and cancelled_at is null", UUID.class, id, me.getOrgId()).stream().findFirst()
                 .orElseThrow(() -> new ResourceNotFoundException("CLAIM_NOT_FOUND", "Réclamation introuvable, ou annulée."));
         Header h = access.header(me, market, MarketAccess.READ);
-        return stored(me, List.of(h)).stream().map(Stored::row).filter(r -> id.equals(r.id())).findFirst().orElseThrow(() -> new ResourceNotFoundException("CLAIM_NOT_FOUND", "Réclamation introuvable."));
+        return stored(me, List.of(h), bills.mayEach(me, MarketAccess.WRITE)).stream().map(Stored::row).filter(r -> id.equals(r.id())).findFirst().orElseThrow(() -> new ResourceNotFoundException("CLAIM_NOT_FOUND", "Réclamation introuvable."));
     }
 
     /** The chantiers with a market this person sees, for the filter. */
@@ -136,13 +137,14 @@ public class ClaimQuery {
     List<Row> read(AppUser me, String perm, UUID marketId) {
         List<Header> heads = marketId == null ? access.headers(me, perm) : List.of(access.header(me, marketId, perm));
         if (heads.isEmpty()) return List.of();
-        List<Stored> decided = stored(me, heads);
-        List<Row> out = new ArrayList<>(found(me, heads, decided));
+        Predicate<Header> may = bills.mayEach(me, MarketAccess.WRITE);
+        List<Stored> decided = stored(me, heads, may);
+        List<Row> out = new ArrayList<>(found(me, heads, decided, may));
         decided.forEach(s -> out.add(s.row()));
         return out;
     }
 
-    private List<Row> found(AppUser me, List<Header> heads, List<Stored> decided) {
+    private List<Row> found(AppUser me, List<Header> heads, List<Stored> decided, Predicate<Header> may) {
         ClaimSettings.Settings s = settings.of(me.getOrgId());
         List<LateInterest.Rate> rates = settings.rates(me.getOrgId()).stream().map(r -> new LateInterest.Rate(r.startsOn(), r.rate())).toList();
         Map<UUID, Facts> facts = facts(me.getOrgId());
@@ -157,37 +159,37 @@ public class ClaimQuery {
             mine.stream().map(Row::stopId).filter(java.util.Objects::nonNull).forEach(asked::add);
             if (f.advancePercent() != null && h.advanceAmount().signum() == 0 && !once.contains(Kind.ADVANCE)) {
                 BigDecimal estimate = ClaimRules.advance(markets.amountHt(me, h), f.advancePercent());
-                out.add(proposal(me, h, Kind.ADVANCE, null, "Le marché prévoit une avance de " + ClaimWords.number(f.advancePercent()) + " %. Aucune avance n'est enregistrée.", estimate,
+                out.add(proposal(may, h, Kind.ADVANCE, null, "Le marché prévoit une avance de " + ClaimWords.number(f.advancePercent()) + " %. Aucune avance n'est enregistrée.", estimate,
                         estimate == null ? "Montant du marché à saisir" : null, List.of()));
             }
             ExtraClaims.Found extra = extras.found(me.getOrgId(), h.projectId());
-            if (extra != null && extra.priced() > 0) out.add(extraWork(me, h, extra));
+            if (extra != null && extra.priced() > 0) out.add(extraWork(may, h, extra));
             Long days = ClaimRules.updateDays(f.offer(), f.start() != null ? f.start() : f.notified(), s.updateDays());
             if (days != null && !once.contains(Kind.PRICE_UPDATE)) {
-                out.add(proposal(me, h, Kind.PRICE_UPDATE, null, days + " jours entre l'offre et " + (f.start() != null ? "l'ordre de commencer" : "la notification") + " : plus que " + s.updateDays() + ".", null,
+                out.add(proposal(may, h, Kind.PRICE_UPDATE, null, days + " jours entre l'offre et " + (f.start() != null ? "l'ordre de commencer" : "la notification") + " : plus que " + s.updateDays() + ".", null,
                         "Montant à calculer avec la formule du marché", List.of()));
             }
             if (f.accepted()) {
-                Row late = interest(me, h, s, rates, mine);
+                Row late = interest(me, h, s, rates, mine, may);
                 if (late != null) out.add(late);
             }
             for (Stop x : stops.getOrDefault(h.id(), List.of())) {
-                if (!asked.contains(x.id())) out.add(proposal(me, h, Kind.INDEMNITY, x.id(), x.text(), null, "Montant des frais à calculer", List.of()));
+                if (!asked.contains(x.id())) out.add(proposal(may, h, Kind.INDEMNITY, x.id(), x.text(), null, "Montant des frais à calculer", List.of()));
             }
         }
         return out;
     }
 
     /** T122 (TP6): the works that have a price. The others are said, and never hold these back. */
-    private Row extraWork(AppUser me, Header h, ExtraClaims.Found x) {
+    private Row extraWork(Predicate<Header> may, Header h, ExtraClaims.Found x) {
         String reason = x.priced() + (x.priced() > 1 ? " travaux notés du " + ClaimWords.day(x.first()) + " au " + ClaimWords.day(x.last()) : " travail noté le " + ClaimWords.day(x.first())) + "."
                 + (x.waiting() > 0 ? " " + x.waiting() + (x.waiting() > 1 ? " autres attendent un prix." : " autre attend un prix.") : "");
         return new Row(null, h.id(), h.reference(), h.projectId(), h.projectName(), h.partyName(), Kind.EXTRA_WORK, null, reason, x.amount(), null, List.of(), null, null, null, null, x.detail(), null, null, null, null, null,
-                State.FOUND, x.due(), LocalDate.now(MarketAccess.TUNIS).isAfter(x.due()), null, 0, bills.may(me, h, MarketAccess.WRITE));
+                State.FOUND, x.due(), LocalDate.now(MarketAccess.TUNIS).isAfter(x.due()), null, 0, may.test(h));
     }
 
     /** AR4, AR5: the interest of every bill, less what was already asked or given up. */
-    private Row interest(AppUser me, Header h, ClaimSettings.Settings s, List<LateInterest.Rate> rates, List<Row> mine) {
+    private Row interest(AppUser me, Header h, ClaimSettings.Settings s, List<LateInterest.Rate> rates, List<Row> mine, Predicate<Header> may) {
         LocalDate today = LocalDate.now(MarketAccess.TUNIS);
         List<BillLine> lines = new ArrayList<>();
         LocalDate missing = null;
@@ -204,12 +206,12 @@ public class ClaimQuery {
         if (missing == null && (rest.signum() <= 0 || rest.compareTo(s.minAmount()) < 0)) return null;
         String reason = lines.size() + (lines.size() > 1 ? " décomptes payés ou à payer" : " décompte payé ou à payer") + " après le délai."
                 + (before.signum() > 0 ? " Déjà demandé : " + ClaimWords.money(before) + " TND." : "");
-        return proposal(me, h, Kind.LATE_INTEREST, null, reason, missing != null ? null : rest, missing != null ? "Taux d'intérêt à saisir à partir du " + ClaimWords.day(missing) : null, lines);
+        return proposal(may, h, Kind.LATE_INTEREST, null, reason, missing != null ? null : rest, missing != null ? "Taux d'intérêt à saisir à partir du " + ClaimWords.day(missing) : null, lines);
     }
 
-    private Row proposal(AppUser me, Header h, Kind kind, UUID stop, String reason, BigDecimal amount, String missing, List<BillLine> lines) {
+    private Row proposal(Predicate<Header> may, Header h, Kind kind, UUID stop, String reason, BigDecimal amount, String missing, List<BillLine> lines) {
         return new Row(null, h.id(), h.reference(), h.projectId(), h.projectName(), h.partyName(), kind, stop, reason, amount, missing, lines, null, null, null, null, null, null, null, null, null, null, State.FOUND, null, false,
-                null, 0, bills.may(me, h, MarketAccess.WRITE));
+                null, 0, may.test(h));
     }
 
     /** accepted: at least one bill has the date from which the payment is counted. */
@@ -237,7 +239,7 @@ public class ClaimQuery {
         return cause + " : arrêt du " + ClaimWords.day(first) + (last == null ? ", encore en cours" : " au " + ClaimWords.day(last)) + ", " + days + (days > 1 ? " jours." : " jour.");
     }
 
-    private List<Stored> stored(AppUser me, List<Header> heads) {
+    private List<Stored> stored(AppUser me, List<Header> heads, Predicate<Header> may) {
         ClaimSettings.Settings s = settings.of(me.getOrgId());
         LocalDate today = LocalDate.now(MarketAccess.TUNIS);
         Map<UUID, Header> byId = new HashMap<>();
@@ -257,7 +259,7 @@ public class ClaimQuery {
             String reason = rs.getString(16) != null ? stopText(rs.getString(16), rs.getObject(17, LocalDate.class), rs.getObject(18, LocalDate.class), today) : rs.getString(21);
             return new Stored(new Row(rs.getObject(1, UUID.class), h.id(), h.reference(), h.projectId(), h.projectName(), h.partyName(), kind, rs.getObject(4, UUID.class), reason, rs.getBigDecimal(5), null, List.of(),
                     asked, rs.getString(9), answered, rs.getBigDecimal(11), rs.getString(19), rs.getString(6), rs.getString(12), rs.getString(7), rs.getString(15), rs.getObject(20, UUID.class), r.state(), r.due(), r.late(), rs.getString(13), rs.getInt(14),
-                    bills.may(me, h, MarketAccess.WRITE)), h.id());
+                    may.test(h)), h.id());
         }, me.getOrgId()).stream().filter(java.util.Objects::nonNull).toList();
     }
 

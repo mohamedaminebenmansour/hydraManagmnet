@@ -20,6 +20,8 @@ import { PushSettingsComponent } from './push-settings.component';
 import { PayCircuitComponent } from './pay-circuit.component';
 import { SizeCircuitComponent } from './size-circuit.component';
 import { SecondStepRuleComponent } from './second-step-rule.component';
+import { SupportAccessComponent } from './support-access.component';
+import { TakeoutComponent } from './takeout.component';
 import { TaxRatesComponent } from './tax-rates.component';
 import { normalizeMf, validateMf, formatMf,
   normalizeRib, validateRib, formatRib, ibanFromRib, formatIban
@@ -29,7 +31,7 @@ import { normalizeMf, validateMf, formatMf,
     selector: 'app-entreprise',
     imports: [
         HistoryComponent, FormsModule, ButtonModule, InputTextModule, SelectModule, TooltipModule,
-        LoadErrorComponent, GroupementPanelComponent, NoticeSettingsComponent, PayCircuitComponent, PushSettingsComponent, SizeCircuitComponent, SecondStepRuleComponent, TaxRatesComponent, ControlsComponent, FolderDefaultsComponent
+        LoadErrorComponent, GroupementPanelComponent, NoticeSettingsComponent, PayCircuitComponent, PushSettingsComponent, SizeCircuitComponent, SecondStepRuleComponent, SupportAccessComponent, TakeoutComponent, TaxRatesComponent, ControlsComponent, FolderDefaultsComponent
     ],
     template: `
     <div class="page">
@@ -134,6 +136,8 @@ import { normalizeMf, validateMf, formatMf,
           @if (mayPay) { <button class="tab" [class.active]="tab() === 'paiements'" (click)="tab.set('paiements')">Paiements</button> }
           <button class="tab" [class.active]="tab() === 'dossiers'" (click)="tab.set('dossiers')">Dossiers</button>
           <button class="tab" [class.active]="tab() === 'connexion'" (click)="tab.set('connexion')">Connexion</button>
+          @if (owner) { <button class="tab" [class.active]="tab() === 'donnees'" (click)="tab.set('donnees')">Mes données</button> }
+          @if (owner) { <button class="tab" [class.active]="tab() === 'support'" (click)="tab.set('support')">Support</button> }
         </div>
 
         @if (tab() === 'taux') { <div class="tab-content"><app-tax-rates /></div> }
@@ -143,6 +147,8 @@ import { normalizeMf, validateMf, formatMf,
         @if (tab() === 'dossiers') { <div class="tab-content"><app-folder-defaults /></div> }
         @if (tab() === 'emails') { <div class="tab-content"><app-push-settings /><app-notice-settings /></div> }
         @if (tab() === 'connexion') { <div class="tab-content"><app-second-step-rule /></div> }
+        @if (tab() === 'donnees' && owner) { <div class="tab-content"><app-takeout /></div> }
+        @if (tab() === 'support' && owner) { <div class="tab-content"><app-support-access /></div> }
 
         @if (tab() === 'identite') {
           <div class="tab-content">
@@ -419,6 +425,8 @@ export class EntrepriseComponent implements OnInit {
   saving = signal(false);
   staleProfile = signal(false);
   protected readonly mayPay = inject(AuthService).can(PERM.PROCESS_ADMIN);
+  /** T201: taking everything away and letting the support in are acts of the gérant alone. */
+  protected readonly owner = !!inject(AuthService).me()?.isOwner;
   tab = signal(inject(ActivatedRoute).snapshot.queryParamMap.get('onglet') ?? 'identite');
 
   logoUrl = '/api/company/logo';

@@ -9,7 +9,7 @@ export interface Choice { key: string | null; label: string; stopped: boolean }
 export interface Trait {
   id: string | null; label: string; kind: TraitKind; before: string; after: string; choices: Choice[]; required: boolean; identity: boolean; mainSize: boolean; inName: boolean; stopped: boolean;
 }
-export interface Family { id: string; prefix: string; name: string; unit: string; named: boolean; order: number; stopped: boolean; version: number; traits: Trait[]; toCount?: boolean }
+export interface Family { id: string; prefix: string; name: string; unit: string; named: boolean; order: number; stopped: boolean; version: number; traits: Trait[]; toCount?: boolean; tolerance?: number | null; fuel?: boolean }
 export interface BrandReason { id: string; label: string; stopped: boolean }
 export interface ItemFormData { families: Family[]; brandReasons: BrandReason[]; sizes: string[] }
 

@@ -11,7 +11,9 @@ import tn.hydra.document.domain.DocType;
 import tn.hydra.document.service.PaperFiling;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.guard.CompanyLists;
+import tn.hydra.guard.Control;
 import tn.hydra.guard.ControlGate;
+import tn.hydra.guard.ControlGate.Found;
 import tn.hydra.subcontract.ContractProofs.Stored;
 import tn.hydra.subcontract.SubcontractAccess.Header;
 import tn.hydra.user.AppUser;
@@ -19,6 +21,7 @@ import tn.hydra.user.AppUser;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -136,7 +139,10 @@ public class ContractProofService {
         }
         row(me, contractId, r.version());
         if (proofs.stored(me, contractId).signedAt() != null) throw new BusinessRuleException("SUBCONTRACT_ALREADY_SIGNED", "Ce contrat est déjà marqué signé.");
-        gate.pass(me, "sub_contract", h.id(), h.projectId(), FactService.open(ContractFacts.now(facts.all(me.getOrgId(), h.id()), LocalDate.now(SubcontractAccess.TUNIS))), r.reason());
+        List<Found> said = new ArrayList<>(FactService.open(ContractFacts.now(facts.all(me.getOrgId(), h.id()), LocalDate.now(SubcontractAccess.TUNIS))));
+        // T39 (PX4): once signed, a price changes only by an avenant. The price above the client's is said here too, not only on the first attachement.
+        proofs.of(me, h, null, Set.of()).stream().filter(f -> f.control() == Control.SUB_PRICE_RULE).forEach(said::add);
+        gate.pass(me, "sub_contract", h.id(), h.projectId(), said, r.reason());
         supply.sign(me, h);                       // before the mark: a signed contract reads only its own table
         jdbc.update("update sub_contract set signed_on = ?, version = version + 1, updated_by = ?, updated_at = now() where id = ? and org_id = ?",
                 ContractService.date(r.signedOn()), me.getId(), h.id(), me.getOrgId());

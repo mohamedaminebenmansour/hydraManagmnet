@@ -25,6 +25,8 @@ Proved with invented data by `deploy/real/test/prove-restore.sh`, which GitHub r
 - the alert: well, no recent backup, HYDRA stopped;
 - the memory setting is really read by Java.
 
+Played again on 26/12/2026 with everything up to V180 (T202): ALL PROVED. The computer of that day could not build the two images as GitHub does (its network refuses it); they were made from the same program, built outside Docker. GitHub builds them itself on the pull request.
+
 Waiting for the server:
 
 - [ ] Order the server **and** the backup space in another building (O11).

@@ -27,6 +27,9 @@
 /api/claims/{id} = mkt_claim
 /api/company-start/marks/{item} = 'BANK'
 /api/company/groupements/{id} = groupement
+/api/company/support/{id} = support_access
+/api/company/takeout/{id} = data_takeout
+/api/contract-models/{id} = sub_model
 /api/controle/justifications/{lineKey} = 'VOISIN'
 /api/controle/validations/{key} = 'VOISIN'
 /api/controls/lists/{list} = 'CLAUSE'
@@ -98,6 +101,7 @@
 /api/quotes/{id} = supplier_quote
 /api/quotes/{id}/lines/{lineId} = supplier_quote_line
 /api/receptions/{id} = bon_livraison
+/api/reminders/{id} = let_letter
 /api/roles/{id} = role
 /api/second-step/people/{id} = app_user
 /api/site-days/conditions/{id} = site_condition
@@ -126,6 +130,7 @@
 /api/subcontracts/{id}/facts/amendment/{amendment} = sub_amendment
 /api/subcontracts/{id}/facts/days/{days} = sub_day_added
 /api/subcontracts/{id}/facts/{fact} = sub_contract_fact
+/api/subcontracts/{id}/text/{text} = sub_contract_text
 /api/subcontracts/{id}/waits/{request} = site_request
 /api/tags/{id} = tag
 /api/tax-rates/{id} = tax_rate

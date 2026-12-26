@@ -78,7 +78,11 @@ export class OwedToUsComponent {
 
   protected go(q: ListQuery): void { void this.router.navigate([], { relativeTo: this.route, queryParams: toParams(q) }); }
   protected clear(): ListQuery { return cleared(this.query()); }
-  protected open(r: Record<string, unknown>): void { void this.router.navigate(['/marches', r['marketId']], { queryParams: { onglet: 'attendu' } }); }
+  /** T191: a late décompte opens where « Relancer » is; the rest where its date is changed. The last part of the row's id is the décompte. */
+  protected open(r: Record<string, unknown>): void {
+    const remind = r['kind'] === 'BILL' && r['state'] === 'LATE';
+    void this.router.navigate(['/marches', r['marketId']], { queryParams: remind ? { onglet: 'decomptes', voir: String(r['id']).split(':').at(-1) } : { onglet: 'attendu' } });
+  }
 
   protected load(q: ListQuery): void {
     this.pending?.unsubscribe();

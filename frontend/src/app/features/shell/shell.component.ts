@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Subscription, filter, map, tap } from 'rxjs';
+import { until } from '@app/shared/hour-words';
 import { AuthService } from '@app/core/auth.service';
 import { resumePush } from '@app/core/push-start';
 import { MODULE_MANIFESTS, MenuEntry } from '@app/core/modules/menu';
@@ -54,6 +55,8 @@ export class ShellComponent implements OnInit {
   /** Chosen by the person on this computer, never by the page or the mouse. */
   protected readonly narrow = signal(wasNarrow());
 
+  /** T201: the band on every page of the support. */
+  protected readonly support = computed(() => { const s = this.auth.me()?.support; return s ? { role: s.role, end: until(s.until) } : null; });
   protected readonly name = computed(() => this.auth.me()?.fullName ?? '');
   /** T71: the money form, above any page. */
   protected readonly operation = inject(OperationPanelService);

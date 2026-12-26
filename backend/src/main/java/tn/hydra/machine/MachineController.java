@@ -21,6 +21,7 @@ import org.springframework.web.multipart.MultipartFile;
 import tn.hydra.document.service.DownloadFile;
 import tn.hydra.field.SiteEntryQuery;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -29,6 +30,9 @@ import java.util.UUID;
  *   GET  /api/machines, /{id}?year, /breakdowns/{id}/photo      MACHINE_READ; the amounts of /{id} need COST_READ
  *   POST /api/machines/breakdowns                               MACHINE_READ on the chantier
  *   POST /api/machines/breakdowns/{id}/missing, /repaired       MACHINE_REPAIR on the chantier
+ *   GET  /api/machines/fuel, /fuel/export                       MACHINE_READ, on the chantiers the person sees (T41, docs/modules/stock/donne-et-pose.md)
+ *   POST /api/machines/fuel/words                               STOCK_CONFIRM on the chantier
+ *   PUT  /api/machines/{id}/burns                               MACHINE_REPAIR
  *   GET, PUT /api/machines/papers/{FACTURE|MOVEMENT}/{id}       invoice: INVOICE_READ / INVOICE_WRITE; payment: CASH_READ / COST_ASSIGN (checked on the chantier)
  */
 @RestController
@@ -41,17 +45,46 @@ public class MachineController {
     private final MachineQuery query;
     private final Breakdowns breakdowns;
     private final MachinePapers papers;
+    private final FuelQuery fuel;
+    private final FuelService words;
 
-    public MachineController(SiteEntryQuery people, MachineQuery query, Breakdowns breakdowns, MachinePapers papers) {
+    public MachineController(SiteEntryQuery people, MachineQuery query, Breakdowns breakdowns, MachinePapers papers, FuelQuery fuel, FuelService words) {
         this.people = people;
         this.query = query;
         this.breakdowns = breakdowns;
         this.papers = papers;
+        this.fuel = fuel;
+        this.words = words;
     }
 
     @GetMapping
     @PreAuthorize(READ)
     public MachineQuery.Page page(Authentication auth) { return query.page(people.me(auth)); }
+
+    @GetMapping("/fuel")
+    @PreAuthorize(READ)
+    public FuelQuery.Page fuel(@RequestParam(required = false) LocalDate month, @RequestParam(required = false) UUID projectId, @RequestParam(required = false) String status,
+                               @RequestParam(required = false) String q, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "50") int size, Authentication auth) {
+        return fuel.page(people.me(auth), new FuelQuery.Filter(month, projectId, status, q), page, size);
+    }
+
+    @GetMapping("/fuel/export")
+    @PreAuthorize(READ)
+    public ResponseEntity<byte[]> fuelExport(@RequestParam(required = false) LocalDate month, @RequestParam(required = false) UUID projectId, @RequestParam(required = false) String status,
+                                             @RequestParam(required = false) String q, Authentication auth) {
+        return ResponseEntity.ok().header("Content-Disposition", "attachment; filename=\"gasoil.xlsx\"").contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .body(fuel.export(people.me(auth), new FuelQuery.Filter(month, projectId, status, q)));
+    }
+
+    @PostMapping("/fuel/words")
+    @PreAuthorize("hasAuthority('PERM_STOCK_CONFIRM')")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void explainFuel(@RequestBody FuelService.Word body, Authentication auth) { words.explain(people.me(auth), body); }
+
+    @PutMapping("/{id}/burns")
+    @PreAuthorize(REPAIR)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void burns(@PathVariable UUID id, @RequestBody FuelService.Burns body, Authentication auth) { words.burns(people.me(auth), id, body); }
 
     @GetMapping("/{id}")
     @PreAuthorize(READ)

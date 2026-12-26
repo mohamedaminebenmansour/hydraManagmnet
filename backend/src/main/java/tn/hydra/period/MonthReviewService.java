@@ -3,6 +3,7 @@ package tn.hydra.period;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
+import tn.hydra.cash.ledger.ReversedPair;
 import tn.hydra.common.ExcelTable;
 import tn.hydra.check.CheckMonth;
 import tn.hydra.period.MonthChecks.Check;
@@ -37,7 +38,10 @@ public class MonthReviewService {
 
     /** proofs (T38 S3): the picture of « Deux preuves » taken at the close; empty before it. overrides: the last 50 ({@code overrideCount} = all), for the whole company only. */
     public record MonthReview(PeriodCloseService.MonthState state, boolean canForce, List<Check> blocks, List<Check> warnings,
-                              List<Pot> pots, List<Override> overrides, long overrideCount, List<CheckMonth.Row> proofs) {}
+                              List<Pot> pots, List<Override> overrides, long overrideCount, List<CheckMonth.Row> proofs, Missing missing) {}
+
+    /** T42 (MB9): the list of the day the month was closed, and why it was closed anyway. Null: nothing was missing, or the month is open. */
+    public record Missing(List<String> lines, String reason) {}
 
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
@@ -63,7 +67,20 @@ public class MonthReviewService {
         return new MonthReview(state, Boolean.TRUE.equals(me.getIsOwner()),
                 checks.blocking(me, month, projectId), checks.warnings(me, month, projectId),
                 pots(me, month, projectId), overrides.stream().limit(SHOWN).toList(), overrides.size(),
-                projectId == null && state.closed() ? proofs.taken(me, month) : List.of());
+                projectId == null && state.closed() ? proofs.taken(me, month) : List.of(),
+                state.closed() ? missing(me, month, projectId) : null);
+    }
+
+    private Missing missing(AppUser me, LocalDate month, UUID projectId) {
+        return jdbc.queryForList("""
+                select e.details::text from period_close c join event_log e on e.org_id = c.org_id and e.entity_type = 'period_close' and e.entity_id = c.id and e.action = 'PERIOD_CLOSED'
+                 where c.org_id = ? and c.month = ? and c.reopened_at is null and (c.project_id is null or c.project_id = ?::uuid) order by c.project_id nulls first limit 1
+                """, String.class, me.getOrgId(), month, projectId).stream().map(d -> {
+            var node = new tools.jackson.databind.ObjectMapper().readTree(d);
+            List<String> lines = new ArrayList<>();
+            node.path("missing").forEach(x -> lines.add(x.asString()));
+            return lines.isEmpty() ? null : new Missing(lines, reason(d));
+        }).filter(java.util.Objects::nonNull).findFirst().orElse(null);
     }
 
     public byte[] export(Authentication auth, String rawMonth, UUID projectId) {
@@ -80,6 +97,9 @@ public class MonthReviewService {
         for (Check c : checks.warnings(me, month, projectId)) {
             controls.add(new Object[] {"À regarder", c.message(), BigDecimal.valueOf(c.count())});
         }
+        Missing at = state.closed() ? missing(me, month, projectId) : null;
+        if (at != null) for (String line : at.lines()) controls.add(new Object[] {"Manquait à la clôture", line, ""});
+        if (at != null && at.reason() != null) controls.add(new Object[] {"Motif de la clôture", at.reason(), ""});
         sheets.put("Contrôles", new ExcelTable.Table(new String[] {"Type", "Détail", "Nombre"}, controls));
         sheets.put("Caisses et banques", new ExcelTable.Table(new String[] {"Caisse ou compte", "Solde début", "Entrées", "Sorties", "Solde fin"},
                 pots(me, month, projectId).stream().map(p -> new Object[] {p.name(), p.opening(), p.in(), p.out(), p.closing()}).toList()));
@@ -105,11 +125,11 @@ public class MonthReviewService {
 
     private List<Pot> pots(AppUser me, LocalDate month, UUID projectId) {
         LocalDate next = month.plusMonths(1);
-        return jdbc.query("""
+        return jdbc.query("with undone as " + ReversedPair.OF_ONE_MONTH + """
                 select p.id, p.name, p.type,
                        coalesce(sum(l.signed_amount) filter (where l.movement_date < ?), 0) as opening,
-                       coalesce(sum(l.signed_amount) filter (where l.movement_date >= ? and l.signed_amount > 0), 0) as money_in,
-                       coalesce(-sum(l.signed_amount) filter (where l.movement_date >= ? and l.signed_amount < 0), 0) as money_out,
+                       coalesce(sum(l.signed_amount) filter (where l.movement_date >= ? and l.signed_amount > 0 and l.movement_id not in (select * from undone)), 0) as money_in,
+                       coalesce(-sum(l.signed_amount) filter (where l.movement_date >= ? and l.signed_amount < 0 and l.movement_id not in (select * from undone)), 0) as money_out,
                        coalesce(sum(l.signed_amount), 0) as closing
                   from cash_pot p left join cash_pot_leg l on l.pot_id = p.id and l.movement_date < ?
                  where p.org_id = ? and (?::uuid is null or p.project_id = ?::uuid)
@@ -118,7 +138,7 @@ public class MonthReviewService {
                  order by p.type, p.name
                 """, (rs, i) -> new Pot(rs.getObject("id", UUID.class), rs.getString("name"), rs.getString("type"),
                 rs.getBigDecimal("opening"), rs.getBigDecimal("money_in"), rs.getBigDecimal("money_out"), rs.getBigDecimal("closing")),
-                month, month, month, next, me.getOrgId(), projectId, projectId, month);
+                me.getOrgId(), month, month, month, next, me.getOrgId(), projectId, projectId, month);
     }
 
     private List<Object[]> movements(AppUser me, LocalDate month, UUID projectId) {

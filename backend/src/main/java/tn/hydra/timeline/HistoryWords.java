@@ -101,7 +101,7 @@ public class HistoryWords {
         return own != null ? own : tables.get("*").columns().get(column);
     }
 
-    boolean knows(String table) {
+    public boolean knows(String table) {
         return tables.containsKey(table);
     }
 

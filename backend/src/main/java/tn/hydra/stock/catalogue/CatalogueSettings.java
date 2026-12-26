@@ -13,6 +13,7 @@ import tn.hydra.stock.catalogue.Family.Kind;
 import tn.hydra.stock.catalogue.Family.Trait;
 import tn.hydra.user.AppUser;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -30,7 +31,7 @@ import java.util.UUID;
 public class CatalogueSettings {
 
     /** traits: all of them, in the order wanted; id null = new. A choice with key null is new. */
-    public record Draft(String prefix, String name, String unit, boolean named, Integer order, boolean stopped, Integer version, List<Trait> traits, Boolean toCount) {}
+    public record Draft(String prefix, String name, String unit, boolean named, Integer order, boolean stopped, Integer version, List<Trait> traits, Boolean toCount, BigDecimal tolerance, Boolean fuel) {}
 
     public record Rename(String before, String after) {}
 
@@ -87,8 +88,8 @@ public class CatalogueSettings {
             throw new BusinessRuleException("FAMILY_CLASH", "Rien n'est changé : « " + c.first() + " » et « " + c.second() + " » deviendraient le même article.");
         }
         try {
-            jdbc.update("update item_family set prefix = ?, name = ?, unit = ?, named = ?, sort_order = ?, stopped_at = case when ? then coalesce(stopped_at, now()) end, to_count = ?, version = version + 1, updated_by = ?, updated_at = now() where id = ? and org_id = ?",
-                    f.prefix(), f.name(), f.unit(), f.named(), f.order(), f.stopped(), f.toCount(), me.getId(), id, org);
+            jdbc.update("update item_family set prefix = ?, name = ?, unit = ?, named = ?, sort_order = ?, stopped_at = case when ? then coalesce(stopped_at, now()) end, to_count = ?, tolerance_pct = ?, fuel = ?, version = version + 1, updated_by = ?, updated_at = now() where id = ? and org_id = ?",
+                    f.prefix(), f.name(), f.unit(), f.named(), f.order(), f.stopped(), f.toCount(), f.tolerance(), f.fuel(), me.getId(), id, org);
         } catch (DuplicateKeyException e) {
             throw taken();
         }
@@ -154,7 +155,11 @@ public class CatalogueSettings {
         if (!before.isEmpty()) throw new BadRequestException("TRAIT_LEFT_OUT", "« " + before.values().iterator().next().label() + " » manque : une caractéristique se retire, elle ne s'efface pas.");
         if (out.stream().noneMatch(t -> t.identity() && !t.stopped())) throw new BadRequestException("FAMILY_NO_IDENTITY", "Gardez au moins une caractéristique qui fait un autre article.");
         if (out.stream().filter(t -> t.mainSize() && !t.stopped()).count() > 1) throw new BadRequestException("FAMILY_SIZES", "Une seule caractéristique peut être écrite dans le code.");
-        return new Family(old == null ? null : old.id(), prefix, name, unit, d.named(), d.order() == null ? order : d.order(), d.stopped(), old == null ? 0 : old.version(), out, d.toCount() == null ? old != null && old.toCount() : d.toCount());
+        if (d.tolerance() != null && (d.tolerance().signum() < 0 || d.tolerance().compareTo(new BigDecimal("100")) > 0 || d.tolerance().stripTrailingZeros().scale() > 2)) {
+            throw new BadRequestException("FAMILY_TOLERANCE", "Chutes acceptées : un nombre de 0 à 100, avec deux décimales au plus. Laissez vide pour le chiffre de l'entreprise.");
+        }
+        return new Family(old == null ? null : old.id(), prefix, name, unit, d.named(), d.order() == null ? order : d.order(), d.stopped(), old == null ? 0 : old.version(), out, d.toCount() == null ? old != null && old.toCount() : d.toCount(), d.tolerance(),
+                d.fuel() == null ? old != null && old.fuel() : d.fuel());
     }
 
     private static Trait clean(Trait t, Trait was) {

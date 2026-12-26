@@ -16,6 +16,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Predicate;
+import java.util.stream.Stream;
 
 /** T88 (docs/modules/market/vie-du-decompte.md): the life of the bills of a market, read again each time from the dates, the receipts and what a person said. */
 @Service
@@ -101,7 +103,14 @@ public class MarketBills {
 
     /** CB10: this right, or the finance person who follows the payment, on this chantier. */
     public boolean may(AppUser me, Header h, String perm) {
-        return List.of(perm, FOLLOW).stream().anyMatch(p -> access.has(me, p) && access.sees(me, h.projectId(), p));
+        return mayEach(me, perm).test(h);
+    }
+
+    /** VI-6: the same answer for a list of papers, asked once per chantier and never once per paper. Made again for each request, never kept. */
+    public Predicate<Header> mayEach(AppUser me, String perm) {
+        List<String> held = Stream.of(perm, FOLLOW).filter(p -> access.has(me, p)).toList();
+        Map<UUID, Boolean> known = new HashMap<>();
+        return h -> known.computeIfAbsent(h.projectId(), project -> held.stream().anyMatch(p -> access.sees(me, project, p)));
     }
 
     /** The money that counts (not what the starting position already holds). */

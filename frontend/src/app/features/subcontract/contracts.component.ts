@@ -12,6 +12,7 @@ import { EmptyComponent } from '@app/shared/ui/empty.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
 import { PageComponent } from '@app/shared/ui/page.component';
 import { ContractFormComponent } from './contract-form.component';
+import { ContractModelsComponent } from './contract-models.component';
 import { ContractRow, SubcontractApi } from './subcontract.api';
 import { STATES, stateLook } from './subcontract-words';
 
@@ -23,11 +24,14 @@ const KEYS = ['project', 'party', 'state'];
  */
 @Component({
   selector: 'app-contracts',
-  imports: [ButtonComponent, ContractFormComponent, EmptyComponent, ErrorComponent, FilterBarComponent, GridComponent, PageComponent],
+  imports: [ButtonComponent, ContractFormComponent, ContractModelsComponent, EmptyComponent, ErrorComponent, FilterBarComponent, GridComponent, PageComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page title="Sous-traitants" sub="Ce que chaque sous-traitant a fait, ce qu'on lui a donné, ce qu'il a reçu, et ce qui reste à payer.">
-      @if (canWrite()) { <hydra-button action kind="main" icon="add" label="Nouveau contrat" (press)="form().show(null)" /> }
+      <div action class="acts">
+        <hydra-button icon="document" label="Modèles de contrat" (press)="models().show()" />
+        @if (canWrite()) { <hydra-button kind="main" icon="add" label="Nouveau contrat" (press)="form().show(null)" /> }
+      </div>
       @if (failed()) { <hydra-error text="Impossible de lire les sous-traitants." (retry)="load()" /> }
       @else if (rows(); as all) {
         @if (all.length === 0) {
@@ -45,8 +49,10 @@ const KEYS = ['project', 'party', 'state'];
       } @else { <p role="status">Chargement…</p> }
     </hydra-page>
     <app-contract-form (saved)="opened($event)" />
+    <app-contract-models />
   `,
-  styles: `.stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hy-3); }`,
+  styles: `.stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hy-3); }
+    .acts { display: flex; flex-wrap: wrap; gap: var(--hy-2); }`,
 })
 export class ContractsComponent {
   private readonly api = inject(SubcontractApi);
@@ -55,6 +61,8 @@ export class ContractsComponent {
   private readonly msgs = inject(MessageService);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly form = viewChild.required(ContractFormComponent);
+
+  protected readonly models = viewChild.required(ContractModelsComponent);
 
   protected readonly rows = signal<ContractRow[] | null>(null);
   protected readonly canWrite = signal(false);

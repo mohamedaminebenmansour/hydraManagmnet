@@ -12,7 +12,7 @@ import { IconComponent } from '@app/shared/ui/icon.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
 import { StatusComponent } from '@app/shared/ui/status.component';
 import { Letter, LetterApi } from './letter.api';
-import { CHANNELS, FILES, letterNext, stateOf, tunisToday } from './letter-words';
+import { CHANNELS, FILES, letterNext, remindPlace, stateOf, tunisToday } from './letter-words';
 
 type Step = '' | 'stamp' | 'file' | 'close' | 'cancel';
 
@@ -28,7 +28,7 @@ type Step = '' | 'stamp' | 'file' | 'close' | 'cancel';
           <div class="top"><hydra-status [tone]="look(l).tone" [label]="look(l).label" /><strong>{{ l.subject }}</strong>
             <span>{{ l.direction === 'OUT' ? 'À' : 'De' }} {{ l.partyName }} · {{ l.projectName }}</span></div>
           <p class="next" [class.late]="l.late"><hydra-icon [name]="l.late ? 'late' : 'info'" /> {{ next(l) }}</p>
-          @if (l.direction === 'OUT' && l.state === 'DONE' && !l.proven && !l.cancelReason) { <p class="next late"><hydra-icon name="late" /> Aucune copie avec cachet : l'envoi n'est pas prouvé.</p> }
+          @if (l.direction === 'OUT' && l.state === 'DONE' && !l.proven && !l.cancelReason && !l.aboutKind) { <p class="next late"><hydra-icon name="late" /> Aucune copie avec cachet : l'envoi n'est pas prouvé.</p> }
           <dl>
             <div><dt>Daté du</dt><dd>{{ day(l.datedOn) }}</dd></div>
             @if (l.receivedOn) { <div><dt>{{ l.direction === 'OUT' ? 'Date du cachet' : 'Reçu le' }}</dt><dd>{{ day(l.receivedOn) }}</dd></div> }
@@ -38,7 +38,7 @@ type Step = '' | 'stamp' | 'file' | 'close' | 'cancel';
             @if (l.link) { <div><dt>Au sujet de</dt><dd>{{ l.link }}</dd></div> }
             <div><dt>Écrit par</dt><dd>{{ l.by ?? '—' }}</dd></div>
           </dl>
-          @if (l.body) { <details><summary>Lire le texte</summary><p class="text">{{ l.body }}</p></details> }
+          @if (l.body) { <details><summary>Lire le texte</summary><p class="text" [attr.dir]="l.lang === 'AR' ? 'rtl' : null">{{ l.body }}</p></details> }
 
           <h3>Fichiers</h3>
           @if (!l.files.length) { <p class="hint">Aucun fichier.</p> }
@@ -80,6 +80,7 @@ type Step = '' | 'stamp' | 'file' | 'close' | 'cancel';
           @if (l.canWrite && !l.cancelReason) {
             @if (l.state === 'DRAFT') { <hydra-button kind="main" icon="ok" label="Donner le numéro" [busy]="busy()" (press)="run(api.issue(l.id, l.version), 'Courrier numéroté')" /> }
             @if (l.state === 'TO_PROVE') { <hydra-button kind="main" icon="photo" label="Copie avec cachet" (press)="start('stamp')" /> }
+            @if (l.state === 'TO_SEND') { @if (place(l); as p) { <hydra-button kind="main" icon="send" label="Dire qu'elle est partie" [link]="p[0]" [params]="p[1]" /> } }
             @if (l.state === 'TO_ANSWER') { <hydra-button kind="main" icon="send" label="Répondre" (press)="reply.emit(l); open.set(false)" /> }
             @if (l.state === 'WAITING') { <hydra-button kind="main" icon="todo" label="Enregistrer leur réponse" (press)="reply.emit(l); open.set(false)" /> }
           }
@@ -127,6 +128,7 @@ export class LetterPanelComponent {
   protected readonly kinds = FILES;
   protected readonly look = stateOf;
   protected readonly next = letterNext;
+  protected readonly place = (l: Letter) => remindPlace(l.aboutKind, l.aboutId, l.aboutMarketId);
   protected readonly day = dateText;
   protected readonly open = signal(false);
   protected readonly letter = signal<Letter | null>(null);

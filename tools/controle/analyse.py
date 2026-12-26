@@ -379,7 +379,7 @@ sheet('Détail travaux ST', ['Sous-traitant', 'Projet', 'Feuille Excel', 'Ligne 
 for title, ls in [('Sans pièce', nop), ('Espèces > 5000', cash), ('Sans mode de paiement', nomode), ('Autres alertes', other)]:
     w = sheet(title, LCOLS + ['Statut (OK / KO)', 'Note'], [line_row(l, (None, None)) for l in ls], LW + [10, 30],
               num=['Entrée', 'Sortie'], yellow=['Statut (OK / KO)', 'Note'], wrap=['Désignation'])
-    dv = DataValidation(type='list', formula1='"OK,KO"', allow_blank=True); w.add_data_validation(dv); dv.add(f'R2:R{len(ls) + 1}')
+    dv = DataValidation(type='list', formula1='"OK,KO"', allow_blank=True); w.add_data_validation(dv); dv.add(f'R2:R{max(len(ls), 1) + 1}')
 sheet('ST non retrouvés', ['Sous-traitant', 'Projet', 'Feuille Excel', 'Ligne Excel', 'Date', 'Désignation', 'Paiement',
                            'Travaux', 'Payé', 'Alertes', 'Statut (OK / KO)', 'Note'],
       [[STA[x['st']]['person'], STA[x['st']]['proj'], x['sheet'], x['row'], x['date'], x['desig'], x['mode'],

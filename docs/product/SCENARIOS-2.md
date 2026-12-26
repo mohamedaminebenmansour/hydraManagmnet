@@ -502,3 +502,274 @@ The two lines « pages of the app » are the tests of the phone app with its rea
 **Not tried**: a real phone, its real « Partager » list (the built manifest was read in both positions of the switch) and a real microphone; a real storage that breaks for days (one try a day was moved by hand); Windows itself (a file with Windows line endings was compared on Linux).
 
 The stories 21, 22, 24, 25 and 28 were played again on this branch: 146 lines, 0 fault.
+
+## One invented month (T199, played again after T200, and in T202 with T42, T191, T179, T41, T39, T201)
+
+Why, rules and how to play it again: `INVENTED-MONTH.md`. The clock of the server really moves from 1 November to 1 December. After each act on money the balances are compared with an Excel written from the papers; at the end `month/compare.py` compares the totals of `analyse.py` with HYDRA.
+
+<!-- 199 -->
+| Kind | Who | What they did | What HYDRA did | |
+|---|---|---|---|---|
+| mistake | Gérante | 01/11 types two digits of the password the wrong way round | Email ou mot de passe incorrect | OK |
+| mistake | Gérante | 01/11 creates the same person twice | 409 Un utilisateur avec cet email existe déjà | OK |
+| good | Gérante | 01/11 first sign-in: the company, its size and its eight people | « Mise en route » : 1 sur 6 | OK |
+| mistake | Achat | 01/11 creates the same supplier spelled another way | 409 Ce tiers existe peut-être déjà : Ets Fournisseur Un. Donnez un motif pour le créer quand même. | OK |
+| good | Bureau, Achat, Métreur, Chef de projet | 01/11 two chantiers, their bordereaux, one market, two contracts, two suppliers | 4 articles | OK |
+| good | Finance, then gérant | 02/11 imports the statement of October; HYDRA proposes the starting balance | Banque 1 : 80000 | OK |
+| mistake | Finance | 02/11 puts 1 450 in the envelope written 1 500 | the box of Beta has 1450; one gap to decide | OK |
+| good | HYDRA and the Excel | 02/11 the three balances after the two envelopes | bank 75550 / 75550, Alpha 3000 / 3000, Beta 1450 / 1450 | OK |
+| good | Chef de projet | 02/11 opens the contract of ST Ali, two weeks before the work | Le contrat porte la date du 20/10/2026, mais personne ne l'a marqué signé. Personne n'a dit si l'acheteur public doit accepter ST Ali. Personne n'a recopié ce que dit le contrat. Personne n'a dit qui apporte quoi : matér | OK |
+| mistake | Chef de projet | 02/11 makes the text of the contract before the answers | 200; 17 places are written « à compléter », the page names each one | OK |
+| good | Chef de projet | 02/11 answers the questions and makes the text in French and Arabic | 200; Fait le lundi 2 novembre par Chef Projet Un, avec « Pose, avec notre matériel », version 1. « Projet » on every page: true | OK |
+| good | Chef de projet | 02/11 what is still missing | Le contrat porte la date du 20/10/2026, mais personne ne l'a marqué signé. Personne n'a dit si l'acheteur public doit accepter ST Ali. | OK |
+| mistake | Bureau | 03/11 hears 120 tubes, types 1200, takes it back, reopens the voice and makes it again | 204 then 204 | OK |
+| mistake | Chef de projet and gérante | 04/11 approve the same request in the same second | 409 Cette demande est déjà terminée ou retirée : rechargez la page. ; 200 {"stepInstanceId":"8e9545b0-9cd7-49ee-b3e8-700d273006d8","newStatus":"DONE"} | OK |
+| good | Achat, then approvals | 04/11 orders 120 ml at 45,500 | CONFIRMED | OK |
+| mistake | Fournisseur Deux | 05/11 delivers 30 bags of cement that nobody ordered | 200 the chef photographs the paper, the chef de projet makes it a delivery: POSTED | OK |
+| technical | Chef Alpha | 06/11 receives the first delivery of a new chantier: nobody said where its store is | 200 {"id":"4523768a-6b97-4d65-a563-976b57a78ebc"} | OK |
+| mistake | Chef Alpha | 06/11 presses « Recevoir » twice | 1 delivery | OK |
+| mistake | Ets Fournisseur Un | 06/11 writes 120 on the paper, 110 are there | in the list of the buyer, to claim: 1 | OK |
+| mistake | Ets Fournisseur Un | 09/11 invoices 120 ml, 110 were counted | 409 Tube DN 200 : Facturé 120, reçu 110 : 10 en trop. Écrivez pourquoi la facture est quand même validée. | OK |
+| mistake | Achat | 09/11 types the invoice FA-121 twice | 409 Cette facture existe déjà : n° FA-121 du 09/11/2026 pour le même fournisseur. | OK |
+| mistake | Finance | 10/11 copies the RIB with a wrong last figure | La clé du RIB ne correspond pas : vérifiez le numéro. | OK |
+| mistake | Finance | 10/11 validates the RIB they typed | 403 Vous n'avez pas cette permission | OK |
+| mistake | Somebody outside | 10/11 sends an e-mail « our RIB has changed » | 200 {"active":{"id":"aa281357-0bc5-473a-9e57-27bd7c433f97","rib":"01000603518359847854","bankName":"Banque Y","accountName":"Titulaire","status":"ACTIVE","reason":n: refused after a call; the old RIB stays | OK |
+| mistake | Finance | 11/11 types 59 559,500 for 5 955,950 | 409 Le montant dépasse ce qui reste. Reste à payer : 5 955,950 TND. | OK |
+| good | HYDRA and the Excel | 11/11 the three balances after the first two payments | bank 67594.05 / 67594.05, Alpha 3000 / 3000, Beta 1450 / 1450 | OK |
+| mistake | Chef de projet | 11/11 forgot the scan of the contract, ST Ali starts in 5 days | « Accueil » says it: 1 contract, 2026-11-16 | OK |
+| good | Gérante | 11/11 marks the contract signed, adds its scan and reads the three answers about money | « Projet » on the text: false; « Accueil »: quiet | OK |
+| mistake | Finance | 12/11 writes the number of a cheque already used | before the press: told; 409 Le chèque n° 0001201 de ce compte est déjà utilisé le 11/11/2026 : 2 000,000 TND à ST Ali. Vérifiez le numéro sur le carnet. Écrivez le motif pour continuer. | OK |
+| mistake | Finance | 12/11 reads 1 500 on the ticket of 150 | 400 Un motif d'écart est obligatoire quand le montant évalué diffère du montant réclamé | OK |
+| mistake | Chef Alpha | 12/11 photographs the same fuel ticket a second time | HYDRA says: PHOTO_REUSED | OK |
+| good | HYDRA and the Excel | 12/11 the three balances after the tickets | bank 67594.05 / 67594.05, Alpha 2801.5 / 2801.5, Beta 1129.75 / 1129.75 | OK |
+| mistake | Chef de projet | 13/11 is away until Tuesday while Beta needs 20 bags | the gérante approves in his place: SERVE Accepté, à préparer au dépôt : Magasin Un. | OK |
+| mistake | Magasinier | 16/11 types 1 100 ml for ST Ali, 110 are in the store | 409 Stock insuffisant à « Dépôt Alpha » : il reste 110, vous demandez 1100. | OK |
+| good | Magasinier | 16/11 gives the 110 ml to ST Ali | 204 | OK |
+| good | Chef Alpha, then métreur | 16/11 the sheet of the day: 100 ml laid, 60 m3 dug | 100 ml in the metre | OK |
+| mistake | Chef Beta | 17/11 has no network at the end of the day and sends the same sheet three times | first try: no network; then 1 sheet, 1 quantity | OK |
+| mistake | Chef Beta | 17/11 sends the same voice twice | 1 voice | OK |
+| mistake | Chef Alpha | 18/11 declares the rain on 28 instead of 18 | 400 La date de l'arrêt est dans le futur. | OK |
+| good | Chef Alpha | 19/11 rain on 18 and 19: work stopped, with its photo | 2 days | OK |
+| mistake | Métreur, then chef de projet | 20/11 write and validate 1 000 ml for ST Ali: his contract has 500, the site laid 100 | 409 « Pose de conduite DN 200 » : cumul de 1 000 ML pour 500 au contrat. « Pose de conduite DN 200 » : 1 000 ML pour lui, 100 acceptés sur le chantier. Écrivez le motif pour continuer. | OK |
+| mistake | Métreur | 20/11 types the attachement of ST Ali a second time | 409 Un attachement est déjà en brouillon pour ce contrat : terminez-le ou abandonnez-le. | OK |
+| mistake | Métreur | 20/11 validates the work they typed | 403 Vous n'avez pas cette permission | OK |
+| good | Chef de projet | 20/11 validates the work of the two | left to pay: ST Ali 757.825, ST Sami 906.066 | OK |
+| good | Magasinier | 20/11 110 ml given to ST Ali, 100 laid | 10 ml « à expliquer » (LEFT) | OK |
+| good | Magasinier | 20/11 ST Ali brings back 10 ml | 0 left to explain | OK |
+| good | Gérante | 20/11 a new machine: nobody knows yet what it burns | 420 L for 16 h: NO_REF, nobody is suspected | OK |
+| mistake | Chef Alpha | 20/11 writes 260 L for 8 hours, the digger burns 20 L an hour | 100 L « à expliquer » | OK |
+| good | Chef Alpha | 20/11 says why: « Terrain dur » | TOLD | OK |
+| good | Achat | 20/11 10 ml of the 120 never came: « Relancer » | Madame, Monsieur, Notre commande BC-2026-0001 du 04/11/2026, pour le projet « Alpha », devait être livrée le 06/11/2026. À ce jour, 14 jours après, il nous manque : - 10 ML : Tuyau fonte ductile DN 200 Nous vous demandon | OK |
+| mistake | Achat | 20/11 presses « Faire la lettre » a second time | 409 La lettre COU-2026-0001 est déjà faite par Achat Un. Envoyez-la, ou annulez-la. | OK |
+| good | HYDRA and the Excel | 20/11 the three balances after the pipes, the fuel and the letter | bank 67594.05 / 67594.05, Alpha 2801.5 / 2801.5, Beta 1129.75 / 1129.75 | OK |
+| mistake | Chef Alpha | 23/11 counts 2 781,500: 20 are missing | gap -20, to explain | OK |
+| mistake | Chef Alpha | 23/11 decides alone about his own gap | 403 Vous n'avez pas cette permission | OK |
+| good | HYDRA and the Excel | 23/11 the three balances after the two counts | bank 67594.05 / 67594.05, Alpha 2781.5 / 2781.5, Beta 1129.75 / 1129.75 | OK |
+| mistake | Finance and gérante | 24/11 pay the same invoice in the same second | 201 {"id":"58815abc-4fc4-4659-80e1-708392d0dec8","state":"SENT","warnings":["Premier virement vers ce RIB : vérifiez-le avec le tiers."]} ; 409 Cette facture est déjà entièrement payée ou en cours de paiement. | OK |
+| good | HYDRA and the Excel | 24/11 the three balances after the invoice paid by two people | bank 67087.11 / 67087.11, Alpha 2781.5 / 2781.5, Beta 1129.75 / 1129.75 | OK |
+| mistake | Métreur | 25/11 types 1 000 ml in the décompte, the site laid 100 | 409 « Conduite DN 200 » : 1 000 ML au client, 100 acceptés sur le chantier. Écrivez le motif pour continuer. | OK |
+| good | Métreur, then chef de projet | 25/11 the décompte n°1: 11 250 HT | the client owes 11313.562 | OK |
+| mistake | Finance | 26/11 forgets the advance and asks 2 757,825 for ST Ali, 757,825 are left | 201 {"id":"cc6e91d4-1f77-4b1f-b53c-4f99c3e3f9a6","state":"SENT","warnings":["Premier virement vers ce RIB : vérifiez-le avec le tiers."]} « Rien n'est dû à ce sous-traitant aujourd'hui : après ce paiement, il aura 4 757, | OK |
+| mistake | Finance | 27/11 types 11 331,562 for the 11 313,562 of the client | WARN Ce client doit 11 313,562 TND sur ce chantier : vous écrivez 18,000 TND de plus. Relisez le montant de la banque. / INFO Au-delà de 1 000,000 TND, une autre personne valide : l'opération reste en brouillon. / INFO B | OK |
+| good | Finance, then gérante | 27/11 the money of the client; above the limit a second person looks | 409 Au-delà de 1000 TND, une autre personne doit valider ce mouvement (vous l'avez saisi). | OK |
+| good | HYDRA and the Excel | 27/11 the three balances after the money of the client | bank 76736.781 / 76736.781, Alpha 2781.5 / 2781.5, Beta 1129.75 / 1129.75 | OK |
+| mistake | Finance | 28/11 pays the hire of Beta on Alpha; the gérante reverses it, it is written again | out: Alpha 8932.275, Beta 2213.256 | OK |
+| good | HYDRA and the Excel | 28/11 the three balances after the wrong chantier | bank 76256.781 / 76256.781, Alpha 2781.5 / 2781.5, Beta 1129.75 / 1129.75 | OK |
+| good | Finance | 30/11 the statement of November: every line has its operation | 0 line(s) left; the bank says 76244.281 | OK |
+| good | HYDRA and the Excel | 30/11 the three balances at the end of the month | bank 76244.281 / 76244.281, Alpha 2781.5 / 2781.5, Beta 1129.75 / 1129.75 | OK |
+| mistake | Gérante | 30/11 wants to close November on the 30th | 409 Le mois de novembre 2026 n'est pas terminé. Clôturez-le à partir du 1/12/2026. | OK |
+| good | Gérante | 01/12 reads what is missing before « Valider le mois » | 1 paiement(s) de fournisseur sans facture (480,000 TND). 1 saisie(s) de terrain du mois à vérifier. 6 dépense(s) du mois à imputer (chantier, lot ou nature) (6 429,750 TND). Un mois plus ancien est encore ouvert : octobr | OK |
+| good | Gérante | 01/12 types the totals of the Excel beside those of HYDRA | 11 totals, all the same | OK |
+| good | Gérante | 01/12 closes November | 200 {"month":"2026-11","label":"novembre 2026","closed":true,"scope":"COMPANY","closedAt":"2026-12-01T08:00:05.402350Z","closedBy":"Gérant","reopenedAt":null,"reope | OK |
+| mistake | Finance | 01/12 types a payment of 29 November after the close | 409 Le mois du 29/11/2026 est clôturé : choisissez une date dans un mois ouvert. | OK |
+| mistake | Achat | 01/12 finds an invoice of 27 November in the car after the close | 200 {"id":"e964cc3f-fc70-47ad-9e36-4b24de01f1c2","orgId":"9267acc0-24e6-43a4-ac8e-bddb504e5cc2","projectId":"08bdb45b-53cc-4b21-891b-31de161346ca","projectName":"Be 409 Facture sans commande ni réception : HYDRA ne peut | OK |
+| good | Gérante | 01/12 opens « Marge par prix » of Alpha | sold 11250, left 3471.5; the dashboard says 3471.5 | OK |
+| mistake | Chef Beta | 01/12 opens the address of the chantier Alpha | 404 Chantier introuvable. | OK |
+| mistake | Gérante of another company | 01/12 tries six addresses of SOC-A | 404, 404, 404, 404, 404, 404 | OK |
+| mistake | Gérante | 01/12 types a wrong password before taking the data | 409 Mot de passe incorrect. | OK |
+| mistake | Finance | 01/12 wants to take the data of the company | 403 Vous n'avez pas cette permission | OK |
+| good | Gérante | 01/12 takes everything: one file | hydra-mes-donnees-2026-12-01.zip, 2691 lines, 23 files, 0 missing; month/compare.py adds up its operations | OK |
+| good | Support | 01/12 comes in with the code of the gérante | reads the balance: 76244.281 | OK |
+| mistake | Support | 01/12 tries to write | 403 Le support lit, et ne change rien. | OK |
+| good | Support | 01/12 two hours and five minutes later, asks again | 401 {"timestamp":"2026-12-01T12:05:00.253Z","status":401,"error":"Unauthorized","path":"/api/cash/pots/92434ebd-2b44-4103-9829-6a51c435b8a7/balance"} | OK |
+| good | Gérante | 01/12 finds the door closed, and who read what | Fermé tout seul | OK |
+<!-- /199 -->
+
+**Totals beside `analyse.py`**: since T202, 22 figures, all equal: the 19 below, and the three balances added up from the data the gérante took away. The table is the month of T202, with the six steps after it (83 lines). Before: 19 figures, all equal to the millime since T200 (17 of 19 in T199: the money in and out of the bank was 480,000 TND too much, fault F1). The first play had 59 lines and 5 marked `fault`.
+
+**Faults found**: F1 to F8 in `INVENTED-MONTH.md`, corrected in T200. **Not tried**: a real phone; the design faults are in `design-study-2026-12/FAULTS-SEEN.md`.
+
+## What is missing, before (T42)
+
+`frontend/e2e/stories/42-what-is-missing.mjs`: gérante, chef de projet, finance, chef de chantier; pictures at 1280 and 390 px.
+
+<!-- 42 -->
+| Kind | Who | What they did | What HYDRA did | |
+|---|---|---|---|---|
+| good | Chef de projet | opens the contract of ST-1 before the work | 5 things: Le contrat porte la date du 16/11/2026, mais personne ne l'a marqué signé. Personne n'a dit si l'acheteur public doit accepter ST-1 Terrassement. Personne n'a recopié ce que dit le contrat. Personne n'a dit qui | OK |
+| good | Chef de projet | nobody said when he starts: is « Accueil » quiet? | no line | OK |
+| good | Chef de projet | the contract says that he starts in 5 days | « Accueil » : 1 contract, 2026-12-31 | OK |
+| good | Chef de projet | one press on the line of « Accueil » | Il commence le jeudi 31 décembre, dans 5 jours. | OK |
+| good | Chef de projet | presses « Répondre » beside the guarantee | the part « Garantie » is on the screen | OK |
+| good | Chef de projet | answers that no guarantee is needed | 4 things left, the guarantee left alone | OK |
+| good | Chef de chantier | is he asked something more? | contract page 403, « Accueil » no line | OK |
+| mistake | Gérante | validates the first attachement although the contract was never signed (the company asks a reason) | 409 Premier attachement, et il manque encore : 12 réponses du contrat manquent : prix, délai, jours qui ne comptent pas, s'il est en retard et 8 de plus. Personne n'a dit qui apporte quoi : matériel, engins, gasoil. Écri | OK |
+| good | Gérante | writes why | 200; kept: Le contrat signé arrive lundi | OK |
+| good | Chef de projet | the next morning, « Accueil » | quiet: it was said at the attachement | OK |
+| mistake | Gérante | opens « Valider le mois »: a delivery has no invoice, a message is not finished, the Excel says 49 000 | MONTH_DELIVERY, MONTH_MESSAGE, MONTH_EXCEL | OK |
+| good | Gérante | one press on « Voir la livraison » | /stock/receptions/… | OK |
+| good | Gérante | sets « Livraison sans facture » to « Demander un motif » | the four lines of the month are among the controls | OK |
+| good | Finance | looks at the month | 403 | OK |
+| mistake | Gérante | wants to close without writing anything | the button waits for the reason | OK |
+| mistake | Gérante | the same, by the server | 409 CONTROL_REASON_NEEDED | OK |
+| mistake | Gérante | closes from two tabs at the same second | closed 1 time | OK |
+| good | Gérante | opens the closed month | « La facture arrive lundi » : 1 livraison sans facture validée ce mois. 1 message du chantier pas terminé ce mois. 1 écart avec votre Excel n'a pas de nom. Un mois plus ancien est encore ouvert : octobre 2026. Clôturer n | OK |
+<!-- /42 -->
+
+**Faults seen in the pictures and corrected**: a title printed as code on « Valider le mois »; « signé le… » beside « pas marqué signé » (the sentence now says both); a short date on « Accueil » (now « jeudi 31 décembre, dans 5 jours »).
+
+## « Relancer » (T191)
+
+`frontend/e2e/stories/191-remind.mjs`: buyer, finance, chef de projet, conducteur, outside accountant, gérante; pictures at 1280 and 390 px, the French and the Arabic PDF read as pictures.
+
+<!-- 191 -->
+| Kind | Who | What they did | What HYDRA did | |
+|---|---|---|---|---|
+| good | Achat | opens an order awaited in 2 days | nothing is said | OK |
+| good | Achat | three days after, presses « Relancer » | Madame, Monsieur, Notre commande BC-2026-0001 du 17/12/2026, pour le projet « PRJ-A Conduite nord », devait être livrée le 23/12/2026. À ce jour, 3 jours après, il nous manque : - 120 ML : T… | OK |
+| mistake | Achat | leaves an empty place in the text | the button waits, « Il reste un vide » | OK |
+| good | Achat | presses « Faire la lettre »: the PDF is one press further | COU-2026-0001, a PDF of 38 Ko | OK |
+| mistake | Chef de projet | writes to the same supplier while the first letter waits | 409 La lettre COU-2026-0001 est déjà faite par Achat Un. Envoyez-la, ou annulez-la. | OK |
+| good | Achat | sends it from their mailbox, then says « Par e-mail » | Envoyée le samedi 26 décembre par e-mail (dit par Achat Un). Prochaine relance proposée : samedi 2 janvier, dans 7 jours. Votre délai est de 7 jours. | OK |
+| mistake | Achat | says it a second time from another tab | 409 Une autre personne vient de changer cette lettre. Rechargez la page, puis recommencez. | OK |
+| good | Achat | the same evening, « Accueil » | quiet | OK |
+| good | Achat | 8 days later nothing came: one press on the line of « Accueil » | 1 line; Toujours rien : une nouvelle relance est proposée depuis le vendredi 25 décembre. | OK |
+| good | Achat | writes again | Nous vous avons déjà écrit à ce sujet le 18/12/2026 (COU-2026-0001). | OK |
+| good | Achat | opens « Le dossier » of the order | the letter, who wrote it, who said it left | OK |
+| mistake | Comptable externe | opens the same order | reads what was sent, cannot write | OK |
+| good | Achat | the 120 ML arrive | nothing late any more, « Accueil » is quiet | OK |
+| good | Finance | the client had to answer, nobody said that he accepted: what does the letter say? | Réponse du client attendue le samedi 5 septembre, il y a 112 jours. « Nous attendions votre réponse au plus tard le 05/09/2026 » | OK |
+| good | Finance | « On nous doit », « Date passée »: one press on the late décompte | Paiement attendu le mercredi 16 décembre, il y a 10 jours. Relancer | OK |
+| good | Finance | writes it in Arabic | COU-2026-0002, a PDF of 43 Ko, 10056.5 TND to receive | OK |
+| mistake | Finance | sees that the letter is for another person, cancels it | COU-2026-0002 : Annulée : Mauvaise personne. A new one can be written: yes | OK |
+| mistake | Achat | asks for the letter of the client | 404 | OK |
+| good | Chef de projet | ST-1 had to start 6 days ago | Début prévu le dimanche 20 décembre, il y a 6 jours. Before writing: Un travail saisi sur ce chantier attend sa vérification : il a peut-être travaillé. | OK |
+| mistake | Chef de projet, Gérante | write to him at the same second | 201 and 409: 1 letter | OK |
+| good | Conducteur | is he asked something more? | 200; « Accueil » quiet | OK |
+| good | Gérante | sets 3 days between two reminders | 3 | OK |
+<!-- /191 -->
+
+**Faults found and corrected, each with its test**: a décompte deposited and not accepted was « paiement attendu », which was false: the letter now waits for « votre réponse »; the warning « il a peut-être travaillé » could never appear, because an entry not yet checked names no contract.
+
+## Contract models in French and Arabic (T179)
+
+`frontend/e2e/stories/179-contract-models.mjs`: gérante, chef de projet, finance, magasinier; pictures at 1280 and 390 px, the PDF in French, in both languages and after the signature read as pictures.
+
+<!-- 179 -->
+| Kind | Who | What they did | What HYDRA did | |
+|---|---|---|---|---|
+| good | Gérante | opens « Modèles de contrat » for the first time | 4 texts, 4 say « À faire lire par votre avocat » | OK |
+| good | Chef de projet | opens the tab « Contrat » of ST-1: with which text? | 18 answers are missing, each with the place to answer | OK |
+| mistake | Chef de projet | makes it at once, with its blanks | a PDF of 44 Ko; the blanks are read « à compléter » in the paper | OK |
+| mistake | Gérante, Chef de projet | she refuses texts with blanks; the chef tries again | 409 18 choses ne sont pas écrites dans le contrat : matricule société, adresse société, matricule sous-traitant, adresse sou… | OK |
+| good | Chef de projet | answers the questions, comes back | the page says that the text is old; missing now: nothing | OK |
+| good | Chef de projet | makes it again in both languages, with one special condition | 2 texts, the last: Fait le samedi 26 décembre par Chef Projet Un, avec « Pose, avec notre matériel », version 1. a PDF of 61 Ko | OK |
+| good | Finance | compares the paper with the contract page | paper 14280.000 TND TTC, page 14280.000 TND TTC | OK |
+| mistake | Gérante | writes a word that HYDRA does not know | HYDRA ne connaît pas : {prix du jour}. | OK |
+| good | Gérante | adds an article: version 2, « Un nombre est écrit : 10 % » | the 2 texts already made are the same, letter for letter | OK |
+| good | Gérante | says that the lawyer read version 2 | 3 texts still say « à faire lire » | OK |
+| mistake | Chef de projet, Gérante | make a text at the same second | 200 and 409: Une autre personne vient de faire le texte n° 3. Rechargez la page. | OK |
+| mistake | Magasinier | asks for the text and its prices | 403 | OK |
+| good | Finance | reads the text; may finance make one? | reads: 200; makes: 403 | OK |
+| mistake | Gérante | marks it signed without the scan | « Projet » stays on every page, and the page asks for the scan | OK |
+| good | Chef de projet | the scan is there; he tries to make another text | « Copie », a PDF of 44 Ko; another text: 409 Ce contrat est signé : son texte ne change plus. Un changement est un avenant. | OK |
+<!-- /179 -->
+
+**Faults found and corrected, each with its test**: on the Arabic page « 14 280,000 » was cut by its space and could be read 280,000 14: the figure now stays in one piece; the columns of the Arabic price table had the widths of the French one, so the amount was cut on two lines; an article whose first paragraph left the text lost its title; « cinquante mille dinars » had one letter too many in Arabic.
+
+## Given against laid, and the fuel (T41)
+
+`frontend/e2e/stories/41-given-against-laid.mjs`: magasinier, conducteur, chef de chantier, finance, gérante; pictures at 1280 and 390 px.
+
+<!-- 41 -->
+| Kind | Who | What they did | What HYDRA did | |
+|---|---|---|---|---|
+| good | Magasinier | opens « Posé » of ST-1: 600 given, 540 laid | 60 to explain in the list and on the page; the lines add up to 540 | OK |
+| good | Magasinier | reads whether ST-1 can still use them | Il lui reste 460 ML à poser sur son contrat. Ce qu'il a peut encore servir, et il lui en faudra 400 de plus. | OK |
+| mistake | Magasinier | ST-1 lent 50 m to ST-2 and nobody wrote it | Pose a posé 50 ML de plus que reçu, sur ce chantier. Un prêt entre eux ? | OK |
+| good | Magasinier | follows the link | the account of ST-2 asks the same question from the other side | OK |
+| mistake | Gérante | writes 120 % of offcuts for the pipes | 400 Chutes acceptées : un nombre de 0 à 100, avec deux décimales au plus. Laissez vide pour le chiffre de l'entreprise. | OK |
+| good | Gérante | writes 10 %: 60 of 600 is accepted | state SMALL, « chiffre de cette famille »: true | OK |
+| good | Conducteur | opens « Gasoil » of last month | 320 L à expliquer, sur 2 lignes. | OK |
+| good | Conducteur | looks at the truck without litres and at the new compactor | NO_LITRES, NO_REF: nobody is suspected | OK |
+| good | Conducteur | 600 L left the store, 380 L are on the sheets | 220 L to explain; the total of litres stays 380 | OK |
+| good | Gérante | opens « Valider le mois » | Gasoil : 320 L à expliquer sur 2 lignes ce mois. | OK |
+| good | Conducteur | presses « Terrain dur », then saves: 3 presses | TOLD: « Terrain dur » | OK |
+| mistake | Chef de chantier | explains the same line at the same moment, on an old page | 409 Conducteur Un vient de l'expliquer : « Terrain dur ». Rechargez la page. | OK |
+| mistake | Magasinier | explains the litres he gave himself | 403 | OK |
+| mistake | Chef de chantier | sends a forgotten sheet: 200 L for 5 h | the question comes back: 240 L, LEFT | OK |
+| good | Conducteur | types −3, is refused, then writes the figure of the machine: 20 L an hour | SAID, expected 500, OK | OK |
+| good | Finance | asks for the page | sees it: her right covers the machines | OK |
+<!-- /41 -->
+
+**Fault found and corrected**: the button « Enregistrer l'explication » was in the middle of the panel and not at its foot, so a long panel hid it on a phone; a machine without written litres showed « 0 L » as if somebody had said zero.
+
+## Margin per price (T39)
+
+`frontend/e2e/stories/39-margin-per-price.mjs`: chef de projet, gérante, finance, conducteur, chef de chantier; pictures at 1280 and 390 px.
+
+<!-- 39 -->
+| Kind | Who | What they did | What HYDRA did | |
+|---|---|---|---|---|
+| good | Chef de projet | opens the page of a chantier without a client market | Ce chantier n'a pas de marché client | OK |
+| mistake | Chef de projet | the trench is sold 18 and given to ST-1 at 21 | Prévision : 1 prix est acheté au sous-traitant plus cher que vendu. Si tout le travail des contrats se fait : 6 000,000 TND de perte. | OK |
+| mistake | Gérante | wants to mark this contract signed | Marquer ce contrat signé ? Prix plus haut que celui du client : « Travail » 21,000 TND HT pour 18,000 TND au plus. Ses lignes, ses quantités et ses prix ne changeront plus que par un avenant. | OK |
+| mistake | Gérante | the company blocks this case, and she signs all the same | 409 Prix plus haut que celui du client : « Travail » 21,000 TND HT pour 18,000 TND au plus. Votre entreprise bloque ce cas (Entreprise, onglet « Contrôles »). | OK |
+| good | Gérante | puts the rule back to « Prévenir » and signs | the warning stays in the history of the checks | OK |
+| good | Gérante | opens the page after the first décompte | 1 prix perd 1 500,000 TND. | OK |
+| good | Gérante | compares with the margin of the dashboard | 12449.999 there; the 7 lines add up to 12449.999 | OK |
+| good | Gérante | the valves were paid after the last day billed | Pas comptées ici : 5 000,000 TND de dépenses après ce jour. Leur vente viendra avec le prochain décompte. | OK |
+| mistake | Finance | paid 650 and said nothing about it | 3 383,334 TND de dépenses n'ont pas d'article : la marge de chaque prix est donc plus basse en réalité. | OK |
+| good | Finance | follows « Imputer » and says it was for the trench | the trench loses 2150, the margin of the chantier does not move | OK |
+| good | Gérante | filters « Perd de l'argent », then opens the line | the page of the price: contracts, work, expenses | OK |
+| good | Gérante | « Exporter Excel » | 200, attachment; filename="marge-par-prix.xlsx" | OK |
+| mistake | Chef de chantier | asks for the page | 403: neither the price of the client nor the costs | OK |
+| mistake | Chef de chantier of PRJ-B | asks for the margin of PRJ-A | 403 | OK |
+| good | Conducteur | opens it on his chantier | sees it | OK |
+| mistake | Conducteur | asks for the chantier of somebody else | 404 Chantier introuvable. | OK |
+<!-- /39 -->
+
+**Fault found and corrected**: « Reste », the figure of the page, was the last column and outside the screen at 1280 px. It is now beside the state.
+
+## The company leaves with its data, and the support (T201)
+
+`frontend/e2e/stories/201-leave-and-support.mjs`: the gérant of every company of the server, finance, and a person of the support; pictures at 1280 and 390 px. The database was the one of all the stories: 25 invented companies.
+
+<!-- 201 -->
+| Kind | Who | What they did | What HYDRA did | |
+|---|---|---|---|---|
+| good | Gérante | opens « Mes données » | Télécharger tout : 665 lignes et 0 fichier | OK |
+| mistake | Gérante | types a wrong password | Mot de passe incorrect. | OK |
+| good | Gérante | types the good one: one folder comes | hydra-mes-donnees-2026-12-26.zip, 216 lists. aujourd'hui, samedi 26 décembre, à 12:15, par Gérante Un 668 lignes, 0 fichier, 191 Ko Parti en entier | OK |
+| good | Gérante | looks for the other company of the same name in the folder | nothing of it | OK |
+| mistake | Finance | opens the address of the page | 403 Vous n'avez pas cette permission | OK |
+| mistake | Gérant of the other company | uses the address of this download | 404 Ce téléchargement n'existe pas. | OK |
+| mistake | Gérante | opens yesterday's address again | 409 Ce téléchargement n'est plus ouvert : demandez-le à nouveau. | OK |
+| good | The gérants of the 25 companies of the server | each takes the data of the company | 20358 lines, 601 files, 0 named as missing; ten lists counted against the database, no number of another company | OK |
+| good | Gérante | chooses two hours and says why | Ouvrir jusqu'à 14:16 | OK |
+| good | Gérante | opens | La porte est ouverte jusqu'à 14:16 | OK |
+| mistake | Gérante | opens a second one on another computer | 409 Un accès est déjà ouvert. Fermez-le d'abord pour en ouvrir un autre. | OK |
+| mistake | Support | types a wrong code | Ce code n'ouvre rien : il est mal écrit, terminé ou fermé. Demandez au gérant. | OK |
+| good | Support | types the code, in small letters | Support : lecture seule, jusqu'à 14:16. Vous voyez ce que voit « Finance ». | OK |
+| mistake | Support | tries to write a supplier | 403 Le support lit, et ne change rien. | OK |
+| mistake | Support | tries to take an Excel | 409 Le support ne peut pas ouvrir les fichiers. Demandez-le au gérant. | OK |
+| mistake | Support | tries to take the data of the company | 403 Vous n'avez pas cette permission | OK |
+| good | Gérante | looks at what was read | Ce qu'il a lu Entreprise et réglages à 12:16 Chantiers à 12:16 À payer à 12:16 Fournisseurs et tiers à 12:16 Accueil à 12:16 Historique Qui a changé quoi, et quand | OK |
+| good | Gérante | opens the list of the people | the support is not in it | OK |
+| good | Support | opens one more page after the hour | L'accès est terminé. Pour revenir, demandez un nouveau code au gérant. | OK |
+| good | Gérante | comes back later | Une facture ne passe pas Ouvert par Gérante Un, vu comme Finance. Entré : Aide Une. A lu : Entreprise et réglages, Chantiers, À payer, Fournisseurs et tiers, Accueil. Fermé tout seul à 12:16 | OK |
+| good | Gérante | reads the history | DATA_TAKEOUT_ASKED, DATA_TAKEN_OUT, DATA_TAKEOUT_ASKED, DATA_TAKEN_OUT, SUPPORT_OPENED, SUPPORT_ENTERED, SUPPORT_CLOSED_ALONE | OK |
+<!-- /201 -->
+
+**Fault found and corrected**: opened directly, `/support` jumped to « Se connecter »: the person of the support never saw where to write the code.
+**Said, not corrected**: the buttons that write stay on the screen of the support; the server refuses them.

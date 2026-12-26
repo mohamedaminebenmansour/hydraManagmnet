@@ -102,7 +102,7 @@ export interface NewEntry {
 export interface AcceptBody {
   /** T148: a new invoice copied from the paper, or the invoice or the delivery it proves. */
   paper?: { invoice?: unknown; factureId?: string; blId?: string };
-  reception?: { locationId: string; bcId: string | null; partyId: string | null; reference: string | null;
+  reception?: { locationId: string | null; bcId: string | null; partyId: string | null; reference: string | null;
     lines: { bcLineId: string | null; itemId: string; quantity: number; uom: string | null }[] };
   cash?: { potId: string; amount: number; date: string; partyId: string | null; nature: string; differenceReason: string | null };
   work?: { articleKey: string | null; quantity: number; uom: string | null; contractId?: string | null };

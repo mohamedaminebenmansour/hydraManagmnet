@@ -42,6 +42,12 @@ public class ControlGate {
         }).map(f -> new Point(f.control(), all.get(f.control()).mode(), f.control().label, f.text())).toList();
     }
 
+    /** T200: what a control asks about an article is not said a second time among the warnings of the same page. */
+    public static List<String> withoutSaid(List<String> warnings, List<Point> points, Control... codes) {
+        List<String> said = points.stream().filter(p -> List.of(codes).contains(p.code()) && p.text().indexOf('»') > 0).map(p -> p.text().substring(0, p.text().indexOf('»'))).toList();
+        return warnings.stream().filter(w -> said.stream().noneMatch(w::startsWith)).toList();
+    }
+
     /** The action goes on, or not. subject: the paper it is about, kept with the reason. */
     public void pass(AppUser me, String subjectType, UUID subjectId, UUID projectId, List<Found> found, String reason) {
         List<Point> points = points(me.getOrgId(), found);

@@ -98,7 +98,7 @@ await open(gerant, b);
 await gerant.shot('30-06-avant-de-signer', [1280, 390], 'hydra-control-points');
 t.add('good', 'Gérante', 'opens it before signing', (await facts(b)).points.map(p => p.text).join(' '), (await facts(b)).points.length > 0);
 await gerant.page.locator('#cp-day').fill(fr(today(-20)));
-await gerant.press('Marquer signé');
+await gerant.page.locator('hydra-button').getByRole('button', { name: 'Marquer signé' }).click();
 await gerant.press('Oui, il est signé');
 await gerant.page.getByText('Papier absent').first().waitFor();
 await gerant.quiet();

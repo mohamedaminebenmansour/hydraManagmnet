@@ -6,6 +6,8 @@ import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
 import { Subscription } from 'rxjs';
+import { AuthService } from '@app/core/auth.service';
+import { PERM } from '@app/core/permissions';
 import { CostService } from '@app/core/services/cost.service';
 import { triggerBrowserDownload } from '@app/core/services/document.service';
 import { ProjectService } from '@app/core/services/project.service';
@@ -35,6 +37,7 @@ const LAST_PROJECT = 'hydra.costs.lastProject';
                   ariaLabel="Chantier" placeholder="Choisir un chantier" [filter]="true" styleClass="flt" />
         <p-select [options]="natures" optionLabel="label" optionValue="value" [ngModel]="nature()" (ngModelChange)="go(projectId(), $event)"
                   ariaLabel="Nature" placeholder="Toutes les natures" [showClear]="true" styleClass="flt" />
+        @if (mayMargin && projectId()) { <a pButton routerLink="/couts/marge" [queryParams]="{ projectId: projectId() }" class="p-button-outlined"><i class="pi pi-percentage" aria-hidden="true"></i>&nbsp;Marge par prix</a> }
         <button pButton type="button" label="Exporter Excel" icon="pi pi-file-excel" [outlined]="true" [loading]="exporting()"
                 [disabled]="!summary()" (click)="exportExcel()"></button>
       </div>
@@ -152,6 +155,7 @@ export class CostsComponent {
   private msgs = inject(MessageService);
   private destroyRef = inject(DestroyRef);
 
+  readonly mayMargin = inject(AuthService).can(PERM.MARKET_READ);
   readonly natures = COST_NATURES;
   readonly money = moneyCell;
   readonly look = marketLook;

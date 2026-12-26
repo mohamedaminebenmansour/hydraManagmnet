@@ -21,6 +21,9 @@
       <app-account-menu [name]="name()" [pages]="accountPages()" (trouble)="trouble.set(true)" (signOut)="logout()" />
     </header>
     <main #content id="contenu" tabindex="-1">
+      @if (support(); as s) {
+        <div class="support" role="status"><hydra-icon name="private" /><span>Support : lecture seule, jusqu'à {{ s.end }}. Vous voyez ce que voit « {{ s.role }} ».</span></div>
+      }
       @if (storageNotPersistent()) {
         <div class="storage-banner" role="alert">
           <hydra-icon name="late" />

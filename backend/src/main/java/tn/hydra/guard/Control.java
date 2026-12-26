@@ -13,7 +13,13 @@ public enum Control {
     SIGNED_DIFFERENT(Group.BILL, "Quantité différente du papier signé", "Le cumul du décompte n'est pas celui que le client a signé.", Mode.WARN),
     SIGNED_OTHER_NAME(Group.BILL, "Signé au nom d'une autre entreprise", "Le papier n'est ni à votre raison sociale ni au nom d'un de vos groupements.", Mode.WARN),
     BILL_OVER(Group.BILL, "Plus que le marché", "Le cumul d'un article dépasse de beaucoup la quantité du marché.", Mode.REASON, "Dépassement accepté", "%", new BigDecimal("20")),
+    BILL_ABOVE_SITE(Group.BILL, "Plus que le chantier", "Le cumul d'un article dépasse de beaucoup ce que le chantier a accepté.", Mode.REASON, "Écart accepté", "%", new BigDecimal("20")),
 
+    SUB_OVER(Group.SUB, "Plus que le contrat", "Le cumul d'une ligne dépasse de beaucoup la quantité du contrat : souvent un zéro de trop.", Mode.REASON, "Dépassement accepté", "%", new BigDecimal("20")),
+    SUB_ABOVE_SITE(Group.SUB, "Plus que le chantier", "Le travail d'un sous-traitant dépasse de beaucoup ce que le chantier a accepté.", Mode.REASON, "Écart accepté", "%", new BigDecimal("20")),
+    SUB_NOT_READY(Group.SUB, "Commence sans tout avoir", "Avant son premier attachement : le contrat signé scanné, ses réponses, qui apporte quoi, ou sa garantie manquent.", Mode.WARN, "Prévenir avant le début", "jours",
+            new BigDecimal("7")),
+    SUB_TEXT_HOLES(Group.SUB, "Contrat fait avec des blancs", "Le texte d'un contrat est fait alors que des réponses manquent encore : elles restent « à compléter ».", Mode.WARN),
     SUB_NOT_SIGNED(Group.SUB, "Contrat pas signé", "Le travail d'un sous-traitant est validé avant son contrat signé.", Mode.WARN),
     SUB_APPROVAL(Group.SUB, "Accord de l'acheteur public", "L'acheteur public n'a pas encore accepté ce sous-traitant, ou personne n'a dit s'il le faut.", Mode.WARN),
     SUB_CLAUSES(Group.SUB, "Clauses absentes", "Une clause de votre liste n'est pas dans le contrat.", Mode.WARN),
@@ -53,9 +59,15 @@ public enum Control {
     PAY_CASH(Group.PAY, "Trop d'espèces", "Le total payé en espèces sur une facture atteint la limite de votre entreprise.", Mode.WARN),
 
     SITE_OVER(Group.SITE, "Plus que le bordereau", "La quantité acceptée dépasse de beaucoup celle du bordereau : souvent un zéro de trop.", Mode.REASON, "Dépassement accepté", "%", new BigDecimal("20")),
-    SITE_TWICE(Group.SITE, "Saisie déjà faite", "Le même jour, une autre saisie du chantier dit la même chose.", Mode.WARN);
+    SITE_TWICE(Group.SITE, "Saisie déjà faite", "Le même jour, une autre saisie du chantier dit la même chose.", Mode.WARN),
 
-    public enum Group { BILL, SUB, ORDER, INVOICE, PAY, SITE }
+    MONTH_DELIVERY(Group.MONTH, "Livraison sans facture", "Une livraison du mois n'a pas de facture validée.", Mode.WARN),
+    MONTH_ATTACHMENT(Group.MONTH, "Attachement pas validé", "L'attachement d'un sous-traitant, qui finit dans le mois, est encore en brouillon.", Mode.WARN),
+    MONTH_MESSAGE(Group.MONTH, "Message pas fini", "Un message du chantier dit dans le mois n'est pas encore terminé.", Mode.WARN),
+    MONTH_EXCEL(Group.MONTH, "Écart avec votre Excel", "Un écart entre HYDRA et votre Excel n'a pas de nom.", Mode.WARN),
+    FUEL_GAP(Group.MONTH, "Gasoil à expliquer", "Un engin a reçu plus de litres que ses heures n'en demandent, ou des litres sortis du dépôt ne sont sur aucune fiche.", Mode.WARN, "Écart accepté", "%", new BigDecimal("20"));
+
+    public enum Group { BILL, SUB, ORDER, INVOICE, PAY, SITE, MONTH }
 
     /** OFF: nothing is said. WARN: said, and recorded if the person goes on. REASON: a reason is needed. BLOCK: refused. */
     public enum Mode { OFF, WARN, REASON, BLOCK }

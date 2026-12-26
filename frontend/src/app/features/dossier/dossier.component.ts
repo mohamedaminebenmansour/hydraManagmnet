@@ -21,6 +21,7 @@ const PAGES: Record<DossierKind, { path: string; param?: string; perms: string[]
   ORDER: { path: '/stock/commandes/', perms: [PERM.PURCHASE_READ] }, DELIVERY: { path: '/stock/receptions/', perms: [PERM.STOCK_VIEW] },
   CONTRACT: { path: '/sous-traitants/', perms: [PERM.SUBCONTRACT_READ] }, ATTACHMENT: { path: '', perms: [] }, ENTRY: { path: '/terrain/', perms: [PERM.FIELD_CREATE, PERM.PAPER_SEND] },
   NEED: { path: '/besoins', param: 'demande', perms: [PERM.FIELD_CREATE, PERM.STOCK_MOVE, PERM.PURCHASE_WRITE] }, MESSAGE: { path: '/a-ecouter', param: 'message', perms: [PERM.FIELD_CREATE, PERM.VOICE_LISTEN] },
+  LETTER: { path: '/courriers', param: 'courrier', perms: [PERM.LETTER_READ] },
 };
 
 /** T159 « Le dossier »: the whole story of one payment, invoice, order, delivery, contract or site paper: who, when, which paper, how long. It only reads. */
