@@ -46,6 +46,23 @@ All passwords = `HYDRA_DEMO_PASSWORD`.
 | 8 | `externe.demo@demo.hydra.tn` | Consultant Externe | SOUS_TRAITANT | — (not a member) | cannot see project tickets |
 | 9 | `doc.demo@demo.hydra.tn` | Responsable Documentaire | DOC_CTRL | ENGINEER | document controller |
 
+## One person for each real role (T205, `DemoRolesScenario`)
+
+With `HYDRA_DEMO_MONEY=true`, same password. In the cast above « Chef Chantier » is a conducteur and « Responsable Financier » a chef de projet:
+to see what a role really sees, sign in as one of these. All are members of `DEMO-01`.
+
+| Email | Role |
+|---|---|
+| `equipe.demo@demo.hydra.tn` | Chef d'équipe |
+| `chantier.demo@demo.hydra.tn` | Chef de chantier |
+| `magasin.demo@demo.hydra.tn` | Magasinier |
+| `mecanicien.demo@demo.hydra.tn` | Mécanicien |
+| `metreur.demo@demo.hydra.tn` | Métreur |
+| `achat.demo@demo.hydra.tn` | Achat |
+| `argent.demo@demo.hydra.tn` | Finance |
+| `direction.demo@demo.hydra.tn` | Direction |
+| `comptable.demo@demo.hydra.tn` | Comptable externe (read only) |
+
 ## The demo chantier
 
 - **Code**: `DEMO-01`

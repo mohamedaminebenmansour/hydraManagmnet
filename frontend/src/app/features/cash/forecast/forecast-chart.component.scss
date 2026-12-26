@@ -26,7 +26,7 @@ figcaption { display: flex; flex-wrap: wrap; gap: var(--hy-2) var(--hy-4); margi
 .mark { position: absolute; z-index: 1; inset-inline: 0; margin-inline: auto; width: min(36px, 90%); height: 3px; border-radius: 2px; background: var(--hy-ink); }
 .key .dash { width: 20px; border-block-end: 1.5px dashed var(--hy-ink-2); }
 .key .mark { position: static; width: 20px; margin: 0; }
-.tag { position: absolute; z-index: 2; inset-inline-start: 50%; transform: translate(-50%, -4px); padding: 1px var(--hy-2); border-radius: var(--hy-r-s); background: var(--hy-ink); color: var(--hy-surface);
+.tag { pointer-events: none; position: absolute; z-index: 2; inset-inline-start: 50%; transform: translate(-50%, -4px); padding: 1px var(--hy-2); border-radius: var(--hy-r-s); background: var(--hy-ink); color: var(--hy-surface);
   font-size: var(--hy-text-s); font-weight: 700; white-space: nowrap; transition: bottom 200ms ease-out; }
 .tag i { font-size: .8em; }
 .name { padding-block: var(--hy-2); text-align: center; font-size: var(--hy-text-s); color: var(--hy-ink-2); }

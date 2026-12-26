@@ -10,8 +10,19 @@ import { expect, Page, test } from '@playwright/test';
 const PEOPLE = [
   { who: 'gerant', email: 'gerant.demo@demo.hydra.tn' },
   { who: 'chef-de-projet', email: 'finance.demo@demo.hydra.tn' },
-  { who: 'chef-de-chantier', email: 'chef.demo@demo.hydra.tn' },
+  { who: 'conducteur', email: 'chef.demo@demo.hydra.tn' },   // named « Chef Chantier », with the role of a conducteur
+  // T205: the real roles (backend DemoRolesScenario)
+  { who: 'chef-equipe', email: 'equipe.demo@demo.hydra.tn' },
+  { who: 'chef-de-chantier', email: 'chantier.demo@demo.hydra.tn' },
+  { who: 'magasinier', email: 'magasin.demo@demo.hydra.tn' },
+  { who: 'mecanicien', email: 'mecanicien.demo@demo.hydra.tn' },
+  { who: 'metreur', email: 'metreur.demo@demo.hydra.tn' },
+  { who: 'acheteur', email: 'achat.demo@demo.hydra.tn' },
+  { who: 'finance', email: 'argent.demo@demo.hydra.tn' },
+  { who: 'direction', email: 'direction.demo@demo.hydra.tn' },
+  { who: 'comptable', email: 'comptable.demo@demo.hydra.tn' },
 ];
+test.describe.configure({ mode: 'parallel' });   // each person has their own browser
 const SIZES = [
   { name: 'ordinateur', width: 1280, height: 900 },
   { name: 'telephone', width: 375, height: 812 },

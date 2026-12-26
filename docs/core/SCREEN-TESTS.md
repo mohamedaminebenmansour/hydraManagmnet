@@ -31,6 +31,7 @@ On GitHub: open the run of the pull request, then « Artifacts », `ecrans` (kep
 
 ## Add a person
 Add a line to `PEOPLE` with an e-mail of the demo cast. Choose people with different menus.
+Since T205 the robot plays the real roles too (`DemoRolesScenario`, with `HYDRA_DEMO_MONEY=true`): chef d'équipe, chef de chantier, magasinier, mécanicien, métreur, acheteur, finance, direction, comptable externe. `chef.demo` is a conducteur and `finance.demo` a chef de projet.
 
 ## Run it on a PC (Docker Desktop)
 1. A database: `docker run -d --name hydra-screens-pg -e POSTGRES_PASSWORD=hydra -e POSTGRES_DB=hydra_screens -p 55432:5432 postgres:16`
