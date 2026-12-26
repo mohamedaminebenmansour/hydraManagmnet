@@ -55,6 +55,7 @@ begin
         when c.type = 'text' and c.single and not c.chosen and c.name !~ '(type|kind|status|currency)$' then format('r.%I || ''-'' || k', c.name)
         when c.type in ('integer', 'bigint') and c.single and times <> work then format('r.%I', c.name)
         when c.name = 'month' and times = work then 'r.month - (k % 12) * interval ''1 month'''
+        when c.name = 'week' and times = work then 'r.week - (k % 52) * 7'   -- always a Monday (T218)
         when c.type in ('date', 'timestamp with time zone') and times = work then format('r.%I - (k %% 360) * interval ''1 day''', c.name)
         else format('r.%I', c.name) end);
     end loop;
