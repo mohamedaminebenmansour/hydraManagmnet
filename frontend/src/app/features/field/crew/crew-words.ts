@@ -1,5 +1,5 @@
 import { DraftRow, num, qty, todayInTunis } from '../site-day-words';
-import { CrewCell, CrewDay, CrewMark, CrewPersonRow, CrewRow, CrewWeek, CrewWorker } from './crew.api';
+import { CrewCell, CrewDay, CrewMark, CrewPersonRow, CrewRow, CrewWeek, CrewWorker, CrewYesterdaySite } from './crew.api';
 
 const DAYS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
 const weekday = (iso: string) => new Date(iso + 'T12:00:00Z').getUTCDay();
@@ -98,4 +98,18 @@ export function personSay(p: CrewPersonRow): string {
 export function weekSay(w: CrewWeek): string {
   const s = (n: number) => n > 1 ? 's' : '', by = w.checkedAt ? `par ${w.checkedBy}, le ${w.checkedAt.slice(8, 10)}/${w.checkedAt.slice(5, 7)}` : '';
   return [`${w.sheets} jour${s(w.sheets)} écrit${s(w.sheets)}`, w.missing ? `${w.missing} sans fiche` : '', by && `vérifiée ${by}`, w.changed.length ? `changé depuis : ${w.changed.map(dayShort).join(', ')}` : ''].filter(Boolean).join(', ');
+}
+
+// ---- T219: the last working day, on « Accueil » ----
+
+/** On Monday the last working day is Saturday, and it is named. */
+export function yesterdayTitle(day: string, today = todayInTunis()): string {
+  const before = new Date(Date.parse(today + 'T12:00:00Z') - 86_400_000).toISOString().slice(0, 10);
+  return (day === before ? 'Hier' : 'Samedi') + ' sur vos chantiers';
+}
+export interface YesterdayLine { id: string; title: string; detail: string; late: string; link: string; params?: Record<string, string> }
+export function yesterdayLine(s: CrewYesterdaySite, day: string, writes: boolean): YesterdayLine {
+  if (!s.written) return { id: s.projectId, title: s.name, detail: writes ? 'Ouvrir pour l\'écrire' : '', late: 'Pas de fiche', link: writes ? '/fiches' : '/pointage', params: writes ? { nouveau: '1', jour: day, chantier: s.projectId } : { chantier: s.projectId } };
+  const work = s.quantity == null ? '' : `${qty(s.quantity)} ${s.uom ?? ''} : ${s.article}`.replace('  ', ' ') + (s.others ? `, et ${s.others} autre${s.others > 1 ? 's' : ''}` : '');
+  return { id: s.projectId, title: s.name, detail: [s.people ? `${people(s.people)}, ${qty(s.hours)} h` : 'Personne', work].filter(Boolean).join('. '), late: '', link: `/fiches/${s.projectId}/${day}` };
 }

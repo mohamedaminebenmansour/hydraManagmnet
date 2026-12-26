@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '@app/core/auth.service';
+import { PERM } from '@app/core/permissions';
 import { DecisionsComponent } from '@app/shared/approval/decisions.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { EmptyComponent } from '@app/shared/ui/empty.component';
@@ -15,6 +16,7 @@ import { HomeMoneyComponent } from './money-card.component';
 import { HomeShortcutsComponent } from './shortcuts.component';
 import { HomeTicketsComponent } from './tickets-card.component';
 import { HomeWatchComponent } from './watch-card.component';
+import { HomeYesterdayComponent } from './yesterday-card.component';
 
 /** T69: decided in the line, above the list. */
 const DECIDED = ['CASH_MOVEMENT', 'PURCHASE_ORDER'];
@@ -29,7 +31,7 @@ const FIRST = 5;
 @Component({
   selector: 'app-home',
   imports: [ButtonComponent, DecisionsComponent, EmptyComponent, ErrorComponent, ListRowComponent, LoadingComponent, PageComponent, HomeMoneyComponent, HomeShortcutsComponent, HomeTicketsComponent,
-    HomeWatchComponent],
+    HomeWatchComponent, HomeYesterdayComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page title="À faire aujourd'hui" [sub]="day">
@@ -60,6 +62,7 @@ const FIRST = 5;
           }
         </section>
         <div class="side">
+          @if (seesSites()) { <app-home-yesterday /> }
           @if (home()?.tickets; as t) { <app-home-tickets [tickets]="t" /> }
           @if (watching()) { <app-home-watch [alerts]="home()?.alerts ?? []" [others]="home()?.othersWatch ?? 0" /> }
           @if (home()?.money; as m) { @if (showsMoney(m)) { <app-home-money [money]="m" /> } }
@@ -104,6 +107,8 @@ export class HomeComponent {
   protected showsMoney(m: HomeMoney): boolean {
     return m.banks != null || m.boxes != null || m.countFirst || !!m.inTransit || m.toPay != null;
   }
+  /** T219: the gérant, and who checks the work of their own chantiers. Not the office: it has other work first. */
+  protected readonly seesSites = computed(() => this.auth.me()?.isOwner || (!!this.home()?.sites && this.auth.can(PERM.FIELD_CHECK) && this.auth.can(PERM.SITE_DAY_READ)));
   protected readonly loading = signal(true);
   protected readonly error = signal(false);
   protected readonly all = signal(false);

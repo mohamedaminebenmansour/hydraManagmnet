@@ -7,10 +7,10 @@ import { of } from 'rxjs';
 import { MessageService } from 'primeng/api';
 import { CrewMonthComponent } from './crew-month.component';
 import { CrewWeeksComponent } from './crew-weeks.component';
-import { CrewMonth, CrewPersonRow, CrewWeek } from './crew.api';
+import { CrewMonth, CrewPersonRow, CrewWeek, CrewYesterdaySite } from './crew.api';
 import { CrewNamesComponent } from './crew-names.component';
 import { DraftRow } from '../site-day-words';
-import { cellSay, crewSay, daySay, draftWorkers, markSay, markText, marked, oneLess, personSay, phoneDays, weekSay, workersBody, workersProblem } from './crew-words';
+import { cellSay, crewSay, daySay, draftWorkers, markSay, markText, marked, oneLess, personSay, phoneDays, weekSay, workersBody, workersProblem, yesterdayLine, yesterdayTitle } from './crew-words';
 
 const day = (n: number, more = {}) => ({ day: `2026-11-0${n}`, sheets: 1, people: 6, missing: false, ...more });
 const MONTH: CrewMonth = {
@@ -131,5 +131,23 @@ describe('Le mois de chacun et la semaine vérifiée (T217, T218)', () => {
     names.flush({ on: true, items: [person], total: 1, page: 0, size: 50, days: 1.5, absences: 1, hours: 12 });
     f.detectChanges();
     expect((f.nativeElement as HTMLElement).textContent).toContain('Sami Deux');
+  });
+});
+
+/** T219: « Hier sur vos chantiers ». Invented data only. */
+describe('Hier sur vos chantiers (T219)', () => {
+  const site: CrewYesterdaySite = { projectId: 'p1', name: 'PRJ-A', written: true, people: 10, hours: 80, article: 'Conduite DN 110', quantity: 40, uom: 'ML', others: 1 };
+
+  it('says who was there and what was done, and opens the day', () => {
+    const l = yesterdayLine(site, '2026-12-25', true);
+    expect(l.detail).toBe('10 personnes, 80 h. 40 ML : Conduite DN 110, et 1 autre');
+    expect(l.link).toBe('/fiches/p1/2026-12-25');
+    expect(yesterdayTitle('2026-12-25', '2026-12-26')).toBe('Hier sur vos chantiers');
+    expect(yesterdayTitle('2026-12-26', '2026-12-28')).toBe('Samedi sur vos chantiers');
+  });
+
+  it('a chantier without a sheet opens the form of that day, or the month for who only reads', () => {
+    expect(yesterdayLine({ ...site, written: false }, '2026-12-25', true)).toEqual(jasmine.objectContaining({ late: 'Pas de fiche', link: '/fiches', params: { nouveau: '1', jour: '2026-12-25', chantier: 'p1' } }));
+    expect(yesterdayLine({ ...site, written: false }, '2026-12-25', false).link).toBe('/pointage');
   });
 });

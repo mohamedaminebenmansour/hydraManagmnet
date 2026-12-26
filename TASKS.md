@@ -160,7 +160,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T216 | **Road 3, step 3.** Pointage by touch on the sheet: all present, absent, half a day (`docs/product/ROAD-3.md`) | claude | review | `feature/crew-names` | T215 |
 | T217 | **Road 3, step 4.** The month of each person, and a paper to sign (`docs/product/ROAD-3.md`) | claude | review | `feature/crew-week` | T216 |
 | T218 | **Road 3, step 5.** « Semaine vérifiée », and what changed after (`docs/product/ROAD-3.md`) | claude | review | `feature/crew-week` | T217 |
-| T219 | **Road 3, step 6.** « Hier sur vos chantiers » on Accueil (`docs/product/ROAD-3.md`) | claude | todo | — | T218 |
+| T219 | **Road 3, step 6.** « Hier sur vos chantiers » on Accueil (`docs/product/ROAD-3.md`) | claude | review | `feature/yesterday-on-home` | T218 |
 | T220 | **Road 3, step 7.** Settings of the company in four groups (`docs/product/ROAD-3.md`) | claude | todo | — | T219 |
 | T221 | **Road 3, step 8.** One window: small windows like the panels (`docs/product/ROAD-3.md`) | claude | todo | — | T220 |
 | T222 | **Road 3, step 9.** Every list complete: Excel and pages (`docs/product/ROAD-3.md`) | claude | todo | — | T221 |
@@ -374,6 +374,7 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 ## Handoff notes
 
 - **Road 3 (claude, 26/12/2026): T214 to T233, asked by the owner: « study the design, pointage and all details, twenty new steps, make the first ten ».** Each branch is cut from the one before, after T213.
+- **T219: branch `feature/yesterday-on-home`.** Accueil: « Hier sur vos chantiers », people, hours and quantities of the last working day, a chantier without a sheet first.
 - **T218: branch `feature/crew-week`.** Built with T217: « C'est juste » checks a week in one press; what changed after is said. V183.
 - **T217: branch `feature/crew-week`.** « Pointage » → « Par personne »: days, halves, absences, hours; Excel, and a paper to sign. Never wages nor overtime.
 - **T216: branch `feature/crew-names`.** Built with T215, one branch, because they share V182: present, half a day or absent by touch on the sheet of the day; the names make the numbers by trade; one day per person.

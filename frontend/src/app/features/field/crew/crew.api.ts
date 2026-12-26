@@ -21,6 +21,9 @@ export interface CrewPersonRow { id: string; name: string; trade: string; marks:
 export interface CrewPersons { on: boolean; items: CrewPersonRow[]; total: number; page: number; size: number; days: number; absences: number; hours: number }
 export interface CrewWeek { from: string; to: string; sheets: number; missing: number; checkedBy: string | null; checkedAt: string | null; changed: string[]; mayCheck: boolean }
 
+export interface CrewYesterdaySite { projectId: string; name: string; written: boolean; people: number; hours: number; article: string | null; quantity: number | null; uom: string | null; others: number }
+export interface CrewYesterday { day: string; total: number; missing: number; sites: CrewYesterdaySite[] }
+
 @Injectable({ providedIn: 'root' })
 export class CrewApi {
   private readonly http = inject(HttpClient);
@@ -28,6 +31,7 @@ export class CrewApi {
   export(params: Record<string, string>): Observable<Blob> { return this.http.get('/api/crew/month/export', { params, responseType: 'blob' }); }
   persons(params: Record<string, string>): Observable<CrewPersons> { return this.http.get<CrewPersons>('/api/crew/month/people', { params }); }
   exportPersons(params: Record<string, string>): Observable<Blob> { return this.http.get('/api/crew/month/people/export', { params, responseType: 'blob' }); }
+  yesterday(): Observable<CrewYesterday> { return this.http.get<CrewYesterday>('/api/crew/yesterday'); }
   weeks(params: Record<string, string>): Observable<CrewWeek[]> { return this.http.get<CrewWeek[]>('/api/crew/weeks', { params }); }
   checkWeek(projectId: string, week: string): Observable<void> { return this.http.post<void>('/api/crew/weeks', { projectId, week }); }
   people(params: Record<string, string>): Observable<CrewPeople> { return this.http.get<CrewPeople>('/api/crew/people', { params }); }

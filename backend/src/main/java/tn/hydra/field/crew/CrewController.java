@@ -37,8 +37,10 @@ public class CrewController {
     private final CrewNames names;
     private final CrewPersons persons;
     private final CrewWeeks weeks;
+    private final CrewYesterday yesterday;
 
-    public CrewController(SiteEntryQuery people, CrewMonth months, CrewNames names, CrewPersons persons, CrewWeeks weeks) {
+    public CrewController(SiteEntryQuery people, CrewMonth months, CrewNames names, CrewPersons persons, CrewWeeks weeks, CrewYesterday yesterday) {
+        this.yesterday = yesterday;
         this.persons = persons;
         this.weeks = weeks;
         this.names = names;
@@ -67,6 +69,11 @@ public class CrewController {
     @GetMapping("/month/people/export")
     public ResponseEntity<byte[]> personsExport(@RequestParam(required = false) UUID projectId, @RequestParam(required = false) String month, @RequestParam(required = false) String q, Authentication auth) {
         return ResponseEntity.ok().header("Content-Disposition", "attachment; filename=\"pointage-personnes.xlsx\"").contentType(EXCEL).body(persons.export(people.me(auth), projectId, first(month), q));
+    }
+
+    @GetMapping("/yesterday")
+    public CrewYesterday.Yesterday yesterday(Authentication auth) {
+        return yesterday.read(people.me(auth));
     }
 
     @GetMapping("/weeks")
