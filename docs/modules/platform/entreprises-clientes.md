@@ -16,9 +16,12 @@ It answers with a password shown once. The gérant signs in, chooses another pas
 | CO4 | The same command twice, even at the same second, opens one company |
 | CO5 | The password is on the screen of who typed the command, in no log, and must be changed at the first sign-in |
 | CO6 | A name already used by another company is refused: two « SOC-A » in one list is a mistake waiting |
+| CO7 | **No unique rule crosses two companies** (T212). A test reads every unique rule of the database, tomorrow's too: it has the company in it, or the id of a record of one company, or its reason is written in `TwoCompaniesTest` (an e-mail, a code drawn at random, the counter of the documents) |
+| CO8 | The same words and the same numbers in **every** table of two companies: the database refuses nothing |
+| CO9 | One company stops, reads, leaves with its data and comes back. The other works and never knows. The backup brings both back (`deploy/real/test/prove-restore.sh`) |
 
 **As built**: `operator/Companies` (also used by the first start, `BootstrapRunner`), `operator/OperatorCommand` (HYDRA started for one command, `hydra.command`), `deploy/real/hydra` (`company`). No migration.
-**Tests**: `operator/CompaniesTest`; the real command in `deploy/real/test/prove-restore.sh`, on GitHub.
+**Tests**: `operator/CompaniesTest`, `operator/TwoCompaniesTest` (CO7 to CO9); the real command in `deploy/real/test/prove-restore.sh`, on GitHub.
 
 ## Trial, subscription, end (T205)
 ```

@@ -153,7 +153,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T209 | **Road step 47.** « Aucun coût écrit » (`docs/product/ROAD-3.md`) | account2 | done | `fix/no-cost-written` | the step before |
 | T210 | **Road step 48.** The site is answered: a name, « votre photo a servi » (`docs/product/ROAD-3.md`) | account2 | done | `feature/site-is-answered` | the step before |
 | T211 | **Road step 49.** Three years of work, as fast (`docs/product/ROAD-3.md`) | account2 | done | `fix/years-of-work` | the step before |
-| T212 | **Road step 50.** Two companies on one server: the proof (`docs/product/ROAD-3.md`) | account2 | todo | `chore/two-companies` | the step before |
+| T212 | **Road step 50.** Two companies on one server: the proof (`docs/product/ROAD-3.md`) | account2 | done | `chore/two-companies` | the step before |
 | T213 to T217 | Road steps 51, 53, 55, 56, 58 (`docs/product/ROAD-3.md`) | — | todo | — | the trial, or a person |
 | T42 | **Road step 34.** What is missing: before the work of a subcontractor (G0), before the month closes (G7) | claude | done | `feature/what-is-missing-before` | T200 |
 | T66 | **New « Prévision »**: picture of the 13 weeks, minimum and lowest week, a line tried in another week by drag or buttons, nothing stored (`docs/modules/cash/prevision-13-semaines.md` PV11, D186). No migration | claude | done (PR #176) | `claude/project-thread-b5p9kp` | T31, T45 |

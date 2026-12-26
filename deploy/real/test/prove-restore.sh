@@ -140,6 +140,9 @@ refused "$HYDRA" restore
 compose down > /dev/null 2>&1
 export HYDRA_ENV_FILE=$T/b.env
 HYDRA_VERSION="test" "$HYDRA" restore
+"$HYDRA" companies > "$T/back"
+grep -q "SOC-B" "$T/back" || { cat "$T/back"; fail "the second company did not come back"; }
+echo "    the two companies came back"
 python3 "$HERE/photo.py" get "$T/photo.png" "$T/voice.ogg" "$T/address"
 "$HYDRA" backup | tail -1
 

@@ -244,7 +244,7 @@ No migration: margin per price (T39, D310: back `cash/dashboard/PriceMargin`, `m
 `docs/modules/market/marge-par-prix.md`; tests `PriceMarginTest`)
 V180 takeout and support (T201, D311: `data_takeout`, `support_access`, `support_view`, `app_user.is_support`; back `takeout/`, `resources/takeout/lists.txt`, `auth/support/`, `/api/company/takeout`,
 `/api/company/support`, `/api/support/sign-in`; front `entreprise/takeout.component.ts`, `support-access.component.ts`, `features/support/`; `docs/modules/platform/partir-et-support.md`; tests `TakeoutTest`, `TakeoutListsTest`, `SupportAccessTest`)
-T204 no migration: several companies on one server (`operator/`, command `hydra company` in `deploy/real/hydra`, `docs/modules/platform/entreprises-clientes.md`).
+T204 no migration: several companies on one server (`operator/`, command `hydra company` in `deploy/real/hydra`, `docs/modules/platform/entreprises-clientes.md`; tests `operator/CompaniesTest`, `operator/TwoCompaniesTest`).
 V181 the plan of a company (T205: `company_plan`, `hydra_plan_state`, `hydra_company_writes`; back `operator/PlanDoor`, `CompanyPlan`; tests `operator/CompanyPlanTest`)
 T206 no migration: `hydra companies`, who works and who is stopping (`operator/CompanyPulse`).
 V183 mobile_setting.say_who (T210, `docs/modules/field/le-chantier-recoit.md`): who answered, and what a photo was good for (back `field/SiteAnswer`, `/api/phones/names`; test `mobile/SiteAnsweredTest`)
