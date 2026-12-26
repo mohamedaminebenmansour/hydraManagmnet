@@ -5,7 +5,7 @@
         <button class="vt-btn" [class.active]="viewMode() === 'table'" (click)="setView('table')">Tableau</button>
         <button class="vt-btn" [class.active]="viewMode() === 'cards'" (click)="setView('cards')">Cartes</button>
       </div>
-      <hydra-button label="Exporter (CSV)" icon="download" (press)="exportCSV()" />
+      <hydra-button label="Exporter Excel" icon="download" [busy]="exporting()" (press)="exportExcel()" />
       @if (canCreate()) {
         <hydra-button label="Nouvel utilisateur" icon="add" kind="main" (press)="showCreate()" />
       }

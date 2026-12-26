@@ -6,6 +6,9 @@ import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -24,6 +27,12 @@ public final class ExcelTable {
 
     public static byte[] write(String sheetName, String[] head, List<Object[]> rows) {
         return write(Map.of(sheetName, new Table(head, rows)));
+    }
+
+    /** The file as a download. */
+    public static ResponseEntity<byte[]> file(String name, byte[] body) {
+        return ResponseEntity.ok().header("Content-Disposition", "attachment; filename=\"" + name + "\"")
+                .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")).body(body);
     }
 
     /** Sheets in the order of the map. */

@@ -18,7 +18,7 @@ import { userStatusVisual } from './user-status';
 import { LeaveDialogComponent } from './leave-dialog.component';
 import { UserPanelComponent } from './user-panel.component';
 import { UserCreateDialogComponent } from './user-create-dialog.component';
-import { csvCell } from '../../shared/csv-cell';
+import { saveFile } from '@app/shared/list/list-state';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { PageComponent } from '@app/shared/ui/page.component';
 
@@ -202,6 +202,8 @@ export class UsersComponent implements OnInit, AfterViewInit {
     });
   }
 
+  exporting = signal(false);
+
   toggleActive(u: UserDto): void {
     this.rowMenuUser.set(null);
     if (u.isActive) return this.leaving.set(u);
@@ -214,24 +216,14 @@ export class UsersComponent implements OnInit, AfterViewInit {
     });
   }
 
-  exportCSV(): void {
-    const rows = this.filtered();
-    const header = ['Nom', 'Email', 'Téléphone', 'Fonction', 'Rôles', 'Chantiers', 'Statut', 'Dernière connexion'];
-    const lines = rows.map(u => [
-      u.fullName, u.email, u.phone ?? '', u.jobTitle ?? '',
-      u.roleLabels.join(', '),
-      (u.projectNames ?? []).join(', '),
-      this.statusVisual(u.status).label,
-      u.lastLoginAt ?? ''
-    ].map(csvCell).join(';'));
-    const csv = '\uFEFF' + header.join(';') + '\n' + lines.join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'utilisateurs.csv';
-    a.click();
-    URL.revokeObjectURL(url);
+  /** T222: the server writes the lines the filters show. */
+  exportExcel(): void {
+    this.exporting.set(true);
+    const asked = { q: this.searchText.trim(), status: this.filterStatus(), project: this.filterChantier, role: this.filterRole() };
+    this.userService.excel(Object.fromEntries(Object.entries(asked).filter(([, v]) => v && v !== 'EXCEPTION').map(([k, v]) => [k, String(v)]))).subscribe({
+      next: file => { this.exporting.set(false); saveFile(file, 'utilisateurs.xlsx'); },
+      error: () => { this.exporting.set(false); this.msgs.add({ severity: 'error', summary: 'Export impossible', detail: 'Réessayez dans un instant.' }); },
+    });
   }
 
   // ── helpers ────────────────────────────────────────────────────────

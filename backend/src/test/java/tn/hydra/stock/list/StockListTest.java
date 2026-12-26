@@ -98,6 +98,22 @@ class StockListTest extends WebCompany {
         assertThat(get(keeper, MOVES + "/export").statusCode()).isEqualTo(200);
     }
 
+    /** T222: « Emplacements ». */
+    @Test
+    void theStores_sayHowManyArticles_andAPersonSeesOnlyTheirs() throws Exception {
+        String places = "/api/stock/lists/places", page = read(gerant, places);
+        assertThat(all(page, "name")).as("the central store first").startsWith("Dépôt central").contains("Dépôt PRJ-A", "Dépôt PRJ-B");
+        assertThat(JsonPath.<List<Integer>>read(page, "$.items[?(@.name == 'Dépôt PRJ-A')].articles")).containsExactly(2);
+        assertThat(num(page, "$.total")).isEqualByComparingTo("3");
+        assertThat(all(read(gerant, places + "?size=2&page=1"), "name")).hasSize(1);
+        assertThat(all(read(gerant, places + "?q=prj-b"), "name")).containsExactly("Dépôt PRJ-B");
+        assertThat(all(read(gerant, places + "?state=INACTIVE"), "name")).isEmpty();
+        assertThat(all(read(keeper, places), "name")).containsExactly("Dépôt central", "Dépôt PRJ-A");
+        assertThat(all(read(stranger(), places), "name")).isEmpty();
+        assertThat(lines(query.placesExcel(users.findById(gerantId).orElseThrow(), new StockListQuery.PlaceFilter(null, "ACTIVE", null)))).isEqualTo(3);
+        assertThat(get(keeper, places + "/export").statusCode()).isEqualTo(200);
+    }
+
     /** The lines under the title of the first sheet. */
     private static int lines(byte[] file) throws Exception {
         try (XSSFWorkbook book = new XSSFWorkbook(new ByteArrayInputStream(file))) { return book.getSheetAt(0).getLastRowNum(); }

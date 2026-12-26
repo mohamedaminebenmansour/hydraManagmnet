@@ -16,6 +16,9 @@ export interface MoveRow {
   author: string | null; note: string | null; papers: number; delivery: boolean; cancelled: boolean;
 }
 export interface MoveList { items: MoveRow[]; total: number; page: number; size: number }
+/** T222: articles = different articles in this store now. */
+export interface PlaceRow { id: string; name: string; code: string | null; central: boolean; projectName: string | null; active: boolean; articles: number }
+export interface PlaceList { items: PlaceRow[]; total: number; page: number; size: number }
 type Params = Record<string, string | string[]>;
 
 @Injectable({ providedIn: 'root' })
@@ -25,5 +28,6 @@ export class StockListApi {
 
   stock(params: Params): Observable<StockPage> { return this.http.get<StockPage>(`${this.base}/stock`, { params }); }
   moves(params: Params): Observable<MoveList> { return this.http.get<MoveList>(`${this.base}/moves`, { params }); }
-  excel(list: 'stock' | 'moves', params: Params): Observable<Blob> { return this.http.get(`${this.base}/${list}/export`, { params, responseType: 'blob' }); }
+  places(params: Params): Observable<PlaceList> { return this.http.get<PlaceList>(`${this.base}/places`, { params }); }
+  excel(list: 'stock' | 'moves' | 'places', params: Params): Observable<Blob> { return this.http.get(`${this.base}/${list}/export`, { params, responseType: 'blob' }); }
 }

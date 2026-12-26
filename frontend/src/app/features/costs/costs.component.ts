@@ -84,26 +84,26 @@ const LAST_PROJECT = 'hydra.costs.lastProject';
                       <span class="chip" [style.--c]="todo.color" [style.--s]="todo.soft"><i class="pi" [class]="todo.icon" aria-hidden="true"></i> {{ todo.label }}</span>
                     } @else { {{ label(r) }} @if (r.place === 'LOT' && r.market == null) { <small>(absent du bordereau actif)</small> } }
                   </td>
-                  @if (market()) { <td class="num">{{ money(r.market) }}</td> }
-                  <td class="num">{{ money(r.committed) }}</td><td class="num">{{ money(r.cost) }}</td><td class="num">{{ money(r.paid) }}</td>
+                  @if (market()) { <td class="num" data-label="Marché HT">{{ money(r.market) }}</td> }
+                  <td class="num" data-label="Engagé">{{ money(r.committed) }}</td><td class="num" data-label="Réalisé">{{ money(r.cost) }}</td><td class="num" data-label="Payé">{{ money(r.paid) }}</td>
                   @if (market()) {
-                    <td class="num">{{ money(r.marketLeft) }}</td>
+                    <td class="num" data-label="Marché − engagé">{{ money(r.marketLeft) }}</td>
                     <td>
                       @if (look(r.committedPercent); as k) {
                         <span class="chip" [style.--c]="k.color" [style.--s]="k.soft"><i class="pi" [class]="k.icon" aria-hidden="true"></i> {{ r.committedPercent }} % · {{ k.label }}</span>
                       }
                     </td>
                   }
-                  <td class="num">{{ r.documents }}</td>
+                  <td class="num" data-label="Documents">{{ r.documents }}</td>
                 </tr>
               } @empty { <tr><td colspan="8" class="empty">Aucune dépense pour ce choix.</td></tr> }
             </tbody>
             @if (s.rows.length) {
               <tfoot><tr><td>Total</td>
-                @if (market()) { <td class="num">{{ money(s.total.market) }}</td> }
-                <td class="num">{{ money(s.total.committed) }}</td><td class="num">{{ money(s.total.cost) }}</td><td class="num">{{ money(s.total.paid) }}</td>
-                @if (market()) { <td class="num">{{ money(s.total.marketLeft) }}</td><td></td> }
-                <td class="num">{{ s.total.documents }}</td></tr></tfoot>
+                @if (market()) { <td class="num" data-label="Marché HT">{{ money(s.total.market) }}</td> }
+                <td class="num" data-label="Engagé">{{ money(s.total.committed) }}</td><td class="num" data-label="Réalisé">{{ money(s.total.cost) }}</td><td class="num" data-label="Payé">{{ money(s.total.paid) }}</td>
+                @if (market()) { <td class="num" data-label="Marché − engagé">{{ money(s.total.marketLeft) }}</td><td></td> }
+                <td class="num" data-label="Documents">{{ s.total.documents }}</td></tr></tfoot>
             }
           </table>
         </div>
@@ -139,6 +139,19 @@ const LAST_PROJECT = 'hydra.costs.lastProject';
     tfoot td { font-weight: 800; border-top: 2px solid var(--hy-line); }
     .chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: var(--hy-text-s);
             font-weight: 700; background: var(--s); color: var(--c); white-space: nowrap; }
+    @media (max-width: 700px) { /* a lot is a card: nothing slides sideways */
+      .kpis dd { font-size: var(--hy-text-l); }
+      .wrap { overflow: visible; }
+      thead { display: none; }
+      table, tbody, tfoot, tr, td { display: block; }
+      tr { padding: var(--hy-3) var(--hy-4); border-top: 1px solid var(--hy-line); }
+      tbody tr:first-child { border-top: 0; }
+      td { padding: 0; border: 0; }
+      td:first-child { padding-bottom: var(--hy-1); font-weight: 700; }
+      td[data-label] { display: flex; justify-content: space-between; gap: var(--hy-3); padding: 2px 0; }
+      td[data-label]::before { content: attr(data-label); color: var(--hy-ink-2); font-weight: 400; }
+      tfoot td { border: 0; }
+    }
     .empty { text-align: center; color: var(--hy-ink-2); padding: 32px var(--hy-4); margin: 0; }
   `]
 })

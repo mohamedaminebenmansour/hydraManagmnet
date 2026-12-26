@@ -1,5 +1,7 @@
 package tn.hydra.audit;
 
+import org.springframework.http.ResponseEntity;
+import tn.hydra.common.ExcelTable;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -14,9 +16,13 @@ import java.util.UUID;
 public class AuditController {
 
     private final AuditService service;
+    private final JournalQuery journal;
+    private final tn.hydra.user.AppUserRepository users;
 
-    public AuditController(AuditService service) {
+    public AuditController(AuditService service, JournalQuery journal, tn.hydra.user.AppUserRepository users) {
         this.service = service;
+        this.journal = journal;
+        this.users = users;
     }
 
     /**
@@ -40,6 +46,27 @@ public class AuditController {
             Authentication auth) {
         return service.events(auth, userId, from, to, action, entityType, page, size);
     }
+
+    /** T222: one page of the journal, with how many lines the filters find. */
+    @GetMapping("/journal")
+    @PreAuthorize("hasAuthority('PERM_AUDIT_VIEW')")
+    public JournalQuery.Page journal(@RequestParam(required = false) UUID userId, @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+                                     @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to, @RequestParam(required = false) String action,
+                                     @RequestParam(required = false) String entityType, @RequestParam(required = false) String q,
+                                     @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "50") int size, Authentication auth) {
+        return journal.page(org(auth), new JournalQuery.Filter(userId, from, to, action, entityType, q), page, size);
+    }
+
+    /** T222: the same lines in Excel, with the words of the screen. */
+    @GetMapping("/journal/export")
+    @PreAuthorize("hasAuthority('PERM_AUDIT_VIEW')")
+    public ResponseEntity<byte[]> journalExcel(@RequestParam(required = false) UUID userId, @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+                                               @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to, @RequestParam(required = false) String action,
+                                               @RequestParam(required = false) String entityType, @RequestParam(required = false) String q, Authentication auth) {
+        return ExcelTable.file("journal.xlsx", journal.excel(org(auth), new JournalQuery.Filter(userId, from, to, action, entityType, q)));
+    }
+
+    private UUID org(Authentication auth) { return users.findByEmail(auth.getName()).orElseThrow().getOrgId(); }
 
     /**
      * One-shot filter metadata: distinct actions + entity types + total count

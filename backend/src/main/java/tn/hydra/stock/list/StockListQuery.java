@@ -45,6 +45,13 @@ public class StockListQuery {
         this.users = users;
     }
 
+    /** T222: articles = how many different articles are in this store now. */
+    public record PlaceRow(UUID id, String name, String code, boolean central, String projectName, boolean active, long articles) {}
+
+    public record PlacePage(List<PlaceRow> items, long total, int page, int size) {}
+
+    public record PlaceFilter(UUID projectId, String state, String q) {}
+
     AppUser me(Authentication auth) { return users.findByEmail(auth.getName()).orElseThrow(); }
 
     // ---- What is in the stores ----
@@ -84,6 +91,41 @@ public class StockListQuery {
         if (f.locationId() != null) { w.append(" and b.location_id = ?"); args.add(f.locationId()); }
         if (given(f.level())) { w.append(" and ").append(LEVEL).append(" = ?"); args.add(f.level()); }
         if (given(f.q())) { w.append(" and lower(concat_ws(' ', i.name, i.code, l.name, p.name)) like ?"); args.add(like(f.q())); }
+        return w.toString();
+    }
+
+    // ---- The stores (T222). What a person holds in hand is another list ----
+
+    private static final String PLACES = " from stock_location l left join project p on p.id = l.project_id";
+
+    public PlacePage places(AppUser me, PlaceFilter f, int page, int size) {
+        int p = Math.max(page, 0), s = Math.clamp(size, 1, 200);
+        List<Object> args = new ArrayList<>();
+        String where = placeWhere(me, f, args);
+        return new PlacePage(placeRows(where, " limit " + s + " offset " + (long) p * s, args), jdbc.queryForObject("select count(*)" + PLACES + where, Long.class, args.toArray()), p, s);
+    }
+
+    public byte[] placesExcel(AppUser me, PlaceFilter f) {
+        List<Object> args = new ArrayList<>();
+        String where = placeWhere(me, f, args);
+        return ExcelTable.write("Emplacements", new String[] {"Nom", "Type", "Code", "Chantier", "Articles en stock", "État"}, placeRows(where, " limit 20000", args).stream()
+                .map(r -> new Object[] {r.name(), r.central() ? "Dépôt central" : "Chantier", r.code(), r.projectName(), BigDecimal.valueOf(r.articles()), r.active() ? "Actif" : "Inactif"}).toList());
+    }
+
+    private List<PlaceRow> placeRows(String where, String limit, List<Object> args) {
+        return jdbc.query("select l.id, l.name, l.code, l.type = 'CENTRAL', p.name, l.active, (select count(*) from stock_balance b where b.location_id = l.id and b.balance_qty <> 0)"
+                + PLACES + where + " order by l.type <> 'CENTRAL', l.name, l.id" + limit,
+                (rs, i) -> new PlaceRow(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getBoolean(4), rs.getString(5), rs.getBoolean(6), rs.getLong(7)), args.toArray());
+    }
+
+    private static String placeWhere(AppUser me, PlaceFilter f, List<Object> args) {
+        StringBuilder w = new StringBuilder(" where l.org_id = ? and l.type <> 'HOLDER'");
+        args.add(me.getOrgId());
+        if (!Boolean.TRUE.equals(me.getIsOwner())) { w.append(" and (l.type = 'CENTRAL' or hydra_sees_project(l.project_id, ?, 'STOCK_VIEW'))"); args.add(me.getId()); }
+        if (f.projectId() != null) { w.append(" and l.project_id = ?"); args.add(f.projectId()); }
+        if ("ACTIVE".equals(f.state())) w.append(" and l.active");
+        if ("INACTIVE".equals(f.state())) w.append(" and not l.active");
+        if (given(f.q())) { w.append(" and lower(concat_ws(' ', l.name, l.code, p.name)) like ?"); args.add(like(f.q())); }
         return w.toString();
     }
 

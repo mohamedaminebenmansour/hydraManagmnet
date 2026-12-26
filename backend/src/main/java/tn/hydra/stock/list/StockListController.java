@@ -54,6 +54,17 @@ public class StockListController {
         return excel("mouvements-de-stock.xlsx", query.movesExcel(query.me(auth), new StockListQuery.MoveFilter(projectId, locationId, itemId, kind, from, to, q)));
     }
 
+    @GetMapping("/places")
+    public StockListQuery.PlacePage places(@RequestParam(required = false) UUID projectId, @RequestParam(required = false) String state, @RequestParam(required = false) String q,
+                                           @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "50") int size, Authentication auth) {
+        return query.places(query.me(auth), new StockListQuery.PlaceFilter(projectId, state, q), page, size);
+    }
+
+    @GetMapping("/places/export")
+    public ResponseEntity<byte[]> placesExcel(@RequestParam(required = false) UUID projectId, @RequestParam(required = false) String state, @RequestParam(required = false) String q, Authentication auth) {
+        return excel("emplacements.xlsx", query.placesExcel(query.me(auth), new StockListQuery.PlaceFilter(projectId, state, q)));
+    }
+
     private static ResponseEntity<byte[]> excel(String name, byte[] body) {
         return ResponseEntity.ok().header("Content-Disposition", "attachment; filename=\"" + name + "\"")
                 .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")).body(body);

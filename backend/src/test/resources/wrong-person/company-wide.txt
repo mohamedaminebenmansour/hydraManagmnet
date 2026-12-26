@@ -13,6 +13,7 @@ GET /api/machines = a machine goes from chantier to chantier; a stop on a chanti
 GET /api/machines/{id} = the same record
 GET /api/tax-rates/targets = where a rate of tax is used, for who changes the rates (ORG_SETTINGS)
 GET /api/users = the people of the company and their chantiers, for who manages the people
+GET /api/users/export = the same people in Excel, for who manages the people
 GET /api/users/{id} = the same record
 GET /api/users/{id}/held = what a person holds before leaving, for who manages the people
 GET /api/withholdings = the withholding to pay to the State is one amount for the company
