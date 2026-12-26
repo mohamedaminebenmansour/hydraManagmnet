@@ -1,6 +1,5 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { DatePickerModule } from 'primeng/datepicker';
 import { DialogModule } from 'primeng/dialog';
@@ -13,20 +12,22 @@ import { NoticeChoiceComponent } from './notice-choice.component';
 import { PushChoiceComponent } from './push-choice.component';
 import { SecondStepComponent } from './second-step.component';
 import { roleVisual, projectRoleVisual, avatarGradient, initials } from '@app/shared/hydra-design';
+import { ButtonComponent } from '@app/shared/ui/button.component';
+import { PageComponent } from '@app/shared/ui/page.component';
 
 @Component({
     selector: 'app-my-account',
-    imports: [FormsModule, ButtonModule, InputTextModule, DatePickerModule, DialogModule, NoticeChoiceComponent, PasswordFieldComponent, PhoneCodeComponent, PushChoiceComponent, SecondStepComponent],
+    imports: [PageComponent, ButtonComponent, FormsModule, InputTextModule, DatePickerModule, DialogModule, NoticeChoiceComponent, PasswordFieldComponent, PhoneCodeComponent, PushChoiceComponent, SecondStepComponent],
     template: `
     <div class="account-page">
-      <h1>Mon compte</h1>
+      <hydra-page title="Mon compte" />
 
       @if (loading()) {
         <div class="loading">Chargement…</div>
       } @else if (error()) {
         <div class="app-load-error">
           <i class="pi pi-exclamation-triangle"></i> {{ error() }}
-          <button pButton label="Réessayer" icon="pi pi-refresh" [text]="true" (click)="load()"></button>
+          <hydra-button label="Réessayer" icon="retry" kind="quiet" (press)="load()" />
         </div>
       } @else if (profile()) {
         <div class="sections">
@@ -57,9 +58,7 @@ import { roleVisual, projectRoleVisual, avatarGradient, initials } from '@app/sh
               <label>Fonction</label>
               <input pInputText [(ngModel)]="editJobTitle" placeholder="Ex. : Conducteur de travaux" />
             </div>
-            <p-button label="Enregistrer" icon="pi pi-check"
-                      [disabled]="!profileChanged()" [loading]="savingProfile()"
-                      (onClick)="saveProfile()" size="small"></p-button>
+            <hydra-button label="Enregistrer" icon="approve" kind="main" [busy]="savingProfile()" [disabled]="!profileChanged()" (press)="saveProfile()" />
           </section>
 
           <!-- Sécurité -->
@@ -74,11 +73,8 @@ import { roleVisual, projectRoleVisual, avatarGradient, initials } from '@app/sh
               <span>Mot de passe modifié le {{ passwordChangedLabel() }}</span>
             </div>
             <div class="btn-col">
-              <p-button label="Changer mon mot de passe" icon="pi pi-pencil" [outlined]="true"
-                        (onClick)="showChangePw.set(true)" size="small"></p-button>
-              <p-button label="Déconnecter mes autres appareils" icon="pi pi-times-circle"
-                        severity="danger" [outlined]="true"
-                        (onClick)="showRevoke.set(true)" size="small"></p-button>
+              <hydra-button label="Changer mon mot de passe" icon="sign" (press)="showChangePw.set(true)" />
+              <hydra-button label="Déconnecter mes autres appareils" icon="refused" (press)="showRevoke.set(true)" />
             </div>
           </section>
 
@@ -125,11 +121,9 @@ import { roleVisual, projectRoleVisual, avatarGradient, initials } from '@app/sh
                             placeholder="jj/mm/aa" />
             </div>
             <div class="btn-row">
-              <p-button label="Enregistrer" icon="pi pi-check"
-                        [loading]="savingAbsence()" (onClick)="saveAbsence()" size="small"></p-button>
+              <hydra-button label="Enregistrer" icon="approve" kind="main" [busy]="savingAbsence()" (press)="saveAbsence()" />
               @if (profile()?.absentUntil) {
-                <p-button label="Je suis de retour" icon="pi pi-check-circle" [text]="true"
-                          (onClick)="clearAbsence()" size="small"></p-button>
+                <hydra-button label="Je suis de retour" icon="ok" kind="quiet" (press)="clearAbsence()" />
               }
             </div>
           </section>
@@ -156,9 +150,8 @@ import { roleVisual, projectRoleVisual, avatarGradient, initials } from '@app/sh
                             (valueChange)="newPw = $event" />
       </div>
       <ng-template pTemplate="footer">
-        <p-button label="Annuler" [text]="true" (onClick)="showChangePw.set(false)"></p-button>
-        <p-button label="Enregistrer" icon="pi pi-check"
-                  [loading]="savingPw()" (onClick)="savePassword()"></p-button>
+        <hydra-button label="Annuler" kind="quiet" (press)="showChangePw.set(false)" />
+        <hydra-button label="Enregistrer" icon="approve" kind="main" [busy]="savingPw()" (press)="savePassword()" />
       </ng-template>
     </p-dialog>
 
@@ -166,54 +159,53 @@ import { roleVisual, projectRoleVisual, avatarGradient, initials } from '@app/sh
               [modal]="true" [style]="{width: '420px'}">
       <p>Vous allez être déconnecté de tous les autres appareils, et de l'application du téléphone. Continuer ?</p>
       <ng-template pTemplate="footer">
-        <p-button label="Annuler" [text]="true" (onClick)="showRevoke.set(false)"></p-button>
-        <p-button label="Déconnecter" icon="pi pi-power-off" severity="danger"
-                  [loading]="revoking()" (onClick)="confirmRevoke()"></p-button>
+        <hydra-button label="Annuler" kind="quiet" (press)="showRevoke.set(false)" />
+        <hydra-button label="Déconnecter" icon="signOut" kind="danger" [busy]="revoking()" (press)="confirmRevoke()" />
       </ng-template>
     </p-dialog>
   `,
     styles: [`
     .account-page { max-width: 900px; margin: 0 auto; padding: 20px; }
-    h1 { font-size: 22px; color: #0f172a; margin: 0 0 20px; }
-    .sections { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    h1 { font-size: var(--hy-title); color: var(--hy-ink); margin: 0 0 20px; }
+    .sections { display: grid; grid-template-columns: 1fr; gap: var(--hy-4); }
     @media (min-width: 1024px) {
       .sections { grid-template-columns: 1fr 1fr; }
     }
-    .card { background: #fff; border-radius: 12px; padding: 20px; border: 1px solid #e2e8f0;
+    .card { background: var(--hy-surface); border-radius: var(--hy-r-l); padding: 20px; border: 1px solid var(--hy-line);
       display: flex; flex-direction: column; gap: 14px; }
-    .card h2 { font-size: 16px; color: #0f172a; margin: 0; display: flex; align-items: center; gap: 8px; }
+    .card h2 { font-size: var(--hy-text); color: var(--hy-ink); margin: 0; display: flex; align-items: center; gap: var(--hy-2); }
     .card h2 i { color: var(--hy-brand); }
     .avatar-row { display: flex; align-items: center; gap: 14px; }
-    .big-avatar { width: 56px; height: 56px; border-radius: 14px; display: flex; align-items: center;
-      justify-content: center; color: #fff; font-weight: 800; font-size: 18px; }
+    .big-avatar { width: 56px; height: 56px; border-radius: var(--hy-r-l); display: flex; align-items: center;
+      justify-content: center; color: var(--hy-on-brand); font-weight: 800; font-size: var(--hy-text-l); }
     .avatar-info { flex: 1; min-width: 0; }
-    .full-name { font-weight: 700; font-size: 16px; color: #0f172a; }
+    .full-name { font-weight: 700; font-size: var(--hy-text); color: var(--hy-ink); }
     .email-row { display: flex; flex-direction: column; }
-    .email { font-size: 14px; color: #64748b; }
-    .email-note { font-size: 11px; color: #94a3b8; }
-    .field { display: flex; flex-direction: column; gap: 4px; }
-    .field label { font-size: 13px; font-weight: 600; color: #475569; }
-    .field input { font-size: 15px; }
-    .info-line { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #475569; }
-    .info-line i { color: #64748b; }
-    .info-line.absent { color: #b45309; }
-    .info-line.absent i { color: #b45309; }
-    .btn-col { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
-    .btn-row { display: flex; gap: 8px; align-items: center; }
+    .email { font-size: var(--hy-text); color: var(--hy-ink-2); }
+    .email-note { font-size: var(--hy-text-s); color: var(--hy-ink-2); }
+    .field { display: flex; flex-direction: column; gap: var(--hy-1); }
+    .field label { font-size: var(--hy-text-s); font-weight: 600; color: var(--hy-ink-2); }
+    .field input { font-size: var(--hy-text); }
+    .info-line { display: flex; align-items: center; gap: var(--hy-2); font-size: var(--hy-text); color: var(--hy-ink-2); }
+    .info-line i { color: var(--hy-ink-2); }
+    .info-line.absent { color: var(--hy-wait); }
+    .info-line.absent i { color: var(--hy-wait); }
+    .btn-col { display: flex; flex-direction: column; gap: var(--hy-2); align-items: flex-start; }
+    .btn-row { display: flex; gap: var(--hy-2); align-items: center; }
     .roles { display: flex; flex-wrap: wrap; gap: 6px; }
-    .role-chip { padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 600;
-      color: var(--rc-color); background: var(--rc-soft); display: flex; align-items: center; gap: 4px; }
+    .role-chip { padding: var(--hy-1) 10px; border-radius: 999px; font-size: var(--hy-text-s); font-weight: 600;
+      color: var(--rc-color); background: var(--rc-soft); display: flex; align-items: center; gap: var(--hy-1); }
     .projects { display: flex; flex-direction: column; gap: 6px; }
-    .project-row { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #0f172a; }
-    .project-row i { color: #64748b; }
+    .project-row { display: flex; align-items: center; gap: var(--hy-2); font-size: var(--hy-text); color: var(--hy-ink); }
+    .project-row i { color: var(--hy-ink-2); }
     .proj-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .proj-role { font-size: 12px; font-weight: 600; color: var(--prc-color); }
-    .note { font-size: 12px; color: #94a3b8; margin: 0; }
-    .empty { font-size: 14px; color: #94a3b8; }
-    .loading { text-align: center; color: #64748b; padding: 40px; }
-    .app-load-error { display: flex; flex-direction: column; align-items: center; gap: 8px;
-      color: #dc2626; padding: 40px; }
-    .dlg { display: flex; flex-direction: column; gap: 12px; }
+    .proj-role { font-size: var(--hy-text-s); font-weight: 600; color: var(--prc-color); }
+    .note { font-size: var(--hy-text-s); color: var(--hy-ink-2); margin: 0; }
+    .empty { font-size: var(--hy-text); color: var(--hy-ink-2); }
+    .loading { text-align: center; color: var(--hy-ink-2); padding: 40px; }
+    .app-load-error { display: flex; flex-direction: column; align-items: center; gap: var(--hy-2);
+      color: var(--hy-bad); padding: 40px; }
+    .dlg { display: flex; flex-direction: column; gap: var(--hy-3); }
     :host ::ng-deep .w100 { width: 100%; }
   `]
 })

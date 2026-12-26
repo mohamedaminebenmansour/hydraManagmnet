@@ -11,6 +11,8 @@ import { AuthService } from '../../core/auth.service';
 import { PERM } from '../../core/permissions';
 import { avatarGradient, initials } from '../../shared/hydra-design';
 import { actionLabel, actionLook, detailText, entityLook } from './audit-words';
+import { ButtonComponent } from '@app/shared/ui/button.component';
+import { PageComponent } from '@app/shared/ui/page.component';
 
 /** Matches backend AuditService.EventResponse (Jackson names). */
 interface BackendEvent {
@@ -48,8 +50,7 @@ interface UserOption { id: string; fullName: string; }
 
 @Component({
     selector: 'app-audit',
-    imports: [
-        FormsModule,
+    imports: [PageComponent, ButtonComponent, FormsModule,
         ButtonModule,
         InputTextModule,
         DatePickerModule,
@@ -58,16 +59,8 @@ interface UserOption { id: string; fullName: string; }
     ],
     template: `
     <section class="audit">
-      <!-- Header -->
-      <header class="a-head">
-        <div>
-          <h1><i class="pi pi-history"></i> Journal d'activité</h1>
-          <p class="a-sub">Toutes les actions effectuées dans l'entreprise. Filtrez par utilisateur, type, ou date.</p>
-        </div>
-        @if (totalCount() > 0) {
-          <span class="a-total"><i class="pi pi-database"></i> {{ totalCount() }} événements au total</span>
-        }
-      </header>
+      <hydra-page title="Journal d'activité" sub="Tout ce qui a été fait dans l'entreprise, par qui et quand." />
+      @if (totalCount() > 0) { <p class="a-total">{{ totalCount() }} événements au total</p> }
 
       <!-- Quick category chips (one-click filter by entity type) -->
       <div class="a-chips">
@@ -116,12 +109,9 @@ interface UserOption { id: string; fullName: string; }
                         (onSelect)="apply()" [showButtonBar]="true" />
         </div>
         <div class="filter-actions">
-          <button pButton label="Aujourd'hui" icon="pi pi-bolt" severity="info" [outlined]="true"
-                  (click)="setToday()"></button>
-          <button pButton label="7 jours" icon="pi pi-calendar" severity="info" [outlined]="true"
-                  (click)="setLast7()"></button>
-          <button pButton label="Réinitialiser" icon="pi pi-times" severity="secondary" [text]="true"
-                  (click)="reset()"></button>
+          <hydra-button label="Aujourd'hui" icon="month" (press)="setToday()" />
+          <hydra-button label="7 jours" icon="month" (press)="setLast7()" />
+          <hydra-button label="Réinitialiser" icon="close" kind="quiet" (press)="reset()" />
         </div>
       </div>
 
@@ -146,8 +136,7 @@ interface UserOption { id: string; fullName: string; }
           <h3>Aucun événement</h3>
           <p>Aucune activité ne correspond à ces filtres. Modifiez les filtres ou réinitialisez.</p>
           @if (hasActiveFilters()) {
-            <button pButton label="Réinitialiser les filtres" icon="pi pi-times" severity="info" [text]="true"
-                    (click)="reset()"></button>
+            <hydra-button label="Réinitialiser les filtres" icon="close" kind="quiet" (press)="reset()" />
           }
         </div>
       } @else {
@@ -188,8 +177,7 @@ interface UserOption { id: string; fullName: string; }
         <!-- Load more -->
         @if (events.length >= 50) {
           <div class="a-more">
-            <button pButton label="Charger plus" icon="pi pi-angle-down" severity="info" [outlined]="true"
-                    [loading]="loading()" (click)="loadMore()"></button>
+            <hydra-button label="Charger plus" icon="more" [busy]="loading()" (press)="loadMore()" />
           </div>
         }
       }

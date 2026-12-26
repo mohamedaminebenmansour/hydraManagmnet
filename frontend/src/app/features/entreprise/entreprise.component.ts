@@ -1,7 +1,6 @@
 import { Component, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { TooltipModule } from 'primeng/tooltip';
@@ -26,21 +25,18 @@ import { TaxRatesComponent } from './tax-rates.component';
 import { normalizeMf, validateMf, formatMf,
   normalizeRib, validateRib, formatRib, ibanFromRib, formatIban
 } from '@app/shared/tunisian-ids';
+import { ButtonComponent } from '@app/shared/ui/button.component';
+import { PageComponent } from '@app/shared/ui/page.component';
 
 @Component({
     selector: 'app-entreprise',
-    imports: [
-        HistoryComponent, FormsModule, ButtonModule, InputTextModule, SelectModule, TooltipModule,
+    imports: [PageComponent, ButtonComponent, HistoryComponent, FormsModule, InputTextModule, SelectModule, TooltipModule,
         LoadErrorComponent, GroupementPanelComponent, NoticeSettingsComponent, PayCircuitComponent, PushSettingsComponent, SizeCircuitComponent, SecondStepRuleComponent, SupportAccessComponent, TakeoutComponent, TaxRatesComponent, ControlsComponent, FolderDefaultsComponent
     ],
     template: `
-    <div class="page">
-      <header class="head">
-        <div>
-          <h1><i class="pi pi-building title-icon"></i> Entreprise</h1>
-          <p class="sub">Les informations imprimées sur vos bons de commande, décomptes et factures.</p>
-        </div>
-        @if (profile()) {
+    <hydra-page class="page" title="Entreprise" sub="Les informations imprimées sur vos bons de commande, décomptes et factures.">
+        <ng-container ngProjectAs="[action]">
+          @if (profile()) {
           <button class="completeness-chip" [class.complete]="profile()!.complet" (click)="goToFirstMissing()">
             @if (profile()!.complet) {
               <i class="pi pi-check-circle"></i> Profil complet
@@ -49,7 +45,7 @@ import { normalizeMf, validateMf, formatMf,
             }
           </button>
         }
-      </header>
+        </ng-container>
 
       @if (loading()) {
         <div class="state"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
@@ -61,7 +57,7 @@ import { normalizeMf, validateMf, formatMf,
       @if (staleProfile()) {
         <div class="banner banner-warn">
           <i class="pi pi-exclamation-triangle"></i> Le profil a été modifié par quelqu'un d'autre.
-          <p-button label="Recharger" size="small" (onClick)="load()" />
+          <hydra-button label="Recharger" kind="main" (press)="load()" />
         </div>
       }
 
@@ -193,7 +189,7 @@ import { normalizeMf, validateMf, formatMf,
                 <label class="toggle"><input type="checkbox" [(ngModel)]="edit.assujettiTva" /> Assujetti</label>
               </div>
             </div>
-            <p-button label="Enregistrer" icon="pi pi-check" [loading]="saving()" (onClick)="saveProfile()" />
+            <hydra-button label="Enregistrer" icon="approve" kind="main" [busy]="saving()" (press)="saveProfile()" />
           </div>
         }
 
@@ -231,7 +227,7 @@ import { normalizeMf, validateMf, formatMf,
               </div>
               <div class="field"><label>Site web</label><input pInputText [(ngModel)]="edit.siteWeb" /></div>
             </div>
-            <p-button label="Enregistrer" icon="pi pi-check" [loading]="saving()" (onClick)="saveProfile()" />
+            <hydra-button label="Enregistrer" icon="approve" kind="main" [busy]="saving()" (press)="saveProfile()" />
           </div>
         }
 
@@ -249,12 +245,12 @@ import { normalizeMf, validateMf, formatMf,
                   <span class="rib-ok"><i class="pi pi-check-circle"></i> Clé RIB correcte</span>
                   @if (ibanDisplay()) {
                     <span class="iban">IBAN : {{ ibanDisplay() }}</span>
-                    <p-button label="Copier l'IBAN" icon="pi pi-copy" size="small" [text]="true" (onClick)="copyIban()" />
+                    <hydra-button label="Copier l'IBAN" icon="copy" kind="quiet" (press)="copyIban()" />
                   }
                 }
               </div>
             </div>
-            <p-button label="Enregistrer" icon="pi pi-check" [loading]="saving()" (onClick)="saveProfile()" />
+            <hydra-button label="Enregistrer" icon="approve" kind="main" [busy]="saving()" (press)="saveProfile()" />
           </div>
         }
 
@@ -266,7 +262,7 @@ import { normalizeMf, validateMf, formatMf,
                 @if (profile()!.hasLogo) {
                   <div class="logo-size"><img [src]="logoUrl" alt="Logo 64px" style="max-height:64px" /></div>
                   <div class="logo-size"><img [src]="logoUrl" alt="Logo 32px" style="max-height:32px" /></div>
-                  <p-button label="Retirer le logo" icon="pi pi-trash" severity="danger" [outlined]="true" (onClick)="confirmDeleteLogo()" />
+                  <hydra-button label="Retirer le logo" icon="remove" (press)="confirmDeleteLogo()" />
                 } @else {
                   <p>Logo absent.</p>
                 }
@@ -274,7 +270,7 @@ import { normalizeMf, validateMf, formatMf,
               <div class="upload-zone">
                 <p>PNG ou JPEG, 1 Mo maximum. Fond transparent conseillé.</p>
                 <input type="file" accept="image/png,image/jpeg" (change)="onLogoPick($event)" style="display:none" #fileInput />
-                <p-button label="Choisir un fichier" icon="pi pi-upload" (onClick)="fileInput.click()" />
+                <hydra-button label="Choisir un fichier" icon="upload" kind="main" (press)="fileInput.click()" />
               </div>
             </div>
           </div>
@@ -285,7 +281,7 @@ import { normalizeMf, validateMf, formatMf,
           <div class="tab-content">
             <div class="grp-header">
               <h3>Groupements</h3>
-              <p-button label="Nouveau groupement" icon="pi pi-plus" size="small" (onClick)="panel.openNew()" />
+              <hydra-button label="Nouveau groupement" icon="add" kind="main" (press)="panel.openNew()" />
             </div>
             <label class="toggle"><input type="checkbox" [(ngModel)]="showArchived" (ngModelChange)="loadGroupements()" /> Afficher les archivés</label>
 
@@ -318,8 +314,8 @@ import { normalizeMf, validateMf, formatMf,
                     </div>
                     <div class="grp-actions">
                       @if (!g.archived) {
-                        <p-button label="Modifier" icon="pi pi-pencil" [text]="true" size="small" (onClick)="editGroupement(g)" />
-                        <p-button label="Archiver" icon="pi pi-folder" [text]="true" size="small" severity="warn" (onClick)="confirmArchive(g)" />
+                        <hydra-button label="Modifier" icon="sign" kind="quiet" (press)="editGroupement(g)" />
+                        <hydra-button label="Archiver" icon="folder" kind="quiet" (press)="confirmArchive(g)" />
                       }
                     </div>
                   </div>
@@ -330,88 +326,86 @@ import { normalizeMf, validateMf, formatMf,
         }
       }
       @if (profile()) { <hydra-history kind="COMPANY" [mark]="profile()" /> }
-    </div>
+    </hydra-page>
 
     <app-groupement-panel #panel [profile]="profile()" (saved)="loadGroupements()" />
   `,
     styles: [`
-    .page { display: flex; flex-direction: column; gap: 16px; }
-    .head { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; }
-    .head h1 { margin: 0; font-size: 24px; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 10px; }
-    .title-icon { color: #0f766e; }
-    .sub { margin: 6px 0 0; color: #64748b; font-size: 14px; }
-    .completeness-chip { padding: 8px 16px; border-radius: 999px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 6px; background: #fff7ed; color: #ea580c; border: none; cursor: pointer; }
-    .completeness-chip.complete { background: #f0fdf4; color: #16a34a; }
-    .state { padding: 60px; text-align: center; color: #64748b; }
+    .page { display: flex; flex-direction: column; gap: var(--hy-4); }
+    .title-icon { color: var(--hy-brand-strong); }
+    .sub { margin: 6px 0 0; color: var(--hy-ink-2); font-size: var(--hy-text); }
+    .completeness-chip { padding: var(--hy-2) var(--hy-4); border-radius: 999px; font-size: var(--hy-text-s); font-weight: 600; display: flex; align-items: center; gap: 6px; background: var(--hy-wait-soft); color: var(--hy-wait); border: none; cursor: pointer; }
+    .completeness-chip.complete { background: var(--hy-ok-soft); color: var(--hy-ok); }
+    .state { padding: 60px; text-align: center; color: var(--hy-ink-2); }
 
-    .banner { padding: 10px 12px; border-radius: 8px; display: flex; align-items: center; gap: 8px; font-size: 13px; }
-    .banner-warn { background: #fffbeb; color: #b45309; }
+    .banner { padding: 10px var(--hy-3); border-radius: var(--hy-r-s); display: flex; align-items: center; gap: var(--hy-2); font-size: var(--hy-text-s); }
+    .banner-warn { background: var(--hy-wait-soft); color: var(--hy-wait); }
 
-    .preview-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px;
-      display: grid; grid-template-columns: auto 1fr auto; gap: 16px; max-width: 820px; }
+    .preview-card { background: var(--hy-surface); border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); padding: 20px;
+      display: grid; grid-template-columns: auto 1fr auto; gap: var(--hy-4); max-width: 820px; }
     .preview-left { display: flex; align-items: flex-start; }
     .preview-logo { max-height: 64px; border-radius: 4px; }
-    .logo-placeholder { width: 120px; height: 64px; border: 2px dashed #cbd5e1; border-radius: 8px;
-      display: flex; align-items: center; justify-content: center; color: #94a3b8; font-size: 13px; }
-    .preview-center { display: flex; flex-direction: column; gap: 4px; }
-    .preview-raison { font-size: 18px; font-weight: 700; color: #0f172a; }
-    .preview-forme { font-size: 13px; color: #64748b; }
+    .logo-placeholder { width: 120px; height: 64px; border: 2px dashed var(--hy-line); border-radius: var(--hy-r-s);
+      display: flex; align-items: center; justify-content: center; color: var(--hy-ink-2); font-size: var(--hy-text-s); }
+    .preview-center { display: flex; flex-direction: column; gap: var(--hy-1); }
+    .preview-raison { font-size: var(--hy-text-l); font-weight: 700; color: var(--hy-ink); }
+    .preview-forme { font-size: var(--hy-text-s); color: var(--hy-ink-2); }
     .preview-forme .capital-line { font-style: normal; }
-    .preview-adresse, .preview-ville { font-size: 13px; color: #475569; }
-    .preview-right { text-align: right; font-size: 12px; color: #64748b; display: flex; flex-direction: column; gap: 2px; }
-    .preview-rib { grid-column: 1 / -1; font-size: 12px; color: #94a3b8; border-top: 1px solid #f1f5f9; padding-top: 8px; }
-    .missing { color: #c2410c; }
+    .preview-adresse, .preview-ville { font-size: var(--hy-text-s); color: var(--hy-ink-2); }
+    .preview-right { text-align: right; font-size: var(--hy-text-s); color: var(--hy-ink-2); display: flex; flex-direction: column; gap: 2px; }
+    .preview-rib { grid-column: 1 / -1; font-size: var(--hy-text-s); color: var(--hy-ink-2); border-top: 1px solid var(--hy-line); padding-top: 8px; }
+    .missing { color: var(--hy-wait); }
 
-    .tabs { display: flex; gap: 2px; border-bottom: 1px solid #e2e8f0; overflow-x: auto; }
-    .tab { padding: 10px 16px; border: none; background: none; cursor: pointer; font-size: 14px; font-weight: 600;
-      color: #64748b; white-space: nowrap; border-bottom: 2px solid transparent; }
-    .tab.active { color: #0f766e; border-bottom-color: #0f766e; }
+    .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--hy-line); overflow-x: auto; }
+    .tab { padding: 10px var(--hy-4); border: none; background: none; cursor: pointer; font-size: var(--hy-text); font-weight: 600;
+      color: var(--hy-ink-2); white-space: nowrap; border-bottom: 2px solid transparent; }
+    .tab.active { color: var(--hy-brand-strong); border-bottom-color: var(--hy-brand-strong); }
 
-    .tab-content { background: #fff; border: 1px solid #e2e8f0; border-radius: 0 0 12px 12px; padding: 20px; }
-    .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+    .tab-content { background: var(--hy-surface); border: 1px solid var(--hy-line); border-radius: 0 0 12px 12px; padding: 20px; }
+    .fields { display: grid; grid-template-columns: 1fr 1fr; gap: var(--hy-4); margin-bottom: var(--hy-4); }
     @media (max-width: 640px) {
       .fields { grid-template-columns: 1fr; }
       .preview-card { grid-template-columns: minmax(0, 1fr); }
       .preview-right { text-align: left; }
       .preview-right, .preview-rib { overflow-wrap: anywhere; }
     }
-    .field { display: flex; flex-direction: column; gap: 4px; }
-    .field label { font-size: 13px; font-weight: 600; color: #475569; }
-    .field input { font-size: 15px; }
+    .field { display: flex; flex-direction: column; gap: var(--hy-1); }
+    .field label { font-size: var(--hy-text-s); font-weight: 600; color: var(--hy-ink-2); }
+    .field input { font-size: var(--hy-text); }
     :host ::ng-deep .w100 { width: 100%; }
-    .hint { font-size: 12px; color: #94a3b8; }
-    .toggle { display: flex; align-items: center; gap: 8px; font-size: 14px; }
-    .field-error { color: #dc2626; font-size: 12px; margin-top: 2px; display: block; }
+    .hint { font-size: var(--hy-text-s); color: var(--hy-ink-2); }
+    .toggle { display: flex; align-items: center; gap: var(--hy-2); font-size: var(--hy-text); }
+    .field-error { color: var(--hy-bad); font-size: var(--hy-text-s); margin-top: 2px; display: block; }
 
-    .rib-formated { display: block; font-family: monospace; font-size: 13px; color: #475569; margin-top: 4px; }
-    .rib-ok { display: inline-flex; align-items: center; gap: 4px; color: #16a34a; font-size: 13px; margin-top: 4px; }
-    .iban { display: block; color: #2563eb; font-size: 13px; margin-top: 4px; }
+    .rib-formated { display: block; font-family: monospace; font-size: var(--hy-text-s); color: var(--hy-ink-2); margin-top: var(--hy-1); }
+    .rib-ok { display: inline-flex; align-items: center; gap: var(--hy-1); color: var(--hy-ok); font-size: var(--hy-text-s); margin-top: var(--hy-1); }
+    .iban { display: block; color: var(--hy-brand); font-size: var(--hy-text-s); margin-top: var(--hy-1); }
 
-    .logo-tab { display: flex; flex-direction: column; gap: 16px; }
-    .logo-sizes { display: flex; gap: 16px; align-items: center; }
-    .logo-size { background: #f8fafc; padding: 8px; border-radius: 8px; border: 1px solid #e2e8f0; }
-    .upload-zone { padding: 16px; border: 2px dashed #cbd5e1; border-radius: 8px; text-align: center; }
-    .upload-zone p { color: #64748b; font-size: 13px; margin: 0 0 8px; }
+    .logo-tab { display: flex; flex-direction: column; gap: var(--hy-4); }
+    .logo-sizes { display: flex; gap: var(--hy-4); align-items: center; }
+    .logo-size { background: var(--hy-ground); padding: var(--hy-2); border-radius: var(--hy-r-s); border: 1px solid var(--hy-line); }
+    .upload-zone { padding: var(--hy-4); border: 2px dashed var(--hy-line); border-radius: var(--hy-r-s); text-align: center; }
+    .upload-zone p { color: var(--hy-ink-2); font-size: var(--hy-text-s); margin: 0 0 var(--hy-2); }
 
-    .grp-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-    .grp-header h3 { margin: 0; font-size: 16px; }
-    .grp-cards { display: flex; flex-direction: column; gap: 12px; }
-    .grp-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; }
+    .grp-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--hy-2); }
+    .grp-header h3 { margin: 0; font-size: var(--hy-text); }
+    .grp-cards { display: flex; flex-direction: column; gap: var(--hy-3); }
+    .grp-card { background: var(--hy-ground); border: 1px solid var(--hy-line); border-radius: var(--hy-r); padding: 14px; }
     .grp-card.archived { opacity: 0.6; }
     .grp-card-head { display: flex; justify-content: space-between; align-items: center; }
-    .grp-name { font-weight: 700; font-size: 15px; }
-    .grp-type-badge { padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #eff6ff; color: #2563eb; }
-    .grp-type-badge.conjoint { background: #f0fdf4; color: #16a34a; }
-    .grp-ref { font-size: 13px; color: #64748b; margin: 4px 0; }
-    .grp-bar { display: flex; height: 20px; border-radius: 4px; overflow: hidden; margin: 8px 0 4px; }
-    .bar-segment { display: flex; align-items: center; justify-content: center; font-size: 11px; color: #fff; font-weight: 700; min-width: 30px; }
-    .bar-legend { display: flex; flex-direction: column; gap: 4px; }
-    .legend-item { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+    .grp-name { font-weight: 700; font-size: var(--hy-text); }
+    .grp-type-badge { padding: 2px 10px; border-radius: 999px; font-size: var(--hy-text-s); font-weight: 600; background: var(--hy-brand-soft); color: var(--hy-brand); }
+    .grp-type-badge.conjoint { background: var(--hy-ok-soft); color: var(--hy-ok); }
+    .grp-ref { font-size: var(--hy-text-s); color: var(--hy-ink-2); margin: var(--hy-1) 0; }
+    .grp-bar { display: flex; height: 20px; border-radius: 4px; overflow: hidden; margin: var(--hy-2) 0 var(--hy-1); }
+    .bar-segment { display: flex; align-items: center; justify-content: center; font-size: var(--hy-text-s); color: var(--hy-on-brand); font-weight: 700; min-width: 30px; }
+    .bar-legend { display: flex; flex-direction: column; gap: var(--hy-1); }
+    .legend-item { display: flex; align-items: center; gap: 6px; font-size: var(--hy-text-s); }
     .legend-dot { width: 10px; height: 10px; border-radius: 2px; }
-    .legend-name { color: #475569; }
-    .mandataire-badge { background: #fef3c7; color: #b45309; font-size: 11px; padding: 1px 8px; border-radius: 999px; }
-    .grp-actions { display: flex; gap: 4px; margin-top: 8px; }
-    .empty { color: #94a3b8; }
+    .legend-name { color: var(--hy-ink-2); }
+    .mandataire-badge { background: var(--hy-wait-soft); color: var(--hy-wait); font-size: var(--hy-text-s); padding: 1px var(--hy-2); border-radius: 999px; }
+    .grp-actions { display: flex; gap: var(--hy-1); margin-top: var(--hy-2); }
+    .empty { color: var(--hy-ink-2); }
   `]
 })
 export class EntrepriseComponent implements OnInit {
@@ -767,7 +761,7 @@ export class EntrepriseComponent implements OnInit {
   // ── Groupement card share bar colors ──────────────────────────────────
   // Color is never the only signal: each segment also has a percentage label
   // inside, and the legend below shows "Name — N%" + a Mandataire badge.
-  private static readonly CARD_COLORS = ['#0f766e', '#2563eb', '#9333ea', '#ea580c', '#0891b2', '#ca8a04'];
+  private static readonly CARD_COLORS = ['var(--hy-brand)', 'var(--hy-info)', 'var(--hy-ok)', 'var(--hy-wait)', 'var(--hy-ink-2)', 'var(--hy-bad)'];
   memberColor(index: number, _total: number): string {
     return EntrepriseComponent.CARD_COLORS[index % EntrepriseComponent.CARD_COLORS.length];
   }

@@ -2,7 +2,6 @@ import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
 import { Component, EventEmitter, Input, Output, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { DatePickerModule } from 'primeng/datepicker';
 import { DrawerModule } from 'primeng/drawer';
@@ -16,17 +15,18 @@ import { PhoneCodeComponent } from '@app/shared/phone-code.component';
 import { HistoryComponent } from '@app/shared/history/history.component';
 import { roleVisual, avatarGradient, initials, ROLE_OPTIONS } from '@app/shared/hydra-design';
 import { userStatusVisual } from './user-status';
+import { ButtonComponent } from '@app/shared/ui/button.component';
 
 @Component({
     selector: 'app-user-panel',
-    imports: [HistoryComponent, FormsModule, ButtonModule, InputTextModule, DatePickerModule, DrawerModule, LeaveDialogComponent, PhoneCodeComponent],
+    imports: [ButtonComponent, HistoryComponent, FormsModule, InputTextModule, DatePickerModule, DrawerModule, LeaveDialogComponent, PhoneCodeComponent],
     template: `
     <p-drawer [visible]="visible()" (visibleChange)="visible.set($event)" position="right"
               [style]="{width: '560px'}" styleClass="user-panel-drawer">
       @if (user()) {
         <!-- Header -->
-        <div class="panel-header" [style.background]="avatarBg()">
-          <div class="big-avatar">
+        <div class="panel-header">
+          <div class="big-avatar" [style.background]="avatarBg()">
             <span>{{ avatarInitials() }}</span>
           </div>
           <div class="header-info">
@@ -74,8 +74,7 @@ import { userStatusVisual } from './user-status';
                 <label>Fonction</label>
                 <input pInputText [(ngModel)]="editJobTitle" />
               </div>
-              <p-button label="Enregistrer" icon="pi pi-check" size="small"
-                        [loading]="savingProfile()" (onClick)="saveProfile()"></p-button>
+              <hydra-button label="Enregistrer" icon="approve" kind="main" [busy]="savingProfile()" (press)="saveProfile()" />
             </div>
           }
 
@@ -95,12 +94,11 @@ import { userStatusVisual } from './user-status';
                   <i class="pi pi-exclamation-triangle"></i> {{ conflictMsg() }}
                   <div class="conflict-actions">
                     <input pInputText [(ngModel)]="overrideReason" placeholder="Motif de l'exception signée" />
-                    <p-button label="Forcer quand même" severity="warn" size="small" (onClick)="saveRoles(true)"></p-button>
+                    <hydra-button label="Forcer quand même" kind="main" (press)="saveRoles(true)" />
                   </div>
                 </div>
               }
-              <p-button label="Enregistrer" icon="pi pi-check" size="small"
-                        [loading]="savingRoles()" (onClick)="saveRoles(false)"></p-button>
+              <hydra-button label="Enregistrer" icon="approve" kind="main" [busy]="savingRoles()" (press)="saveRoles(false)" />
             </div>
           }
 
@@ -143,19 +141,15 @@ import { userStatusVisual } from './user-status';
           @if (tab() === 'securite') {
             <div class="securite">
               @if (mayConnect() && user(); as u) { <hydra-phone-code [person]="u.id" label="Connecter son téléphone" kind="plain" /> }
-              <p-button label="Réinitialiser le mot de passe" icon="pi pi-key" [outlined]="true" size="small"
-                        styleClass="full-btn" (onClick)="resetPassword()"></p-button>
+              <hydra-button label="Réinitialiser le mot de passe" icon="key" (press)="resetPassword()" />
               @if (mailEnabled()) {
-                <p-button label="Envoyer un lien de réinitialisation" icon="pi pi-send" [outlined]="true" size="small"
-                          styleClass="full-btn" (onClick)="sendResetLink()"></p-button>
+                <hydra-button label="Envoyer un lien de réinitialisation" icon="send" (press)="sendResetLink()" />
                 @if (isPending()) {
-                  <p-button label="Renvoyer l'invitation" icon="pi pi-envelope" [outlined]="true" size="small"
-                            styleClass="full-btn" (onClick)="resendInvitation()"></p-button>
+                  <hydra-button label="Renvoyer l'invitation" icon="send" (press)="resendInvitation()" />
                 }
               }
               @if (!isOwner()) {
-                <p-button label="Désactiver le compte" icon="pi pi-ban" severity="danger" [outlined]="true" size="small"
-                          styleClass="full-btn" (onClick)="leaving.set(user())"></p-button>
+                <hydra-button label="Désactiver le compte" icon="stop" (press)="leaving.set(user())" />
               }
             </div>
           }
@@ -167,49 +161,49 @@ import { userStatusVisual } from './user-status';
     <app-leave-dialog [(person)]="leaving" (left)="closed($event)" />
   `,
     styles: [`
-    .panel-header { padding: 20px; display: flex; gap: 14px; align-items: center; color: #fff; }
-    .big-avatar { width: 52px; height: 52px; border-radius: 14px; background: rgba(255,255,255,0.25);
-      display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; }
+    .panel-header { padding: 20px; display: flex; gap: 14px; align-items: center; background: var(--hy-ground); color: var(--hy-ink); }
+    .big-avatar { width: 52px; height: 52px; border-radius: var(--hy-r-l); color: var(--hy-on-brand);
+      display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: var(--hy-text-l); }
     .header-info { flex: 1; min-width: 0; }
-    .header-name { font-weight: 700; font-size: 17px; }
-    .header-status { margin: 4px 0; }
-    .status-pill { padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; display: inline-flex;
-      align-items: center; gap: 4px; }
-    .header-roles { display: flex; flex-wrap: wrap; gap: 4px; }
-    .role-chip { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600;
+    .header-name { font-weight: 700; font-size: var(--hy-text-l); }
+    .header-status { margin: var(--hy-1) 0; }
+    .status-pill { padding: 2px var(--hy-2); border-radius: 999px; font-size: var(--hy-text-s); font-weight: 600; display: inline-flex;
+      align-items: center; gap: var(--hy-1); }
+    .header-roles { display: flex; flex-wrap: wrap; gap: var(--hy-1); }
+    .role-chip { padding: 2px var(--hy-2); border-radius: 999px; font-size: var(--hy-text-s); font-weight: 600;
       color: var(--rc-color); background: var(--rc-soft); display: inline-flex; align-items: center; gap: 3px; }
-    .tabs { display: flex; gap: 2px; padding: 0 12px; border-bottom: 1px solid #e2e8f0; overflow-x: auto; }
-    .tab { padding: 10px 12px; border: none; background: none; cursor: pointer; font-size: 13px; font-weight: 600;
-      color: #64748b; white-space: nowrap; border-bottom: 2px solid transparent; }
+    .tabs { display: flex; gap: 2px; padding: 0 var(--hy-3); border-bottom: 1px solid var(--hy-line); overflow-x: auto; }
+    .tab { padding: 10px var(--hy-3); border: none; background: none; cursor: pointer; font-size: var(--hy-text-s); font-weight: 600;
+      color: var(--hy-ink-2); white-space: nowrap; border-bottom: 2px solid transparent; }
     .tab.active { color: var(--hy-brand); border-bottom-color: var(--hy-brand); }
-    .tab-content { padding: 16px; overflow-y: auto; }
-    .fields { display: flex; flex-direction: column; gap: 12px; }
-    .field { display: flex; flex-direction: column; gap: 4px; }
-    .field label { font-size: 13px; font-weight: 600; color: #475569; }
-    .field input { font-size: 15px; }
+    .tab-content { padding: var(--hy-4); overflow-y: auto; }
+    .fields { display: flex; flex-direction: column; gap: var(--hy-3); }
+    .field { display: flex; flex-direction: column; gap: var(--hy-1); }
+    .field label { font-size: var(--hy-text-s); font-weight: 600; color: var(--hy-ink-2); }
+    .field input { font-size: var(--hy-text); }
     .role-list { display: flex; flex-wrap: wrap; gap: 6px; }
     .role-item { display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px;
-      font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid #e2e8f0;
+      font-size: var(--hy-text-s); font-weight: 600; cursor: pointer; border: 1px solid var(--hy-line);
       color: var(--rc-color); background: var(--rc-soft); }
     .role-item input { accent-color: var(--rc-color); }
-    .conflict { padding: 10px 12px; border-radius: 8px; background: #fffbeb; color: #b45309; font-size: 13px;
-      display: flex; flex-direction: column; gap: 8px; }
+    .conflict { padding: 10px var(--hy-3); border-radius: var(--hy-r-s); background: var(--hy-wait-soft); color: var(--hy-wait); font-size: var(--hy-text-s);
+      display: flex; flex-direction: column; gap: var(--hy-2); }
     .conflict-actions { display: flex; gap: 6px; align-items: center; }
-    .conflict-actions input { flex: 1; font-size: 13px; }
-    .chantiers { display: flex; flex-direction: column; gap: 8px; }
-    .chantier-row { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 8px;
-      border: 1px solid #e2e8f0; font-size: 14px; }
-    .chantier-row i { color: #64748b; }
-    .activity { display: flex; flex-direction: column; gap: 8px; }
-    .activity-row { display: flex; gap: 8px; padding: 8px 0; border-bottom: 1px solid #f1f5f9; }
-    .activity-row i { color: #94a3b8; font-size: 14px; margin-top: 2px; }
+    .conflict-actions input { flex: 1; font-size: var(--hy-text-s); }
+    .chantiers { display: flex; flex-direction: column; gap: var(--hy-2); }
+    .chantier-row { display: flex; align-items: center; gap: var(--hy-2); padding: var(--hy-2) var(--hy-3); border-radius: var(--hy-r-s);
+      border: 1px solid var(--hy-line); font-size: var(--hy-text); }
+    .chantier-row i { color: var(--hy-ink-2); }
+    .activity { display: flex; flex-direction: column; gap: var(--hy-2); }
+    .activity-row { display: flex; gap: var(--hy-2); padding: var(--hy-2) 0; border-bottom: 1px solid var(--hy-line); }
+    .activity-row i { color: var(--hy-ink-2); font-size: var(--hy-text); margin-top: 2px; }
     .act-info { display: flex; flex-direction: column; gap: 2px; }
-    .act-action { font-size: 14px; font-weight: 600; color: #0f172a; }
-    .act-subject { font-size: 13px; color: #475569; }
-    .act-time { font-size: 12px; color: #94a3b8; }
-    .securite { display: flex; flex-direction: column; gap: 8px; }
+    .act-action { font-size: var(--hy-text); font-weight: 600; color: var(--hy-ink); }
+    .act-subject { font-size: var(--hy-text-s); color: var(--hy-ink-2); }
+    .act-time { font-size: var(--hy-text-s); color: var(--hy-ink-2); }
+    .securite { display: flex; flex-direction: column; gap: var(--hy-2); }
     :host ::ng-deep .full-btn { width: 100%; }
-    .empty, .loading { color: #94a3b8; font-size: 14px; }
+    .empty, .loading { color: var(--hy-ink-2); font-size: var(--hy-text); }
   `]
 })
 export class UserPanelComponent {
@@ -392,7 +386,7 @@ export class UserPanelComponent {
   roleColor(code: string): string { return roleVisual(code).color; }
   roleSoft(code: string): string { return roleVisual(code).soft; }
   roleIcon(code: string): string { return roleVisual(code).icon; }
-  roleLabel(code: string): string { return roleVisual(code).label; }
+  roleLabel(code: string): string { return this.roleOptions().find(r => r.code === code)?.label ?? roleVisual(code).label; }
 
   relativeTime(iso: string): string {
     const d = new Date(iso);

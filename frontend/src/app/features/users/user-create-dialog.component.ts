@@ -1,6 +1,5 @@
 import { Component, EventEmitter, Output, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { DialogModule } from 'primeng/dialog';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
@@ -9,10 +8,11 @@ import { RoleOption, UserService } from '@app/core/services/user.service';
 import { AccountService } from '@app/core/services/account.service';
 import { ROLE_OPTIONS } from '@app/shared/hydra-design';
 import { UserDto } from '@app/core/models/user.model';
+import { ButtonComponent } from '@app/shared/ui/button.component';
 
 @Component({
     selector: 'app-user-create-dialog',
-    imports: [FormsModule, ButtonModule, InputTextModule, DialogModule, ToggleSwitchModule],
+    imports: [ButtonComponent, FormsModule, InputTextModule, DialogModule, ToggleSwitchModule],
     template: `
     <p-dialog header="Nouvel utilisateur" [visible]="visible()" (visibleChange)="visible.set($event)"
               [modal]="true" [style]="{width: '480px'}" [dismissableMask]="true">
@@ -63,9 +63,8 @@ import { UserDto } from '@app/core/models/user.model';
         }
       </div>
       <ng-template pTemplate="footer">
-        <p-button label="Annuler" [text]="true" (onClick)="close()"></p-button>
-        <p-button label="Créer" icon="pi pi-check" [loading]="saving()"
-                  (onClick)="submit()"></p-button>
+        <hydra-button label="Annuler" kind="quiet" (press)="close()" />
+        <hydra-button label="Créer" icon="approve" kind="main" [busy]="saving()" (press)="submit()" />
       </ng-template>
     </p-dialog>
 
@@ -89,37 +88,36 @@ import { UserDto } from '@app/core/models/user.model';
         </div>
       }
       <ng-template pTemplate="footer">
-        <p-button label="J'ai transmis le mot de passe" icon="pi pi-check"
-                  (onClick)="closeResult()"></p-button>
+        <hydra-button label="J'ai transmis le mot de passe" icon="approve" kind="main" (press)="closeResult()" />
       </ng-template>
     </p-dialog>
   `,
     styles: [`
-    .dlg { display: flex; flex-direction: column; gap: 12px; }
-    .field { display: flex; flex-direction: column; gap: 4px; }
-    .field label { font-size: 13px; font-weight: 600; color: #475569; }
-    .field-row { display: flex; gap: 12px; }
+    .dlg { display: flex; flex-direction: column; gap: var(--hy-3); }
+    .field { display: flex; flex-direction: column; gap: var(--hy-1); }
+    .field label { font-size: var(--hy-text-s); font-weight: 600; color: var(--hy-ink-2); }
+    .field-row { display: flex; gap: var(--hy-3); }
     .field-row .field { flex: 1; }
     .role-list { display: flex; flex-wrap: wrap; gap: 6px; }
     .role-item { display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px;
-      font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid #e2e8f0;
+      font-size: var(--hy-text-s); font-weight: 600; cursor: pointer; border: 1px solid var(--hy-line);
       color: var(--rc-color); background: var(--rc-soft); }
     .role-item input { accent-color: var(--rc-color); }
-    .role-item i { font-size: 14px; }
-    .invite-toggle { padding: 12px; border-radius: 8px; background: #f8fafc; }
-    .toggle-row { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
-    .toggle-hint { font-size: 12px; color: #64748b; margin: 4px 0 0; }
-    .no-mail { font-size: 13px; color: #b45309; padding: 8px 12px; background: #fffbeb; border-radius: 8px; }
-    .err-msg { color: #dc2626; font-size: 13px; display: flex; gap: 6px; align-items: center; }
-    .result-dlg { display: flex; flex-direction: column; gap: 12px; }
-    .pw-box { display: flex; align-items: center; gap: 8px; padding: 12px; border-radius: 8px;
-      background: #0f172a; }
-    .pw-code { font-family: monospace; font-size: 20px; color: #22d3ee; flex: 1; word-break: break-all; }
-    .copy-btn { background: #1e293b; border: none; color: #e2e8f0; padding: 6px 12px; border-radius: 6px;
-      cursor: pointer; display: flex; align-items: center; gap: 4px; font-size: 13px; }
-    .copy-btn:hover { background: #334155; }
-    .warning { font-size: 13px; color: #b45309; padding: 10px 12px; background: #fffbeb; border-radius: 8px;
-      display: flex; gap: 8px; align-items: flex-start; line-height: 1.4; }
+    .role-item i { font-size: var(--hy-text); }
+    .invite-toggle { padding: var(--hy-3); border-radius: var(--hy-r-s); background: var(--hy-ground); }
+    .toggle-row { display: flex; align-items: center; gap: var(--hy-2); font-size: var(--hy-text); font-weight: 600; }
+    .toggle-hint { font-size: var(--hy-text-s); color: var(--hy-ink-2); margin: var(--hy-1) 0 0; }
+    .no-mail { font-size: var(--hy-text-s); color: var(--hy-wait); padding: var(--hy-2) var(--hy-3); background: var(--hy-wait-soft); border-radius: var(--hy-r-s); }
+    .err-msg { color: var(--hy-bad); font-size: var(--hy-text-s); display: flex; gap: 6px; align-items: center; }
+    .result-dlg { display: flex; flex-direction: column; gap: var(--hy-3); }
+    .pw-box { display: flex; align-items: center; gap: var(--hy-2); padding: var(--hy-3); border-radius: var(--hy-r-s);
+      background: var(--hy-ink); }
+    .pw-code { font-family: monospace; font-size: var(--hy-title); color: var(--hy-brand); flex: 1; word-break: break-all; }
+    .copy-btn { background: var(--hy-ink); border: none; color: var(--hy-ink-2); padding: 6px var(--hy-3); border-radius: var(--hy-r-s);
+      cursor: pointer; display: flex; align-items: center; gap: var(--hy-1); font-size: var(--hy-text-s); }
+    .copy-btn:hover { background: var(--hy-ink); }
+    .warning { font-size: var(--hy-text-s); color: var(--hy-wait); padding: 10px var(--hy-3); background: var(--hy-wait-soft); border-radius: var(--hy-r-s);
+      display: flex; gap: var(--hy-2); align-items: flex-start; line-height: 1.4; }
   `]
 })
 export class UserCreateDialogComponent {

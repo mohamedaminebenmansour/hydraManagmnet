@@ -1,6 +1,5 @@
 import { Component, EventEmitter, Input, Output, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { DrawerModule } from 'primeng/drawer';
@@ -8,6 +7,7 @@ import { MessageService } from 'primeng/api';
 import { CompanyService, Groupement, GroupementMember } from '@app/core/services/company.service';
 import { ProjectService } from '@app/core/services/project.service';
 import { CompanyProfile } from '@app/core/services/company.service';
+import { ButtonComponent } from '@app/shared/ui/button.component';
 
 interface MemberRow {
   isSelf: boolean;
@@ -24,7 +24,7 @@ interface ProjectOption { id: string; name: string; }
 
 @Component({
     selector: 'app-groupement-panel',
-    imports: [FormsModule, ButtonModule, InputTextModule, SelectModule, DrawerModule],
+    imports: [ButtonComponent, FormsModule, InputTextModule, SelectModule, DrawerModule],
     template: `
     <p-drawer [visible]="visible()" (visibleChange)="visible.set($event)" position="right"
               [style]="{width: '640px'}" styleClass="groupement-panel-drawer">
@@ -36,7 +36,7 @@ interface ProjectOption { id: string; name: string; }
       @if (staleError()) {
         <div class="banner banner-warn">
           <i class="pi pi-exclamation-triangle"></i> Modifié par quelqu'un d'autre.
-          <p-button label="Recharger" size="small" (onClick)="reloadFromServer()" />
+          <hydra-button label="Recharger" kind="main" (press)="reloadFromServer()" />
         </div>
       }
 
@@ -85,7 +85,7 @@ interface ProjectOption { id: string; name: string; }
         <div class="members-section">
           <div class="members-header">
             <label>Membres</label>
-            <p-button label="Ajouter un membre" icon="pi pi-plus" size="small" [text]="true" (onClick)="addMember()" />
+            <hydra-button label="Ajouter un membre" icon="add" kind="quiet" (press)="addMember()" />
           </div>
           @if (fieldErrors()['membres']) { <small class="field-error">{{ fieldErrors()['membres'] }}</small> }
 
@@ -200,66 +200,65 @@ interface ProjectOption { id: string; name: string; }
         </div>
 
         <div class="panel-actions">
-          <p-button label="Annuler" [text]="true" (onClick)="close()" />
-          <p-button label="Enregistrer" icon="pi pi-check"
-                    [disabled]="!canSave()" [loading]="saving()" (onClick)="save()" />
+          <hydra-button label="Annuler" kind="quiet" (press)="close()" />
+          <hydra-button label="Enregistrer" icon="approve" kind="main" [busy]="saving()" [disabled]="!canSave()" (press)="save()" />
         </div>
       </div>
     </p-drawer>
   `,
     styles: [`
     .panel-header { display: flex; justify-content: space-between; align-items: center;
-      padding: 16px 20px; border-bottom: 1px solid #e2e8f0; }
-    .panel-header h2 { margin: 0; font-size: 18px; font-weight: 700; color: #0f172a; }
-    .close { border: none; background: none; cursor: pointer; color: #64748b; font-size: 18px; padding: 4px; }
-    .panel-body { padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
+      padding: var(--hy-4) 20px; border-bottom: 1px solid var(--hy-line); }
+    .panel-header h2 { margin: 0; font-size: var(--hy-text-l); font-weight: 700; color: var(--hy-ink); }
+    .close { border: none; background: none; cursor: pointer; color: var(--hy-ink-2); font-size: var(--hy-text-l); padding: var(--hy-1); }
+    .panel-body { padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: var(--hy-4); }
 
-    .banner { padding: 10px 12px; border-radius: 8px; display: flex; align-items: center; gap: 8px; font-size: 13px; }
-    .banner-warn { background: #fffbeb; color: #b45309; }
+    .banner { padding: 10px var(--hy-3); border-radius: var(--hy-r-s); display: flex; align-items: center; gap: var(--hy-2); font-size: var(--hy-text-s); }
+    .banner-warn { background: var(--hy-wait-soft); color: var(--hy-wait); }
 
-    .field { display: flex; flex-direction: column; gap: 4px; }
-    .field label { font-size: 13px; font-weight: 600; color: #475569; }
-    .field input { font-size: 15px; }
+    .field { display: flex; flex-direction: column; gap: var(--hy-1); }
+    .field label { font-size: var(--hy-text-s); font-weight: 600; color: var(--hy-ink-2); }
+    .field input { font-size: var(--hy-text); }
     :host ::ng-deep .w100 { width: 100%; }
-    .field-error { color: #dc2626; font-size: 12px; margin-top: 2px; display: block; }
+    .field-error { color: var(--hy-bad); font-size: var(--hy-text-s); margin-top: 2px; display: block; }
 
-    .radio-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .radio-card { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 2px solid #e2e8f0;
-      border-radius: 8px; cursor: pointer; }
-    .radio-card.selected { border-color: #0f766e; background: #f0fdfa; }
+    .radio-cards { display: grid; grid-template-columns: 1fr 1fr; gap: var(--hy-2); }
+    .radio-card { display: flex; flex-direction: column; gap: 2px; padding: 10px var(--hy-3); border: 2px solid var(--hy-line);
+      border-radius: var(--hy-r-s); cursor: pointer; }
+    .radio-card.selected { border-color: var(--hy-brand-strong); background: var(--hy-brand-soft); }
     .radio-card input { display: none; }
-    .rc-title { font-weight: 700; font-size: 14px; color: #0f172a; }
-    .rc-desc { font-size: 12px; color: #64748b; }
+    .rc-title { font-weight: 700; font-size: var(--hy-text); color: var(--hy-ink); }
+    .rc-desc { font-size: var(--hy-text-s); color: var(--hy-ink-2); }
 
-    .members-section { display: flex; flex-direction: column; gap: 8px; }
+    .members-section { display: flex; flex-direction: column; gap: var(--hy-2); }
     .members-header { display: flex; justify-content: space-between; align-items: center; }
-    .members-header label { font-size: 14px; font-weight: 700; color: #0f172a; }
+    .members-header label { font-size: var(--hy-text); font-weight: 700; color: var(--hy-ink); }
 
-    .members-table { border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; }
+    .members-table { border: 1px solid var(--hy-line); border-radius: var(--hy-r-s); overflow: hidden; }
     .mt-head, .mt-row { display: grid;
-      grid-template-columns: 1.6fr 1.4fr 60px 80px 1.2fr 80px; gap: 4px; padding: 6px 8px; align-items: start; }
-    .mt-head { background: #f8fafc; font-size: 12px; font-weight: 600; color: #475569; padding: 8px; }
-    .mt-row { border-top: 1px solid #f1f5f9; }
-    .mt-row.is-self { background: #f0fdfa; }
+      grid-template-columns: 1.6fr 1.4fr 60px 80px 1.2fr 80px; gap: var(--hy-1); padding: 6px var(--hy-2); align-items: start; }
+    .mt-head { background: var(--hy-ground); font-size: var(--hy-text-s); font-weight: 600; color: var(--hy-ink-2); padding: var(--hy-2); }
+    .mt-row { border-top: 1px solid var(--hy-line); }
+    .mt-row.is-self { background: var(--hy-brand-soft); }
     .col-name, .col-mf, .col-part, .col-prest { display: flex; flex-direction: column; }
     .col-mand, .col-action { display: flex; align-items: center; justify-content: center; }
-    .self-tag { color: #0f766e; font-size: 11px; font-weight: 600; }
-    .link-btn { border: none; background: none; color: #dc2626; cursor: pointer; font-size: 12px; padding: 4px;
-      display: inline-flex; align-items: center; gap: 4px; }
+    .self-tag { color: var(--hy-brand-strong); font-size: var(--hy-text-s); font-weight: 600; }
+    .link-btn { border: none; background: none; color: var(--hy-bad); cursor: pointer; font-size: var(--hy-text-s); padding: var(--hy-1);
+      display: inline-flex; align-items: center; gap: var(--hy-1); }
 
-    .members-cards { display: flex; flex-direction: column; gap: 8px; }
-    .member-card { border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
-    .member-card.is-self { background: #f0fdfa; }
-    .mc-field { display: flex; flex-direction: column; gap: 4px; }
-    .mc-field label { font-size: 12px; font-weight: 600; color: #475569; }
-    .toggle { display: flex; align-items: center; gap: 6px; font-size: 14px; }
+    .members-cards { display: flex; flex-direction: column; gap: var(--hy-2); }
+    .member-card { border: 1px solid var(--hy-line); border-radius: var(--hy-r-s); padding: var(--hy-3); display: flex; flex-direction: column; gap: var(--hy-2); }
+    .member-card.is-self { background: var(--hy-brand-soft); }
+    .mc-field { display: flex; flex-direction: column; gap: var(--hy-1); }
+    .mc-field label { font-size: var(--hy-text-s); font-weight: 600; color: var(--hy-ink-2); }
+    .toggle { display: flex; align-items: center; gap: 6px; font-size: var(--hy-text); }
 
-    .total-footer { padding: 10px 12px; border-radius: 8px; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
-    .total-footer.ok { background: #f0fdf4; color: #16a34a; }
-    .total-footer.under { background: #fef2f2; color: #dc2626; }
-    .total-footer.over { background: #fef2f2; color: #dc2626; }
+    .total-footer { padding: 10px var(--hy-3); border-radius: var(--hy-r-s); font-size: var(--hy-text); font-weight: 600; display: flex; align-items: center; gap: 6px; }
+    .total-footer.ok { background: var(--hy-ok-soft); color: var(--hy-ok); }
+    .total-footer.under { background: var(--hy-bad-soft); color: var(--hy-bad); }
+    .total-footer.over { background: var(--hy-bad-soft); color: var(--hy-bad); }
 
-    .panel-actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 8px; border-top: 1px solid #f1f5f9; }
+    .panel-actions { display: flex; justify-content: flex-end; gap: var(--hy-2); padding-top: 8px; border-top: 1px solid var(--hy-line); }
 
     .desktop-only { display: flex; flex-direction: column; }
     .mobile-only { display: none; }

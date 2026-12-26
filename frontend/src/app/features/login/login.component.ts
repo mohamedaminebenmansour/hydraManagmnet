@@ -72,7 +72,7 @@ export function loginError(err: { status?: number; error?: { message?: string } 
     h1 { margin: 0; font-size: var(--hy-title-l); line-height: 1.15; }
     label { display: grid; gap: 6px; font-weight: 600; }
     input { width: 100%; min-height: 48px; padding: 0 var(--hy-3); border: 1px solid var(--hy-field-line); border-radius: var(--hy-r);
-      background: var(--hy-surface); color: var(--hy-ink); font-size: 16px; }
+      background: var(--hy-surface); color: var(--hy-ink); font-size: var(--hy-text); }
     input:focus-visible { outline: 3px solid var(--hy-focus); outline-offset: 1px; }
     .help { margin: 0; color: var(--hy-ink-2); }
     .code { font-size: var(--hy-text-l); letter-spacing: .12em; }

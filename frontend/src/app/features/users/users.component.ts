@@ -1,7 +1,6 @@
 import { AfterViewInit, Component, OnInit, computed, inject, signal, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { TableModule } from 'primeng/table';
 import { SelectModule } from 'primeng/select';
@@ -20,54 +19,51 @@ import { LeaveDialogComponent } from './leave-dialog.component';
 import { UserPanelComponent } from './user-panel.component';
 import { UserCreateDialogComponent } from './user-create-dialog.component';
 import { csvCell } from '../../shared/csv-cell';
+import { ButtonComponent } from '@app/shared/ui/button.component';
+import { PageComponent } from '@app/shared/ui/page.component';
 
 @Component({
     selector: 'app-users',
-    imports: [FormsModule, ButtonModule, InputTextModule, TableModule, SelectModule, TooltipModule, EmptyStateComponent, LoadErrorComponent, UserPanelComponent, UserCreateDialogComponent, LeaveDialogComponent],
+    imports: [PageComponent, ButtonComponent, FormsModule, InputTextModule, TableModule, SelectModule, TooltipModule, EmptyStateComponent, LoadErrorComponent, UserPanelComponent, UserCreateDialogComponent, LeaveDialogComponent],
     template: `
     <section class="users">
-      <!-- Header -->
-      <header class="u-head">
-        <div>
-          <h1>Utilisateurs</h1>
-          <p class="u-sub">Qui a accès à HYDRA, avec quels rôles et sur quels chantiers</p>
-        </div>
-        <div class="u-actions">
+      <hydra-page title="Utilisateurs" sub="Qui a accès à HYDRA, avec quels rôles et sur quels chantiers.">
+        <ng-container ngProjectAs="[action]">
           <div class="view-toggle">
             <button class="vt-btn" [class.active]="viewMode() === 'table'" (click)="setView('table')">Tableau</button>
             <button class="vt-btn" [class.active]="viewMode() === 'cards'" (click)="setView('cards')">Cartes</button>
           </div>
-          <p-button label="Exporter (CSV)" icon="pi pi-download" [outlined]="true" size="small" (onClick)="exportCSV()"></p-button>
+          <hydra-button label="Exporter (CSV)" icon="download" (press)="exportCSV()" />
           @if (canCreate()) {
-            <p-button label="Nouvel utilisateur" icon="pi pi-plus" size="small" (onClick)="showCreate()"></p-button>
+            <hydra-button label="Nouvel utilisateur" icon="add" kind="main" (press)="showCreate()" />
           }
-        </div>
-      </header>
+        </ng-container>
+      </hydra-page>
 
       <!-- Counter row -->
       @if (summary()) {
         <div class="counters">
           <button class="counter" [class.active]="filterStatus() === null" (click)="filterStatus.set(null)">
             <span class="c-n">{{ summary()!.active }}</span>
-            <span class="c-l"><i class="pi pi-check-circle" style="color:#16a34a"></i> Actifs</span>
+            <span class="c-l"><i class="pi pi-check-circle" style="color:var(--hy-ok)"></i> Actifs</span>
           </button>
           <button class="counter" [class.active]="filterStatus() === 'PENDING'" (click)="filterStatus.set('PENDING')">
             <span class="c-n">{{ summary()!.pendingFirstLogin }}</span>
-            <span class="c-l"><i class="pi pi-clock" style="color:#ea580c"></i> En attente 1re co.</span>
+            <span class="c-l"><i class="pi pi-clock" style="color:var(--hy-wait)"></i> Jamais connectés</span>
           </button>
           <button class="counter" [class.danger]="summary()!.dormant30 > 0" [class.active]="filterStatus() === 'DORMANT'"
                   (click)="filterStatus.set('DORMANT')">
             <span class="c-n">{{ summary()!.dormant30 }}</span>
-            <span class="c-l"><i class="pi pi-exclamation-triangle" [style.color]="summary()!.dormant30 > 0 ? '#dc2626' : '#64748b'"></i> Sans co. 30 j</span>
+            <span class="c-l"><i class="pi pi-exclamation-triangle" [style.color]="summary()!.dormant30 > 0 ? 'var(--hy-bad)' : 'var(--hy-ink-2)'"></i> Pas venus depuis 30 jours</span>
           </button>
           <button class="counter" [class.active]="filterStatus() === 'INACTIVE'" (click)="filterStatus.set('INACTIVE')">
             <span class="c-n">{{ summary()!.inactive }}</span>
-            <span class="c-l"><i class="pi pi-ban" style="color:#dc2626"></i> Inactifs</span>
+            <span class="c-l"><i class="pi pi-ban" style="color:var(--hy-bad)"></i> Inactifs</span>
           </button>
           @if (summary()!.signedExceptions > 0) {
             <button class="counter" (click)="filterStatus.set('EXCEPTION')">
               <span class="c-n">{{ summary()!.signedExceptions }}</span>
-              <span class="c-l"><i class="pi pi-flag" style="color:#b45309"></i> Exceptions signées</span>
+              <span class="c-l"><i class="pi pi-flag" style="color:var(--hy-wait)"></i> Exceptions signées</span>
             </button>
           }
         </div>
@@ -119,7 +115,7 @@ import { csvCell } from '../../shared/csv-cell';
                   <div class="user-info">
                     <span class="user-name">
                       {{ u.fullName }}
-                      @if (u.isOwner) { <i class="pi pi-crown" aria-label="Gérant" style="color:#b45309"></i> }
+                      @if (u.isOwner) { <i class="pi pi-crown" aria-label="Gérant" style="color:var(--hy-wait)"></i> }
                     </span>
                     <span class="user-email">{{ u.email }}</span>
                   </div>
@@ -179,7 +175,7 @@ import { csvCell } from '../../shared/csv-cell';
                 <div class="card-info">
                   <div class="card-name">
                     {{ u.fullName }}
-                    @if (u.isOwner) { <i class="pi pi-crown" style="color:#b45309"></i> }
+                    @if (u.isOwner) { <i class="pi pi-crown" style="color:var(--hy-wait)"></i> }
                   </div>
                   <div class="card-email">{{ u.email }}</div>
                 </div>
@@ -214,65 +210,65 @@ import { csvCell } from '../../shared/csv-cell';
     <app-user-create-dialog (created)="onCreated($event)"></app-user-create-dialog>
   `,
     styles: [`
-    .users { display: flex; flex-direction: column; gap: 16px; }
-    .u-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
-    .u-head h1 { font-size: 22px; color: #0f172a; margin: 0; }
-    .u-sub { font-size: 14px; color: #64748b; margin: 4px 0 0; }
-    .u-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-    .view-toggle { display: flex; border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden; }
-    .vt-btn { padding: 6px 12px; border: none; background: none; cursor: pointer; font-size: 13px; font-weight: 600; color: #64748b; }
-    .vt-btn.active { background: var(--hy-brand); color: #fff; }
+    .users { display: flex; flex-direction: column; gap: var(--hy-4); }
+    .u-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--hy-4); flex-wrap: wrap; }
+    .u-head h1 { font-size: var(--hy-title); color: var(--hy-ink); margin: 0; }
+    .u-sub { font-size: var(--hy-text); color: var(--hy-ink-2); margin: var(--hy-1) 0 0; }
+    .u-actions { display: flex; gap: var(--hy-2); align-items: center; flex-wrap: wrap; }
+    .view-toggle { display: flex; border: 1px solid var(--hy-line); border-radius: var(--hy-r-s); overflow: hidden; }
+    .vt-btn { padding: 6px var(--hy-3); border: none; background: none; cursor: pointer; font-size: var(--hy-text-s); font-weight: 600; color: var(--hy-ink-2); }
+    .vt-btn.active { background: var(--hy-brand); color: var(--hy-on-brand); }
 
-    .counters { display: flex; gap: 8px; flex-wrap: wrap; }
-    .counter { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 16px;
-      border-radius: 10px; border: 1px solid #e2e8f0; background: #fff; cursor: pointer; min-width: 120px; }
+    .counters { display: flex; gap: var(--hy-2); flex-wrap: wrap; }
+    .counter { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px var(--hy-4);
+      border-radius: var(--hy-r); border: 1px solid var(--hy-line); background: var(--hy-surface); cursor: pointer; min-width: 120px; }
     .counter.active { border-color: var(--hy-brand); background: var(--hy-brand-soft); }
-    .counter.danger { border-color: #dc2626; }
-    .c-n { font-size: 20px; font-weight: 800; color: #0f172a; }
-    .c-l { font-size: 12px; color: #475569; display: flex; align-items: center; gap: 4px; }
+    .counter.danger { border-color: var(--hy-bad); }
+    .c-n { font-size: var(--hy-title); font-weight: 800; color: var(--hy-ink); }
+    .c-l { font-size: var(--hy-text-s); color: var(--hy-ink-2); display: flex; align-items: center; gap: var(--hy-1); }
 
-    .filters { display: flex; gap: 8px; flex-wrap: wrap; }
+    .filters { display: flex; gap: var(--hy-2); flex-wrap: wrap; }
     .filters input { flex: 1; min-width: 200px; }
     :host ::ng-deep .filter-select { min-width: 140px; }
 
     .chips { display: flex; gap: 6px; flex-wrap: wrap; }
-    .chip { padding: 4px 8px; border-radius: 999px; background: #eff6ff; color: #1e40af;
-      font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 4px; }
-    .chip-x { background: none; border: none; cursor: pointer; color: #1e40af; font-size: 14px; padding: 0; }
+    .chip { padding: var(--hy-1) var(--hy-2); border-radius: 999px; background: var(--hy-brand-soft); color: var(--hy-brand-strong);
+      font-size: var(--hy-text-s); font-weight: 600; display: flex; align-items: center; gap: var(--hy-1); }
+    .chip-x { background: none; border: none; cursor: pointer; color: var(--hy-brand-strong); font-size: var(--hy-text); padding: 0; }
 
-    :host ::ng-deep .users-table { .p-datatable-thead > tr > th { background: #f8fafc; position: sticky; top: 0; z-index: 1; } }
-    .user-cell { display: flex; align-items: center; gap: 8px; }
+    :host ::ng-deep .users-table { .p-datatable-thead > tr > th { background: var(--hy-ground); position: sticky; top: 0; z-index: 1; } }
+    .user-cell { display: flex; align-items: center; gap: var(--hy-2); }
     .mini-avatar { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center;
-      justify-content: center; color: #fff; font-weight: 700; font-size: 12px; flex-shrink: 0; }
-    .user-name { font-weight: 600; font-size: 14px; color: #0f172a; display: flex; align-items: center; gap: 4px; }
-    .user-email { font-size: 12px; color: #64748b; }
-    .inactive-row .user-name, .inactive-row .user-email { color: #94a3b8; }
-    .roles-cell { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
-    .role-chip { padding: 2px 6px; border-radius: 999px; font-size: 11px; font-weight: 600;
+      justify-content: center; color: var(--hy-on-brand); font-weight: 700; font-size: var(--hy-text-s); flex-shrink: 0; }
+    .user-name { font-weight: 600; font-size: var(--hy-text); color: var(--hy-ink); display: flex; align-items: center; gap: var(--hy-1); }
+    .user-email { font-size: var(--hy-text-s); color: var(--hy-ink-2); }
+    .inactive-row .user-name, .inactive-row .user-email { color: var(--hy-ink-2); }
+    .roles-cell { display: flex; gap: var(--hy-1); align-items: center; flex-wrap: wrap; }
+    .role-chip { padding: 2px 6px; border-radius: 999px; font-size: var(--hy-text-s); font-weight: 600;
       color: var(--rc-color); background: var(--rc-soft); display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
-    .role-more { font-size: 11px; color: #64748b; cursor: help; }
-    .status-pill { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600;
+    .role-more { font-size: var(--hy-text-s); color: var(--hy-ink-2); cursor: help; }
+    .status-pill { padding: 2px var(--hy-2); border-radius: 999px; font-size: var(--hy-text-s); font-weight: 600;
       display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
-    .dormant { color: #dc2626 !important; font-weight: 600; }
-    .row-menu-btn { background: none; border: none; cursor: pointer; color: #64748b; padding: 4px 8px; font-size: 16px; }
-    .row-menu-btn:hover { color: #0f172a; }
-    .row-menu { position: absolute; right: 0; top: 32px; background: #fff; border: 1px solid #e2e8f0;
-      border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); min-width: 220px; z-index: 10; padding: 4px; }
-    .mi { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 6px;
-      font-size: 13px; color: #0f172a; background: none; border: none; cursor: pointer; width: 100%; text-align: left; }
-    .mi:hover { background: #f1f5f9; }
+    .dormant { color: var(--hy-bad) !important; font-weight: 600; }
+    .row-menu-btn { background: none; border: none; cursor: pointer; color: var(--hy-ink-2); padding: var(--hy-1) var(--hy-2); font-size: var(--hy-text); }
+    .row-menu-btn:hover { color: var(--hy-ink); }
+    .row-menu { position: absolute; right: 0; top: 32px; background: var(--hy-surface); border: 1px solid var(--hy-line);
+      border-radius: var(--hy-r-s); box-shadow: 0 4px 12px rgba(0,0,0,0.1); min-width: 220px; z-index: 10; padding: var(--hy-1); }
+    .mi { display: flex; align-items: center; gap: var(--hy-2); padding: var(--hy-2) var(--hy-3); border-radius: var(--hy-r-s);
+      font-size: var(--hy-text-s); color: var(--hy-ink); background: none; border: none; cursor: pointer; width: 100%; text-align: left; }
+    .mi:hover { background: var(--hy-ground); }
 
-    .cards-view { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
-    .user-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px; cursor: pointer; }
+    .cards-view { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--hy-3); }
+    .user-card { background: var(--hy-surface); border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); padding: 14px; cursor: pointer; }
     .user-card:hover { border-color: var(--hy-brand); }
     .user-card.inactive { opacity: 0.6; }
     .card-top { display: flex; align-items: center; gap: 10px; }
     .card-info { flex: 1; min-width: 0; }
-    .card-name { font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 4px; }
-    .card-email { font-size: 12px; color: #64748b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .card-roles { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0; }
-    .card-meta { display: flex; justify-content: space-between; font-size: 12px; color: #64748b; }
-    .card-meta span { display: flex; align-items: center; gap: 4px; }
+    .card-name { font-weight: 600; font-size: var(--hy-text); display: flex; align-items: center; gap: var(--hy-1); }
+    .card-email { font-size: var(--hy-text-s); color: var(--hy-ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .card-roles { display: flex; flex-wrap: wrap; gap: var(--hy-1); margin: var(--hy-2) 0; }
+    .card-meta { display: flex; justify-content: space-between; font-size: var(--hy-text-s); color: var(--hy-ink-2); }
+    .card-meta span { display: flex; align-items: center; gap: var(--hy-1); }
 
     @media (max-width: 768px) {
       .cards-view { grid-template-columns: 1fr; }
@@ -313,7 +309,7 @@ export class UsersComponent implements OnInit, AfterViewInit {
   statusOptions = [
     { label: 'Tous', value: null },
     { label: 'Actifs', value: 'ACTIVE' },
-    { label: 'En attente 1re co.', value: 'PENDING' },
+    { label: 'Jamais connectés', value: 'PENDING' },
     { label: 'Inactifs', value: 'INACTIVE' },
   ];
 
@@ -363,6 +359,7 @@ export class UsersComponent implements OnInit, AfterViewInit {
 
   ngOnInit(): void {
     this.load();
+    this.userService.roleOptions().subscribe(all => this.roleNames.set(new Map(all.map(r => [r.code, r.label]))));
     this.userService.summary().subscribe({ next: s => this.summary.set(s), error: () => {} });
     // U5: read ?role=CODE to preselect the filter (from the roles page)
     const roleCode = this.route.snapshot.queryParamMap.get('role');
@@ -403,6 +400,7 @@ export class UsersComponent implements OnInit, AfterViewInit {
 
   onCreated(u: UserDto): void {
     this.users.update(list => [...list, u]);
+    this.userService.roleOptions().subscribe(all => this.roleNames.set(new Map(all.map(r => [r.code, r.label]))));
     this.userService.summary().subscribe({ next: s => this.summary.set(s), error: () => {} });
   }
 
@@ -490,10 +488,12 @@ export class UsersComponent implements OnInit, AfterViewInit {
   initialsFor(u: UserDto): string { return initials(u.fullName); }
   firstRoles(u: UserDto): string[] { return u.roleCodes.slice(0, 2); }
   allRolesTooltip(u: UserDto): string {
-    return u.roleCodes.map(c => roleVisual(c).label).join(', ');
+    return u.roleCodes.map(c => this.roleVisual(c).label).join(', ');
   }
   statusVisual(status?: string) { return userStatusVisual(status); }
-  roleVisual(code: string) { return roleVisual(code); }
+  /** The name of the role as the company wrote it, never its code. */
+  private readonly roleNames = signal(new Map<string, string>());
+  roleVisual(code: string) { const v = roleVisual(code); return { ...v, label: this.roleNames().get(code) ?? v.label }; }
 
   isDormant(u: UserDto): boolean {
     if (!u.lastLoginAt) return false;

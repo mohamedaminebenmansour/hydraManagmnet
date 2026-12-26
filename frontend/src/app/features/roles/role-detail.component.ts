@@ -1,8 +1,7 @@
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
-import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { DialogModule } from 'primeng/dialog';
 import { CheckboxModule } from 'primeng/checkbox';
@@ -17,6 +16,8 @@ import { ChoiceComponent } from '@app/shared/forms/choice.component';
 import { FieldComponent } from '@app/shared/forms/field.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { RoleScope, SCOPE_CHOICES, SCOPE_HELP, SCOPE_WORDS } from './role-scope';
+import { ButtonComponent } from '@app/shared/ui/button.component';
+import { PageComponent } from '@app/shared/ui/page.component';
 
 interface RoleRow {
   id: string;
@@ -47,10 +48,7 @@ interface PermGroup {
 
 @Component({
     selector: 'app-role-detail',
-    imports: [
-        HistoryComponent, FormsModule,
-        RouterLink,
-        ButtonModule,
+    imports: [PageComponent, ButtonComponent, HistoryComponent, FormsModule,
         InputTextModule,
         DialogModule,
         CheckboxModule,
@@ -59,26 +57,22 @@ interface PermGroup {
         ChoiceComponent, FieldComponent, IconComponent,
     ],
     template: `
-    <div class="page">
-      <header class="head">
-        <a routerLink="/roles" class="back-link">
-          <i class="pi pi-arrow-left"></i> Retour aux rôles
-        </a>
+    <hydra-page class="page" [title]="role()?.label ?? 'Rôle'">
+        <ng-container ngProjectAs="[action]">
+          <hydra-button label="Rôles" icon="back" kind="quiet" link="/roles" />
+        </ng-container>
         @if (role(); as r) {
           <div class="title-block">
             <span class="role-dot" [style.background]="visual().color"></span>
             <i class="pi {{ visual().icon }}" [style.color]="visual().color"></i>
-            <h1>{{ r.label }}</h1>
-            <span class="role-code">{{ r.code }}</span>
             @if (r.isSystem) {
               <span class="sys-tag"><i class="pi pi-lock"></i> Système</span>
             } @else {
               <span class="custom-tag">Personnalisé</span>
-              <p-button label="Dupliquer" icon="pi pi-copy" size="small" [text]="true" (onClick)="openDuplicate()" />
+              <hydra-button label="Dupliquer" icon="copy" kind="quiet" (press)="openDuplicate()" />
             }
           </div>
         }
-      </header>
 
       @if (role(); as r) {
         @if (r.isSystem) {
@@ -87,7 +81,7 @@ interface PermGroup {
               <i class="pi pi-lock"></i>
               <span>Rôle de HYDRA : copiez-le pour le changer.</span>
             </div>
-            <p-button label="Dupliquer" icon="pi pi-copy" size="small" (onClick)="openDuplicate()" />
+            <hydra-button label="Dupliquer" icon="copy" kind="main" (press)="openDuplicate()" />
           </div>
         }
 
@@ -145,7 +139,6 @@ interface PermGroup {
                                       [disabled]="r.isSystem"
                                       (onChange)="toggle(pid, $event.checked)" />
                           <span class="perm-sentence">{{ sentence(pid) }}</span>
-                          <span class="perm-code">{{ pid }}</span>
                         </label>
                       </li>
                     }
@@ -196,8 +189,8 @@ interface PermGroup {
         <div class="save-bar">
           <span class="mod-count">{{ modifications() }} modification{{ modifications() > 1 ? 's' : '' }}</span>
           <div class="save-actions">
-            <p-button label="Annuler" [text]="true" (onClick)="cancel()" />
-            <p-button label="Enregistrer" icon="pi pi-check" (onClick)="save()" />
+            <hydra-button label="Annuler" kind="quiet" (press)="cancel()" />
+            <hydra-button label="Enregistrer" icon="approve" kind="main" (press)="save()" />
           </div>
         </div>
       }
@@ -206,7 +199,7 @@ interface PermGroup {
           <span class="mod-count"><i class="pi pi-spin pi-spinner"></i> Enregistrement…</span>
         </div>
       }
-    </div>
+    </hydra-page>
 
     <!-- Duplicate dialog (system roles) -->
     <p-dialog header="Dupliquer le rôle" [visible]="duplicateVisible()" (visibleChange)="duplicateVisible.set($event)"
@@ -219,10 +212,8 @@ interface PermGroup {
                placeholder="Ex. : Chef de chantier (copie)" />
       </div>
       <ng-template pTemplate="footer">
-        <p-button label="Annuler" [text]="true" (onClick)="duplicateVisible.set(false)" />
-        <p-button label="Dupliquer" icon="pi pi-copy"
-                  [disabled]="!duplicateLabel().trim()"
-                  (onClick)="submitDuplicate()" />
+        <hydra-button label="Annuler" kind="quiet" (press)="duplicateVisible.set(false)" />
+        <hydra-button label="Dupliquer" icon="copy" kind="main" [disabled]="!duplicateLabel().trim()" (press)="submitDuplicate()" />
       </ng-template>
     </p-dialog>
 
@@ -235,109 +226,103 @@ interface PermGroup {
         <p class="confirm-hint">Confirmer la modification pour toutes les personnes concernées ?</p>
       </div>
       <ng-template pTemplate="footer">
-        <p-button label="Annuler" [text]="true" (onClick)="confirmVisible.set(false)" />
-        <p-button label="Confirmer" icon="pi pi-check" severity="warn" (onClick)="confirmSave()" />
+        <hydra-button label="Annuler" kind="quiet" (press)="confirmVisible.set(false)" />
+        <hydra-button label="Confirmer" icon="approve" kind="main" (press)="confirmSave()" />
       </ng-template>
     </p-dialog>
   `,
     styles: [`
-    .page { display: flex; flex-direction: column; gap: 16px; padding-bottom: 80px; }
-    .head { display: flex; flex-direction: column; gap: 14px; }
-    .back-link { color: var(--hy-brand); font-size: 13px; font-weight: 600; text-decoration: none;
-      display: inline-flex; align-items: center; gap: 6px; width: fit-content; }
-    .back-link:hover { text-decoration: underline; }
+    .page { display: flex; flex-direction: column; gap: var(--hy-4); padding-bottom: 80px; }
     .title-block { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .title-block h1 { margin: 0; font-size: 22px; font-weight: 700; color: #0f172a; }
     .role-dot { width: 12px; height: 12px; border-radius: 999px; flex: none; }
-    .title-block .pi { font-size: 18px; }
-    .role-code { font-size: 12px; color: #94a3b8; font-family: ui-monospace, SFMono-Regular, monospace; }
+    .title-block .pi { font-size: var(--hy-text-l); }
+    .role-code { font-size: var(--hy-text-s); color: var(--hy-ink-2); font-family: ui-monospace, SFMono-Regular, monospace; }
     .sys-tag, .custom-tag {
-      display: inline-flex; align-items: center; gap: 4px;
-      padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      display: inline-flex; align-items: center; gap: var(--hy-1);
+      padding: 3px 10px; border-radius: 999px; font-size: var(--hy-text-s); font-weight: 600;
     }
-    .sys-tag { background: #f1f5f9; color: #475569; }
-    .custom-tag { background: #ecfeff; color: #0891b2; }
+    .sys-tag { background: var(--hy-ground); color: var(--hy-ink-2); }
+    .custom-tag { background: var(--hy-brand-soft); color: var(--hy-brand); }
 
     .sys-banner {
-      display: flex; justify-content: space-between; align-items: center; gap: 12px;
-      padding: 12px 16px; border-radius: 10px;
-      background: #fffbeb; border: 1px solid #fde68a; color: #92400e;
+      display: flex; justify-content: space-between; align-items: center; gap: var(--hy-3);
+      padding: var(--hy-3) var(--hy-4); border-radius: var(--hy-r);
+      background: var(--hy-wait-soft); border: 1px solid var(--hy-wait); color: var(--hy-wait);
     }
     .sys-banner-text { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; }
 
-    .tabs { display: flex; gap: 4px; border-bottom: 1px solid #e2e8f0; }
+    .tabs { display: flex; gap: var(--hy-1); border-bottom: 1px solid var(--hy-line); }
     .tab {
-      display: inline-flex; align-items: center; gap: 8px;
-      padding: 10px 16px; border: none; background: transparent;
-      font-size: 14px; font-weight: 600; color: #64748b; cursor: pointer;
+      display: inline-flex; align-items: center; gap: var(--hy-2);
+      padding: 10px var(--hy-4); border: none; background: transparent;
+      font-size: var(--hy-text); font-weight: 600; color: var(--hy-ink-2); cursor: pointer;
       border-bottom: 2px solid transparent; font-family: inherit;
     }
-    .tab:hover { color: #0f172a; }
-    .tab.active { color: #0f172a; border-bottom-color: #0f172a; }
+    .tab:hover { color: var(--hy-ink); }
+    .tab.active { color: var(--hy-ink); border-bottom-color: var(--hy-ink); }
     .tab-count {
-      background: #f1f5f9; color: #475569; font-size: 11px; font-weight: 700;
-      padding: 1px 8px; border-radius: 999px;
+      background: var(--hy-ground); color: var(--hy-ink-2); font-size: var(--hy-text-s); font-weight: 700;
+      padding: 1px var(--hy-2); border-radius: 999px;
     }
 
-    .perms-tab { display: flex; flex-direction: column; gap: 16px; }
-    .name-block { display: flex; flex-direction: column; gap: 12px; max-width: 480px; }
-    .field-label { font-size: 12px; font-weight: 700; color: #475569;
+    .perms-tab { display: flex; flex-direction: column; gap: var(--hy-4); }
+    .name-block { display: flex; flex-direction: column; gap: var(--hy-3); max-width: 480px; }
+    .field-label { font-size: var(--hy-text-s); font-weight: 700; color: var(--hy-ink-2);
       text-transform: uppercase; letter-spacing: .04em; }
-    .role-name { font-size: 17px; padding: 10px 12px; width: 100%; box-sizing: border-box; }
+    .role-name { font-size: var(--hy-text-l); padding: 10px var(--hy-3); width: 100%; box-sizing: border-box; }
 
     .scope { display: inline-flex; align-items: center; gap: var(--hy-2); font-weight: 600; }
     .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
-    .perm-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px;
-      padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
-    .pc-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-    .pc-title { display: inline-flex; align-items: center; gap: 8px;
-      font-size: 14px; font-weight: 700; color: #0f172a; }
-    .pc-title i { color: #475569; }
+    .perm-card { background: var(--hy-surface); border: 1px solid var(--hy-line); border-radius: var(--hy-r-l);
+      padding: 14px var(--hy-4); display: flex; flex-direction: column; gap: var(--hy-2); }
+    .pc-head { display: flex; justify-content: space-between; align-items: center; gap: var(--hy-3); }
+    .pc-title { display: inline-flex; align-items: center; gap: var(--hy-2);
+      font-size: var(--hy-text); font-weight: 700; color: var(--hy-ink); }
+    .pc-title i { color: var(--hy-ink-2); }
     .pc-meta { display: inline-flex; align-items: center; gap: 10px; }
-    .pc-count { font-size: 12px; font-weight: 700; color: #64748b; font-variant-numeric: tabular-nums; }
+    .pc-count { font-size: var(--hy-text-s); font-weight: 700; color: var(--hy-ink-2); font-variant-numeric: tabular-nums; }
 
     .perm-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-    .perm-row { padding: 4px 0; }
+    .perm-row { padding: var(--hy-1) 0; }
     .perm-row.disabled { opacity: .7; }
     .perm-label { display: flex; align-items: center; gap: 10px; cursor: pointer; flex-wrap: wrap; }
-    .perm-sentence { font-size: 14px; color: #1e293b; flex: 1; }
-    .perm-code { font-size: 11px; color: #94a3b8; font-family: ui-monospace, SFMono-Regular, monospace; }
+    .perm-sentence { font-size: var(--hy-text); color: var(--hy-ink); flex: 1; }
 
-    .users-tab { display: flex; flex-direction: column; gap: 12px; }
+    .users-tab { display: flex; flex-direction: column; gap: var(--hy-3); }
     .user-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column;
-      gap: 6px; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; }
+      gap: 6px; background: var(--hy-surface); border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); overflow: hidden; }
     .user-row {
-      display: flex; align-items: center; gap: 12px; padding: 12px 16px;
-      border-bottom: 1px solid #f1f5f9; cursor: pointer; transition: background .15s;
+      display: flex; align-items: center; gap: var(--hy-3); padding: var(--hy-3) var(--hy-4);
+      border-bottom: 1px solid var(--hy-line); cursor: pointer; transition: background .15s;
     }
     .user-row:last-child { border-bottom: none; }
-    .user-row:hover { background: #f8fafc; }
-    .user-name { font-weight: 600; color: #0f172a; font-size: 14px; min-width: 160px; }
-    .user-email { color: #64748b; font-size: 13px; flex: 1; }
+    .user-row:hover { background: var(--hy-ground); }
+    .user-name { font-weight: 600; color: var(--hy-ink); font-size: var(--hy-text); min-width: 160px; }
+    .user-email { color: var(--hy-ink-2); font-size: var(--hy-text-s); flex: 1; }
     .status-pill {
       display: inline-flex; align-items: center; gap: 5px;
-      padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      padding: 3px 10px; border-radius: 999px; font-size: var(--hy-text-s); font-weight: 600;
     }
 
-    .state { padding: 40px; text-align: center; color: #64748b; font-size: 15px; }
+    .state { padding: 40px; text-align: center; color: var(--hy-ink-2); font-size: var(--hy-text); }
 
     .save-bar {
       position: fixed; left: 0; right: 0; bottom: 0;
-      display: flex; justify-content: space-between; align-items: center; gap: 12px;
-      padding: 12px 24px; background: #fff; border-top: 1px solid #e2e8f0;
+      display: flex; justify-content: space-between; align-items: center; gap: var(--hy-3);
+      padding: var(--hy-3) var(--hy-5); background: var(--hy-surface); border-top: 1px solid var(--hy-line);
       box-shadow: 0 -4px 16px rgba(15, 23, 42, .08);
       z-index: 50;
     }
-    .mod-count { font-size: 14px; font-weight: 600; color: #1e293b;
-      display: inline-flex; align-items: center; gap: 8px; }
-    .save-actions { display: inline-flex; gap: 8px; align-items: center; }
+    .mod-count { font-size: var(--hy-text); font-weight: 600; color: var(--hy-ink);
+      display: inline-flex; align-items: center; gap: var(--hy-2); }
+    .save-actions { display: inline-flex; gap: var(--hy-2); align-items: center; }
 
     .dlg { display: flex; flex-direction: column; gap: 10px; }
-    .dlg-text { margin: 0; color: #64748b; font-size: 14px; }
-    .dlg-input { width: 100%; box-sizing: border-box; padding: 10px 12px; font-size: 15px; }
-    .confirm-icon { text-align: center; font-size: 28px; color: #ea580c; }
-    .confirm-text { margin: 0; color: #1e293b; font-size: 15px; font-weight: 600; text-align: center; }
-    .confirm-hint { margin: 0; color: #64748b; font-size: 13px; text-align: center; }
+    .dlg-text { margin: 0; color: var(--hy-ink-2); font-size: var(--hy-text); }
+    .dlg-input { width: 100%; box-sizing: border-box; padding: 10px var(--hy-3); font-size: var(--hy-text); }
+    .confirm-icon { text-align: center; font-size: var(--hy-title); color: var(--hy-wait); }
+    .confirm-text { margin: 0; color: var(--hy-ink); font-size: var(--hy-text); font-weight: 600; text-align: center; }
+    .confirm-hint { margin: 0; color: var(--hy-ink-2); font-size: var(--hy-text-s); text-align: center; }
   `]
 })
 export class RoleDetailComponent implements OnInit, OnDestroy {
