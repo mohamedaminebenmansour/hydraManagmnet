@@ -500,3 +500,5 @@ The two lines « pages of the app » are the tests of the phone app with its rea
 - « À faire » opened a page that does not exist for the sounds that cannot move. It now opens « Qui écoute ? ».
 
 **Not tried**: a real phone, its real « Partager » list (the built manifest was read in both positions of the switch) and a real microphone; a real storage that breaks for days (one try a day was moved by hand); Windows itself (a file with Windows line endings was compared on Linux).
+
+The stories 21, 22, 24, 25 and 28 were played again on this branch: 146 lines, 0 fault.
