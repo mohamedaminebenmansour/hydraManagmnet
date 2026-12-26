@@ -28,7 +28,7 @@ describe('the checks before an action', () => {
     f.detectChanges();
     const buttons = f.nativeElement.querySelectorAll('button');
     expect(buttons.length).toBe(1);
-    expect(buttons[0].textContent).toContain('Oui, 20');
+    expect(buttons[0].textContent).toContain('Oui, 20 TND');
     buttons[0].click();
     expect(meant).toBe(20);
   });

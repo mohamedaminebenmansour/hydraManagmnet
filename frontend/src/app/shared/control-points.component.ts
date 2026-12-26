@@ -4,8 +4,8 @@ import { FieldComponent } from '@app/shared/forms/field.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { IconName } from '@app/shared/ui/icons';
-import { moneyText } from '@app/shared/ui/money.component';
 
+const PLAIN = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 3 });
 const LOOK: Record<Exclude<ControlMode, 'OFF'>, { word: string; icon: IconName }> = {
   WARN: { word: 'À vérifier', icon: 'late' }, REASON: { word: 'Motif demandé', icon: 'sign' }, BLOCK: { word: 'Bloqué', icon: 'refused' },
 };
@@ -56,7 +56,8 @@ export class ControlPointsComponent {
   readonly reason = model('');
   /** T208: the person meant this amount. Every screen where an amount is typed listens. */
   readonly correct = output<number>();
-  protected readonly money = moneyText;
+  /** « 20 », as in the question, never « 20,000 »: it is read as twenty thousand by the very person who is asked. */
+  protected readonly money = (v: number): string => PLAIN.format(v);
   protected readonly asks = computed(() => this.points().some(p => p.mode === 'REASON') && !this.points().some(p => p.mode === 'BLOCK'));
   /** What stops first. */
   protected readonly rows = computed(() => (['BLOCK', 'REASON', 'WARN'] as const).flatMap(m => this.points().filter(p => p.mode === m).map(p => ({ ...p, ...LOOK[m], text: p.text.replace(/« /g, '«\u00a0').replace(/ »/g, '\u00a0»') }))));
