@@ -132,7 +132,7 @@ V80 one_money_form (D156: a draft can be given up, DRAFT → VOID in `hydra_cash
 V81 invoice_match (D157: view `purchase_line_state`; rule of the company in `company_profile.invoice_*`; reason of an accepted gap in `facture.match_*`;
 back `purchase/match/`, front `features/stock/invoice/`; tests `purchase/match/GapsTest`, `InvoiceMatchTest`). T124 (D253, no migration): `purchase/match/InvoiceMonth` says an invoice dated in a closed month, `GET /api/factures/month-check`.
 V82 money_flow (D158: views `money_flow`, one row per part of a movement, and `money_road`, money that left and has not arrived; no table;
-back `cash/insight/` (`FlowFilter`, `FlowTree`, `FlowQuery`, `FlowLines`, `FlowPath`), front `features/cash/flow/`; tests `cash/insight/FlowTreeTest`, `MoneyTreeTest`).
+back `cash/insight/` (`FlowFilter`, `FlowTree`, `FlowQuery`, `FlowLines`, `FlowPath`), front `features/cash/flow/`; who sees which line `cash/ledger/MoneySight`; tests `cash/insight/FlowTreeTest`, `MoneyTreeTest`, `cash/ledger/MoneySightTest`).
 V83 money_alerts (D159: `money_alert_setting`, what a company changed; `money_alert_snooze`, alerts postponed; the alerts are calculated;
 back `cash/alert/` (`AlertKind`, `AlertRules`, `AccountStateQuery`, `AlertQuery`, `AlertSnooze`), front `features/cash/state/`, home card `features/home/watch-card.component.ts`; test `cash/alert/MoneyAlertTest`).
 V84 money_seen_by_project (index `cash_movement (org_id, project_id)`: « Où va l'argent » checks the rights once per chantier, not once per row (T28 fix); back `cash/insight/FlowQuery.seesAll`).

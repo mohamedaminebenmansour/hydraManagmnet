@@ -47,22 +47,25 @@ public class MachineQuery {
         this.jdbc = jdbc;
     }
 
+    /** VI-6: a sheet has many lines and a company many sheets, so the right is asked once per chantier. */
     private static final String ROWS = """
+            with mine as materialized (select p.id from project p where p.org_id = ? and hydra_sees_project(p.id, ?, 'MACHINE_READ'))
             select r.id, r.name, r.origin, s.name, last.site, last.day, last.idle, last.project_id,
                    coalesce((select sum(l.quantity * l.hours) from site_day_line l join site_day d on d.id = l.day_id
-                              where l.org_id = r.org_id and l.resource_id = r.id and d.day >= ? and d.day <= ? and hydra_sees_project(d.project_id, ?, 'MACHINE_READ')), 0) as hours,
+                              where l.org_id = r.org_id and l.resource_id = r.id and d.day >= ? and d.day <= ? and d.project_id in (select id from mine)), 0) as hours,
                    (select max(b.repaired_on) from machine_breakdown b where b.resource_id = r.id) as repaired, r.litres_per_hour
               from site_resource r left join party s on s.id = r.supplier_id
               left join lateral (select p.name as site, d.day, l.idle_reason as idle, d.project_id from site_day_line l join site_day d on d.id = l.day_id join project p on p.id = d.project_id
-                                  where l.org_id = r.org_id and l.resource_id = r.id and hydra_sees_project(d.project_id, ?, 'MACHINE_READ') order by d.day desc, d.id, l.position limit 1) last on true
+                                  where l.org_id = r.org_id and l.resource_id = r.id and d.project_id in (select id from mine) order by d.day desc, d.id, l.position limit 1) last on true
              where r.org_id = ? and r.kind = 'MACHINE' and (? or r.archived_at is null) and (?::uuid is null or r.id = ?)
              order by lower(r.name)
             """;
 
     private static final String BREAKDOWNS = """
+            with may as materialized (select p.id, hydra_sees_project(p.id, ?, 'MACHINE_READ') as read, hydra_sees_project(p.id, ?, 'MACHINE_REPAIR') as repair from project p where p.org_id = ?)
             select b.id, b.project_id, p.name, b.started_on, b.what, b.document_id is not null, coalesce(u.full_name, u.email), b.missing, b.repaired_on, b.repair, coalesce(v.full_name, v.email),
-                   coalesce(b.repaired_on, ?) - b.started_on, hydra_sees_project(b.project_id, ?, 'MACHINE_READ'), b.repaired_on is null and hydra_sees_project(b.project_id, ?, 'MACHINE_REPAIR'), b.resource_id
-              from machine_breakdown b join project p on p.id = b.project_id join app_user u on u.id = b.reported_by left join app_user v on v.id = b.repaired_by
+                   coalesce(b.repaired_on, ?) - b.started_on, may.read, b.repaired_on is null and may.repair, b.resource_id
+              from machine_breakdown b join project p on p.id = b.project_id join may on may.id = p.id join app_user u on u.id = b.reported_by left join app_user v on v.id = b.repaired_by
              where b.org_id = ? and (?::uuid is null and b.repaired_on is null or b.resource_id = ?) order by b.started_on desc, b.reported_at desc limit 500
             """;
 
@@ -136,7 +139,7 @@ public class MachineQuery {
             LocalDate day = rs.getObject(6, LocalDate.class), repaired = rs.getObject(10, LocalDate.class);
             boolean noted = down == null && "BREAKDOWN".equals(rs.getString(7)) && (repaired == null || day.isAfter(repaired));
             return new Row(machine, rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5), day, rs.getBigDecimal(9), down, noted ? day : null, noted ? rs.getObject(8, UUID.class) : null, rs.getBigDecimal(11));
-        }, Date.valueOf(first), Date.valueOf(last), me.getId(), me.getId(), me.getOrgId(), id != null, id, id);
+        }, me.getOrgId(), me.getId(), Date.valueOf(first), Date.valueOf(last), me.getOrgId(), id != null, id, id);
     }
 
     private List<Held> breakdowns(AppUser me, UUID machine, LocalDate today) {
@@ -145,7 +148,7 @@ public class MachineQuery {
             return new Held(rs.getObject(15, UUID.class), new Breakdown(rs.getObject(1, UUID.class), seen ? rs.getObject(2, UUID.class) : null, seen ? rs.getString(3) : null, rs.getObject(4, LocalDate.class),
                     seen ? rs.getString(5) : null, seen && rs.getBoolean(6), seen ? rs.getString(7) : null, seen ? rs.getString(8) : null, rs.getObject(9, LocalDate.class), seen ? rs.getString(10) : null,
                     seen ? rs.getString(11) : null, Math.max(0, rs.getInt(12)), seen, rs.getBoolean(14)));
-        }, Date.valueOf(today), me.getId(), me.getId(), me.getOrgId(), machine, machine);
+        }, me.getId(), me.getId(), me.getOrgId(), Date.valueOf(today), me.getOrgId(), machine, machine);
     }
 
     /** The last 60 sheets of the year. */

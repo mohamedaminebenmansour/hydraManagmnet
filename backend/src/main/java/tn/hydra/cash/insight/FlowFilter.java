@@ -1,6 +1,7 @@
 package tn.hydra.cash.insight;
 
 import org.springframework.format.annotation.DateTimeFormat;
+import tn.hydra.cash.ledger.MoneySight;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.user.AppUser;
 
@@ -82,7 +83,7 @@ public record FlowFilter(@DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDat
         if (from != null) w.args.add(Date.valueOf(from));
         if (to != null) w.args.add(Date.valueOf(to));
         if (!Boolean.TRUE.equals(me.getIsOwner())) {
-            w.and("hydra_sees_money(f.right_project_id, f.from_pot_id, f.to_pot_id, f.created_by, ?)", me.getId());
+            w.and(MoneySight.sql("f.right_project_id", "f"), MoneySight.args(me).toArray());
         }
         if (given(branch)) {
             if (!BRANCHES.contains(branch)) throw new BadRequestException("FILTER_UNKNOWN", "Filtre inconnu : " + branch);

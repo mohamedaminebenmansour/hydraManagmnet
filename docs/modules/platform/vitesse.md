@@ -35,6 +35,11 @@ Seconds on the test machine, large company. The amounts and the rights did not c
 | Operations of an account, 1.7 MB | – | 100 lines | Everything came at each opening |
 | First download | 679 kB | 484 kB | The colours of 90 PrimeNG pieces that HYDRA does not have |
 | « Accueil » on a cheap phone | 7,5 | 2,9 | Files that ask for files that ask for files: now named together in the first page |
+| « Accueil » and the count « À faire » of the finance (26/12/2026) | 3,0 | 1,0 | « May this person write » asked for each claim of « Argent à réclamer »: 3 questions × 1,000 |
+| « Argent à réclamer », its Excel | 1,9 and 2,1 | 0,1 and 0,2 | The same |
+| « Tableau de bord », its Excel, the PDF of Monday | 1,4 | 0,9 | The cost read once per chantier; the right to see money asked for each payment |
+| « Marge par prix », « Chantiers » | 0,9 to 1,1 (four people at once) | 0,3 to 0,5 | The same |
+| « Machines » | 1,07 on GitHub | see `SpeedTest` | The right asked for each line of each daily sheet |
 
 **And one that was not speed.** When the network is cut, the page of an account or of a tiers said « Aucune opération ». It now says that the operations could not be read, with « Réessayer »;
 and « Voir les suivantes » keeps the lines already there.
@@ -42,11 +47,19 @@ and « Voir les suivantes » keeps the lines already there.
 **The questions of rights** (`hydra_sees_…`, `hydra_has_permission`, `hydra_…_turn`) were written in SQL: PostgreSQL plans them again at each call. V167 puts the same text in PL/pgSQL, which keeps
 the plan: 3 to 5 times faster. A new one is written in PL/pgSQL with `cost 1000`.
 
+**A right for a list (26/12/2026).** For money: `cash/ledger/MoneySight` (one payment alone: `hydra_sees_money`). For the papers of a client market: `MarketBills.mayEach`. They ask the same rule, once per
+chantier, account or author; nothing is kept after the request. `MoneySightTest` compares both forms for eight roles and the gérant on every payment that can exist.
+**A slow page without a slow question**: count the questions (`log_min_duration_statement = 0`). « Argent à réclamer » asked 6,000 short ones.
+
 ## Choices
 - **No drawing before the data, no « skeleton »**: the pages say « Chargement… » as before.
 - The rights were compared before and after on the same database: 5,908 answers of six rules, for every person of the company, 0 different. The amounts: the tests of the modules, and the story below, which adds every operation by hand.
 - The list of operations of an account and of a tiers comes 100 at a time, with « Voir les suivantes ». The Excel still holds everything. A payment made meanwhile by somebody never shows a line twice.
 - The files of the frame and of the home page are asked at low priority while the person signs in: they are used in the next second.
+- 26/12/2026: 156 answers of the money pages (four roles) compared before and after on the large company: the same amounts and the same rights. An Excel or a PDF is compared by its size.
+
+**The limit of time of the tests on GitHub** (`ci.yml`, `backend`): 35 minutes, 20 before. The tests take 11 minutes there, 20 when GitHub lends a slow computer (the same tests 1.6 times longer, seen twice on 26/12/2026). It
+stops a run that hangs; the limits of the pages are the ones above and did not move.
 
 ## Not done
 - The browser keeps no data between two visits (no offline work in the browser: decision of 24/12/2026).

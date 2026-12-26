@@ -24,7 +24,8 @@ jobs:
     needs: impact-map
     if: ${{ !cancelled() && needs.impact-map.outputs.code != 'false' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # 1,700 tests take 11 minutes on a fast GitHub computer, 20 on a slow one (26/12/2026). This limit only stops a run that hangs.
+    timeout-minutes: 35
     services:
       postgres:
         image: postgres:16
