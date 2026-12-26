@@ -1,261 +1,117 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
-import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
-import { ButtonModule } from 'primeng/button';
-import { InputTextModule } from 'primeng/inputtext';
-import { SelectModule } from 'primeng/select';
-import { PaginatorModule } from 'primeng/paginator';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { MessageService } from 'primeng/api';
+import { Subject, catchError, of, switchMap, tap } from 'rxjs';
 import { AuthService } from '@app/core/auth.service';
-import { PERM } from '@app/core/permissions';
-import { ProjectService } from '@app/core/services/project.service';
-import { TicketService } from '@app/core/services/ticket.service';
 import { Project } from '@app/core/models/project.model';
 import { Ticket, TicketCatalogType, TicketSummary } from '@app/core/models/ticket.model';
-import { EmptyStateComponent } from '@app/shared/empty-state.component';
-import { LoadErrorComponent } from '@app/shared/load-error.component';
-import { typeVisual, statusVisual } from './signalement-visual';
+import { PERM } from '@app/core/permissions';
+import { triggerBrowserDownload } from '@app/core/services/document.service';
+import { ProjectService } from '@app/core/services/project.service';
+import { TicketService } from '@app/core/services/ticket.service';
+import { FilterBarComponent } from '@app/shared/list/filter-bar.component';
+import { GridComponent } from '@app/shared/list/grid.component';
+import { ListQuery, cleared, emptyQuery, fromParams, isFiltered, toParams } from '@app/shared/list/list-query';
+import { ButtonComponent } from '@app/shared/ui/button.component';
+import { PageComponent } from '@app/shared/ui/page.component';
+import { COLUMNS, KEYS, countsOf, filtersOf, look, readTab, rowOf, searchOf } from './ticket-list';
 
-type Tab = 'mine' | 'free' | 'all' | 'overdue';
-
+/** T203 « Signalements » on the shared list: late first, finished last. « Nouveau signalement » is at the top on every screen: fixed at the bottom of a phone, the bar of the menu hid it. */
 @Component({
-    selector: 'app-tickets',
-    imports: [
-        FormsModule, ButtonModule, InputTextModule, SelectModule, PaginatorModule,
-        EmptyStateComponent, LoadErrorComponent
-    ],
-    templateUrl: './tickets.component.html',
-    styleUrl: './tickets.component.scss'
+  selector: 'app-tickets',
+  imports: [ButtonComponent, FilterBarComponent, GridComponent, PageComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <hydra-page title="Signalements" sub="Problèmes, réserves et demandes du chantier. Les retards d'abord.">
+      @if (canWrite) { <hydra-button action kind="main" icon="add" label="Nouveau signalement" (press)="create()" /> }
+      <section class="stack">
+        <hydra-filter-bar listKey="tickets" [query]="query()" [filters]="filters()" [counts]="counts()" [total]="total()" searchPlaceholder="Titre ou lieu…"
+                          [exporting]="exporting()" (queryChange)="go($event)" (exportClick)="exportExcel()" />
+        <hydra-grid [columns]="columns" [rows]="rows()" [total]="total()" [page]="query().page" [size]="query().size" [loading]="loading()" [error]="failed()" (retry)="read()"
+                    [filtered]="filtered()" (clearFilters)="go(clear())" [statusVisual]="look" [emptyText]="filtered() ? 'Aucun signalement pour ces filtres.' : 'Aucun signalement. Tout est en ordre.'"
+                    (rowClick)="open($event)" (pageChange)="go({ ...query(), page: $event })" />
+      </section>
+    </hydra-page>
+  `,
+  styles: `.stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hy-3); }`,
 })
-export class TicketsComponent implements OnInit {
-  private ticketService = inject(TicketService);
-  private projectService = inject(ProjectService);
-  private auth = inject(AuthService);
-  private router = inject(Router);
-  private route = inject(ActivatedRoute);
-  private msgs = inject(MessageService);
+export class TicketsComponent {
+  private readonly api = inject(TicketService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly msgs = inject(MessageService);
+  private readonly gone = inject(DestroyRef);
 
-  // ── data / state ──────────────────────────────────────────────────────
-  catalog = signal<TicketCatalogType[]>([]);
-  summary = signal<TicketSummary | null>(null);
-  displayed = signal<Ticket[]>([]);
-  total = signal(0);
-  page = signal(0);
-  readonly pageSize = 20;
-  loaded = signal(false);
-  loadError = signal(false);
+  protected readonly columns = COLUMNS;
+  protected readonly look = look;
+  protected readonly canWrite = inject(AuthService).can(PERM.TICKET_WRITE);
+  private readonly catalog = signal<TicketCatalogType[]>([]);
+  private readonly projects = signal<Project[]>([]);
+  private readonly summary = signal<TicketSummary | null>(null);
+  private readonly tickets = signal<Ticket[]>([]);
+  protected readonly total = signal(0);
+  protected readonly loading = signal(true);
+  protected readonly failed = signal(false);
+  protected readonly exporting = signal(false);
+  protected readonly query = signal<ListQuery>({ ...emptyQuery(), size: 50 });
 
-  projects = signal<Project[]>([]);
-  optionsError = signal(false);
+  protected readonly filters = computed(() => filtersOf(this.catalog(), this.projects()));
+  protected readonly counts = computed(() => countsOf(this.summary()));
+  protected readonly rows = computed(() => this.tickets().map(rowOf));
+  protected readonly filtered = computed(() => isFiltered(this.query()));
+  private readonly ask = new Subject<void>();
+  private countedFor: string | null = null;
 
-  // ── filters ───────────────────────────────────────────────────────────
-  activeTab = signal<Tab>('mine');
-  selectedType = signal<string | null>(null);
-  fStatus = signal<string | null>(null);
-  fProject = signal<string | null>(null);
-  searchQuery = signal('');
-  isMobile = signal(false);
-
-  canWrite = computed(() => this.auth.can(PERM.TICKET_WRITE));
-
-  projectOpts = computed(() =>
-    this.projects().map(p => ({ label: p.code ? `${p.code} — ${p.name}` : p.name, value: p.id })));
-
-  /** Status dropdown options built from the catalog (all statuses, deduped). */
-  statusOpts = computed(() => {
-    const seen = new Map<string, string>();
-    for (const t of this.catalog() ?? []) {
-      for (const s of t.statuses ?? []) { seen.set(s.code, s.label); }
-    }
-    return [{ label: 'Tous les statuts', value: null },
-      ...Array.from(seen, ([code, label]) => ({ label, value: code }))];
-  });
-
-  /** The 4 type chips (icon + colour + label). */
-  typeChips = computed(() =>
-    (this.catalog() ?? []).map(t => ({ code: t.code, label: t.label, icon: t.icon, colour: t.colour })));
-
-  /** Counter row from the summary. */
-  counters = computed(() => {
-    const s = this.summary();
-    return [
-      { key: 'mine', label: 'À moi', value: s?.mine ?? 0, danger: false },
-      { key: 'toVerify', label: 'À vérifier', value: s?.toVerify ?? 0, danger: false },
-      { key: 'overdue', label: 'En retard', value: s?.overdue ?? 0, danger: (s?.overdue ?? 0) > 0 },
-      { key: 'open', label: 'Ouverts', value: s?.open ?? 0, danger: false }
-    ];
-  });
-
-  private searchSubject = new Subject<string>();
-  private mobileQuery?: MediaQueryList;
-
-  ngOnInit(): void {
-    // debounced search (300 ms)
-    this.searchSubject.pipe(debounceTime(300), distinctUntilChanged()).subscribe(q => {
-      this.searchQuery.set(q);
-      this.runSearch('reset');
+  constructor() {
+    this.ask.pipe(
+      tap(() => { this.loading.set(true); this.failed.set(false); }),
+      switchMap(() => this.api.search(searchOf(this.query())).pipe(catchError(() => of(null)))),
+      takeUntilDestroyed(),
+    ).subscribe(r => {
+      this.loading.set(false);
+      this.failed.set(!r);
+      this.tickets.set(r?.items.map(i => i.ticket) ?? []);
+      this.total.set(r?.total ?? 0);
     });
-    // responsive: table vs cards + paginator vs "Charger plus"
-    this.mobileQuery = window.matchMedia('(max-width: 767px)');
-    this.isMobile.set(this.mobileQuery.matches);
-    this.mobileQuery.addEventListener('change', e => this.isMobile.set(e.matches));
-    // load catalog (once, cached) + options, then the first search
-    this.ticketService.catalog().subscribe({
-      next: c => { this.catalog.set(c ?? []); },
-      error: () => { this.catalog.set([]); }
-    });
-    // read query params (?tab= + ?type=) from the home card links
-    const qp = this.route.snapshot.queryParamMap;
-    const tab = qp.get('tab');
-    if (tab === 'mine' || tab === 'free' || tab === 'all' || tab === 'overdue') { this.activeTab.set(tab); }
-    const type = qp.get('type');
-    if (type) { this.selectedType.set(type); }
-    if (qp.get('projectId')) { this.fProject.set(qp.get('projectId')); }
-    this.loadOptions();
-    this.loadSummary();
-    this.runSearch('reset');
-  }
-
-  loadSummary(): void {
-    this.ticketService.summary(this.fProject() ?? undefined).subscribe({
-      next: s => this.summary.set(s),
-      error: () => this.summary.set(null)
+    this.api.catalog().pipe(takeUntilDestroyed()).subscribe({ next: c => this.catalog.set(c ?? []), error: () => this.catalog.set([]) });
+    inject(ProjectService).list().pipe(takeUntilDestroyed()).subscribe({ next: l => this.projects.set(l ?? []), error: () => this.projects.set([]) });
+    this.route.queryParams.pipe(takeUntilDestroyed()).subscribe(p => {
+      const q = fromParams(convertToParamMap(readTab(p)), KEYS);
+      this.query.set(q);
+      this.count(q.f['projectId']?.[0] ?? '');
+      this.read();
     });
   }
 
-  /** The chantiers of the filter. */
-  loadOptions(): void {
-    this.optionsError.set(false);
-    this.projectService.list().subscribe({
-      next: list => { this.projects.set(list ?? []); },
-      error: () => { this.projects.set([]); this.optionsError.set(true); }
-    });
+  protected read(): void { this.ask.next(); }
+
+  /** The numbers of the buttons follow the chantier, and nothing else. */
+  private count(project: string): void {
+    if (this.countedFor === project) return;
+    this.countedFor = project;
+    this.api.summary(project || undefined).pipe(takeUntilDestroyed(this.gone)).subscribe({ next: s => this.summary.set(s), error: () => this.summary.set(null) });
   }
 
-  // ── search ────────────────────────────────────────────────────────────
+  protected go(q: ListQuery): void { void this.router.navigate([], { relativeTo: this.route, queryParams: toParams(q) }); }
+  protected clear(): ListQuery { return cleared(this.query()); }
+  protected open(r: Record<string, unknown>): void { void this.router.navigate(['/tickets', r['id']]); }
 
-  /** mode: 'reset' (page 0, replace) | 'page' (replace) | 'more' (append). */
-  runSearch(mode: 'reset' | 'page' | 'more'): void {
-    if (mode === 'reset') { this.page.set(0); }
-    if (mode === 'more') { this.page.update(p => p + 1); }
-    this.loaded.set(false);
-    this.loadError.set(false);
-    const tab = this.activeTab();
-    this.ticketService.search({
-      projectId: this.fProject() ?? undefined,
-      type: this.selectedType() ?? undefined,
-      // « À moi »: what still waits, the same number as the counter. A status chosen by the person wins.
-      status: this.fStatus() ?? (tab === 'mine' ? 'ACTIVE' : tab === 'free' ? 'FREE' : undefined),
-      mine: tab === 'mine',
-      overdue: tab === 'overdue',
-      q: this.searchQuery() || undefined,
-      page: this.page(),
-      size: this.pageSize
-    }).subscribe({
-      next: res => {
-        this.total.set(res.total);
-        const rows = res.items.map(i => i.ticket);
-        if (mode === 'more') { this.displayed.update(arr => [...arr, ...rows]); }
-        else { this.displayed.set(rows); }
-        this.loaded.set(true);
+  protected create(): void {
+    const projectId = this.query().f['projectId']?.[0];
+    void this.router.navigate(['/tickets/new'], { queryParams: projectId ? { projectId } : {} });
+  }
+
+  protected exportExcel(): void {
+    this.exporting.set(true);
+    this.api.export(searchOf(this.query())).pipe(takeUntilDestroyed(this.gone)).subscribe({
+      next: blob => {
+        const url = URL.createObjectURL(blob);
+        triggerBrowserDownload(url, 'signalements.xlsx');
+        setTimeout(() => URL.revokeObjectURL(url), 10_000);
+        this.exporting.set(false);
       },
-      error: () => { this.loadError.set(true); this.loaded.set(true); this.displayed.set([]); }
+      error: () => { this.exporting.set(false); this.msgs.add({ severity: 'error', summary: 'Téléchargement impossible', detail: 'Réessayez dans un instant.' }); },
     });
-  }
-
-  onTabChange(tab: Tab): void {
-    this.activeTab.set(tab);
-    this.runSearch('reset');
-  }
-
-  /** One type at a time: click again to clear. */
-  onTypeChipClick(code: string): void {
-    this.selectedType.set(this.selectedType() === code ? null : code);
-    this.runSearch('reset');
-  }
-
-  onProjectChange(v: string | null): void {
-    this.fProject.set(v);
-    this.runSearch('reset');
-    this.loadSummary();
-  }
-
-  onStatusChange(v: string | null): void {
-    this.fStatus.set(v);
-    this.runSearch('reset');
-  }
-
-  onSearchInput(value: string): void {
-    this.searchSubject.next(value ?? '');
-  }
-
-  onCounterClick(key: string): void {
-    if (key === 'mine') { this.activeTab.set('mine'); this.fStatus.set(null); }
-    else if (key === 'overdue') { this.activeTab.set('overdue'); this.fStatus.set(null); }
-    else if (key === 'toVerify') { this.activeTab.set('all'); this.fStatus.set('RESOLVED'); }
-    else if (key === 'open') { this.activeTab.set('all'); this.fStatus.set('OPEN'); }
-    this.runSearch('reset');
-  }
-
-  onPageChange(event: any): void {
-    this.page.set(event.page ?? 0);
-    this.runSearch('page');
-  }
-
-  loadMore(): void {
-    this.runSearch('more');
-  }
-
-  get hasMore(): boolean {
-    return this.displayed().length < this.total();
-  }
-
-  // ── row helpers ───────────────────────────────────────────────────────
-
-  openTicket(t: Ticket): void { this.router.navigate(['/tickets', t.id]); }
-
-  typeVisual = typeVisual;
-  statusVisual = statusVisual;
-
-  isOverdue(t: Ticket): boolean {
-    return t.overdue ?? false;
-  }
-
-  fmtDate(s: string | null | undefined): string {
-    if (!s) { return '—'; }
-    const d = this.parseDateOnly(s) ?? new Date(s);
-    if (isNaN(d.getTime())) { return s; }
-    return d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
-  }
-
-  /** Ouvrage / lieu line: ouvrage name, else location text, else project name, else « Bureau ». */
-  placeLine(t: Ticket): string {
-    if (t.ouvrageName) { return t.ouvrageName; }
-    if (t.locationText) { return t.locationText; }
-    if (t.projectName) { return t.projectName; }
-    // TACHE without project = « Bureau »
-    if (t.type === 'TACHE' && !t.projectId) { return 'Bureau'; }
-    return '—';
-  }
-
-  /** Responsable: assignee name, or tiers (responsible party) name with « externe ». */
-  responsable(t: Ticket): { name: string; externe: boolean } {
-    if (t.assignedToName) { return { name: t.assignedToName, externe: false }; }
-    if (t.responsiblePartyName) { return { name: t.responsiblePartyName, externe: true }; }
-    return { name: 'Non assigné', externe: false };
-  }
-
-  private parseDateOnly(s: string | null | undefined): Date | null {
-    if (!s) { return null; }
-    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
-    if (m) { return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])); }
-    const d = new Date(s);
-    return isNaN(d.getTime()) ? null : d;
-  }
-
-  /** T5: the + Nouveau button navigates to the dedicated create page. */
-  openCreate(): void {
-    this.router.navigate(['/tickets/new'], { queryParams: { projectId: this.fProject() ?? '' } });
   }
 }

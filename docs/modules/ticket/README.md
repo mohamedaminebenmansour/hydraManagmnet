@@ -20,6 +20,8 @@ Problems, reserves, requests, office tasks and document visas, with photos and a
 - One visibility rule: `canRead` + `readVisibilityFragment`, used by every query.
 - Status changes only through `TicketWorkflow`.
 - Every action on one ticket starts with `requireTicket`: who cannot read the ticket cannot change it.
+- The number of a button of the list and the lines it opens use the same words of SQL (`TicketFilter`, T203). « Exporter Excel » reads the same list, page after page (`TicketExport`).
+- The main button of a page stays in `hydra-page`: fixed at the bottom of a phone, the bar of the menu hides it.
 
 ## 4. Read next, in this order
 1. `docs/TEST-SIGNALEMENTS.md` — hand test

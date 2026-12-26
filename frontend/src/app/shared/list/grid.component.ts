@@ -77,7 +77,7 @@ export interface StatusLook { label: string; icon: string; color: string; soft: 
         <ng-content select="[empty]" />
       </div>
     } @else {
-      <div class="wrap" [class.busy]="loading()">
+      <div class="wrap" [class.busy]="loading()" [class.dense]="columns().length > 6">
         <table>
           <thead>
             <tr>
@@ -178,6 +178,8 @@ export interface StatusLook { label: string; icon: string; color: string; soft: 
     .num { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .mono { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .two { min-width: 170px; }
+    /* T203: many columns: less space between them, so that the last amount is seen at 1280 px without pushing the table. */
+    @media (min-width: 641px) { .dense th, .dense td { padding-inline: var(--hy-2); } .dense .two { min-width: 120px; } .dense th.num { white-space: normal; } }
     small { display: block; font-size: var(--hy-text-s); color: var(--hy-ink-2); }
     tbody tr { cursor: pointer; }
     tbody tr:hover td { background: var(--hy-ground); }
