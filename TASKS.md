@@ -6,7 +6,7 @@ Update this file **in the same branch** as the work. Newest handoff note first.
 
 **Current phase (24/12/2026): the building before the trial is finished** (T106 step 1, T108 to T123 are merged, PR #233 to #243). Now: check that all works together, then real data.
 **Next**, in this order: 1. the full story played on `main` (T125, `docs/core/FULL-STORY.md`); 2. the owner protects the real data (O6, O9, O12); 3. the trial site and the accountant's answers (O13 U-01, `52` K-19 to K-24); 4. one finished month beside the Excel, never in GitHub; 5. one real month (T12). No new module before the month.
-**The order of work: `docs/product/ROAD-2.md` (steps 21 to 40, T196; the prompt for an account is its §8). Steps 1 to 20 are `ROAD.md`, merged.** **Read first: `docs/product/planning-2026-12-22/12-STATE-2026-12-23.md`** (what was merged, what was checked, the order, the rules for two accounts). Next free on 26/12/2026: task **T214** (T198 to T213 are taken), decision **D312**, migration **V181**, question **Y-16** (then the last handoff note says it). The road steps 1 to 20 are merged (PR 282). Older notes: (V146 is T146, PR 266; V147 is T148) (never V113, V117, V118; V141 to V143 are T140 to T142; V139 and V140 were reserved by account2: once V141 is merged they need a new number, Flyway refuses an older one), (D268 is T148), next task **T174** (T146 and T147 are PR 266 and 267) (T148 to T152 are kept for the money plan).
+**The order of work: `docs/product/ROAD-2.md` (steps 21 to 40, T196; the prompt for an account is its §8). Steps 1 to 20 are `ROAD.md`, merged.** **Read first: `docs/product/planning-2026-12-22/12-STATE-2026-12-23.md`** (what was merged, what was checked, the order, the rules for two accounts). Next free on 26/12/2026: task **T214** (T198 to T213 are taken), decision **D313**, migration **V182**, question **Y-16** (then the last handoff note says it). The road steps 1 to 20 are merged (PR 282). Older notes: (V146 is T146, PR 266; V147 is T148) (never V113, V117, V118; V141 to V143 are T140 to T142; V139 and V140 were reserved by account2: once V141 is merged they need a new number, Flyway refuses an older one), (D268 is T148), next task **T174** (T146 and T147 are PR 266 and 267) (T148 to T152 are kept for the money plan).
 The order is a proposal of account2, **not approved**. Steps and gates: documents 9 and 11 of the same folder.
 
 ## Road (what we build, and when; the detail is in each task)
@@ -67,7 +67,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T18 | **S3** New front, base: tokens, icons, shared components, menu in six places, login (`docs/core/FRONT-V2.md`) | account2 | done (PR #114) | `feature/front-v2-shell` | T11, T16 |
 | T19 | **S4** Home « À faire » per role, default view per list | account2 | done (PR #115) | `feature/front-v2-home` | T18 |
 | T21 | **S5** One form for all money; replaces `movement-form` and V1.9 step 2 (`docs/core/FRONT-COMPONENTS.md` §3) | account2 | done | `feature/front-v2-money-form` | T17, T18 |
-| T22 | **S6–S9** Place by place: Argent, Achats + Stock, Chantiers, Réglages | — | todo | one branch per place | T21, trial month |
+| T22 | **S6–S9** Place by place: Argent, Achats + Stock, Chantiers, Réglages | claude | review | T208, T209, T210, T211 | T21, trial month |
 | T23 | **C1** Invoice against delivery: invoiced, received and ordered compared per line; warns or blocks per company (`docs/plan-metier/49-UNE-SEULE-CHAINE-COMMANDE-STOCK-ST-DECOMPTE-BANQUE-CAISSE.md` §10). Fix 20/12: invoice without order follows the rule, access out of the controller, gap said once | account2 | done | `feature/c1-invoice-match` | T17 |
 | T24 | **C2** Subcontractor account, short version: contract, measured work, material and bills « for whom? », advances, guarantee → bon (`docs/modules/subcontract/spec.md`, D163) | claude | done (PR #129) | `claude/project-thread-9tuxvw` | T18, T23 |
 | T24b | **C2** Subcontract: avenant, « Remis à » on stock exits, home lines (spec ST13–ST15, D165). **Merge PR 130 (T25, V88) first**: this one adds V89 | claude | done | `claude/project-thread-9tuxvw` | T24, T25 |
@@ -154,7 +154,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T210 | **Ready to try, step 7.** T22 for « Chantiers » | claude | review | `feature/chantier-pages` | T209 |
 | T211 | **Ready to try, step 8.** T22 for « Réglages » | claude | review | `feature/settings-pages` | T210 |
 | T212 | **Ready to try, step 9.** T50: the biggest screens split | claude | review | `chore/split-big-screens` | T211 |
-| T213 | **Ready to try, step 10.** Everything together again, and the page of the owner | claude | todo | — | T212 |
+| T213 | **Ready to try, step 10.** Everything together again, and the page of the owner | claude | review | `feature/ready-to-try` | T212 |
 | T42 | **Road step 34.** What is missing: before the work of a subcontractor (G0), before the month closes (G7) | claude | done | `feature/what-is-missing-before` | T200 |
 | T66 | **New « Prévision »**: picture of the 13 weeks, minimum and lowest week, a line tried in another week by drag or buttons, nothing stored (`docs/modules/cash/prevision-13-semaines.md` PV11, D186). No migration | claude | done (PR #176) | `claude/project-thread-b5p9kp` | T31, T45 |
 | T67 | **Design study, step 1**: menu that can be narrowed, « Bon de caisse » button on site, right main button for finance, header number (`docs/product/design-study-2026-12/README.md`). Front only. Left: the five pages of the site manager | account2 | done (PR #191) | `feature/design-step-1` | T56, T58, T60 |
@@ -183,7 +183,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T48 | **Easy to change, trial**: one more approval above an amount = 0 file; own request on the approval page = 4 files (`EASY-TO-CHANGE.md` §4.1) | account2 | done (PR #181) | `feature/own-request-page` | T14 |
 | T49 | **One theme**: the blue in one line, one small window, one question, `/modeles` complete | account2 | done (PR #182) | `feature/one-theme` | D184 |
 | T50 | **Look apart from logic** for screens over 300 lines, with T22 | claude | review | `chore/split-big-screens` | T22, T49 |
-| T51 | **Trial of the design**: colour, corners and buttons changed from `styles` and `shared` only | — | todo | — | T22 |
+| T51 | **Trial of the design**: colour, corners and buttons changed from `styles` and `shared` only | claude | review | `feature/ready-to-try` | T22 |
 
 **Before one real site** (from the planning of 22/12/2026, `docs/product/planning-2026-12-22/`, PR #162; checked against the code)
 
@@ -354,6 +354,7 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 ## Handoff notes
 
 - **Ready to try (claude, 26/12/2026): T203 to T213, asked by the owner: « fix all problems, then the next ten steps ». No new module, no new right.** Each branch is cut from the one before: merge in the order of the numbers.
+- **T213: branch `feature/ready-to-try`.** Everything together again, on a new database: the robot (12 people), and the recorded stories. Design trial (T51): one line of `_tokens.scss` for the colour, three for the corners; twelve pages followed. `docs/product/TRY-BY-HAND.md`: a first look of 15 minutes.
 - **T212: branch `chore/split-big-screens`.** The biggest screens are split (T50). « Entreprise » (768 lines) is five parts: `company-preview`, `company-form`, `company-logo`, `groupements` and the page (251). For twelve others the look is in its own `.html` and `.scss` file, unchanged; no screen passes 425 lines of code. `users.component.scss` was used by nothing and is replaced by the real styles. Left: `core/models` of money, stock and processes (650 to 680 lines), `process.service` (535).
 - **T211: branch `feature/settings-pages`.** « Réglages » with the shared pieces: Entreprise, Personnes, Rôles, Journal d'activité, Mon compte, passwords. In « Personnes » a role shows its name, never its code; a role page shows no right code. Left: « Personnes » exports CSV, not Excel, and pages in the browser; `p-dialog` windows; « Entreprise » still long (T212).
 - **T210: branch `feature/chantier-pages`.** « Chantiers » with the shared pieces: tabs of a chantier, documents, register (rebuilt on the grid, it had no style), costs, entries, « Processus », journal; the colours of `core/models` and `shared/` come from the tokens; no English date and no raw code on a process or in the journal. `my-tasks` (used by no page) removed. Left: `p-dialog` windows; « Registre » and the journal have no Excel; on a phone « Coûts par lot » still scrolls sideways inside its table.
