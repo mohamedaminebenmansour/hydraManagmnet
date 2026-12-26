@@ -12,7 +12,7 @@ import { CrewMark } from './crew.api';
   template: `
     <section aria-labelledby="crew-title">
       <header><h3 id="crew-title">Nos gens @if (workers().length) { <small aria-live="polite">{{ say() }}</small> }</h3>
-        @if (someAway()) { <hydra-button kind="quiet" icon="ok" label="Tous présents" (press)="all()" /> }</header>
+        @if (workers().length) { <hydra-button kind="quiet" icon="ok" label="Tous présents" [disabled]="!someAway()" (press)="all()" /> }</header>
       <ul>
         @for (w of workers(); track w.name; let i = $index) {
           <li [class.gone]="w.mark === 'ABSENT'">
@@ -66,7 +66,7 @@ import { CrewMark } from './crew.api';
     .add { display: grid; grid-template-columns: 1fr 1fr auto; gap: var(--hy-2); align-items: center; }
     .add small, .add p { grid-column: 1 / -1; }
     p { display: flex; gap: var(--hy-1); color: var(--hy-bad); font-weight: 600; }
-    @media (max-width: 480px) { .marks { flex: 1 1 100%; } .marks button { flex: 1; } .add { grid-template-columns: 1fr; } }
+    @media (max-width: 480px) { li { padding-block: var(--hy-1) var(--hy-2); } .who { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--hy-2); } .marks { flex: 1 1 100%; } .marks button { flex: 1; } .add { grid-template-columns: 1fr; } }
   `,
 })
 export class CrewPeopleComponent {

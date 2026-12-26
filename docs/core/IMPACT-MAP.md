@@ -40,6 +40,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `control_pass` | V119 | guard | dossier, process, purchase |  |
 | `control_rule` | V119 | guard | dossier |  |
 | `cost_key` | V75 | cost | cash |  |
+| `crew_setting` | V182 | field | — |  |
 | `ctl_account` | V55 | controle | — |  |
 | `ctl_article_alias` | V56 | controle | — |  |
 | `ctl_import` | V55 | controle | — |  |
@@ -161,6 +162,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `site_day_condition` | V127 | field | — |  |
 | `site_day_line` | V126 | field | article, machine, mobile, subcontract |  |
 | `site_day_phone` | V138 | mobile | — |  |
+| `site_day_worker` | V182 | field | — |  |
 | `site_entry` | V76 | field | article, cash, dossier, mobile, notice, period, process, subcontract, trial |  |
 | `site_media` | V76 | field | cash, dossier, mobile |  |
 | `site_message` | V166 | voice | dossier, notice, period, process, subcontract, timeline, trial |  |
@@ -182,6 +184,8 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `site_test_rule` | V135 | quality | — |  |
 | `site_test_setting` | V135 | quality | — |  |
 | `site_test_value` | V135 | quality | — |  |
+| `site_worker` | V182 | field | — |  |
+| `site_worker_name` | V182 | field | timeline |  |
 | `sound_heard` | V172 | voice | — |  |
 | `spring_session` | V60 | security | — |  |
 | `spring_session_attributes` | V60 | — | — | orpheline |

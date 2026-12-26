@@ -13,3 +13,20 @@ The notebook of the chantier, read from the sheets of the day. Nobody types it a
 On a phone the month is a list of days, the newest first: 31 columns cannot be read on 390 px.
 **Rights**: `SITE_DAY_READ` on the chantier, like the sheets. No new right.
 **Code**: `field/crew/CrewMonth`, `CrewController` (`/api/crew`), front `features/field/crew/`. Tests: `CrewMonthTest`, `crew.spec.ts`.
+
+## The names of our own people (T215, T216)
+| Rule | |
+|---|---|
+| **PT-5** Off by default | The gérant switches them on in « Pointage » → « Nos gens », and says that the people were told and the declaration made (OM1). Switched off again, names are hidden everywhere, not lost |
+| **PT-6** A name and a trade | Never an identity number, a phone, a photo, a position or a wage. Never the people of a subcontractor. A name with five digits or more is refused |
+| **PT-7** One name, one person | The same name is the same person, capitals or not. Two people with one name: « ajoutez un surnom » |
+| **PT-8** Who sees a name | Who sees a chantier where the person was on a sheet, who wrote the person, and who sets the company. Changed by who holds `FIELD_CHECK` |
+| **PT-9** « Effacer le nom » is for good | By the gérant. The name stands alone in `site_worker_name`, which has no history on purpose; the days stay counted under « Nom effacé » |
+| **PT-10** Touch who is missing | The people of the last sheet of the same team (30 days back) are proposed present. One touch: half a day, absent. A new name is written on the spot |
+| **PT-11** Names make the numbers | The lines by trade (`site_day_line.named`) are made from the names: nobody types both. A person of ours without a name stays an ordinary line. Adding a name takes one off the number typed for that trade |
+| **PT-12** An older sender erases nothing | A sheet sent without `workers` (the phone app) keeps the names; the numbers it repeats for our people at work are not counted twice |
+| **PT-13** One day per person | Present on one sheet, or half a day on two. More is refused, with the name |
+
+**Tables** (V182): `crew_setting`, `site_worker`, `site_worker_name`, `site_day_worker`, and `site_day_line.named`.
+**Not here**: overtime, wages, a clock, a position. HYDRA counts, it does not pay (D313).
+**Code**: `field/crew/CrewNames` (list), `CrewSheet` (one sheet); front `crew-names` (panel), `crew-people` (in the form). Tests: `CrewNamesTest`, `crew.spec.ts`.

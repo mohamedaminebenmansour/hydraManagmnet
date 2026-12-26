@@ -35,9 +35,10 @@ import { daySay, dayShort, people, phoneDays } from './crew-words';
         @if (page()?.sites?.length) {
           <hydra-field label="Chantier" for="cm-site"><select #s id="cm-site" class="hy-input" (change)="go({ chantier: s.value })">
             @for (x of page()!.sites; track x.id) { <option [value]="x.id" [selected]="x.id === page()!.projectId">{{ x.name }}</option> }</select></hydra-field>
-          <hydra-field label="Qui" for="cm-who"><select #w id="cm-who" class="hy-input" (change)="go({ qui: w.value || null })">
+          <div class="only"><hydra-button icon="filter" [label]="more() ? 'Moins de filtres' : 'Filtrer'" (press)="more.set(!more())" /></div>
+          <hydra-field [class.extra]="!more() && !who()" label="Qui" for="cm-who"><select #w id="cm-who" class="hy-input" (change)="go({ qui: w.value || null })">
             <option value="">Tout le monde</option><option value="OURS" [selected]="who() === 'OURS'">Nos équipes</option><option value="TEAM" [selected]="who() === 'TEAM'">Sous-traitants</option></select></hydra-field>
-          <hydra-field label="Chercher" for="cm-q"><input #q id="cm-q" class="hy-input" type="search" placeholder="Métier, sous-traitant…" [value]="asked()" (change)="go({ q: q.value.trim() || null })" /></hydra-field>
+          <hydra-field [class.extra]="!more() && !asked()" label="Chercher" for="cm-q"><input #q id="cm-q" class="hy-input" type="search" placeholder="Métier, sous-traitant…" [value]="asked()" (change)="go({ q: q.value.trim() || null })" /></hydra-field>
         }
         <div class="month" role="group" aria-label="Mois">
           <hydra-button icon="back" label="Avant" (press)="go({ mois: plus(-1) })" /><strong aria-live="polite">{{ name(month()) }}</strong>
@@ -75,6 +76,7 @@ import { daySay, dayShort, people, phoneDays } from './crew-words';
     .wait, .ok { display: inline-flex; align-items: center; gap: var(--hy-1); font-weight: 600; }
     .wait { color: var(--hy-wait); }
     .ok { color: var(--hy-ok); }
+    .only { display: none; }
     .days { display: none; margin: 0; padding: 0; list-style: none; border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); background: var(--hy-surface); overflow: hidden; }
     .days li + li { border-top: 1px solid var(--hy-line); }
     .days a { display: grid; grid-template-columns: 4.2em minmax(0, 1fr) auto; gap: var(--hy-3); align-items: center; min-height: var(--hy-touch); padding: var(--hy-3); color: inherit; text-decoration: none; }
@@ -82,7 +84,7 @@ import { daySay, dayShort, people, phoneDays } from './crew-words';
     small { color: var(--hy-ink-2); font-size: var(--hy-text-s); }
     .miss { background: var(--hy-wait-soft); }
     .miss strong { color: var(--hy-wait); }
-    @media (max-width: 900px) { .wide { display: none; } .days { display: block; } .pick hydra-field { flex: 1 1 100%; } .month { width: 100%; justify-content: space-between; } .month strong { min-width: 0; } }
+    @media (max-width: 900px) { .wide, .pick .extra { display: none; } .only { display: block; } .days { display: block; } .pick hydra-field { flex: 1 1 100%; } .month { width: 100%; justify-content: space-between; } .month strong { min-width: 0; } }
     @media print { .pick { display: none; } .wide { display: block; } .days { display: none; } }
   `,
 })
@@ -101,6 +103,8 @@ export class CrewMonthComponent {
   protected readonly asked = signal('');
   protected readonly page = signal<CrewMonth | null>(null);
   protected readonly names = signal(false);
+  /** On a phone the filters wait behind one button: the days come first. */
+  protected readonly more = signal(false);
   protected readonly failed = signal(false);
   protected readonly exporting = signal(false);
   protected readonly days = computed(() => phoneDays(this.page()?.days ?? []));

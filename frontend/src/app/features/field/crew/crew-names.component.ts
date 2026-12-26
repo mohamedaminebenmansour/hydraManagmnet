@@ -39,7 +39,7 @@ import { CrewApi, CrewPeople, CrewPerson } from './crew.api';
               @for (x of p.items; track x.id) {
                 <li>
                   <span><strong>{{ x.name }}</strong><small>{{ x.trade }}@if (x.lastDay) { · vu le {{ x.lastDay | date: 'dd/MM/yyyy' }}, {{ x.lastSite }} }</small></span>
-                  @if (p.canWrite) { <hydra-button kind="quiet" icon="edit" label="Modifier" (press)="edit(x)" /> }
+                  @if (p.canWrite) { <hydra-button kind="quiet" icon="work" label="Modifier" (press)="edit(x)" /> }
                 </li>
               } @empty { <li>Personne ici.</li> }
             </ul>
@@ -56,7 +56,7 @@ import { CrewApi, CrewPeople, CrewPerson } from './crew.api';
                   <hydra-button kind="main" icon="ok" label="Enregistrer" type="submit" [busy]="busy()" />
                   <hydra-button label="Annuler" (press)="edited.set(null)" />
                   @if (e.id) {
-                    <hydra-button kind="quiet" icon="archive" [label]="e.archived ? 'Remettre dans la liste' : 'Est parti'" (press)="save(!e.archived)" />
+                    <hydra-button kind="quiet" icon="remove" [label]="e.archived ? 'Remettre dans la liste' : 'Est parti'" (press)="save(!e.archived)" />
                     @if (p.canSwitch) { <hydra-button kind="danger" icon="remove" label="Effacer le nom" (press)="erase(e)" /> }
                   }
                 </div>

@@ -156,8 +156,8 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T212 | **Ready to try, step 9.** T50: the biggest screens split | claude | review | `chore/split-big-screens` | T211 |
 | T213 | **Ready to try, step 10.** Everything together again, and the page of the owner | claude | review | `feature/ready-to-try` | T212 |
 | T214 | **Road 3, step 1.** « Pointage » of the month: trades × days, days without a sheet (`docs/product/ROAD-3.md`) | claude | review | `feature/pointage-month` | T213 |
-| T215 | **Road 3, step 2.** « Nos gens »: names of our own employees, off by default, erased for good (`docs/product/ROAD-3.md`) | claude | todo | — | T214 |
-| T216 | **Road 3, step 3.** Pointage by touch on the sheet: all present, absent, half a day (`docs/product/ROAD-3.md`) | claude | todo | — | T215 |
+| T215 | **Road 3, step 2.** « Nos gens »: names of our own employees, off by default, erased for good (`docs/product/ROAD-3.md`) | claude | review | `feature/crew-names` | T214 |
+| T216 | **Road 3, step 3.** Pointage by touch on the sheet: all present, absent, half a day (`docs/product/ROAD-3.md`) | claude | review | `feature/crew-names` | T215 |
 | T217 | **Road 3, step 4.** The month of each person, and a paper to sign (`docs/product/ROAD-3.md`) | claude | todo | — | T216 |
 | T218 | **Road 3, step 5.** « Semaine vérifiée », and what changed after (`docs/product/ROAD-3.md`) | claude | todo | — | T217 |
 | T219 | **Road 3, step 6.** « Hier sur vos chantiers » on Accueil (`docs/product/ROAD-3.md`) | claude | todo | — | T218 |
@@ -374,6 +374,8 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 ## Handoff notes
 
 - **Road 3 (claude, 26/12/2026): T214 to T233, asked by the owner: « study the design, pointage and all details, twenty new steps, make the first ten ».** Each branch is cut from the one before, after T213.
+- **T216: branch `feature/crew-names`.** Built with T215, one branch, because they share V182: present, half a day or absent by touch on the sheet of the day; the names make the numbers by trade; one day per person.
+- **T215: branch `feature/crew-names`.** « Nos gens »: off until the gérant switches names on; a name and a trade only; « Effacer le nom » is for good. V182. The demo has five invented people.
 - **T214: branch `feature/pointage-month`.** `/pointage`: trades × days from the sheets of the day, days without a sheet in view, Excel, print; a list of days on a phone. No migration, no new right. The test of the places has one more page.
 - **Ready to try (claude, 26/12/2026): T203 to T213, asked by the owner: « fix all problems, then the next ten steps ». No new module, no new right.** Each branch is cut from the one before: merge in the order of the numbers.
 - **T213: branch `feature/ready-to-try`.** Everything together again, on a new database: the robot (12 people), and the recorded stories. Design trial (T51): one line of `_tokens.scss` for the colour, three for the corners; twelve pages followed. `docs/product/TRY-BY-HAND.md`: a first look of 15 minutes.

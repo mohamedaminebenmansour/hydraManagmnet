@@ -54,7 +54,7 @@ import { addDays, idleText, lineText, longDay, qty, todayInTunis } from './site-
           </section>
           @for (f of sheets(); track f.day.id) {
             @if (sheets().length > 1 || f.day.teamName) {
-              <h2 class="wide team"><hydra-icon name="person" /> {{ f.day.teamName ? 'Équipe ' + f.day.teamName : 'Tout le chantier' }}
+              <h2 class="wide team"><hydra-icon name="person" /> {{ teamSay(f.day.teamName) }}
                 @if (writes && f.day.canChange) { <hydra-button kind="quiet" icon="work" label="Changer" link="/fiches" [params]="write(f)" /> }</h2>
             }
             <section>
@@ -161,6 +161,8 @@ export class DayPageComponent {
   }
 
   protected readonly crew = crewNames;
+  /** « Équipe Pose A », never « Équipe Équipe de pose ». */
+  protected teamSay(name?: string | null): string { return !name ? 'Tout le chantier' : /^équipe/i.test(name) ? name : 'Équipe ' + name; }
   protected of(sheet: DaySheet, kind: DayKind) { return sheet.lines.filter(l => l.kind === kind); }
   protected write(sheet?: DaySheet) { return { nouveau: '1', chantier: this.site(), jour: this.day(), ...(sheet ? { equipe: sheet.day.teamId ?? WHOLE } : {}) }; }
   protected link(by: number): string { return `/fiches/${this.site()}/${addDays(this.day(), by)}`; }

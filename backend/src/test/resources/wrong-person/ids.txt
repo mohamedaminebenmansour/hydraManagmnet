@@ -147,9 +147,9 @@
 /api/withholdings/payments/{id} = cash_movement
 /api/withholdings/settlements/{id} = withholding_settlement
 /api/withholdings/{month} = '2026-01'
+{projectId} = project
+{documentId} = document
+{movementId} = cash_movement
+{factureId} = facture
 {articleId} = project_article
 {a} = project_article
-{documentId} = document
-{factureId} = facture
-{movementId} = cash_movement
-{projectId} = project
