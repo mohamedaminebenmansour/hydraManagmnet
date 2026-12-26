@@ -7,7 +7,7 @@ Write each problem in « Un souci sur cette page ? », at the bottom of the page
 ## Before
 | | |
 |---|---|
-| 1 | Read the pull requests in the order of the report, and merge them **in that order**. Wait for the green mark of GitHub each time. |
+| 1 | Say yes, and the pull requests are opened. Merge them **in this order**: `chore/everything-together`, `feature/invented-month`, `fix/invented-month-faults`, `feature/what-is-missing-before`, `feature/remind-by-letter`, `feature/contract-models`, `feature/given-against-laid`, `feature/margin-per-price`, `feature/leave-and-support`, `chore/the-proof`. Wait for the green mark of GitHub each time. |
 | 2 | Before the first one, make a backup of the test database. Nothing is deleted by these steps, but a backup costs two minutes. |
 
 ## With your hands
