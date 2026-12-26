@@ -1,6 +1,7 @@
 package tn.hydra.letter.dated;
 
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -10,6 +11,7 @@ import tn.hydra.common.ExcelTable;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.exception.ResourceNotFoundException;
 import tn.hydra.user.AppUser;
+import tn.hydra.user.AppUserRepository;
 
 import java.sql.Date;
 import java.time.LocalDate;
@@ -74,11 +76,17 @@ public class DatedPapers {
             """;
 
     private final JdbcTemplate jdbc;
+    private final AppUserRepository users;
     private final EventLogService audit;
 
-    public DatedPapers(JdbcTemplate jdbc, EventLogService audit) {
+    public DatedPapers(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit) {
         this.jdbc = jdbc;
+        this.users = users;
         this.audit = audit;
+    }
+
+    public AppUser me(Authentication auth) {
+        return users.findByEmail(auth.getName()).orElseThrow(() -> new IllegalStateException("Unknown user"));
     }
 
     @Transactional(readOnly = true)
