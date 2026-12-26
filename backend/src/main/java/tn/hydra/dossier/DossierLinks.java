@@ -12,11 +12,11 @@ import java.util.UUID;
 @Component
 class DossierLinks {
 
-    enum Kind { PAYMENT, INVOICE, ORDER, DELIVERY, CONTRACT, ATTACHMENT, ENTRY, NEED, MESSAGE }
+    enum Kind { PAYMENT, INVOICE, ORDER, DELIVERY, CONTRACT, ATTACHMENT, ENTRY, NEED, MESSAGE, LETTER }
 
     static final class Found {
         final Set<UUID> payments = new LinkedHashSet<>(), invoices = new LinkedHashSet<>(), orders = new LinkedHashSet<>(), deliveries = new LinkedHashSet<>(),
-                contracts = new LinkedHashSet<>(), attachments = new LinkedHashSet<>(), entries = new LinkedHashSet<>(), needs = new LinkedHashSet<>(), messages = new LinkedHashSet<>();
+                contracts = new LinkedHashSet<>(), attachments = new LinkedHashSet<>(), entries = new LinkedHashSet<>(), needs = new LinkedHashSet<>(), messages = new LinkedHashSet<>(), letters = new LinkedHashSet<>();
     }
 
     private static final String ALIVE = " and m.status <> 'VOID' and m.reverses_id is null and not exists (select 1 from cash_movement r where r.reverses_id = m.id and r.status = 'POSTED')";
@@ -56,6 +56,7 @@ class DossierLinks {
                 add(f.payments, "select movement_id from site_entry where org_id = ? and id = any (?)", org, f.entries);
                 add(f.orders, "select bc_id from bon_livraison where org_id = ? and id = any (?)", org, f.deliveries);
             }
+            case LETTER -> f.letters.add(id);
             case NEED -> { f.needs.add(id); needs(org, f); }
             case MESSAGE -> {
                 f.messages.add(id);
@@ -76,6 +77,9 @@ class DossierLinks {
         // DO10: what the site asked, and the voice it was asked with.
         add(f.needs, "select request_id from site_request_act where org_id = ? and order_id = any (?)", org, f.orders);
         add(f.messages, "select message_id from site_message_link where org_id = ? and target_id = any (?)", org, f.needs);
+        // T191 (RL3): the reminders written to the supplier or the subcontractor.
+        add(f.letters, "select id from let_letter where org_id = ? and about_kind = 'SUPPLIER_ORDER' and about_id = any (?)", org, f.orders);
+        add(f.letters, "select id from let_letter where org_id = ? and about_kind = 'SUB_CONTRACT' and about_id = any (?)", org, f.contracts);
         return f;
     }
 

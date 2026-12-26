@@ -9,3 +9,5 @@ The design is chosen later, in another session (owner, 26/12/2026). Here is only
 | T199 | « Ma caisse » and « Mes papiers » | « Bon de caisse » is twice as high as the other buttons of the page | 390 |
 | T199 | « Valider le mois » | « 1 paiement(s) », « 6 dépense(s) »: the plural is not written; the links are brown and underlined, elsewhere they are blue | 1280, 390 |
 | T199 | Tabs of a page | The last tab is cut in the middle of a word, nothing says that there are others on the right | 390 |
+| T191 | « Courriers », the list | A subject in Arabic is written from left to right: its last words come first | 1280, 390 |
+| T191 | « Courriers », « Règles » | The panel is long: the models are under eleven fields, a phone must scroll a lot | 390 |

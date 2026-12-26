@@ -70,6 +70,7 @@ final class NoticeWords {
             word("SITE_TEST_BACK", "Essai à corriger", "Essais à corriger"),
             word("SITE_TEST_RESULT", "Résultat d'essai pas encore reçu", "Résultats d'essai pas encore reçus"),
             word("LETTER_ANSWER", "Courrier reçu, à répondre", "Courriers reçus, à répondre"),
+            word("REMIND", "Relance à envoyer ou à refaire", "Relances à envoyer ou à refaire"),
             word("LETTER_CHASE", "Courrier envoyé, sans cachet ou sans réponse", "Courriers envoyés, sans cachet ou sans réponse"),
             word("CHECK_GAP", "Deux preuves : écart à régler", "Deux preuves : écarts à régler"),
             word("START_CHECK", "Solde de départ à vérifier", "Soldes de départ à vérifier"),

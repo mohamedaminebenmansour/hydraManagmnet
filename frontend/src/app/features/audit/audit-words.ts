@@ -131,6 +131,7 @@ export const ACTIONS: Record<string, string> = {
   INTEREST_RATE_ADDED: 'Taux d\'intérêt ajouté', INTEREST_RATE_REMOVED: 'Taux d\'intérêt retiré',
   LETTER_DRAFTED: 'Courrier écrit', LETTER_RECEIVED: 'Courrier reçu enregistré', LETTER_CHANGED: 'Courrier modifié', LETTER_ISSUED: 'Courrier numéroté', LETTER_STAMPED: 'Cachet joint à un courrier',
   LETTER_FILE_ADDED: 'Fichier ajouté à un courrier', LETTER_FILE_REMOVED: 'Fichier retiré d\'un courrier', LETTER_CLOSED: 'Courrier terminé', LETTER_REOPENED: 'Courrier rouvert', LETTER_CANCELLED: 'Courrier annulé',
+  REMINDER_WRITTEN: 'Relance écrite', REMINDER_SENT: 'Relance dite envoyée',
   LETTER_MODEL_SAVED: 'Modèle de courrier enregistré', LETTER_SETTINGS_CHANGED: 'Règles des courriers changées',
   MARKET_CAUTION_RELEASED: 'Caution récupérée', MARKET_CAUTION_REMOVED: 'Caution retirée',
   TAX_RATE_ADDED: 'Taux légal enregistré', TAX_RATE_CANCELLED: 'Taux légal annulé',

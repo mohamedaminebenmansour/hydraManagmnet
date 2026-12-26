@@ -15,8 +15,8 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `bank_line` | V67 | cash | opening, period, process |  |
 | `bank_line_part` | V79 | cash | process |  |
 | `bank_statement` | V67 | cash | opening, period, start |  |
-| `bon_livraison` | V33 | field, purchase | article, cash, dossier, mobile, need, period, stock, subcontract, trial | ⚠ |
-| `bon_livraison_line` | V33 | purchase | article, field, need, stock, subcontract |  |
+| `bon_livraison` | V33 | field, purchase | article, cash, dossier, letter, mobile, need, period, stock, subcontract, trial | ⚠ |
+| `bon_livraison_line` | V33 | purchase | article, field, letter, need, stock, subcontract |  |
 | `bon_livraison_share` | V160 | purchase | — |  |
 | `bordereau_line` | V37 | config, project | article, field, market, quality, stock, subcontract, timeline |  |
 | `bordereau_version` | V37 | project | article, config, cost, field, market, quality, stock, subcontract |  |
@@ -77,8 +77,8 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `item_old_code` | V145 | stock | — |  |
 | `item_trait` | V145 | stock | — |  |
 | `known_device` | V133 | auth | — |  |
-| `let_file` | V123 | letter | — |  |
-| `let_letter` | V123 | letter | market |  |
+| `let_file` | V123 | letter | dossier |  |
+| `let_letter` | V123 | letter | dossier, market |  |
 | `let_model` | V123 | letter | — |  |
 | `let_setting` | V123 | letter | — |  |
 | `machine_breakdown` | V164 | machine | timeline |  |
@@ -88,7 +88,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `mkt_claim` | V124 | market | letter |  |
 | `mkt_claim_setting` | V124 | market | — |  |
 | `mkt_contract_card` | V122 | market | config, subcontract |  |
-| `mkt_decompte` | V91 | market | opening, project, start, tax |  |
+| `mkt_decompte` | V91 | market | letter, opening, project, start, tax |  |
 | `mkt_decompte_line` | V91 | market | — |  |
 | `mkt_delay_setting` | V122 | market | — |  |
 | `mkt_expected_date` | V110 | market | — |  |
@@ -99,7 +99,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `mkt_service_order` | V122 | market | letter |  |
 | `mkt_signed` | V119 | market | — |  |
 | `mkt_signed_line` | V119 | market | — |  |
-| `mkt_stop` | V122 | market | field, letter |  |
+| `mkt_stop` | V122 | market | field, letter, subcontract |  |
 | `mkt_stop_cause` | V122 | market | field, letter |  |
 | `mkt_stop_file` | V122 | market | — |  |
 | `mobile_phone` | V136 | auth | — |  |
@@ -143,8 +143,8 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `project_process_template` | V18 | process | project |  |
 | `project_role_assignee` | V27 | process | project |  |
 | `project_start_skip` | V108 | project | — |  |
-| `purchase_order` | V32 | purchase | cash, cost, dossier, field, need, period, process, subcontract |  |
-| `purchase_order_line` | V32 | — | cost, field, need, process, purchase, stock, subcontract |  |
+| `purchase_order` | V32 | purchase | cash, cost, dossier, field, letter, need, period, process, subcontract |  |
+| `purchase_order_line` | V32 | — | cost, field, letter, need, process, purchase, stock, subcontract |  |
 | `purchase_tax` | V114 | purchase | cash, withholding |  |
 | `purchase_tax_value` | V114 | purchase | — |  |
 | `push_device` | V171 | notice, security | — | ⚠ |
@@ -159,7 +159,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `site_day_condition` | V127 | field | — |  |
 | `site_day_line` | V126 | field | article, machine, mobile, subcontract |  |
 | `site_day_phone` | V138 | mobile | — |  |
-| `site_entry` | V76 | field | article, cash, dossier, mobile, notice, period, process, trial |  |
+| `site_entry` | V76 | field | article, cash, dossier, mobile, notice, period, process, subcontract, trial |  |
 | `site_media` | V76 | field | cash, dossier, mobile |  |
 | `site_message` | V166 | voice | dossier, notice, period, process, subcontract, timeline, trial |  |
 | `site_message_link` | V166 | voice | dossier, subcontract |  |
@@ -187,7 +187,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `stock_exit` | V129 | stock | article |  |
 | `stock_exit_line` | V129 | stock | article, need |  |
 | `stock_exit_photo` | V129 | stock | — |  |
-| `stock_item` | V30 | stock | article, field, imports, need, purchase, subcontract, timeline |  |
+| `stock_item` | V30 | stock | article, field, imports, letter, need, purchase, subcontract, timeline |  |
 | `stock_location` | V30 | stock | field, need, purchase, subcontract |  |
 | `stock_move` | V30 | — | article, need, purchase, stock, subcontract |  |
 | `stock_move_document` | V31 | stock | — |  |
@@ -197,7 +197,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `sub_attachment` | V87 | subcontract | article, cash, dossier, opening, period, project, start, tax |  |
 | `sub_attachment_line` | V87 | subcontract | article, tax |  |
 | `sub_charge` | V87 | subcontract | — |  |
-| `sub_contract` | V87 | subcontract | article, cash, dossier, field, machine, market, mobile, need, opening, period, project, start, stock, tax, voice |  |
+| `sub_contract` | V87 | subcontract | article, cash, dossier, field, letter, machine, market, mobile, need, opening, period, project, start, stock, tax, voice |  |
 | `sub_contract_check` | V120 | subcontract | dossier |  |
 | `sub_contract_clause` | V120 | subcontract | — |  |
 | `sub_contract_fact` | V173 | subcontract | — |  |

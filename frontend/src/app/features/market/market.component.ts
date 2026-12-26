@@ -32,6 +32,7 @@ import { SignedPaperComponent } from './signed-paper.component';
 import { TestsComponent } from './tests.component';
 import { CHECK_LOOK, STATES, doneText, figureLines, missingLines, qtyText, rateText } from './market-words';
 import { StartMarkComponent } from '@app/features/depart/start-mark.component';
+import { RemindComponent } from '@app/features/letter/remind.component';
 
 type TabKey = 'compte' | 'travaux' | 'decomptes' | 'encaissements' | 'essais' | 'attendu' | 'delai';
 
@@ -55,7 +56,7 @@ const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Africa/T
  */
 @Component({
   selector: 'app-market',
-  imports: [StartMarkComponent, HistoryComponent, BillLifeComponent, ButtonComponent, ClientDelaysComponent, DecompteFormComponent, DelayTabComponent, ErrorComponent, GridComponent, IconComponent, MarketFormComponent, MarketOpeningFormComponent, MoneyComponent, MoneyToComeComponent, PageComponent,
+  imports: [RemindComponent, StartMarkComponent, HistoryComponent, BillLifeComponent, ButtonComponent, ClientDelaysComponent, DecompteFormComponent, DelayTabComponent, ErrorComponent, GridComponent, IconComponent, MarketFormComponent, MarketOpeningFormComponent, MoneyComponent, MoneyToComeComponent, PageComponent,
     ReceiptPlacesComponent, RouterLink, SignedPaperComponent, StatusComponent, TestsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './market.component.html',
@@ -188,7 +189,8 @@ export class MarketComponent {
 
   constructor() {
     const tab = this.route.snapshot?.queryParamMap?.get('onglet');
-    if (tab === 'delai' || tab === 'attendu') this.tab.set(tab);
+    if (tab === 'delai' || tab === 'attendu' || tab === 'decomptes') this.tab.set(tab);
+    this.picked.set(this.route.snapshot?.queryParamMap?.get('voir') ?? null);
     this.route.paramMap.pipe(takeUntilDestroyed()).subscribe(p => { this.id = p.get('id') ?? ''; this.load(); });
   }
 

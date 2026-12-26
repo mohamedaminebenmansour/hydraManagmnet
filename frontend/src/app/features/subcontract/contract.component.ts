@@ -33,6 +33,7 @@ import { DECISIONS, SOURCES, STATES, qtyText, rateText, readNumber, releasedText
 import { LawPapersComponent } from './law-papers.component';
 import { SupplyTableComponent } from './supply-table.component';
 import { StartMarkComponent } from '@app/features/depart/start-mark.component';
+import { RemindComponent } from '@app/features/letter/remind.component';
 
 type TabKey = 'compte' | 'travaux' | 'attachements' | 'deductions' | 'paiements' | 'contrat';
 
@@ -54,7 +55,7 @@ const ATT_LOOK: Record<string, StatusLook> = {
  */
 @Component({
   selector: 'app-contract',
-  imports: [DossierLinkComponent, StartMarkComponent, HistoryComponent, AmendmentFormComponent, AttachmentFormComponent, ButtonComponent, ChargeAddComponent, ContractFactsComponent, ContractFormComponent, ContractProofsComponent, ContractReadyComponent, DocumentFileActionsComponent, ErrorComponent, GridComponent, IconComponent,
+  imports: [RemindComponent, DossierLinkComponent, StartMarkComponent, HistoryComponent, AmendmentFormComponent, AttachmentFormComponent, ButtonComponent, ChargeAddComponent, ContractFactsComponent, ContractFormComponent, ContractProofsComponent, ContractReadyComponent, DocumentFileActionsComponent, ErrorComponent, GridComponent, IconComponent,
     OpeningFormComponent, ReleaseFormComponent, LawPapersComponent, ContractHandsComponent, StatementAnswerComponent, SubAdvanceComponent, SupplyTableComponent,
     MoneyComponent, PageComponent, StatusComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,

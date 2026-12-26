@@ -128,8 +128,8 @@ public class LetterService {
         if (on.isBefore(l.datedOn())) throw new BadRequestException("LETTER_STAMP_BEFORE", "Le courrier est daté du " + LetterWords.day(l.datedOn()) + " : il n'a pas pu être reçu avant.");
         boolean first = !l.proven();
         if ((scan == null || scan.isEmpty()) && l.files().stream().noneMatch(f -> "STAMPED".equals(f.kind()))) throw new BadRequestException("FILE_REQUIRED", "Joignez la copie avec le cachet, ou l'accusé de réception.");
-        saved(jdbc.update("update let_letter set received_on = ?, version = version + 1, updated_by = ?, updated_at = now() where id = ? and org_id = ? and version = ? and cancelled_at is null",
-                on, me.getId(), id, me.getOrgId(), r.version()));
+        saved(jdbc.update("update let_letter set received_on = ?, sent_on = case when about_kind is null then sent_on else coalesce(sent_on, ?) end, sent_by = case when about_kind is null then sent_by else coalesce(sent_by, ?) end, version = version + 1, updated_by = ?, updated_at = now() where id = ? and org_id = ? and version = ? and cancelled_at is null",
+                on, on, me.getId(), me.getId(), id, me.getOrgId(), r.version()));
         UUID doc = scan == null || scan.isEmpty() ? null : file(auth, me, id, l.projectId(), "STAMPED", l.number() + " " + l.subject(), scan);
         if (first && doc != null && l.stopId() != null) stopSteps.askedByLetter(me, l.stopId(), on, l.number(), doc);
         if (first && l.orderId() != null) orders.reservedByLetter(me, l.orderId(), on);

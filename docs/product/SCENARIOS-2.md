@@ -602,3 +602,36 @@ Why, rules and how to play it again: `INVENTED-MONTH.md`. The clock of the serve
 <!-- /42 -->
 
 **Faults seen in the pictures and corrected**: a title printed as code on « Valider le mois »; « signé le… » beside « pas marqué signé » (the sentence now says both); a short date on « Accueil » (now « jeudi 31 décembre, dans 5 jours »).
+
+## « Relancer » (T191)
+
+`frontend/e2e/stories/191-remind.mjs`: buyer, finance, chef de projet, conducteur, outside accountant, gérante; pictures at 1280 and 390 px, the French and the Arabic PDF read as pictures.
+
+<!-- 191 -->
+| Kind | Who | What they did | What HYDRA did | |
+|---|---|---|---|---|
+| good | Achat | opens an order awaited in 2 days | nothing is said | OK |
+| good | Achat | three days after, presses « Relancer » | Madame, Monsieur, Notre commande BC-2026-0001 du 17/12/2026, pour le projet « PRJ-A Conduite nord », devait être livrée le 23/12/2026. À ce jour, 3 jours après, il nous manque : - 120 ML : T… | OK |
+| mistake | Achat | leaves an empty place in the text | the button waits, « Il reste un vide » | OK |
+| good | Achat | presses « Faire la lettre »: the PDF is one press further | COU-2026-0001, a PDF of 38 Ko | OK |
+| mistake | Chef de projet | writes to the same supplier while the first letter waits | 409 La lettre COU-2026-0001 est déjà faite par Achat Un. Envoyez-la, ou annulez-la. | OK |
+| good | Achat | sends it from their mailbox, then says « Par e-mail » | Envoyée le samedi 26 décembre par e-mail (dit par Achat Un). Prochaine relance proposée : samedi 2 janvier, dans 7 jours. Votre délai est de 7 jours. | OK |
+| mistake | Achat | says it a second time from another tab | 409 Une autre personne vient de changer cette lettre. Rechargez la page, puis recommencez. | OK |
+| good | Achat | the same evening, « Accueil » | quiet | OK |
+| good | Achat | 8 days later nothing came: one press on the line of « Accueil » | 1 line; Toujours rien : une nouvelle relance est proposée depuis le vendredi 25 décembre. | OK |
+| good | Achat | writes again | Nous vous avons déjà écrit à ce sujet le 18/12/2026 (COU-2026-0001). | OK |
+| good | Achat | opens « Le dossier » of the order | the letter, who wrote it, who said it left | OK |
+| mistake | Comptable externe | opens the same order | reads what was sent, cannot write | OK |
+| good | Achat | the 120 ML arrive | nothing late any more, « Accueil » is quiet | OK |
+| good | Finance | the client had to answer, nobody said that he accepted: what does the letter say? | Réponse du client attendue le samedi 5 septembre, il y a 112 jours. « Nous attendions votre réponse au plus tard le 05/09/2026 » | OK |
+| good | Finance | « On nous doit », « Date passée »: one press on the late décompte | Paiement attendu le mercredi 16 décembre, il y a 10 jours. Relancer | OK |
+| good | Finance | writes it in Arabic | COU-2026-0002, a PDF of 43 Ko, 10056.5 TND to receive | OK |
+| mistake | Finance | sees that the letter is for another person, cancels it | COU-2026-0002 : Annulée : Mauvaise personne. A new one can be written: yes | OK |
+| mistake | Achat | asks for the letter of the client | 404 | OK |
+| good | Chef de projet | ST-1 had to start 6 days ago | Début prévu le dimanche 20 décembre, il y a 6 jours. Before writing: Un travail saisi sur ce chantier attend sa vérification : il a peut-être travaillé. | OK |
+| mistake | Chef de projet, Gérante | write to him at the same second | 201 and 409: 1 letter | OK |
+| good | Conducteur | is he asked something more? | 200; « Accueil » quiet | OK |
+| good | Gérante | sets 3 days between two reminders | 3 | OK |
+<!-- /191 -->
+
+**Faults found and corrected, each with its test**: a décompte deposited and not accepted was « paiement attendu », which was false: the letter now waits for « votre réponse »; the warning « il a peut-être travaillé » could never appear, because an entry not yet checked names no contract.

@@ -29,6 +29,7 @@
       </section>
 
       <app-contract-ready [contract]="d.contract.id" [version]="mark()" (fix)="goFix($event)" />
+      <app-remind kind="SUB_CONTRACT" [id]="d.contract.id" [version]="mark()" />
 
       <div class="tabs" role="tablist" aria-label="Parties du compte">
         @for (t of tabs(); track t.key) {

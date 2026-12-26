@@ -19,6 +19,7 @@ import tn.hydra.process.BlockersQuery;
 import tn.hydra.process.MyActionsService;
 import tn.hydra.letter.LetterHome;
 import tn.hydra.letter.LetterQuery;
+import tn.hydra.letter.RemindHome;
 import tn.hydra.market.MarketQuery;
 import tn.hydra.market.claim.ClaimHome;
 import tn.hydra.market.delay.DelayHome;
@@ -73,7 +74,7 @@ public class HomeQuery {
     /** What matters first among lines equally late: decide, money I hold, redo, pay, bank, receive, check, the rest. */
     static final List<String> ORDER = List.of("CASH_MOVEMENT", "PURCHASE_ORDER", "SITE_REQUEST", "SITE_NEED", "VOICE", "VOICE_REPLY", "BANK_APPROVAL", "MONEY_CHECK", "MONEY_REQUEST", "PARTY_RIB", "CASH_GAP",
             "CASH_TRANSIT", "CASH_COUNT", "BOX_LEFT", "CASH_SIGN", "CASH_TO_FIX", "ORDER_TO_FIX", "NEED_WHY", "INVOICE_LATE", "INVOICE_WEEK", "BANK",
-            "BANK_LINE", "BANK_REVIEW", "DELIVERY", "DELIVERY_CONFIRM", "DELIVERY_GAP", "SUB_START", "SUB_ATTACHMENT", "SUB_CONTESTED", "SUB_DECIDE", "SUB_DAYS", "SUB_INVOICE", "CONTRACT_DELAY", "STOP_TODO", "MONEY_TO_CLAIM", "EXTRA_PRICE", "LETTER_ANSWER", "LETTER_CHASE", "MARKET_CHECK", "CHECK_GAP", "START_CHECK", "SITE_ENTRY", "MACHINE_DOWN", "PHONE_SILENT", "SOUND_STUCK", "TROUBLE", "SITE_TEST_CHECK", "SITE_TEST_BACK", "SITE_TEST_RESULT", "TICKET_FREE", "MY_TICKETS", "TICKET", "INVOICE_DRAFT", "MONTH", "VOUCHER");
+            "BANK_LINE", "BANK_REVIEW", "DELIVERY", "DELIVERY_CONFIRM", "DELIVERY_GAP", "SUB_START", "SUB_ATTACHMENT", "SUB_CONTESTED", "SUB_DECIDE", "SUB_DAYS", "SUB_INVOICE", "CONTRACT_DELAY", "STOP_TODO", "MONEY_TO_CLAIM", "EXTRA_PRICE", "REMIND", "LETTER_ANSWER", "LETTER_CHASE", "MARKET_CHECK", "CHECK_GAP", "START_CHECK", "SITE_ENTRY", "MACHINE_DOWN", "PHONE_SILENT", "SOUND_STUCK", "TROUBLE", "SITE_TEST_CHECK", "SITE_TEST_BACK", "SITE_TEST_RESULT", "TICKET_FREE", "MY_TICKETS", "TICKET", "INVOICE_DRAFT", "MONTH", "VOUCHER");
 
     private static final ZoneId TUNIS = ZoneId.of("Africa/Tunis");
 
@@ -185,6 +186,10 @@ public class HomeQuery {
         }
         if (can(auth, LetterQuery.READ) && can(auth, LetterQuery.WRITE)) {
             for (LetterHome.Todo t : letters.todo(me)) add(lines, t.code(), t.count(), t.late(), t.oldest(), text(t.target()));           // T95
+        }
+        if (can(auth, LetterQuery.WRITE) || can(auth, "PURCHASE_WRITE") || can(auth, "SUBCONTRACT_WRITE")) {
+            RemindHome.Todo again = letters.reminders(me);                                                                                 // T191
+            if (again != null) add(lines, "REMIND", again.count(), 0, again.oldest(), again.target());
         }
         if (can(auth, "MACHINE_REPAIR")) {
             MachineQuery.Todo t = machines.todo(me);

@@ -17,10 +17,11 @@ import { formatDate } from '@app/core/models/cash.model';
 import { RecordChainComponent } from '@app/shared/chain/record-chain.component';
 import { OrderChecksComponent } from './order/order-checks.component';
 import { OrderTableComponent } from './order/order-table.component';
+import { RemindComponent } from '@app/features/letter/remind.component';
 
 @Component({
     selector: 'app-bc-detail',
-    imports: [RouterLink, RecordChainComponent, ButtonModule, DialogModule, FormsModule, HistoryComponent,
+    imports: [RemindComponent, RouterLink, RecordChainComponent, ButtonModule, DialogModule, FormsModule, HistoryComponent,
         DocumentFileActionsComponent, CostKeyCardComponent, OrderChecksComponent, OrderTableComponent], // PHASE-B-DOC-ACTIONS
     template: `
     <section class="bc-detail">
@@ -43,6 +44,7 @@ import { OrderTableComponent } from './order/order-table.component';
           <a class="back" [routerLink]="'/stock/commandes'"><i class="pi pi-arrow-left"></i> Retour</a>
         </header>
         <app-record-chain style="margin-bottom: var(--hy-4)" kind="orders" [id]="bc()!.id" [version]="bc()" />
+        <app-remind kind="SUPPLIER_ORDER" [id]="bc()!.id" [version]="bc()" />
         <div class="card">
           <div class="info-grid">
             <div class="info"><label>Date</label><span>{{ day(bc()?.orderedAt) }}</span></div>
@@ -124,7 +126,7 @@ import { OrderTableComponent } from './order/order-table.component';
       </p-dialog>
     </section>
   `,
-    styles: [`.bc-detail { max-width: 800px; }
+    styles: [`.bc-detail { max-width: 800px; } app-remind { display: block; margin-bottom: var(--hy-4); }
     .ref, .link-bc { margin: 2px 0 0; color: #64748b; font-size: 13px; display: flex; align-items: center; gap: 6px; }
     .link-bc a { color: #2563eb; font-weight: 600; }
     .reason-label { display: block; margin: 12px 0 4px; font-size: 13px; font-weight: 600; color: #334155; }

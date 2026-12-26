@@ -98,6 +98,7 @@
 /api/quotes/{id} = supplier_quote
 /api/quotes/{id}/lines/{lineId} = supplier_quote_line
 /api/receptions/{id} = bon_livraison
+/api/reminders/{id} = let_letter
 /api/roles/{id} = role
 /api/second-step/people/{id} = app_user
 /api/site-days/conditions/{id} = site_condition

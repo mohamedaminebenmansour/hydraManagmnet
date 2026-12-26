@@ -23,6 +23,7 @@ final class LetterWords {
     static String state(LetterRules.State s) {
         return switch (s) {
             case DRAFT -> "Brouillon";
+            case TO_SEND -> "À envoyer";
             case TO_PROVE -> "À faire tamponner";
             case WAITING -> "Réponse attendue";
             case TO_ANSWER -> "À répondre";
@@ -34,6 +35,7 @@ final class LetterWords {
         return switch (c) {
             case "POST" -> "Poste, avec accusé";
             case "EMAIL" -> "E-mail";
+            case "WHATSAPP" -> "WhatsApp";
             case "TUNEPS" -> "TUNEPS";
             default -> "Remis en main propre";
         };

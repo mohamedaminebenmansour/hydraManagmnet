@@ -25,5 +25,5 @@
 - Tests: `PayableTest` (four pages, one total, to the millime), `MarketComingTest.owedToUs_oneListForAllTheMarkets`, `SubInvoiceTest`, `payables.spec.ts`.
 
 ## Not done
-- « Relancer » is not a button of its own: no letter to a client who has not paid exists yet. A press opens the market, where the date is kept and « Courriers » is one press away.
+- A press on a décompte whose date went by opens it on its market, where « Relancer » writes the letter (T191, `docs/modules/letter/relancer.md`). Any other line opens « Argent attendu », where the date is kept.
 - Salaries, taxes and typed forecasts stay in « Prévision »: MONEY-PLAN puts invoices and subcontractors first.

@@ -1,7 +1,7 @@
 # Courriers — start page
 
 **What it does.** The register of the letters of the company: ours take a number by themselves and are proven by the copy with the stamp of the one who received them; those we receive take an arrival number. It says which letters have no
-stamp, which wait for an answer, and which we must answer. Decision D233 (T95). Rules LR1 to LR10: `spec.md`.
+stamp, which wait for an answer, and which we must answer. Decision D233 (T95). Rules LR1 to LR10: `spec.md`. « Relancer » a client, a supplier or a subcontractor, in French or Arabic (T191, D307): `relancer.md`.
 
 **Page.** `/courriers` (tab « Courriers » of « Chantiers »). `?courrier=<id>` opens one; `?modele=STOP&arret=<id>` or `?modele=RESERVES&ordre=<id>` prepares one from another page.
 
@@ -9,6 +9,8 @@ stamp, which wait for an answer, and which we must answer. Decision D233 (T95). 
 - Back `backend/src/main/java/tn/hydra/letter/`: `LetterRules` (pure: state, dates, writing of the number), `LetterFill` (pure: the words between braces), `LetterModels` (model texts), `LetterDraft` (a letter ready to read again),
   `LetterService` (every change), `LetterQuery` (register, Excel), `LetterSettings`, `LetterPdf`, `LetterHome`, `LetterController` (`/api/letters`).
 - Tables (V123): `let_setting`, `let_model`, `let_letter`, `let_file`. Trigger `hydra_letter_guard`: the text and the number of a numbered letter never change.
+- « Relancer »: `RemindFacts` (what is late, read from `market/LateBills`, `subcontract/LateWorks` and the orders), `RemindService`, `RemindRules` (pure), `RemindHome` (« Accueil »), `RemindController` (`/api/reminders`); front `remind.component.ts`,
+  one tag `<app-remind kind id>` on the order, the contract and the décompte.
 - Front `frontend/src/app/features/letter/`. Rights `LETTER_READ`, `LETTER_WRITE`.
 
 **Rules not to break.**

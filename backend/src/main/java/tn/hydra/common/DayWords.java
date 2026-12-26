@@ -8,7 +8,8 @@ import java.util.Locale;
 /** T42: a day the way a person says it, « vendredi 8 janvier, dans 13 jours ». The year only when it is not this year or the next months. */
 public final class DayWords {
 
-    private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.FRANCE), FULL = DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.FRANCE);
+    private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.FRANCE), FULL = DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.FRANCE),
+            MONTH = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.FRANCE);
 
     private DayWords() {}
 
@@ -17,6 +18,9 @@ public final class DayWords {
         String said = d.format(Math.abs(ChronoUnit.DAYS.between(today, d)) > 183 ? FULL : DAY);
         return d.getDayOfMonth() == 1 ? said.replaceFirst(" 1 ", " 1er ") : said;
     }
+
+    /** « mars 2026 ». */
+    public static String month(LocalDate d) { return d.format(MONTH); }
 
     /** « vendredi 8 janvier, dans 13 jours », « vendredi 8 janvier, il y a 3 jours », « aujourd'hui, vendredi 8 janvier ». */
     public static String near(LocalDate d, LocalDate today) {

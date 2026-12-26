@@ -374,6 +374,7 @@ Tout se règle dans « Entreprise », onglet « Contrôles ». Sans réponse, HY
 | Y-09 | Peut-on déduire un retard, promettre des ouvriers payés pendant notre retard, ou ne payer qu'après le client ? (T177) | Avocat | HYDRA calcule et prévient ; une personne décide ; aucune règle de droit n'est affirmée | « Contrôles » |
 | Y-10 | Un message reçu le vendredi soir : le délai pour apporter commence-t-il le vendredi ou le jour ouvré suivant ? (T178) | Gérant | Le vendredi : le jour où il a parlé | le contrat du sous-traitant |
 | Y-11 | Une saisie refusée que personne ne renvoie jamais : la voix du refus est-elle gardée sans fin, ou supprimée après le délai ? (T197) | Gérant, avocat | Gardée : la saisie est encore « À corriger » | la protection des données |
+| Y-12 | Une relance envoyée par e-mail ou WhatsApp est-elle une preuve face à un client, un fournisseur ou un juge ? Faut-il aussi un envoi recommandé, et quand ? (T191) | Avocat | HYDRA garde la lettre, qui a dit l'avoir envoyée, quand et comment ; la copie avec cachet reste possible | la force des relances |
 
 ## Z. Déjà répondu ou mis de côté
 

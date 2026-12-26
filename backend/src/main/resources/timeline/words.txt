@@ -595,7 +595,7 @@ party_address = Adresse
 subject = Objet
 body = Texte
 their_ref = Leur référence
-channel = Moyen | HAND:Remis en main propre, POST:Poste avec accusé, EMAIL:E-mail, TUNEPS:TUNEPS
+channel = Moyen | HAND:Remis en main propre, POST:Poste avec accusé, EMAIL:E-mail, TUNEPS:TUNEPS, WHATSAPP:WhatsApp
 received_on = Reçu ou tamponné le | date
 answer_days = Jours pour la réponse | number
 reply_to_id = Répond à | ref:let_letter
@@ -603,6 +603,11 @@ model_id = Modèle | ref:let_model
 stop_id = Arrêt de chantier | ref:mkt_stop
 order_id = Ordre de service | ref:mkt_service_order
 claim_id = Réclamation | ref:mkt_claim
+about_kind = Relance pour | CLIENT_BILL:Décompte, SUPPLIER_ORDER:Commande, SUB_CONTRACT:Sous-traitant
+about_id = -
+lang = Langue | FR:Français, AR:Arabe
+sent_on = Dite envoyée le | date
+sent_by = Dit par | ref:app_user
 issued_at = Numéroté le | time
 issued_by = Numéroté par | ref:app_user
 closed_on = Terminé le | date
@@ -613,7 +618,7 @@ cancel_reason = Raison de l'annulation
 
 [let_file] Fichier du courrier (title = kind)
 letter_id = -
-kind = Type | STAMPED:Avec cachet, SCAN:Courrier reçu, ANNEX:Annexe
+kind = Type | STAMPED:Avec cachet, SCAN:Courrier reçu, ANNEX:Annexe, SENT:La lettre envoyée
 removed_at = Retiré le | time
 removed_by = Retiré par | ref:app_user
 
@@ -624,12 +629,17 @@ number_style = Écriture du numéro | PREFIX_YEAR:COU-2026-0021, NUMBER_YEAR:021
 stamp_days = Jours pour rapporter le cachet | number
 answer_days = Jours pour la réponse | number
 signatory = Signataire
+remind_days = Jours entre deux relances | number
+silent_days = Jours sans travail d'un sous-traitant | number
+remind_lang = Langue proposée pour une relance | FR:Français, AR:Arabe
 
 [let_model] Modèle de courrier (title = label)
 code = -
 label = Nom
 subject = Objet
 body = Texte
+subject_ar = Objet en arabe
+body_ar = Texte en arabe
 answer_days = Jours pour la réponse | number
 sort_order = -
 

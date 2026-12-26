@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 
-export type DossierKind = 'PAYMENT' | 'INVOICE' | 'ORDER' | 'DELIVERY' | 'CONTRACT' | 'ATTACHMENT' | 'ENTRY' | 'NEED' | 'MESSAGE';
+export type DossierKind = 'PAYMENT' | 'INVOICE' | 'ORDER' | 'DELIVERY' | 'CONTRACT' | 'ATTACHMENT' | 'ENTRY' | 'NEED' | 'MESSAGE' | 'LETTER';
 
 /** The address of a kind in « /dossier/… », in French like every page. */
-const SLUGS: Record<DossierKind, string> = { PAYMENT: 'paiement', INVOICE: 'facture', ORDER: 'commande', DELIVERY: 'livraison', CONTRACT: 'contrat', ATTACHMENT: 'attachement', ENTRY: 'papier', NEED: 'demande', MESSAGE: 'message' };
+const SLUGS: Record<DossierKind, string> = { PAYMENT: 'paiement', INVOICE: 'facture', ORDER: 'commande', DELIVERY: 'livraison', CONTRACT: 'contrat', ATTACHMENT: 'attachement', ENTRY: 'papier', NEED: 'demande', MESSAGE: 'message', LETTER: 'courrier' };
 export function dossierLink(kind: DossierKind, id: string): string { return `/dossier/${SLUGS[kind]}/${id}`; }
 export function dossierKind(slug: string): DossierKind | null { return (Object.keys(SLUGS) as DossierKind[]).find(k => SLUGS[k] === slug) ?? null; }
 
