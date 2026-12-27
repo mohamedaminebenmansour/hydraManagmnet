@@ -380,6 +380,7 @@ Tout se règle dans « Entreprise », onglet « Contrôles ». Sans réponse, HY
 | Y-15 | Quand une entreprise arrête HYDRA : combien de temps garder ses données, qui demande l'effacement, et que faut-il garder pour les impôts ou la CNSS ? (T201) | Gérant, avocat | HYDRA n'efface rien ; l'entreprise peut tout emporter elle-même | une durée, et qui signe la demande |
 | Y-16 | Au 31 décembre, quelle méthode pour la valeur du matériel non posé : dernier prix d'achat, ou prix moyen ? (T145) | Expert-comptable | dernier prix d'achat connu ce jour-là, écrit sur la page et dans l'Excel | le nom de la méthode |
 | Y-17 | Qui, sur un chantier, relit les mots en arabe de HYDRA ? Personne ne l'a encore fait. (T230, T248) | Gérant | les mots arabes sont éteints au départ ; chacun les allume sur son téléphone | le nom d'une personne, et les mots à corriger |
+| Y-18 | Faut-il montrer les avances données à un ouvrier à côté de ses jours travaillés ? Ce n'est jamais une paie. (T225) | Gérant | rien n'est montré | oui ou non, et qui peut le voir |
 
 ## Z. Déjà répondu ou mis de côté
 

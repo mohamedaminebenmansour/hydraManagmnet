@@ -49,7 +49,7 @@ Read on 26/12/2026. Most pages found are written by sellers: they say what exist
 | 9 | T222 | **Every list complete**: Excel and pages where they were missing | Bureau, magasin | first ten |
 | 10 | T223 | **One page of balances**, and the last design faults seen | Finance, gérant | first ten |
 | 11 | T224 | The touch pointage in the phone app, without network | Chef | needs the phone project |
-| 12 | T225 | Advances given to a person beside the days worked, never a pay | Bureau | after the owner answers Y-16 |
+| 12 | T225 | Advances given to a person beside the days worked, never a pay | Bureau | after the owner answers Y-18 |
 | 13 | T226 | Import the list of people and the first month from the company's Excel | Bureau | |
 | 14 | T227 | Machines by touch: present, down, gone; the picture of the counter | Chef | |
 | 15 | T228 | Planned against present: tomorrow's teams, chosen today | Conducteur | |

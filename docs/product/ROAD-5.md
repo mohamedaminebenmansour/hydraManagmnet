@@ -22,20 +22,20 @@ Read on 27/12/2026. Most pages are written by sellers.
 ## 3. The twenty steps
 | # | Task | Step | Who gains | State |
 |---|---|---|---|---|
-| 1 | T242 | **Chercher partout**: a number of cheque, invoice, order, delivery, letter, a name: one box finds the record | Bureau, finance | first ten |
-| 2 | T243 | **The pages of yesterday**: the same box, empty, shows the last pages opened on this device | All | first ten |
-| 3 | T244 | **« À la fin »**: what the chantier will leave if it continues like this, said while there is time | Gérant, chef de projet | first ten |
-| 4 | T145 | **« Matériel non posé »**: what is bought and not laid on 31/12, for the accountant | Comptable | first ten |
-| 5 | T239 | **The file of the works** for the client: one download with its list | Chef de projet | first ten |
-| 6 | T245 | **« Rapport du mois »** of a chantier: works, days, stops, tests, photos, no money, ready to print | Conducteur, client | first ten |
-| 7 | T246 | **The paper itself** joined to « Agréments » and « Papiers à renouveler » | Bureau, achats | first ten |
-| 8 | T247 | **« Nos fournisseurs »**: who delivers on the day, who refuses, whose price went up | Achats | first ten |
-| 9 | T248 | **Arabic, the rest of the site**: problems, week, my box, stops | Chef | first ten |
-| 10 | T240 | **« Ce prix ailleurs »**: what the same work was sold and bought on the other chantiers | Gérant, achats | first ten |
+| 1 | T242 | **Chercher partout**: a number of cheque, invoice, order, delivery, letter, a name: one box finds the record | Bureau, finance | built, `feature/route-5` |
+| 2 | T243 | **The pages of yesterday**: the same box, empty, shows the last pages opened on this device | All | built, `feature/route-5` |
+| 3 | T244 | **« À la fin »**: what the chantier will leave if it continues like this, said while there is time | Gérant, chef de projet | built, `feature/route-5` |
+| 4 | T145 | **« Matériel non posé »**: what is bought and not laid on 31/12, for the accountant | Comptable | built, `feature/route-5` |
+| 5 | T239 | **The file of the works** for the client: one download with its list | Chef de projet | built, `feature/route-5` |
+| 6 | T245 | **« Rapport du mois »** of a chantier: works, days, stops, tests, photos, no money, ready to print | Conducteur, client | built, `feature/route-5` |
+| 7 | T246 | **The paper itself** joined to « Agréments » and « Papiers à renouveler » | Bureau, achats | built, `feature/route-5` |
+| 8 | T247 | **« Nos fournisseurs »**: who delivers on the day, who refuses, whose price went up | Achats | built, `feature/route-5` |
+| 9 | T248 | **Arabic, the rest of the site**: problems, week, my box, stops | Chef | built, `feature/route-5` |
+| 10 | T240 | **« Ce prix ailleurs »**: what the same work was sold and bought on the other chantiers | Gérant, achats | built, `feature/route-5` |
 | 11 | T224 | The touch pointage and « La semaine » in the phone app, without network | Chef | needs the phone project |
 | 12 | T139 | Catalogue: Excel import by family | Achats | |
 | 13 | T137 | Catalogue: HYDRA reads the words of the supplier, a person confirms | Achats | |
-| 14 | T225 | Advances given to a person beside the days worked, never a pay | Bureau | after the owner answers Y-16 |
+| 14 | T225 | Advances given to a person beside the days worked, never a pay | Bureau | after the owner answers Y-18 |
 | 15 | T36 | « Offres »: price a tender from its bordereau | Gérant | after step 10; its spec is written |
 | 16 | T180 | The personal link of a subcontractor | Sous-traitant | three who want it |
 | 17 | T241 | The backup restored alone each month | Owner | needs the real server |

@@ -33,7 +33,7 @@ Read on 26/12/2026. Most pages are written by sellers. No text of the Tunisian d
 | 9 | T238 | **Papers that end**: cautions, insurance, certificates, visits, one list and a word 30 days before | Bureau | first ten |
 | 10 | T230 | **Arabic on the pages of the site** | Chef d'équipe | first ten |
 | 11 | T224 | The touch pointage and « La semaine » in the phone app, without network | Chef | needs the phone project |
-| 12 | T225 | Advances given to a person beside the days worked, never a pay | Bureau | after the owner answers Y-16 |
+| 12 | T225 | Advances given to a person beside the days worked, never a pay | Bureau | after the owner answers Y-18 |
 | 13 | T239 | The file of the works given to the client: plans, tests, agreements, in one download with its list | Chef de projet | after 7 and 8 |
 | 14 | T145 | Material: register for the accountant, what is not laid on 31/12 | Comptable | |
 | 15 | T139 | Catalogue: Excel import by family, two sheets of one material joined | Achats | |
