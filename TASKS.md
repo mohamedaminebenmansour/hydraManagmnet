@@ -226,6 +226,18 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T282 | **Road 7, step 22.** The papers of a difficult place (`docs/product/ROAD-7.md`) | — | todo | — | T231 |
 | T283 | **Road 7, step 23.** Points read from KML, GPX or DXF (`docs/product/ROAD-7.md`) | — | todo | — | T231 |
 | T284 | **Road 7, step 24.** The streets without network (`docs/product/ROAD-7.md`) | — | todo | — | T231 |
+| T300 | **The folder page can be read.** Titles visible at 390 px, no button over another text, same list as the register; the same for the cards of « Ouvrages » (`docs/modules/project/REVUE-2026-12-27.md` §3.1) | — | todo | — |  |
+| T301 | **« Règles » tells the truth.** The screen and the engine read a missing line the same way (`docs/modules/project/REVUE-2026-12-27.md` §3.2) | — | todo | — |  |
+| T302 | **Revisions never block.** Next free name, two people at once, an approved document goes back to draft (`docs/modules/project/REVUE-2026-12-27.md` §3.3) | — | todo | — |  |
+| T303 | **Default rights that match the work.** Plans for the chef de chantier, delivery notes for the magasinier, Finance for finance, « Peut déposer » on by default. The gérant accepts the change for a company already there (`docs/modules/project/REVUE-2026-12-27.md` §3.4) | — | todo | — |  |
+| T304 | **One place for « who does what ».** Job and place in the chantier; the four old roles leave the screen, « Admin » is removed and not repaired. After three people tried it (`docs/modules/project/REVUE-2026-12-27.md` §3.5) | — | todo | — | T231 |
+| T305 | **Creating a chantier refuses mistakes.** Double click, same code, dates, typed date, amount, text lost by « Fermer » (`docs/modules/project/REVUE-2026-12-27.md` §3.6) | — | todo | — |  |
+| T306 | **Delete an empty chantier, really close a finished one** (`docs/modules/project/REVUE-2026-12-27.md` §3.7) | — | todo | — |  |
+| T307 | **Adding a document in one step.** File first, title and type filled, French messages, the file is never lost (`docs/modules/project/REVUE-2026-12-27.md` §3.8) | — | todo | — |  |
+| T308 | **A person who left can be removed; phone and « Fonction » are kept** (`docs/modules/project/REVUE-2026-12-27.md` §3.9) | — | todo | — |  |
+| T309 | **A document can be renamed, approved and found** (Ctrl K, link to the register, delete that says what it does) (`docs/modules/project/REVUE-2026-12-27.md` §3.10) | — | todo | — | T302 |
+| T310 | **The company manages its folders.** Add, rename, hide; no codes on screen. After three people tried it (`docs/modules/project/REVUE-2026-12-27.md` §4) | — | todo | — | T231 |
+| T311 | **Remove the services nobody uses.** Check the phone app first (`docs/modules/project/REVUE-2026-12-27.md` §5) | — | todo | — |  |
 | T42 | **Road step 34.** What is missing: before the work of a subcontractor (G0), before the month closes (G7) | claude | done | `feature/what-is-missing-before` | T200 |
 | T66 | **New « Prévision »**: picture of the 13 weeks, minimum and lowest week, a line tried in another week by drag or buttons, nothing stored (`docs/modules/cash/prevision-13-semaines.md` PV11, D186). No migration | claude | done (PR #176) | `claude/project-thread-b5p9kp` | T31, T45 |
 | T67 | **Design study, step 1**: menu that can be narrowed, « Bon de caisse » button on site, right main button for finance, header number (`docs/product/design-study-2026-12/README.md`). Front only. Left: the five pages of the site manager | account2 | done (PR #191) | `feature/design-step-1` | T56, T58, T60 |
@@ -423,6 +435,8 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 | 10 | The old sentence that quoted the decree beside the agreement of the public buyer is now a question | `contract-proofs.component.ts` |
 
 ## Handoff notes
+- **Review of the base: chantier, folders, people (claude account2, 27/12/2026), asked by the owner.** Read `docs/modules/project/REVUE-2026-12-27.md`. No product code changed. Bugs are T300 to T311, `todo`. Start with T300 and T303: on a phone the documents have no title, and the chef de chantier cannot open the plans.
+  T304 and T310 wait for three people (T231). Not tried: a real phone, a real bordereau, an order with its visa.
 
 - **T259, T276, T277 (claude account2, 27/12/2026), asked by the owner.** Branch `feature/road-7-site` here (V194, D341 to D343) and `feature/site-place` in `hydra_v0`: **merge the one here first**, the phone works with both servers. Documents `docs/modules/place/voix-carte.md`, `hors-ligne.md`, `pieces.md` PC7 to PC9. Not tried on a real phone.
   Left: small pictures offline, a notice for a new voice, the Arabic words read by a person. Next useful step: three people (T231).

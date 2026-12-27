@@ -24,6 +24,7 @@ Chantiers and their team, the price schedule (bordereau) imported from Excel, th
 - The bordereau Excel file is kept as one document, one revision per import.
 
 ## 4. Read next, in this order
+00. `REVUE-2026-12-27.md` — review of the base (chantier, folders, people): what to keep, what is wrong, next five steps (T300 to T311)
 0. `page-du-chantier.md` — what the page of a chantier shows, and to whom (T72)
 0b. `identite-article.md` — one identity for the article, who says two names are the same (T87)
 0d. `articles-a-la-main.md` — one article added, removed, priced or stopped by hand (T91)
