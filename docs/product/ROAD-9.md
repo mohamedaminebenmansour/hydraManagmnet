@@ -14,7 +14,7 @@ A new module now makes it heavier and proves nothing. Target: usable every day a
 | `../modules/project/REVUE-2026-12-27.md` | Chantier, folders, people, documents (T300 to T311) |
 | `REVIEW-DAILY-WORK-2026-12-27.md` | One day of each job, screen by screen (T312 to T322) |
 | `ERP-COMPARISON-2026-12-27.md` | HYDRA beside other products, what not to copy |
-| Real workflow review (its own branch, waits for the owner) | HYDRA beside how the work is really done (T323 to T329, T331) |
+| `REAL-WORKFLOW-GAPS-2026-12-27.md` | HYDRA beside how the work is really done (T323 to T329, T331) |
 
 ## 2. How to work on it
 1. Take the first `todo` of the lowest wave whose « waits for » is empty. Write your name on it in `TASKS.md`, in your branch.
@@ -89,7 +89,7 @@ Not in code, only the owner: agreement signed (O6), lawyer and personal data (O1
 
 ### Wave 4 — after the month, only what users asked
 T304 and T310 (one place for who does what, folders of the company) · T322 (fewer choices: the day of each job on one page, the rest hidden until asked) ·
-T298, T299, T311 (dead code, duplicates, unused addresses) · T331 (small gaps of the real workflow: bank sheet, due date of a « traite », profit paid, default folders).
+T298, T299, T311 (dead code, duplicates, unused addresses) · T332 (approving waits for an upload) · T331 (small gaps of the real workflow: bank sheet, due date of a « traite », profit paid, default folders).
 
 ## 4. Frozen until the gate is passed
 New modules, tenders, price revision, BIM, a second chat, full accounting, any AI in the product (D160). A good idea becomes one line under wave 4.
