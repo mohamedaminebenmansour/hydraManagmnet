@@ -381,6 +381,7 @@ Tests: `backend/src/test/java/tn/hydra/<package>/`. Test DB: `hydra_test` on
 - `product/SUBCONTRACT-MODEL.md` — sous-traitance: own private workspace + shared contract, responsibility matrix per contract (paie, pointage, matériaux, stock, matériel) with presets, data classes and grants, relevé de compte, Tunisian legal points to verify
 - `product/PROGRESS-AND-METRE.md` — automatic progress along a tracé (PK, steps in sequence, GPS photos), three quantities (estimée / déclarée / validée), automatic checks, hybrid validation (auto / human / double / contradictoire), attachement + décompte from validated quantities
 - `product/PROJECT-MAP.md` — « Carte du projet »: layers, time slider history, « fiche du lieu », per-role layers, as-built export, PostGIS
+- `product/SITE-TO-MONEY.md` — the owner's whole idea on one page, for another account to analyse (T242, proposal): photo and step each day, real measure at the paper, structures cut into pieces, message on a place, evening report, what exists, questions
 - `product/roles/` — one file per role (README = index): problems, services, home screen, clicks, time gained, modules needed
 - `product/MODULE-SPEC-TEMPLATE.md` — spec every new module fills before code (`docs/modules/<module>/spec.md`)
 - `modules/line/` — « Tracés », **specification only** (T84): the place of the work, and how phone, article, attachement, décompte and forecast work together
