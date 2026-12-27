@@ -1,0 +1,105 @@
+package tn.hydra.place;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import tn.hydra.audit.EventLogService;
+import tn.hydra.common.BusinessRuleException;
+import tn.hydra.exception.BadRequestException;
+import tn.hydra.ticket.TicketPlaces;
+import tn.hydra.user.AppUser;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+/** T250, T251 (docs/modules/place/README.md): where the chantier is, its photos, its messages, its lines and its structures, on one page. */
+@Service
+public class SiteMap {
+
+    public record Photo(UUID entryId, String url, String title, String who, Instant at, BigDecimal lat, BigDecimal lng, BigDecimal accuracy) {}
+
+    /** background: streets drawn by OpenStreetMap. stockDays: under this number of days, the stock is said in the evening report. canSwitch: the gérant. */
+    public record Setting(boolean background, int stockDays, boolean canSwitch) {}
+
+    public record Position(BigDecimal lat, BigDecimal lng) {}
+
+    /** proposed: the last photo with a position, when nobody said where the chantier is. tickets, readers null: this person does not see the « signalements ». */
+    public record Page(List<PlaceAccess.Choice> sites, UUID projectId, Position position, Position proposed, List<Photo> photos, long unplaced, List<TicketPlaces.Spot> spots, List<TicketPlaces.Reader> readers,
+                       List<Lines.Line> lines, List<String> steps, List<Pieces.Structure> structures, List<PlaceAccess.Choice> free, Setting setting, boolean mayPlan, boolean maySay, boolean mayMessage) {}
+
+    public record Change(Boolean background, Integer stockDays) {}
+
+    private final JdbcTemplate jdbc;
+    private final PlaceAccess access;
+    private final Lines lines;
+    private final Pieces pieces;
+    private final TicketPlaces tickets;
+    private final EventLogService audit;
+
+    public SiteMap(JdbcTemplate jdbc, PlaceAccess access, Lines lines, Pieces pieces, TicketPlaces tickets, EventLogService audit) {
+        this.jdbc = jdbc;
+        this.access = access;
+        this.lines = lines;
+        this.pieces = pieces;
+        this.tickets = tickets;
+        this.audit = audit;
+    }
+
+    @Transactional(readOnly = true)
+    public Page page(AppUser me, UUID projectId) {
+        List<PlaceAccess.Choice> sites = access.sites(me);
+        UUID site = projectId != null ? access.site(me, projectId) : sites.isEmpty() ? null : sites.getFirst().id();
+        if (site == null) return new Page(sites, null, null, null, List.of(), 0, null, null, List.of(), List.of(), List.of(), List.of(), setting(me), false, false, false);
+        boolean reads = access.may(me, site, "TICKET_READ"), plan = access.may(me, site, PlaceAccess.PLAN);
+        List<Photo> photos = photos(me, site);
+        Position said = jdbc.query("select lat, lng from project where id = ? and org_id = ? and lat is not null", (rs, i) -> new Position(rs.getBigDecimal(1), rs.getBigDecimal(2)), site, me.getOrgId()).stream().findFirst().orElse(null);
+        long unplaced = jdbc.queryForObject("select count(*) from site_media m join site_entry e on e.id = m.entry_id where e.org_id = ? and e.project_id = ? and e.kind = 'WORK' and e.status <> 'REFUSED' and m.kind = 'PHOTO' "
+                + "and (e.lat is null or e.position_mocked) and e.captured_at > now() - interval '60 days'", Long.class, me.getOrgId(), site);
+        return new Page(sites, site, said, said == null && !photos.isEmpty() ? new Position(photos.getFirst().lat(), photos.getFirst().lng()) : null, photos, unplaced, reads ? tickets.of(me, site) : null,
+                reads ? tickets.readers(me, site) : null, lines.of(me, site), lines.steps(me.getOrgId()), pieces.of(me, site), plan ? pieces.free(me, site) : List.of(), setting(me), plan,
+                access.may(me, site, PlaceAccess.SAY), reads && access.may(me, site, "TICKET_WRITE"));
+    }
+
+    /** Photos of the work, sixty days, the last ones first. A position that the phone said false is not shown. */
+    private List<Photo> photos(AppUser me, UUID site) {
+        return jdbc.query("""
+                select e.id, m.id, coalesce(e.article_label, e.note, ''), coalesce(u.full_name, u.email), e.captured_at, e.lat, e.lng, e.accuracy_m from site_entry e join app_user u on u.id = e.author_id
+                  join lateral (select x.id from site_media x join document_revision r on r.document_id = x.document_id and r.mime_type like 'image/%' where x.entry_id = e.id order by x.created_at limit 1) m on true
+                 where e.org_id = ? and e.project_id = ? and e.kind = 'WORK' and e.status <> 'REFUSED' and e.lat is not null and not e.position_mocked and e.captured_at > now() - interval '60 days'
+                 order by e.captured_at desc limit 200
+                """, (rs, i) -> new Photo(rs.getObject(1, UUID.class), "/api/site-days/photos/" + rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4), rs.getTimestamp(5).toInstant(), rs.getBigDecimal(6),
+                rs.getBigDecimal(7), rs.getBigDecimal(8)), me.getOrgId(), site);
+    }
+
+    Setting setting(AppUser me) {
+        boolean owner = Boolean.TRUE.equals(me.getIsOwner());
+        return jdbc.query("select background, stock_days from place_setting where org_id = ?", (rs, i) -> new Setting(rs.getBoolean(1), rs.getInt(2), owner), me.getOrgId()).stream().findFirst().orElse(new Setting(false, 5, owner));
+    }
+
+    /** PL3: the gérant alone: with the background, the browser of each person asks a server outside HYDRA for the area looked at. */
+    @Transactional
+    public void change(AppUser me, Change c) {
+        if (!Boolean.TRUE.equals(me.getIsOwner())) throw new BusinessRuleException("OWNER_ONLY", "Seul le gérant change ces réglages.");
+        Setting now = setting(me);
+        boolean background = c == null || c.background() == null ? now.background() : c.background();
+        int days = c == null || c.stockDays() == null ? now.stockDays() : c.stockDays();
+        if (days < 1 || days > 60) throw new BadRequestException("STOCK_DAYS", "De 1 à 60 jours.");
+        jdbc.update("""
+                insert into place_setting (org_id, background, stock_days, changed_by) values (?, ?, ?, ?)
+                on conflict (org_id) do update set background = excluded.background, stock_days = excluded.stock_days, changed_by = excluded.changed_by, changed_at = now()
+                """, me.getOrgId(), background, days, me.getId());
+        audit.log("PLACE_SETTING_CHANGED", "place_setting", me.getOrgId(), "{\"background\":" + background + ",\"stockDays\":" + days + "}");
+    }
+
+    @Transactional
+    public void place(AppUser me, UUID projectId, Position p) {
+        access.require(me, projectId, PlaceAccess.PLAN);
+        if (p == null || p.lat() == null || p.lng() == null || p.lat().abs().doubleValue() > 90 || p.lng().abs().doubleValue() > 180) {
+            throw new BadRequestException("PLACE_POSITION", "Collez deux nombres : la latitude puis la longitude, comme 36.80, 10.18.");
+        }
+        jdbc.update("update project set lat = ?, lng = ? where id = ? and org_id = ?", p.lat(), p.lng(), projectId, me.getOrgId());
+        audit.log("PROJECT_PLACED", "project", projectId, "{}");
+    }
+}

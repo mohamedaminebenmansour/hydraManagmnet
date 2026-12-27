@@ -61,13 +61,15 @@ public class DemoTerrainScenario implements DemoScenario {
     private final WeekTasks week;
     private final Meetings meetings;
     private final DatedPapers papers;
+    private final DemoPlaces spots;
 
     @Value("${HYDRA_DEMO_MONEY:false}")
     private boolean enabled;
 
     public DemoTerrainScenario(JdbcTemplate jdbc, SubcontractAccess people, ContractService contracts, AttachmentService attachments, SiteTeams teams,
-                               SiteDayService days, Breakdowns breakdowns, SiteRequestAsk needs, ExtraService extras, CompanyLists lists, CrewNames names, WeekTasks week, Meetings meetings, DatedPapers papers) {
+                               SiteDayService days, Breakdowns breakdowns, SiteRequestAsk needs, ExtraService extras, CompanyLists lists, CrewNames names, WeekTasks week, Meetings meetings, DatedPapers papers, DemoPlaces spots) {
         this.papers = papers;
+        this.spots = spots;
         this.meetings = meetings;
         this.week = week;
         this.names = names;
@@ -105,6 +107,7 @@ public class DemoTerrainScenario implements DemoScenario {
         asked(ctx, digger);
         week(ctx);
         meeting(ctx);
+        spots.seed(ctx, article(ctx, 3));
         log.info("[DemoTerrainScenario] done — 1 contract, 2 attachements, 1 team, 3 sheets, 1 breakdown, 2 needs, 1 extra work");
     }
 

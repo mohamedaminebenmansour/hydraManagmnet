@@ -158,3 +158,12 @@
 {factureId} = facture
 {articleId} = project_article
 {a} = project_article
+/api/places/sites/{projectId}/position = project
+/api/places/photos/{documentId} = document
+/api/places/lines/{id} = lin_line
+/api/places/lines/{id}/near = lin_line
+/api/places/lines/{id}/seen = lin_line
+/api/places/lines/{id}/measures = lin_line
+/api/places/seen/{id} = lin_seen
+/api/places/pieces/{id} = pce_piece
+/api/places/steps/{id} = pce_step
