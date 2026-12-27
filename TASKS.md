@@ -848,3 +848,6 @@ Older notes: `docs/archive/handoff-notes-2026-12.md` (history, do not read it to
   « Reçu » button missing, finance steps not sent to the treasurer (V74 `hydra_holds_role`), treasurer could not propose a RIB, sign of
   a transfer seen from the box that receives it, approval steps in French (V73), amounts with 3 decimals, menu as a drawer on a phone. Next migration V75.
   Left for the owner: a site manager with `CASH_READ` sees the bank account and its balance; a month can be closed before it ends.
+
+- **Quantities, words, document list (27/12/2026).** Branch `fix/screens-quantities-words`, screens only. Done: `hydra-number-input` keeps every digit of a quantity typed with a dot or a comma; a payment no longer says « coûts » when the invoice is the cost; the list of documents is readable on a phone, and « Nouvelle révision » and « Supprimer » are on the page of the document.
+  Left: 100 old decimal boxes counted by the guard; a payment to a subcontractor without an invoice may still say « coûts » (`ChainQuery`). Not tried on a real phone.
