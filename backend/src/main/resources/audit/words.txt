@@ -134,6 +134,7 @@ A SITE_ENTRY_REFUSED = Saisie de terrain refusée
 A DOCUMENT_CREATED = Document créé
 A DOCUMENT_UPLOADED = Document déposé
 A DOCUMENT_REVISION_UPLOADED = Nouvelle révision déposée
+A DOCUMENT_BACK_TO_DRAFT = Document remis en brouillon : nouvelle révision à valider
 A DOCUMENT_UPDATED = Document modifié
 A DOCUMENT_DELETED = Document supprimé
 A DOCUMENT_TICKET_LINKED = Document lié à un signalement

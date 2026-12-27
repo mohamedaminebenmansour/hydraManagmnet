@@ -27,6 +27,10 @@ public interface DocumentRepository extends JpaRepository<Document, UUID>,
             """)
     Optional<Document> findByIdAndOrgId(@Param("id") UUID id, @Param("orgId") UUID orgId);
 
+    /** Holds the document until the end of the transaction: who changes its revisions goes one after the other (T302). */
+    @Query(value = "select d.id from document d where d.id = :id and d.org_id = :orgId for update", nativeQuery = true)
+    Optional<UUID> lock(@Param("id") UUID id, @Param("orgId") UUID orgId);
+
     /**
      * Exact internal-reference lookup within the org (same eager graph as
      * {@link #findByIdAndOrgId}).

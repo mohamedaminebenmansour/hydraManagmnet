@@ -61,7 +61,8 @@ export const ACTIONS: Record<string, string> = {
   SITE_PAPER_CHANGED: 'Type d\'un papier changé',
   SITE_ENTRY_CREATED: 'Saisie de terrain envoyée', SITE_ENTRY_ACCEPTED: 'Saisie de terrain acceptée', SITE_ENTRY_REFUSED: 'Saisie de terrain refusée',
   // documents
-  DOCUMENT_CREATED: 'Document créé', DOCUMENT_UPLOADED: 'Document déposé', DOCUMENT_REVISION_UPLOADED: 'Nouvelle révision déposée', DOCUMENT_UPDATED: 'Document modifié',
+  DOCUMENT_CREATED: 'Document créé', DOCUMENT_UPLOADED: 'Document déposé', DOCUMENT_REVISION_UPLOADED: 'Nouvelle révision déposée', DOCUMENT_BACK_TO_DRAFT: 'Document remis en brouillon : nouvelle révision à valider',
+  DOCUMENT_UPDATED: 'Document modifié',
   DOCUMENT_DELETED: 'Document supprimé', DOCUMENT_TICKET_LINKED: 'Document lié à un signalement', DOCUMENT_ATTACHED_TO_MOVEMENT: 'Pièce jointe à une opération',
   FOLDER_ACCESS_SEEDED: 'Accès aux dossiers préparés', FOLDER_ACCESS_GRANTED: 'Accès à un dossier accordé', FOLDER_ACCESS_REVOKED: 'Accès à un dossier retiré',
   FINANCE_FOLDER_CREATED: 'Dossier Finance créé', STOCK_FOLDER_CREATED: 'Dossier Stock créé', TAG_CREATED: 'Étiquette créée', TAG_DELETED: 'Étiquette supprimée',
