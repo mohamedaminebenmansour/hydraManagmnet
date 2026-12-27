@@ -289,6 +289,7 @@ GET /api/projects/{id}/me = everybody
 GET /api/projects/{id}/members = everybody
 GET /api/projects/{projectId}/articles/{articleId} = everybody
 GET /api/projects/{projectId}/articles/{articleId}/picture = everybody
+GET /api/projects/{projectId}/articles/{articleId}/prices-elsewhere = everybody
 GET /api/projects/{projectId}/bordereau/articles = everybody
 GET /api/projects/{projectId}/bordereau/compare = everybody
 GET /api/projects/{projectId}/bordereau/versions = everybody

@@ -181,7 +181,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T237 | **Road 4, step 8.** « Agréments » of material by the client (`docs/product/ROAD-4.md`) | claude | review | `feature/material-agreements` | T236 |
 | T238 | **Road 4, step 9.** Papers that end, one list (`docs/product/ROAD-4.md`) | claude | review | `feature/papers-that-end` | T237 |
 | T239 | **Road 4, step 13.** File of the works given to the client (`docs/product/ROAD-4.md`) | claude | review | `feature/route-5` | T237 |
-| T240 | **Road 4, step 16.** What one metre really cost, beside the next offer (`docs/product/ROAD-4.md`) | — | todo | — | two finished chantiers |
+| T240 | **Road 4, step 16.** What one metre really cost, beside the next offer (`docs/product/ROAD-4.md`) | claude | review | `feature/route-5` | two finished chantiers |
 | T241 | **Road 4, step 17.** Backup restored alone each month (`docs/product/ROAD-4.md`) | — | todo | — | the real server |
 | T242 | **Road 5, step 1.** Search everything from one box (`docs/product/ROAD-5.md`) | claude | review | `feature/route-5` | — |
 | T243 | **Road 5, step 2.** The last pages opened, in the same box (`docs/product/ROAD-5.md`) | claude | review | `feature/route-5` | T242 |
@@ -389,6 +389,7 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 ## Handoff notes
 
 - **Road 5 (claude, 27/12/2026): T242, T243, T244, T145, T239, T245, T246, T247, T248, T240, asked by the owner.** Plan `docs/product/ROAD-5.md`. One branch for the ten, `feature/route-5`, one commit per step, one pull request, as the owner wants.
+- **T240: branch `feature/route-5`.** « Ce prix ailleurs » on the page of an article: sold and paid on the other chantiers, same words and same unit (docs/modules/project/prix-ailleurs.md, D327)
 - **T247: branch `feature/route-5`.** « Nos fournisseurs »: late, refused at the gate, prices gone up, over a period, with Excel (docs/modules/purchase/fournisseurs.md, D326)
 - **T245: branch `feature/route-5`.** « Rapport du mois »: works, hours, stops, tests, material, photos of one month, to print (docs/modules/field/rapport-du-mois.md, D325)
 - **T239: branch `feature/route-5`.** « Dossier pour le client » in « Fin de chantier »: good tests, accepted material, plans, PV, in one ZIP with its list (docs/modules/market/dossier-client.md, D324)

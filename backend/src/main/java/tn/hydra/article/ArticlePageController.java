@@ -21,8 +21,10 @@ public class ArticlePageController {
     private final BordereauService bordereau;
     private final MarketAccess people;
     private final ArticlePageQuery query;
+    private final PriceElsewhere elsewhere;
 
-    public ArticlePageController(BordereauService bordereau, MarketAccess people, ArticlePageQuery query) {
+    public ArticlePageController(BordereauService bordereau, MarketAccess people, ArticlePageQuery query, PriceElsewhere elsewhere) {
+        this.elsewhere = elsewhere;
         this.bordereau = bordereau;
         this.people = people;
         this.query = query;
@@ -37,6 +39,11 @@ public class ArticlePageController {
         return query.page(me, projectId, articleId, new ArticlePageQuery.Sight(ClientPrices.seen(auth), may(me, projectId, "MARKET_READ"), may(me, projectId, "COST_READ"),
                 contracts, may(me, projectId, "STOCK_VIEW") || may(me, projectId, "PURCHASE_READ"), contracts || hours, hours));
     }
+
+    /** T240 « Ce prix ailleurs ». */
+    @GetMapping("/{articleId}/prices-elsewhere")
+    @PreAuthorize("hasAuthority('PERM_PROJECT_READ')")
+    public PriceElsewhere.Page elsewhere(@PathVariable UUID projectId, @PathVariable UUID articleId, Authentication auth) { return elsewhere.read(auth, projectId, articleId); }
 
     /** Holds the right, and sees this chantier with it. */
     private boolean may(AppUser me, UUID projectId, String right) {
