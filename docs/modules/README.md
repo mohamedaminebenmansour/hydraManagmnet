@@ -13,6 +13,7 @@ Working on a module? Open **its `README.md` only**, then the documents it names.
 | [`tender`](tender/README.md) | Offres : répondre à un appel d'offres (**spécification seulement**) | — |
 | [`cost`](cost/README.md) | Coûts par lot | `/couts`, `/couts/depenses` |
 | [`field`](field/README.md) | Saisies de terrain, Fiches du jour, Ma caisse | `/terrain`, `/fiches`, `/ma-caisse` |
+| [`place`](place/README.md) | Avancement : « Ce soir », lignes, ouvrages en morceaux, carte | `/ce-soir`, `/avancement` |
 | [`project`](project/README.md) | Chantiers, bordereau, ouvrages | `/projects`, `/projects/:id` |
 | [`line`](line/README.md) | Tracés : le lieu des travaux (**spécification seulement**) | — |
 | [`process`](process/README.md) | Circuits de visa, Mes actions | `/mes-actions`, `/processus` |
