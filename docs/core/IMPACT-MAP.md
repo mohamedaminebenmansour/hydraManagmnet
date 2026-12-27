@@ -34,7 +34,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `check_decision` | V95 | check | — |  |
 | `check_month` | V98 | check | — |  |
 | `check_setting` | V95 | check | dossier |  |
-| `company_list_item` | V119 | guard | market, quality, stock |  |
+| `company_list_item` | V119 | guard | field, market, quality, stock |  |
 | `company_profile` | V54 | cash, organization, process, purchase | config, field, letter, market, start, subcontract, takeout | ⚠ |
 | `company_start_mark` | V154 | start | auth |  |
 | `control_pass` | V119 | guard | dossier, process, purchase |  |
@@ -88,7 +88,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `let_setting` | V123 | letter | — |  |
 | `machine_breakdown` | V164 | machine | field, timeline |  |
 | `machine_paper` | V164 | machine | — |  |
-| `material_approval` | V187 | purchase | — |  |
+| `material_approval` | V187 | purchase | market |  |
 | `mkt_bill_step` | V107 | market | — |  |
 | `mkt_caution` | V110 | market | letter |  |
 | `mkt_claim` | V124 | market | letter |  |
@@ -119,7 +119,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `notice_sent` | V103 | notice | — |  |
 | `notice_setting` | V103 | notice | — |  |
 | `number_format` | V121 | common | — |  |
-| `organization` | V1 | config | cash, dossier, letter, market, organization, purchase, subcontract, takeout, tax, trial, user, voice, withholding |  |
+| `organization` | V1 | config | cash, dossier, field, letter, market, organization, purchase, subcontract, takeout, tax, trial, user, voice, withholding |  |
 | `ouvrage` | V36 | project | ticket |  |
 | `party` | V20 | cash, config, withholding | article, check, cost, dossier, field, find, letter, machine, market, mobile, need, opening, period, process, purchase, start, stock, subcontract, tax, ticket, timeline, trial, voice | ⚠ |
 | `party_rib` | V72 | cash | process |  |
@@ -154,7 +154,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `purchase_tax` | V114 | purchase | cash, withholding |  |
 | `purchase_tax_value` | V114 | purchase | — |  |
 | `push_device` | V171 | notice, security | — | ⚠ |
-| `quality_test` | V119 | quality | — |  |
+| `quality_test` | V119 | quality | field, market |  |
 | `role` | V1 | config, role | auth, dossier, need, process, project, security, start, ticket, timeline, user |  |
 | `role_permission` | V1 | config, role | cash, field, process, project, security |  |
 | `second_step` | V133 | auth | — |  |
@@ -199,7 +199,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `stock_exit` | V129 | stock | article |  |
 | `stock_exit_line` | V129 | stock | article, need |  |
 | `stock_exit_photo` | V129 | stock | — |  |
-| `stock_item` | V30 | stock | article, config, field, find, imports, letter, machine, need, purchase, subcontract, timeline |  |
+| `stock_item` | V30 | stock | article, config, field, find, imports, letter, machine, market, need, purchase, subcontract, timeline |  |
 | `stock_location` | V30 | stock | field, need, purchase, subcontract |  |
 | `stock_move` | V30 | — | article, machine, need, purchase, stock, subcontract |  |
 | `stock_move_document` | V31 | stock | — |  |

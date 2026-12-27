@@ -186,7 +186,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T242 | **Road 5, step 1.** Search everything from one box (`docs/product/ROAD-5.md`) | claude | review | `feature/route-5` | — |
 | T243 | **Road 5, step 2.** The last pages opened, in the same box (`docs/product/ROAD-5.md`) | claude | review | `feature/route-5` | T242 |
 | T244 | **Road 5, step 3.** « À la fin »: what the chantier will leave (`docs/product/ROAD-5.md`) | claude | review | `feature/route-5` | — |
-| T245 | **Road 5, step 6.** « Rapport du mois » for the client, without money (`docs/product/ROAD-5.md`) | — | todo | — | — |
+| T245 | **Road 5, step 6.** « Rapport du mois » for the client, without money (`docs/product/ROAD-5.md`) | claude | review | `feature/route-5` | — |
 | T246 | **Road 5, step 7.** The paper joined to « Agréments » and « Papiers à renouveler » (`docs/product/ROAD-5.md`) | claude | review | `feature/route-5` | T238 |
 | T247 | **Road 5, step 8.** « Nos fournisseurs »: on time, refused, prices (`docs/product/ROAD-5.md`) | — | todo | — | — |
 | T248 | **Road 5, step 9.** Arabic, the rest of the site (`docs/product/ROAD-5.md`) | — | todo | — | T230 |
@@ -389,6 +389,7 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 ## Handoff notes
 
 - **Road 5 (claude, 27/12/2026): T242, T243, T244, T145, T239, T245, T246, T247, T248, T240, asked by the owner.** Plan `docs/product/ROAD-5.md`. One branch for the ten, `feature/route-5`, one commit per step, one pull request, as the owner wants.
+- **T245: branch `feature/route-5`.** « Rapport du mois »: works, hours, stops, tests, material, photos of one month, to print (docs/modules/field/rapport-du-mois.md, D325)
 - **T239: branch `feature/route-5`.** « Dossier pour le client » in « Fin de chantier »: good tests, accepted material, plans, PV, in one ZIP with its list (docs/modules/market/dossier-client.md, D324)
 - **T246: branch `feature/route-5`.** One paper joined to a line of « Agréments » and « Papiers à renouveler », seen, replaced (D323, V189, `hydra-paper`)
 - **T145: branch `feature/route-5`.** « Matériel non posé » at any day, per chantier, with value and Excel (docs/modules/stock/non-pose.md, D322). Left of M4: the numbered register, the count at the closing

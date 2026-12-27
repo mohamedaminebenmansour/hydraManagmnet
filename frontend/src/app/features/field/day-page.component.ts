@@ -32,6 +32,7 @@ import { addDays, idleText, lineText, longDay, qty, todayInTunis } from './site-
         @if (day() < today) { <hydra-button [link]="link(1)" label="Jour d'après" /> }
         @if (tests) { <hydra-button icon="count" link="/essais-chantier" [params]="{ nouveau: site(), jour: day() }" label="Essai" /> }
         @if (extras) { <hydra-button icon="add" link="/travaux-en-plus" [params]="{ nouveau: site(), jour: day() }" label="Travail en plus" /> }
+        <hydra-button kind="quiet" icon="document" [link]="'/rapport/' + site() + '/' + day().slice(0, 7)" label="Rapport du mois" />
         <hydra-button kind="quiet" link="/fiches" [params]="{ projectId: site() }" label="Toutes les fiches" />
       </nav>
       @if (failed()) { <hydra-error text="Impossible de lire cette journée." (retry)="load()" /> }

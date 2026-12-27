@@ -1,6 +1,7 @@
 package tn.hydra.field;
 
 import org.springframework.core.io.Resource;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -22,6 +23,7 @@ import org.springframework.web.multipart.MultipartFile;
 import tn.hydra.document.service.DownloadFile;
 
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.UUID;
 
@@ -51,8 +53,11 @@ public class SiteDayController {
     private final SiteDayStory story;
     private final SiteConditionService conditions;
 
+    private final SiteMonth month;
+
     public SiteDayController(SiteEntryQuery people, SiteDayQuery query, SiteDayService service, SiteResourceService resources,
-                             SiteDayStory story, SiteConditionService conditions) {
+                             SiteDayStory story, SiteConditionService conditions, SiteMonth month) {
+        this.month = month;
         this.conditions = conditions;
         this.story = story;
         this.people = people;
@@ -90,6 +95,13 @@ public class SiteDayController {
     public SiteDayStory.Day day(@RequestParam UUID projectId, @RequestParam LocalDate day, Authentication auth) {
         boolean stock = auth.getAuthorities().stream().anyMatch(a -> "PERM_STOCK_VIEW".equals(a.getAuthority()) || "PERM_FIELD_CHECK".equals(a.getAuthority()));
         return story.day(people.me(auth), projectId, day, stock);
+    }
+
+    /** T245 « Rapport du mois ». */
+    @GetMapping("/month")
+    @PreAuthorize(READ)
+    public SiteMonth.Page month(@RequestParam UUID projectId, @RequestParam @DateTimeFormat(pattern = "yyyy-MM") YearMonth month, Authentication auth) {
+        return this.month.read(auth, people.me(auth), projectId, month);
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

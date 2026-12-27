@@ -190,6 +190,8 @@ export const PAGES: Routes = [
     loadComponent: () => import('./features/field/days.component').then(m => m.DaysComponent) },
   { path: 'fiches/:projectId/:day', canActivate: [permGuard(PERM.SITE_DAY_READ)],
     loadComponent: () => import('./features/field/day-page.component').then(m => m.DayPageComponent) },
+  { path: 'rapport/:projectId/:month', canActivate: [permGuard(PERM.SITE_DAY_READ)],
+    loadComponent: () => import('./features/field/month-report.component').then(m => m.MonthReportComponent) },
   // T164: « J'ai besoin de… »
   { path: 'besoins', canActivate: [permGuard(PERM.FIELD_CREATE, PERM.FIELD_CHECK, PERM.STOCK_MOVE, PERM.PURCHASE_WRITE, PERM.SITE_DAY_READ)],
     loadComponent: () => import('./features/need/needs.component').then(m => m.NeedsComponent) },
