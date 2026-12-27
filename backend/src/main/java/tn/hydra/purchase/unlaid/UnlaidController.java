@@ -1,4 +1,4 @@
-package tn.hydra.stock.unlaid;
+package tn.hydra.purchase.unlaid;
 
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;

@@ -1,4 +1,4 @@
-package tn.hydra.stock.unlaid;
+package tn.hydra.purchase.unlaid;
 
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;

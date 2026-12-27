@@ -1,4 +1,4 @@
-package tn.hydra.stock.unlaid;
+package tn.hydra.purchase.unlaid;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;

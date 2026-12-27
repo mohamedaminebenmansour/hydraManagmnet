@@ -4,6 +4,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tn.hydra.exception.BadRequestException;
 import tn.hydra.exception.ResourceNotFoundException;
 import tn.hydra.user.AppUser;
 
@@ -114,6 +115,14 @@ public class SiteMonth {
                 (rs, i) -> new Photo("/api/site-days/photos/" + rs.getObject(1, UUID.class), rs.getString(2), rs.getDate(3).toLocalDate()), org, projectId, from, to);
         return new Page(h.company(), projectId, h.project(), h.client(), month.toString(), works, waiting == null ? 0 : waiting, sheets == null ? 0 : sheets, sum(hours, "PEOPLE"), sum(hours, "MACHINE"), hours, stops, lost == null ? 0 : lost, tests, materials,
                 photos.stream().sorted(java.util.Comparator.comparing(Photo::day)).toList());
+    }
+
+    static YearMonth of(String month) {
+        try {
+            return YearMonth.parse(month);
+        } catch (java.time.format.DateTimeParseException bad) {
+            throw new BadRequestException("MONTH_INVALID", "Mois inconnu : écrivez-le comme 2026-03.");
+        }
     }
 
     private static BigDecimal sum(List<Hours> hours, String kind) { return hours.stream().filter(x -> x.kind().equals(kind)).map(Hours::hours).reduce(BigDecimal.ZERO, BigDecimal::add); }

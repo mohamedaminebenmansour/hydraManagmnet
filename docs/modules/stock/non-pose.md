@@ -1,6 +1,7 @@
 # « Matériel non posé » (T145, MV23, D322)
 
 Who gains: the accountant. On 31 December they ask, chantier by chantier, what was bought and is not in the ground. Today somebody counts the invoices again for two days.
+In the menu: « Non posé (inventaire) », so that « matériel » still opens the page of the stock.
 Now: Matériel → Non posé → « Au 31/12/2026 » → Exporter Excel. Three presses.
 
 | Rule | |
@@ -19,4 +20,4 @@ Example (`UnlaidTest`): 1 000 m came, 600 m given to ST-A, 540 laid: 400 + 60 = 
 
 **The accountant decides the method.** NCT 04 accepts the average cost or first in, first out; HYDRA gives the last price and says so. Question Y-16: which one does the accountant want?
 Not here: a count of what is really on the ground (« comptage »), the numbered register, tools with a number (MV2). Material used by our own teams leaves the store as used and is not counted.
-Code: back `stock/unlaid/`, `GET /api/stock/unlaid`; front `features/stock/unlaid/`. No migration.
+Code: back `purchase/unlaid/` (it needs the prices: `purchase` uses `stock`, never the other way), `GET /api/stock/unlaid`; front `features/stock/unlaid/`. No migration.

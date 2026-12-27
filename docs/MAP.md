@@ -254,7 +254,7 @@ V188 dated_paper (T238, D318: `dated_paper`; back `letter/dated/`, `/api/dated-p
 T230 words in Arabic (D319, no migration: front `core/arabic-words.ts`, `core/arabic.service.ts`, `shared/ui/arabic.component.ts`; switch in `features/shell/account-menu.component.ts`; document `docs/core/arabe.md`; test `core/arabic.spec.ts`)
 R5 T242, T243 search everywhere (D320, no migration: back `find/`, `/api/find`; front `features/shell/page-finder.component.ts`, `core/recent-pages.ts`; document `docs/modules/platform/chercher-partout.md`; test `RecordFinderTest`)
 R5 T244 what the chantier leaves at the end, forecast (D321, TB13; `ClientMargin.atEnd`; test `ForecastAtEndTest`)
-R5 T145 material not laid on 31/12 (D322, no migration: back `stock/unlaid/`, page `/stock/non-pose`; document `docs/modules/stock/non-pose.md`; test `UnlaidTest`)
+R5 T145 material not laid on 31/12 (D322, no migration: back `purchase/unlaid/`, page `/stock/non-pose`; document `docs/modules/stock/non-pose.md`; test `UnlaidTest`)
 R5 T246 the paper joined to agreements and dated papers (D323, V189 `material_approval.document_id`, `dated_paper.document_id`; front `hydra-paper`; test `PaperOfALineTest`)
 R5 T239 file of the works for the client (D324, no migration: `market/ClientFile`, `/api/markets/{id}/client-file`; document `docs/modules/market/dossier-client.md`; test `ClientFileTest`)
 R5 T245 report of the month of a chantier (D325, no migration: `field/SiteMonth`, `GET /api/site-days/month`, page `/rapport/<chantier>/<mois>`; document `docs/modules/field/rapport-du-mois.md`; test `SiteMonthTest`)

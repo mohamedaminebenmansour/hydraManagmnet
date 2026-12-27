@@ -1,7 +1,6 @@
 package tn.hydra.field;
 
 import org.springframework.core.io.Resource;
-import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -23,7 +22,6 @@ import org.springframework.web.multipart.MultipartFile;
 import tn.hydra.document.service.DownloadFile;
 
 import java.time.LocalDate;
-import java.time.YearMonth;
 import java.util.List;
 import java.util.UUID;
 
@@ -100,8 +98,8 @@ public class SiteDayController {
     /** T245 « Rapport du mois ». */
     @GetMapping("/month")
     @PreAuthorize(READ)
-    public SiteMonth.Page month(@RequestParam UUID projectId, @RequestParam @DateTimeFormat(pattern = "yyyy-MM") YearMonth month, Authentication auth) {
-        return this.month.read(auth, people.me(auth), projectId, month);
+    public SiteMonth.Page month(@RequestParam UUID projectId, @RequestParam String month, Authentication auth) {
+        return this.month.read(auth, people.me(auth), projectId, SiteMonth.of(month));
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
