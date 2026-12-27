@@ -7,7 +7,7 @@ Update this file **in the same branch** as the work. Newest handoff note first.
 **Current phase (27/12/2026): repair, then one real month.** Five reviews on one day say the same: stop adding.
 **The order of work is `docs/product/ROAD-9.md`**: waves, lanes that can run together, the gate. ROAD.md to ROAD-7.md are history. Take the first `todo` of the lowest wave.
 **Next**, in this order: 1. finish wave 1 (T291b, T323, T297); 2. wave 2; 3. three people (T231) and the real data protected (O6, O9 to O12); 4. one real month beside the Excel (T12). No new module before.
-Next free on 27/12/2026: task **T334**, decision **D351**, migration **V196**.
+Next free on 27/12/2026: task **T333**, decision **D351**, migration **V196**.
 The order is a proposal of account2; the owner may change it at any time.
 
 ## Road (what we build, and when; the detail is in each task)
@@ -275,7 +275,6 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T330 | **A document follows its chantier** (`docs/product/ROAD-9.md`) | claude account2 | done | `fix/documents-of-the-chantier` |  |
 | T331 | Small gaps of the real workflow (`docs/product/ROAD-9.md`) | — | todo | — | T12 |
 | T332 | Approving a document waits for a file being uploaded on it: `DocumentService.update` takes `DocumentRepository.lock` (`docs/product/ROAD-9.md`) | — | todo | — | T302 |
-| T333 | **People and roles**: each one gives and changes only inside their own rights, a role that changes is applied at once (`docs/modules/user/README.md` §3). No migration | claude account2 | done | `fix/people-and-roles` |  |
 | T42 | **Road step 34.** What is missing: before the work of a subcontractor (G0), before the month closes (G7) | claude | done | `feature/what-is-missing-before` | T200 |
 | T66 | **New « Prévision »**: picture of the 13 weeks, minimum and lowest week, a line tried in another week by drag or buttons, nothing stored (`docs/modules/cash/prevision-13-semaines.md` PV11, D186). No migration | claude | done (PR #176) | `claude/project-thread-b5p9kp` | T31, T45 |
 | T67 | **Design study, step 1**: menu that can be narrowed, « Bon de caisse » button on site, right main button for finance, header number (`docs/product/design-study-2026-12/README.md`). Front only. Left: the five pages of the site manager | account2 | done (PR #191) | `feature/design-step-1` | T56, T58, T60 |
@@ -898,3 +897,6 @@ Older notes: `docs/archive/handoff-notes-2026-12.md` (history, do not read it to
   « Reçu » button missing, finance steps not sent to the treasurer (V74 `hydra_holds_role`), treasurer could not propose a RIB, sign of
   a transfer seen from the box that receives it, approval steps in French (V73), amounts with 3 decimals, menu as a drawer on a phone. Next migration V75.
   Left for the owner: a site manager with `CASH_READ` sees the bank account and its balance; a month can be closed before it ends.
+- 27/12/2026 — account2 — **People and roles** on `fix/people-and-roles` (PR 329): each one gives and changes only inside their own rights,
+  a role whose rights change asks for a new sign-in. New class `security/RightsCeiling`, rules in `docs/modules/user/README.md` §3. No migration.
+  Left: the reasons of the incompatible roles in French (T321).
