@@ -25,11 +25,9 @@ import java.util.UUID;
  *  findRule(orgId, subjectType, facts):
  *   1. Load every active template whose subject_type matches and that is
  *      visible to the org: org-scoped (org_id = orgId) OR system (org_id NULL).
- *   2. Per-chantier enablement uses the SAME whitelist rule as
- *      ProcessService.start: if the chantier has NO project_process_template
- *      row, every active template is enabled; if it has ANY row, only
- *      templates with an enabled = true row are enabled (and a row may carry
- *      amount_threshold_override, which replaces amount_min locally).
+ *   2. Per-chantier switch (T301): on unless the chantier's own row says off.
+ *      {@link #switches} gives the same answer to the pages. A row may carry
+ *      amount_threshold_override, which replaces amount_min locally.
  *   3. Build a RuleCandidate per template (carrying orgScoped + createdAt for
  *      the tie-break) and call RuleMatcher.pick.
  *
@@ -115,6 +113,37 @@ public class ApprovalRuleService {
         return row == null || !Boolean.FALSE.equals(row.get("enabled"));
     }
 
+    /**
+     * T163: a company that chose its circuit by size left HYDRA's own one, on every chantier where it did not stop the new one.
+     * The name of the circuit that replaces « pt », or null. Two values to give: company, chantier.
+     */
+    private static final String REPLACED_BY = """
+            (select c.name from process_template c
+              where pt.org_id is null and c.org_id = ? and c.active and c.subject_type = pt.subject_type and c.key like 'SIZE\\_%'
+                and not exists (select 1 from project_process_template x where x.project_id = ? and x.template_id = c.id and not x.enabled)
+              limit 1)""";
+
+    /** A circuit on a chantier. on: the engine uses it. chosenHere: somebody chose it for this chantier. replacedBy: the circuit of the company used instead, or null. */
+    public record Switch(boolean on, boolean chosenHere, String replacedBy) {}
+
+    /** T301: the switches of a chantier as the engine reads them. A page asks this, it never reads project_process_template itself. */
+    public Map<UUID, Switch> switches(UUID orgId, UUID projectId) {
+        Map<UUID, Switch> out = new HashMap<>();
+        jdbc.queryForList("select pt.id, ppt.template_id as own, ppt.enabled, " + REPLACED_BY + """
+                 as replaced_by
+                  from process_template pt left join project_process_template ppt on ppt.template_id = pt.id and ppt.project_id = ?
+                 where pt.active and (pt.org_id = ? or pt.org_id is null)
+                """, orgId, projectId, projectId, orgId)
+                .forEach(r -> out.put((UUID) r.get("id"), new Switch(enabledFromRow(r) && r.get("replaced_by") == null, r.get("own") != null, (String) r.get("replaced_by"))));
+        return out;
+    }
+
+    /** The circuits in use on a chantier, as an SQL list of uuid: {@code id = any(?::uuid[])}. */
+    public String usedOn(UUID orgId, UUID projectId) {
+        return switches(orgId, projectId).entrySet().stream().filter(e -> e.getValue().on()).map(e -> e.getKey().toString())
+                .collect(java.util.stream.Collectors.joining(",", "{", "}"));
+    }
+
     /** Single-template check for startByTemplateId. */
     public boolean isTemplateEnabledForProject(UUID projectId, UUID templateId) {
         if (projectId == null || templateId == null) return true;
@@ -134,13 +163,9 @@ public class ApprovalRuleService {
         List<Map<String, Object>> templates = jdbc.queryForList("""
                 select id, key, name, priority, conditions::text as conditions,
                        (org_id is not null) as org_scoped, created_at
-                from process_template
+                from process_template pt
                 where subject_type = ? and (active = true or id = ?)
-                  and (org_id = ? or org_id is null and not exists (
-                        -- T163: a company that chose its circuit by size left HYDRA's own one, on every chantier where it did not stop the new one
-                        select 1 from process_template c where c.org_id = ? and c.active and c.subject_type = process_template.subject_type and c.key like 'SIZE\\_%'
-                           and not exists (select 1 from project_process_template x where x.project_id = ? and x.template_id = c.id and not x.enabled)))
-                """, subjectType, forceIncludeId, orgId, orgId, facts.projectId());
+                  and (org_id = ? or org_id is null and not exists\s""" + REPLACED_BY + ")", subjectType, forceIncludeId, orgId, orgId, facts.projectId());
 
         if (templates.isEmpty()) {
             return List.of();

@@ -25,6 +25,7 @@ Files, revisions, folders and file storage (disk or S3).
 - Kinds of file: `FileTypes` only, for a new file and for a revision. The server decides the kind from the name, never from what the sender says.
 - What a person types (revision, code of the chantier) goes into a file name only through `FilenameBuilder`.
 - The documents of a folder are a `hydra-grid`, like the register; what changes a document (revision, delete) is on the page of the document only (T300).
+- The next mark of a revision comes from `RevisionNumbers`, while the document is held by `DocumentRepository.lock`. A new file on an approved document puts it back to « Brouillon » (T302).
 - Red banner « Stockage temporaire » = files are lost at each deployment: configure S3 first.
 
 ## 4. Read next, in this order

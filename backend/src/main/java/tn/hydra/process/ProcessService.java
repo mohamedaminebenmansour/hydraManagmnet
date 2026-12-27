@@ -347,7 +347,7 @@ public class ProcessService {
     public record ProjectTemplateConfig(
             UUID templateId, String templateKey, String templateName,
             boolean enabled, String defaultForSubjectType,
-            BigDecimal amountThresholdOverride) {}
+            BigDecimal amountThresholdOverride, boolean chosenHere, String replacedBy) {}
 
     // ═══════════════════════════════════════════════════════════════
     // V27 (TASK 1) — Project role assignee records

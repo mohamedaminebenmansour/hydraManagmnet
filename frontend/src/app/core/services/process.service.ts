@@ -342,6 +342,8 @@ export class ProcessService {
       enabled: Boolean(raw?.enabled ?? false),
       defaultForSubjectType: raw?.defaultForSubjectType ?? raw?.default_for_subject_type ?? null,
       amountThresholdOverride: raw?.amountThresholdOverride ?? raw?.amount_threshold_override ?? null,
+      chosenHere: Boolean(raw?.chosenHere),
+      replacedBy: raw?.replacedBy ?? null,
     };
   }
 

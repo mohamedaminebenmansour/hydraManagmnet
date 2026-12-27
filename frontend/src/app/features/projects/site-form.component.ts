@@ -6,9 +6,9 @@ import { MultiSelectModule } from 'primeng/multiselect';
 import { ToggleSwitchModule } from 'primeng/toggleswitch'; // PHASE-OUVRAGE-UI
 import { InputNumberModule } from 'primeng/inputnumber';
 import { TextareaModule } from 'primeng/textarea';
-import { DatePickerModule } from 'primeng/datepicker';
 import { DialogModule } from 'primeng/dialog';
 import { MessageService } from 'primeng/api';
+import { finalize } from 'rxjs';
 import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
 import { changedByOther } from '@app/core/edition';
@@ -23,6 +23,8 @@ import {
   ouvrageTypeVisual, ouvrageTypeLabel, ouvrageCharacteristics, Troncon
 } from '@app/core/models/ouvrage.model'; // PHASE-OUVRAGE-UI
 import { SelectOption } from '@app/core/models/select-option';
+import { DateInputComponent } from '@app/shared/forms/date-input.component';
+import { FieldComponent } from '@app/shared/forms/field.component';
 import { LoadErrorComponent } from '@app/shared/load-error.component';
 import {
   typeVisual, CHANTIER_TYPE_VISUAL
@@ -34,6 +36,11 @@ const STATUS_OPTS = [
   { label: 'Clôturé', value: 'CLOTURE' }
 ];
 
+type Field = 'name' | 'start' | 'end' | 'code' | 'amount';
+/** T305: the refusals of the server, the field each one speaks of, and the step where this field is. */
+const REFUSED: Record<string, Field> = { SITE_JUST_CREATED: 'name', SITE_END_BEFORE_START: 'end', SITE_CODE_TAKEN: 'code', SITE_AMOUNT_NEGATIVE: 'amount' };
+const STEP_OF: Record<Field, number> = { name: 1, start: 3, end: 3, code: 4, amount: 4 };
+
 /** T73: creation of a chantier in four steps, and change of one. It stays on the page that opened it: `form().openCreate()`, `form().openEdit(p)`. */
 @Component({
     selector: 'app-site-form',
@@ -43,7 +50,8 @@ const STATUS_OPTS = [
         MultiSelectModule,
         InputNumberModule,
         TextareaModule,
-        DatePickerModule,
+        DateInputComponent,
+        FieldComponent,
         DialogModule,
         ToggleSwitchModule,
         LoadErrorComponent,
@@ -84,13 +92,17 @@ export class SiteFormComponent {
     return v && !TUNISIAN_GOVERNORATES.includes(v) ? [v, ...TUNISIAN_GOVERNORATES] : TUNISIAN_GOVERNORATES;
   }
   formProjectType: ProjectType | null = null;
-  formStartDate: Date | null = null;
-  formEndDate: Date | null = null;
+  /** ISO (« 2026-12-20 ») or ''. */
+  formStartDate = '';
+  formEndDate = '';
   formContractValue: number | null = null;
   formMembers: string[] = [];
   formDescription = '';
   formStatus = 'ACTIF';
   private editTarget: Project | null = null;
+  readonly busy = signal(false);
+  /** One sentence beside each field that is wrong. */
+  readonly errors = signal<Partial<Record<Field, string>>>({});
 
   // ── PHASE-OUVRAGE-UI — wizard "Ouvrages" step draft state ────────────
   /** Draft ouvrages created in the wizard. Persisted as ouvrages after the
@@ -159,9 +171,28 @@ export class SiteFormComponent {
 
   tv = typeVisual;   // template helper : type → icône/couleur
 
-  wNext(): void { if (this.step() < 4) { this.step.set(this.step() + 1); } } // PHASE-OUVRAGE-UI: 4 steps
+  forget(field: Field): void { this.errors.update(e => ({ ...e, [field]: undefined })); }
 
-  wBack(): void { if (this.step() > 1) { this.step.set(this.step() - 1); } }
+  /** A text that is not a date is never dropped in silence. */
+  unread(field: 'start' | 'end', wrong: boolean): void {
+    this.errors.update(e => ({ ...e, [field]: wrong ? 'Cette date n\'existe pas. Écrivez jj/mm/aaaa.' : undefined }));
+    if (!wrong) { this.datesChanged(); }
+  }
+
+  datesChanged(): void {
+    const backwards = !!this.formStartDate && !!this.formEndDate && this.formEndDate < this.formStartDate;
+    this.errors.update(e => ({ ...e, end: backwards ? 'La date de fin est avant la date de début.' : e.end?.startsWith('La date') ? undefined : e.end }));
+  }
+
+  /** The step is left only when what is written on it can be kept. */
+  private stepIsWrong(): boolean {
+    const e = this.errors();
+    return this.step() === 3 && !!(e.start || e.end);
+  }
+
+  wNext(): void { if (this.stepIsWrong()) { return; } if (this.step() < 4) { this.step.set(this.step() + 1); } } // PHASE-OUVRAGE-UI: 4 steps
+
+  wBack(): void { if (this.stepIsWrong()) { return; } if (this.step() > 1) { this.step.set(this.step() - 1); } }
 
   setType(t: string): void { this.formProjectType = t as ProjectType; }
 
@@ -187,8 +218,9 @@ export class SiteFormComponent {
     this.formLocation = '';
     this.formGovernorate = '';
     this.formProjectType = null;
-    this.formStartDate = null;
-    this.formEndDate = null;
+    this.formStartDate = '';
+    this.formEndDate = '';
+    this.errors.set({});
     this.formContractValue = null;
     this.formMembers = [];
     this.formDescription = '';
@@ -207,8 +239,10 @@ export class SiteFormComponent {
     this.formLocation = p.location ?? '';
     this.formGovernorate = p.governorate ?? '';
     this.formProjectType = p.projectType ?? null;
-    this.formStartDate = p.startDate ? this.parseDateOnly(p.startDate) : null;
-    this.formEndDate = p.endDate ? this.parseDateOnly(p.endDate) : null;
+    this.formStartDate = p.startDate?.slice(0, 10) ?? '';
+    this.formEndDate = p.endDate?.slice(0, 10) ?? '';
+    this.errors.set({});
+    this.datesChanged();
     this.formContractValue = p.contractValue ?? null;
     this.formMembers = [];
     this.formDescription = p.description ?? '';
@@ -217,15 +251,17 @@ export class SiteFormComponent {
   }
 
   submit(): void {
-    if (!this.formName.trim()) { return; }
+    if (!this.formName.trim() || this.busy()) { return; }
     if (this.mode === 'edit') { this.saveEdit(); } else { this.create(); }
   }
 
-  private parseDateOnly(s: string): Date | null {
-    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
-    if (m) { return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])); }
-    const d = new Date(s);
-    return isNaN(d.getTime()) ? null : d;
+  /** Beside its field, on the step where it is; false when the refusal speaks of no field. */
+  private besideField(err: { error?: { code?: string; message?: string } }): boolean {
+    const field = REFUSED[err.error?.code ?? ''];
+    if (!field) { return false; }
+    this.errors.update(e => ({ ...e, [field]: err.error?.message }));
+    this.step.set(STEP_OF[field]);
+    return true;
   }
 
   private createBody(): ProjectCreate {
@@ -248,8 +284,8 @@ export class SiteFormComponent {
       location: this.formLocation.trim() || null,
       governorate: (this.formGovernorate ?? '').trim() || null,
       projectType: this.formProjectType,
-      startDate: this.formStartDate,
-      endDate: this.formEndDate,
+      startDate: this.formStartDate || null,
+      endDate: this.formEndDate || null,
       contractValue: this.formContractValue ?? null,
       description: this.formDescription.trim() || null,
       memberUserIds: this.formMembers,
@@ -258,14 +294,15 @@ export class SiteFormComponent {
   }
 
   create(): void {
-    this.projectService.create(this.createBody()).subscribe({
+    this.busy.set(true);
+    this.projectService.create(this.createBody()).pipe(finalize(() => this.busy.set(false))).subscribe({
       next: (project) => {
         this.msgs.add({ severity: 'success',
           summary: 'Chantier créé — dossiers créés automatiquement' });
         this.showDialog = false;
         this.saved.emit(project);
       },
-      error: (err) => this.msgs.add({ severity: 'error', summary: 'Erreur',
+      error: (err) => this.besideField(err) || this.msgs.add({ severity: 'error', summary: 'Erreur',
         detail: err.error?.message ?? 'Création impossible' })
     });
   }
@@ -280,17 +317,18 @@ export class SiteFormComponent {
       location: this.formLocation.trim() || null,
       governorate: (this.formGovernorate ?? '').trim() || null,
       projectType: this.formProjectType,
-      startDate: this.formStartDate,
-      endDate: this.formEndDate,
+      startDate: this.formStartDate || null,
+      endDate: this.formEndDate || null,
       contractValue: this.formContractValue ?? null,
       description: this.formDescription.trim() || null
     };
-    this.projectService.update(this.editTarget.id, body, this.editTarget.edition).subscribe({
+    this.busy.set(true);
+    this.projectService.update(this.editTarget.id, body, this.editTarget.edition).pipe(finalize(() => this.busy.set(false))).subscribe({
       next: project => {
         this.msgs.add({ severity: 'success', summary: 'Chantier modifié' });
         this.showDialog = false; this.saved.emit(project);
       },
-      error: (err) => changedByOther(err) || this.msgs.add({ severity: 'error', summary: 'Erreur',
+      error: (err) => changedByOther(err) || this.besideField(err) || this.msgs.add({ severity: 'error', summary: 'Erreur',
         detail: err.error?.message ?? 'Modification impossible' })
     });
   }

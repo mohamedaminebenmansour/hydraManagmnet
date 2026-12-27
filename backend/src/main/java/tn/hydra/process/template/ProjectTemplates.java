@@ -8,6 +8,7 @@ import tn.hydra.audit.EventLogService;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.exception.ResourceNotFoundException;
+import tn.hydra.process.ApprovalRuleService;
 import tn.hydra.process.ProcessService.AssignTemplateRequest;
 import tn.hydra.process.ProcessService.ProjectTemplateConfig;
 import tn.hydra.user.AppUser;
@@ -27,8 +28,10 @@ public class ProjectTemplates {
     private final JdbcTemplate jdbc;
     private final EventLogService audit;
     private final ProcessAccess processAccess;
+    private final ApprovalRuleService engine;
 
-    public ProjectTemplates(JdbcTemplate jdbc, EventLogService audit, ProcessAccess processAccess) {
+    public ProjectTemplates(JdbcTemplate jdbc, EventLogService audit, ProcessAccess processAccess, ApprovalRuleService engine) {
+        this.engine = engine;
         this.jdbc = jdbc;
         this.audit = audit;
         this.processAccess = processAccess;
@@ -39,23 +42,24 @@ public class ProjectTemplates {
         UUID orgId = me.getOrgId();
         processAccess.requireProjectAccess(me, projectId);
 
+        // T301: on or off is the answer of the engine, never read again here.
+        Map<UUID, ApprovalRuleService.Switch> switches = engine.switches(orgId, projectId);
         return jdbc.query(
                 """
                 select pt.id as template_id, pt.key as template_key, pt.name as template_name,
-                       ppt.enabled, ppt.default_for_subject_type, ppt.amount_threshold_override
+                       ppt.default_for_subject_type, ppt.amount_threshold_override
                 from process_template pt
                 left join project_process_template ppt
                        on ppt.template_id = pt.id and ppt.project_id = ?
                 where pt.active = true and (pt.org_id = ? or pt.org_id is null)
                 order by pt.key
                 """,
-                (rs, rowNum) -> new ProjectTemplateConfig(
-                        (UUID) rs.getObject("template_id"),
-                        rs.getString("template_key"),
-                        rs.getString("template_name"),
-                        Boolean.TRUE.equals(rs.getObject("enabled")),
-                        rs.getString("default_for_subject_type"),
-                        rs.getBigDecimal("amount_threshold_override")),
+                (rs, rowNum) -> {
+                    UUID id = (UUID) rs.getObject("template_id");
+                    ApprovalRuleService.Switch s = switches.getOrDefault(id, new ApprovalRuleService.Switch(false, false, null));
+                    return new ProjectTemplateConfig(id, rs.getString("template_key"), rs.getString("template_name"), s.on(),
+                            rs.getString("default_for_subject_type"), rs.getBigDecimal("amount_threshold_override"), s.chosenHere(), s.replacedBy());
+                },
                 projectId, orgId);
     }
 
