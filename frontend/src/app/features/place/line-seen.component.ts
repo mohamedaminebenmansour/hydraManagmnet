@@ -57,7 +57,7 @@ import { nothingNew, num, placeSay, qty } from './place-words';
     .near { display: flex; align-items: center; gap: var(--hy-3); width: 100%; min-height: 64px; margin-bottom: var(--hy-2); padding: var(--hy-1) var(--hy-2); text-align: left; }
     .near.on { border: 2px solid var(--hy-brand); background: var(--hy-brand-soft); }
     .near img { width: 56px; height: 56px; border-radius: var(--hy-r-s); object-fit: cover; }
-    .near hydra-icon { font-size: 24px; color: var(--hy-brand-strong); }
+    .near hydra-icon { font-size: var(--hy-title); color: var(--hy-brand-strong); }
     small { display: block; color: var(--hy-ink-2); font-size: var(--hy-text-s); font-weight: 400; }
     .two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--hy-3); align-items: end; }
     .num { text-align: end; }

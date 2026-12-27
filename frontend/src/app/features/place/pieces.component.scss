@@ -1,7 +1,7 @@
 :host { display: block; }
 .key { display: flex; flex-wrap: wrap; gap: var(--hy-1) var(--hy-4); margin: 0 0 var(--hy-3); color: var(--hy-ink-2); font-size: var(--hy-text-s); }
 .key span { display: inline-flex; align-items: center; gap: var(--hy-2); }
-.key i { width: 16px; height: 16px; border: 1px solid var(--hy-field-line); border-radius: 4px; }
+.key i { width: 16px; height: 16px; border: 1px solid var(--hy-field-line); border-radius: var(--hy-1); }
 .none { --bg: var(--hy-surface); --fg: var(--hy-ink); }
 .steel { --bg: var(--hy-wait-soft); --fg: var(--hy-ink); }
 .formed { --bg: var(--hy-brand-100); --fg: var(--hy-ink); }

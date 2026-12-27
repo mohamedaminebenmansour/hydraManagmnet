@@ -52,7 +52,7 @@ export interface Track { id: string; points: Place[]; look: 'plan' | 'seen' | 'd
     .old { background: var(--hy-surface); border-color: var(--hy-field-line); color: var(--hy-ink-2); }
     .bad { background: var(--hy-bad); border-radius: var(--hy-r-s); } .info { background: var(--hy-info); border-radius: var(--hy-r-s); } .ok { background: var(--hy-ok); border-radius: var(--hy-r-s); }
     .site { background: var(--hy-ink); }
-    .target { position: absolute; margin: -30px 0 0 -13px; color: var(--hy-bad); font-size: 26px; pointer-events: none; }
+    .target { position: absolute; margin: -30px 0 0 -13px; color: var(--hy-bad); font-size: var(--hy-title); pointer-events: none; }
     .scale { position: absolute; left: var(--hy-3); bottom: var(--hy-3); padding: 0 0 2px; border: solid var(--hy-ink); border-width: 0 2px 2px; background: var(--hy-surface); color: var(--hy-ink); font-size: var(--hy-text-s); font-weight: 600; text-align: center; pointer-events: none; }
     .credit { position: absolute; right: 0; bottom: 0; padding: 2px var(--hy-2); background: var(--hy-surface); color: var(--hy-ink); font-size: var(--hy-text-s); }
     .acts { display: flex; flex-wrap: wrap; gap: var(--hy-2); }
