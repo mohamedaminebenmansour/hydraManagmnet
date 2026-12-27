@@ -37,7 +37,8 @@ This file proposes; it changes no code. « New » = no task in `TASKS.md` yet: t
 | W7 | **The history of rights shows things that did not happen.** Adding one role writes « Suppression Mécanicien », « Création Mécanicien », « Création Magasinier ». Removing one right of a role writes 5 lines. | Personnes, Rôles, tick one role. Open Historique. | The two services that delete all and write all again: write only the difference | new |
 | W8 | **The person who solves a problem can also close it.** « Vérifier et clore » is offered to the chef who has just solved it. Only a « réserve » asks for two people. | Chef: Marquer résolu. | `ticket/TicketService`; same named checker as site work | near T315 |
 | W9 | **Opening or downloading a file leaves no line**, and `historique.md` §5 says that it does. | Télécharger: the journal has the same number of lines. | Correct the sentence now. Trace only the folders of contracts, money and people, not every photo | new |
-| W10 | **« Fuite » has no kind of problem.** For a hydraulic-works company the seven kinds have no leak, water in the trench or damaged network. | Accueil, Problème. | `ticket/TicketType:20` | new |
+| W10 | **Two lists of kinds of problem.** The ticket form has seven fixed kinds, without leak or water. The company list, which the owner can edit, already has « Eau dans la tranchée », « Tuyau abîmé », « Rocher » and is used by the map and the voices. | Accueil, Problème. | `ticket/TicketType:20` should read `guard/CompanyLists` `PROBLEM_KINDS`; add « Fuite » there | new |
+| W11 | **« Le dossier » of a payment says « Validée » for the invoice with no name.** Seen on demo data, which HYDRA wrote itself; check with an invoice validated on the screen. | Paiement, Le dossier. | `dossier` | to check |
 
 ### Annoying
 
