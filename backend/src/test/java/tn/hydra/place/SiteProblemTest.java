@@ -3,6 +3,7 @@ package tn.hydra.place;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import tn.hydra.support.TestCompany;
 import tn.hydra.support.WebCompany;
 
 import java.net.http.HttpResponse;
@@ -238,7 +239,7 @@ class SiteProblemTest extends WebCompany {
         String story = ok(get(chief, path));
         assertThat(all(story, "$.events[*].kind")).containsExactlyInAnyOrder("SEEN", "DEDUCED", "PROBLEM", "SOLVED");
         assertThat(text(story, "$.where")).isEqualTo("de P1 à P2");
-        assertThat(story).doesNotContain("350").doesNotContainIgnoringCase("cost");
+        assertThat(TestCompany.withoutMarks(story)).doesNotContain("350").doesNotContainIgnoringCase("cost");
         assertThat(get(member("CHEF_CHANTIER", otherSite), path).statusCode()).isEqualTo(404);
         assertThat(get(stranger(), path).statusCode()).isEqualTo(404);
         refused(get(chief, path.replace("from=0", "from=150")), 400, "LINE_WHERE");

@@ -92,7 +92,7 @@ class MobilePlacesTest {
         send(entry(UUID.randomUUID(), "WORK", "\"lineId\":\"" + line + "\",\"step\":\"Pose\",\"fromPk\":80,\"toPk\":100", ""));
         String places = places();
         assertThat(shape(places)).isEqualTo(shape(example("places-response")));
-        assertThat(places).as("no amount on a phone").doesNotContain("987").doesNotContainIgnoringCase("cost").doesNotContain("amount");
+        assertThat(TestCompany.withoutMarks(places)).as("no amount on a phone").doesNotContain("987").doesNotContainIgnoringCase("cost").doesNotContain("amount");
         assertThat(all(places, "$.sites[0].lines[0].steps[?(@.label == 'Pose')].holes[*].from").toString()).isEqualTo("[60.0]");
         assertThat(all(places, "$.sites[0].structures[0].pieces[*].beforePour").toString()).isEqualTo("[[],[\"STEEL_PHOTO\",\"BELOW\"]]");
 

@@ -430,7 +430,7 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 ## Handoff notes
 - **T285 to T289 (claude account2, 27/12/2026), asked by the owner: traceability and one inbox.** Branch `feature/road-8-proof` (V195, D344 to D347). Start with `docs/modules/proof/README.md`. Done: the entries behind each attachement and décompte,
   corrections in the next paper, « Le dossier » to the client's money, « Mes actions » with the problems. The phone app is not touched. **After this, no new feature before the test with three people (T231).**
-  Seen on the way, not fixed: `SiteProblemTest` (looks for « 350 ») and `WeekPlanTest` (replaces « 127 ») can fail by chance when a random id contains these digits; run them again.
+  A test that looks for a figure in an answer reads it through `TestCompany.withoutMarks`: a random id can hold the same digits (`MobilePlacesTest`, `SiteProblemTest`, `WeekPlanTest` repaired).
 
 - **T259, T276, T277 (claude account2, 27/12/2026), asked by the owner.** Branch `feature/road-7-site` here (V194, D341 to D343) and `feature/site-place` in `hydra_v0`: **merge the one here first**, the phone works with both servers. Documents `docs/modules/place/voix-carte.md`, `hors-ligne.md`, `pieces.md` PC7 to PC9. Not tried on a real phone.
   Left: small pictures offline, a notice for a new voice, the Arabic words read by a person. Next useful step: three people (T231).
