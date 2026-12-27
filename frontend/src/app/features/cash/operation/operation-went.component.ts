@@ -53,6 +53,6 @@ export class OperationWentComponent {
   protected readonly mayOpen = inject(AuthService).can(PERM.CASH_READ);
   protected readonly title = computed(() => SENT[this.result().state]);
   private readonly chain = toSignal(toObservable(this.result).pipe(switchMap(r => this.api.read('payments', r.id).pipe(catchError(() => of(null))))));
-  protected readonly went = computed(() => (this.chain()?.went ?? []).map(wentText));
+  protected readonly went = computed(() => (this.chain()?.went ?? []).map((e, _, all) => wentText(e, all)));
   protected readonly steps = computed(() => (this.chain()?.steps ?? []).map(s => stepLink(s, this.result().id)));
 }
