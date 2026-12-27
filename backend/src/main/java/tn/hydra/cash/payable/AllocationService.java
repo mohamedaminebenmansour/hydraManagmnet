@@ -163,6 +163,13 @@ public class AllocationService {
         }
     }
 
+    /** Money that comes in, or changes box, never pays an invoice: the draft that pays one stays a payment. */
+    public void refuseIfPaysInvoice(UUID orgId, UUID movementId) {
+        if (Boolean.TRUE.equals(jdbc.queryForObject("select exists (select 1 from payment_allocation where movement_id = ? and org_id = ?)", Boolean.class, movementId, orgId))) {
+            throw new BusinessRuleException("PAYMENT_OF_INVOICE", "Ce brouillon paie une facture : il reste une sortie d'argent. Pour une entrée, abandonnez-le et saisissez une nouvelle opération.");
+        }
+    }
+
     /** A corrected draft: its invoice share follows the new amount (checked when it is posted). */
     public void followDraft(UUID orgId, UUID movementId, BigDecimal amount) {
         jdbc.update("""
