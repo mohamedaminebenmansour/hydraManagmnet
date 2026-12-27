@@ -2,7 +2,7 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { InputTextModule } from 'primeng/inputtext';
-import { InputNumberModule } from 'primeng/inputnumber';
+import { NumberInputComponent } from '@app/shared/forms/number-input.component';
 import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
 import { DatePickerModule } from 'primeng/datepicker';
@@ -46,7 +46,7 @@ interface TypeOption { type: StockMoveType; label: string; icon: string; color: 
  */
 @Component({
     selector: 'app-move-form',
-    imports: [PageComponent, ButtonComponent, FormsModule, RouterLink, InputTextModule, InputNumberModule,
+    imports: [PageComponent, ButtonComponent, FormsModule, RouterLink, InputTextModule, NumberInputComponent,
         SelectModule, TextareaModule, DatePickerModule, FileUploadModule, ProgressBarModule,
         DocumentPickerDialogComponent,
     ],
@@ -132,9 +132,6 @@ export class MoveFormComponent implements OnInit {
 
   needsToLocation = computed(() =>
     ['IN', 'TRANSFER'].includes(this.moveType()));
-
-  minQty = computed(() =>
-    this.moveType() === 'ADJUST' ? -1000000 : 0.001);
 
   /** Project derived from the selected location (for document attach). */
   private derivedProjectId = computed<string | null>(() => {

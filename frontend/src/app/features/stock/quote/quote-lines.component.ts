@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, model, signal } from '@angular/core';
 import { StockItem } from '@app/core/models/stock.model';
 import { MoneyInputComponent } from '@app/shared/forms/money-input.component';
+import { NumberInputComponent } from '@app/shared/forms/number-input.component';
 import { PickComponent, PickOption } from '@app/shared/forms/pick.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
@@ -12,7 +13,7 @@ import { LineDraft, asksFactor, lineTotal, newLine } from './quote-line';
 /** The lines of a quote, in the words of the supplier; under each one, which of our materials it is. */
 @Component({
   selector: 'app-quote-lines',
-  imports: [ButtonComponent, IconComponent, ItemCreateComponent, MoneyInputComponent, PickComponent],
+  imports: [ButtonComponent, IconComponent, ItemCreateComponent, MoneyInputComponent, NumberInputComponent, PickComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ol>
@@ -23,13 +24,13 @@ import { LineDraft, asksFactor, lineTotal, newLine } from './quote-line';
           <div class="words"><label [for]="'q-words-' + i">Désignation écrite sur le devis</label>
             <input #w class="hy-input" [id]="'q-words-' + i" maxlength="300" autocomplete="off" [value]="l.words" (input)="set(i, { words: w.value })" /></div>
           <div><label [for]="'q-qty-' + i">Quantité</label>
-            <input #q class="hy-input num" type="number" inputmode="decimal" min="0" step="any" [id]="'q-qty-' + i" [value]="l.quantity ?? ''" (input)="set(i, { quantity: num(q.value) })" (wheel)="q.blur()" /></div>
+            <hydra-number-input [inputId]="'q-qty-' + i" [decimals]="4" [value]="l.quantity" (valueChange)="set(i, { quantity: $event })" /></div>
           <div><label [for]="'q-unit-' + i">Unité</label>
             <input #u class="hy-input" [id]="'q-unit-' + i" maxlength="20" placeholder="U, m, barre…" [value]="l.unit" (input)="set(i, { unit: u.value })" /></div>
           <div><label [for]="'q-price-' + i">Prix unitaire HT</label>
             <hydra-money-input [inputId]="'q-price-' + i" [value]="l.price" (valueChange)="set(i, { price: $event })" /></div>
           <div><label [for]="'q-disc-' + i">Remise %</label>
-            <input #d class="hy-input num" type="number" inputmode="decimal" min="0" max="100" step="any" [id]="'q-disc-' + i" [value]="l.discount ?? ''" (input)="set(i, { discount: num(d.value) })" (wheel)="d.blur()" /></div>
+            <hydra-number-input [inputId]="'q-disc-' + i" [value]="l.discount" (valueChange)="set(i, { discount: $event })" /></div>
           <div><label [for]="'q-printed-' + i">Montant écrit</label>
             <hydra-money-input [inputId]="'q-printed-' + i" placeholder="Facultatif" [value]="l.printed" (valueChange)="set(i, { printed: $event })" /></div>
           <div class="sum"><span class="as-label">Calculé</span><strong [class.warn]="off(l)">{{ money(total(l)) }}</strong></div>
@@ -44,7 +45,7 @@ import { LineDraft, asksFactor, lineTotal, newLine } from './quote-line';
             }
             @if (asks(l)) {
               <div class="factor"><label [for]="'q-factor-' + i">1 {{ l.unit }} = combien de {{ l.itemUnit }} ?</label>
-                <input #f class="hy-input num" type="number" inputmode="decimal" min="0" step="any" [id]="'q-factor-' + i" [value]="l.factor ?? ''" (input)="set(i, { factor: num(f.value) })" (wheel)="f.blur()" /></div>
+                <hydra-number-input [inputId]="'q-factor-' + i" [decimals]="6" [value]="l.factor" (valueChange)="set(i, { factor: $event })" /></div>
             }
           </div>
           @if (lines().length > 1) { <hydra-button class="drop" kind="quiet" icon="close" [label]="'Retirer la ligne ' + (i + 1)" (press)="drop(i)" /> }
@@ -63,7 +64,6 @@ import { LineDraft, asksFactor, lineTotal, newLine } from './quote-line';
     .words { grid-column: span 4; }
     label, .as-label { display: block; margin-bottom: var(--hy-1); font-size: var(--hy-text-s); color: var(--hy-ink-2); }
     .hy-input { width: 100%; }
-    .num { text-align: right; font-variant-numeric: tabular-nums; appearance: textfield; }
     .sum { text-align: right; font-variant-numeric: tabular-nums; }
     .sum strong { display: flex; align-items: center; justify-content: flex-end; min-height: var(--hy-touch); }
     .item { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: end; gap: var(--hy-2) var(--hy-3); padding-top: var(--hy-2); border-top: 1px solid var(--hy-line); }
@@ -87,7 +87,6 @@ export class QuoteLinesComponent {
   protected readonly asks = asksFactor;
   protected readonly options = computed<PickOption[]>(() => this.items().filter(i => i.active).map(i => ({ id: i.id, label: i.name, detail: [i.code, i.uom].filter(Boolean).join(' · ') })));
 
-  protected num(s: string): number | null { return s === '' ? null : +s; }
   protected off(l: LineDraft): boolean { const t = lineTotal(l); return t != null && l.printed != null && Math.abs(t - l.printed) > Math.max(0.005, (l.quantity ?? 0) * 0.0005 + 0.0005); }
 
   /** Other words are perhaps another material: what HYDRA had recognised is asked again. */

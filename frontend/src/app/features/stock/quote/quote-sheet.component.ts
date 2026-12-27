@@ -7,6 +7,7 @@ import { triggerBrowserDownload } from '@app/core/services/document.service';
 import { serverMessage } from '@app/core/services/bank.service';
 import { StockService } from '@app/core/services/stock.service';
 import { FieldComponent } from '@app/shared/forms/field.component';
+import { NumberInputComponent } from '@app/shared/forms/number-input.component';
 import { PickComponent, PickOption } from '@app/shared/forms/pick.component';
 import { ReasonButtonComponent } from '@app/shared/forms/reason-button.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
@@ -23,7 +24,7 @@ const day = (d: string | null) => d ? d.split('-').reverse().join('/') : '—';
 /** A quote that no longer changes (DV1). Two things stay possible: link a line, and open a corrected copy. */
 @Component({
   selector: 'app-quote-sheet',
-  imports: [ButtonComponent, FieldComponent, IconComponent, ItemCreateComponent, PanelComponent, PickComponent, ReasonButtonComponent, RouterLink],
+  imports: [ButtonComponent, FieldComponent, IconComponent, ItemCreateComponent, NumberInputComponent, PanelComponent, PickComponent, ReasonButtonComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let q = quote();
@@ -75,7 +76,7 @@ const day = (d: string | null) => d ? d.split('-').reverse().join('/') : '—';
           <p>« {{ l.words || l.reference }} »@if (l.itemName) { , relié à <strong>{{ l.itemName }}</strong> }</p>
           <hydra-field label="Notre article" for="l-item"><hydra-pick inputId="l-item" [options]="options()" [chosen]="chosen()?.name ?? ''" placeholder="Choisir l'article" emptyText="Aucun article de ce nom." [addWord]="create.word" (add)="create.start()" (picked)="pick($event)" /></hydra-field>
           @if (asks()) { <hydra-field [label]="'1 ' + l.unit + ' = combien de ' + chosen()!.uom + ' ?'" for="l-factor">
-            <input #f id="l-factor" class="hy-input" type="number" min="0" step="any" inputmode="decimal" [value]="factor() ?? ''" (input)="factor.set(f.value === '' ? null : +f.value)" (wheel)="f.blur()" /></hydra-field> }
+            <hydra-number-input inputId="l-factor" [decimals]="6" [value]="factor()" (valueChange)="factor.set($event)" /></hydra-field> }
           <p class="note">HYDRA s'en souviendra pour les prochains devis de {{ q.supplierName }}.</p>
           @if (failed()) { <p class="say bad" role="alert"><hydra-icon name="refused" /> <span>{{ failed() }}</span></p> }
           <hydra-button kind="main" icon="approve" label="C'est cet article" [busy]="busy()" [disabled]="!chosen() || (asks() && !factor())" (press)="link(l)" />

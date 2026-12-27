@@ -7,6 +7,7 @@ import { FileInputComponent } from '@app/shared/forms/file-input.component';
 import { PaperComponent } from '@app/shared/forms/paper.component';
 import { PhotosComponent } from '@app/shared/forms/photos.component';
 import { MoneyInputComponent } from '@app/shared/forms/money-input.component';
+import { NumberInputComponent } from '@app/shared/forms/number-input.component';
 import { PickComponent } from '@app/shared/forms/pick.component';
 import { TreeGridComponent, TreeRow } from '@app/shared/list/tree-grid.component';
 import { MessageService } from 'primeng/api';
@@ -37,7 +38,7 @@ import { ArabicComponent } from '@app/shared/ui/arabic.component';
 @Component({
   selector: 'app-modeles',
   imports: [ArabicComponent, AlertComponent, BarComponent, LoadingComponent, PeekComponent, PhotosComponent, ButtonComponent, ChoiceComponent, ControlPointsComponent, DateInputComponent, EmptyComponent, ErrorComponent, FieldComponent, FileInputComponent, PaperComponent, IconComponent, ListRowComponent,
-    MoneyComponent, MoneyInputComponent, NextComponent, PageComponent, PanelComponent, PickComponent, StatusComponent, TabGroupsComponent, TabsComponent, TreeGridComponent],
+    MoneyComponent, MoneyInputComponent, NextComponent, NumberInputComponent, PageComponent, PanelComponent, PickComponent, StatusComponent, TabGroupsComponent, TabsComponent, TreeGridComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page title="Modèles" sub="Les pièces de HYDRA, dans tous leurs états.">
@@ -110,6 +111,7 @@ import { ArabicComponent } from '@app/shared/ui/arabic.component';
         <hydra-choice label="Type" [options]="types" [(value)]="type" />
         <hydra-field label="Montant" for="m-a"><hydra-money-input inputId="m-a" [big]="true" [value]="1250.5" /></hydra-field>
         <hydra-field label="Montant" for="m-b" error="Saisissez le montant."><hydra-money-input inputId="m-b" [invalid]="true" /></hydra-field>
+        <hydra-field label="Quantité" for="m-q"><hydra-number-input inputId="m-q" [value]="2.5" /></hydra-field>
         <hydra-field label="Chantier" for="m-c" origin="Chantier de cette caisse">
           <hydra-pick inputId="m-c" remember="modele" [options]="sites" [chosen]="site()" (picked)="site.set($event?.label ?? '')" /></hydra-field>
         <hydra-field label="Date" for="m-e"><hydra-date-input inputId="m-e" quick="past" value="2026-02-03" /></hydra-field>
