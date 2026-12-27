@@ -145,6 +145,25 @@ class MobilePlacesTest {
         assertThat(all(places(), "$.sites")).as("a right taken away removes the copy").isEmpty();
     }
 
+    /** WrongPersonTest cannot try the door of a voice: a voice has the id of its record. */
+    @Test
+    void aVoice_isHeardOnlyByWhoReadsItsMessage() {
+        UUID said = UUID.randomUUID();
+        ok(co.post(office, "/api/places/messages", "{\"id\":\"" + said + "\",\"projectId\":\"" + co.site + "\",\"lat\":36.8,\"lng\":10.18,\"assignedToId\":null,\"problem\":false,\"urgent\":false,\"voice\":\"T2dnUzAwMDBzb3Vu\"}"));
+        TestCompany other = new TestCompany(jdbc, encoder, port);
+        String boss = other.signIn(other.gerant), theirPhone = other.phone(other.member("CHEF_CHANTIER")), web = "/api/tickets/" + said, phone = "/api/mobile/answers/" + said + "/voice", ids = "{\"ids\":[\"" + said + "\"]}";
+        assertThat(co.get(office, web + "/voice").statusCode()).isEqualTo(200);
+        assertThat(other.get(boss, web + "/voice").statusCode()).isEqualTo(404);
+        assertThat(other.phone(theirPhone, "GET", phone, null).statusCode()).isEqualTo(404);
+        other.post(boss, web + "/heard", "{}");
+        ok(other.phone(theirPhone, "POST", PLACES + "/heard", ids));
+
+        jdbc.update("delete from project_member where user_id = ?", chef);
+        assertThat(app("GET", phone, null).statusCode()).as("same company, another chantier").isEqualTo(404);
+        ok(app("POST", PLACES + "/heard", ids));
+        assertThat(jdbc.queryForObject("select count(*) from ticket_heard where ticket_id = ?", Integer.class, said)).isZero();
+    }
+
     private static String example(String name) {
         try {
             return Files.readString(Path.of("../contract/mobile/examples/" + name + ".json"));
