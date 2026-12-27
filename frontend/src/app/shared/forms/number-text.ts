@@ -10,7 +10,7 @@ export function readDecimal(text: string, decimals = 3, negative = false): numbe
   const comma = t.lastIndexOf(','), dot = t.lastIndexOf('.');
   if (comma >= 0 && dot >= 0) t = comma > dot ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '');
   else t = t.replace(',', '.');
-  if (!new RegExp(`^(\\d+\\.?|\\d*\\.\\d{1,${decimals}})$`).test(t)) return undefined;
+  if (!(decimals ? new RegExp(`^(\\d+\\.?|\\d*\\.\\d{1,${decimals}})$`) : /^\d+$/).test(t)) return undefined; // 0: a whole number, 2,5 is refused
   return minus ? -Number(t) : Number(t);
 }
 

@@ -1,10 +1,9 @@
-import { Component, computed, inject, output, signal } from '@angular/core';
+import { Component, computed, inject, output, signal, viewChildren } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { MultiSelectModule } from 'primeng/multiselect';
 import { ToggleSwitchModule } from 'primeng/toggleswitch'; // PHASE-OUVRAGE-UI
-import { InputNumberModule } from 'primeng/inputnumber';
 import { TextareaModule } from 'primeng/textarea';
 import { DialogModule } from 'primeng/dialog';
 import { MessageService } from 'primeng/api';
@@ -25,6 +24,8 @@ import {
 import { SelectOption } from '@app/core/models/select-option';
 import { DateInputComponent } from '@app/shared/forms/date-input.component';
 import { FieldComponent } from '@app/shared/forms/field.component';
+import { MoneyInputComponent } from '@app/shared/forms/money-input.component';
+import { NumberInputComponent } from '@app/shared/forms/number-input.component';
 import { LoadErrorComponent } from '@app/shared/load-error.component';
 import {
   typeVisual, CHANTIER_TYPE_VISUAL
@@ -48,7 +49,8 @@ const STEP_OF: Record<Field, number> = { name: 1, start: 3, end: 3, code: 4, amo
         InputTextModule,
         SelectModule,
         MultiSelectModule,
-        InputNumberModule,
+        MoneyInputComponent,
+        NumberInputComponent,
         TextareaModule,
         DateInputComponent,
         FieldComponent,
@@ -101,6 +103,9 @@ export class SiteFormComponent {
   formStatus = 'ACTIF';
   private editTarget: Project | null = null;
   readonly busy = signal(false);
+  /** T333: the sizes of the ouvrages, and the amount: while one cannot be read, nothing is left and nothing is sent. */
+  private readonly boxes = viewChildren(NumberInputComponent);
+  private amountUnread = false;
   /** One sentence beside each field that is wrong. */
   readonly errors = signal<Partial<Record<Field, string>>>({});
 
@@ -179,6 +184,11 @@ export class SiteFormComponent {
     if (!wrong) { this.datesChanged(); }
   }
 
+  unreadAmount(wrong: boolean): void {
+    this.amountUnread = wrong;
+    this.errors.update(e => ({ ...e, amount: wrong ? 'Ce montant ne se lit pas. Exemple : 350 000,500' : undefined }));
+  }
+
   datesChanged(): void {
     const backwards = !!this.formStartDate && !!this.formEndDate && this.formEndDate < this.formStartDate;
     this.errors.update(e => ({ ...e, end: backwards ? 'La date de fin est avant la date de début.' : e.end?.startsWith('La date') ? undefined : e.end }));
@@ -187,7 +197,7 @@ export class SiteFormComponent {
   /** The step is left only when what is written on it can be kept. */
   private stepIsWrong(): boolean {
     const e = this.errors();
-    return this.step() === 3 && !!(e.start || e.end);
+    return this.step() === 3 && !!(e.start || e.end) || this.amountUnread || this.boxes().some(b => b.wrong());
   }
 
   wNext(): void { if (this.stepIsWrong()) { return; } if (this.step() < 4) { this.step.set(this.step() + 1); } } // PHASE-OUVRAGE-UI: 4 steps
@@ -220,7 +230,7 @@ export class SiteFormComponent {
     this.formProjectType = null;
     this.formStartDate = '';
     this.formEndDate = '';
-    this.errors.set({});
+    this.errors.set({}); this.amountUnread = false;
     this.formContractValue = null;
     this.formMembers = [];
     this.formDescription = '';
@@ -241,7 +251,7 @@ export class SiteFormComponent {
     this.formProjectType = p.projectType ?? null;
     this.formStartDate = p.startDate?.slice(0, 10) ?? '';
     this.formEndDate = p.endDate?.slice(0, 10) ?? '';
-    this.errors.set({});
+    this.errors.set({}); this.amountUnread = false;
     this.datesChanged();
     this.formContractValue = p.contractValue ?? null;
     this.formMembers = [];
@@ -251,7 +261,7 @@ export class SiteFormComponent {
   }
 
   submit(): void {
-    if (!this.formName.trim() || this.busy()) { return; }
+    if (!this.formName.trim() || this.busy() || this.amountUnread || this.boxes().some(b => b.wrong())) { return; }
     if (this.mode === 'edit') { this.saveEdit(); } else { this.create(); }
   }
 

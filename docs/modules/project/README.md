@@ -23,6 +23,7 @@ Chantiers and their team, the price schedule (bordereau) imported from Excel, th
 - A price of the client leaves the server only through `ClientPrices` (`CLIENT_PRICE_READ`, T110). A new answer that carries one asks this class.
 - The bordereau Excel file is kept as one document, one revision per import.
 - What a chantier may not be (end before start, code of another chantier, negative amount, sent twice) is refused in `SiteChecks`; the form writes the sentence beside the field (`REFUSED` in `site-form.component.ts`, T305). A date is typed in `hydra-date-input`: `(unreadable)` stops the step.
+- A number is typed in `hydra-money-input` or `hydra-number-input`, never in `p-inputnumber` without decimals: it dropped the comma, 350000,5 became 3 500 005 (T333).
 
 ## 4. Read next, in this order
 00. `REVUE-2026-12-27.md` — review of the base (chantier, folders, people): what to keep, what is wrong, next five steps (T300 to T311)

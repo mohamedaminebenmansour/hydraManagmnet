@@ -82,7 +82,8 @@
   background: var(--hy-ground); border: 1px dashed var(--hy-line); border-radius: var(--hy-r-s); padding: var(--hy-2);
 }
 .oc-troncon { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.oc-tr-inp { width: 130px; }
+.oc-tr-inp { display: flex; align-items: center; gap: var(--hy-1); width: 160px; white-space: nowrap; }
+.oc-troncon .oc-tr-inp, .unit { text-transform: none; } /* mm is not MM */
 .oc-tr-pn { width: 90px; }
 .oc-tr-rm {
   width: 24px; height: 24px; border-radius: 50%;
