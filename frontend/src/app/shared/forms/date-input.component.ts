@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, effect, input, model, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, input, model, output, signal, untracked } from '@angular/core';
 import { QuickDates, dateText, quickDates, readDate } from './date-text';
 
 /**
  * A date always written jj/mm/aaaa, whatever the language of the browser (the field « date » of the browser shows mm/dd/yyyy on an
  * English Windows). `value` is ISO (`2026-12-20`) or ''. While the text is not a date, `value` keeps '' and the field says it.
+ * `unreadable` tells the page, so it can refuse to go on instead of losing what was typed (T305).
  * `quick="past"` adds « Aujourd'hui » and « Hier » under it, `quick="due"` « Aujourd'hui » and « Fin du mois » (T138).
  */
 @Component({
@@ -37,9 +38,12 @@ export class DateInputComponent {
   readonly disabled = input(false);
   readonly quick = input<QuickDates | ''>('');
   readonly value = model<string>('');
+  /** true when the person leaves a text that is not a date, false when it is one again. Never in the middle of the typing. */
+  readonly unreadable = output<boolean>();
   protected readonly quicks = computed(() => { const kind = this.quick(); return kind ? quickDates(kind) : []; });
   protected readonly text = signal('');
   protected readonly wrong = signal(false);
+  private said = false;
 
   constructor() {
     // A value given by the page is written in full; while typing, the text of the person stays as it is.
@@ -53,18 +57,26 @@ export class DateInputComponent {
     this.text.set(text);
     const v = readDate(text);
     this.wrong.set(v === undefined);
+    if (v !== undefined) this.say(false);
     if (v !== undefined && v !== this.value()) this.value.set(v);
     if (v === undefined && this.value()) this.value.set('');
   }
 
   protected choose(iso: string): void {
     this.wrong.set(false);
+    this.say(false);
     this.text.set(dateText(iso));
     this.value.set(iso);
+  }
+
+  private say(wrong: boolean): void {
+    if (wrong !== this.said) this.unreadable.emit(wrong);
+    this.said = wrong;
   }
 
   protected leave(): void {
     const v = readDate(this.text());
     if (v) this.text.set(dateText(v));
+    if (v === undefined) this.say(true);
   }
 }
