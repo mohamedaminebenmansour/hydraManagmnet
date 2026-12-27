@@ -6,6 +6,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import tn.hydra.audit.EventLogService;
 import tn.hydra.document.domain.DocFolder;
+import tn.hydra.document.domain.DocStatus;
 import tn.hydra.document.domain.Document;
 import tn.hydra.document.domain.DocumentRevision;
 import tn.hydra.document.dto.DocumentMapper;
@@ -62,6 +63,7 @@ public class RevisionService {
     public RevisionResponse uploadNewRevision(Authentication auth, UUID documentId,
                                               MultipartFile file, String changeNote, String revision) {
         AppUser me = users.findByEmail(auth.getName()).orElseThrow();
+        documents.lock(documentId, me.getOrgId()); // T302: before the read, so the second person sees the revision of the first
         Document doc = documents.findByIdAndOrgId(documentId, me.getOrgId())
                 .orElseThrow(() -> new ResourceNotFoundException("DOCUMENT_NOT_FOUND", "Document introuvable"));
         folderAccess.assertAccess(me.getId(), doc.getFolder().getId(),
@@ -98,10 +100,13 @@ public class RevisionService {
         rev.setChecksumSha256(stored.checksumSha256());
         rev.setChangeNote(changeNote);
         doc.addRevision(rev); // also updates document.currentRev
+        boolean visaEnds = doc.getStatus() == DocStatus.APPROVED; // T302: the visa was for the file before
+        if (visaEnds) doc.setStatus(DocStatus.DRAFT);
 
         documents.save(doc); // cascade persists the new revision
         audit.log("DOCUMENT_REVISION_UPLOADED", "document", doc.getId(),
                 "{\"rev\":\"" + revLabel + "\"}");
+        if (visaEnds) audit.log("DOCUMENT_BACK_TO_DRAFT", "document", doc.getId(), "{\"rev\":\"" + revLabel + "\"}");
         if (domainEvents != null) {
             // publish() flushes JPA first, so the new revision row (and its id) exists.
             domainEvents.publish(me.getOrgId(), tn.hydra.event.EventType.DOCUMENT_UPLOADED, "document", doc.getId(),
@@ -129,33 +134,13 @@ public class RevisionService {
                 .orElseThrow(() -> new ResourceNotFoundException("DOCUMENT_NOT_FOUND", "Document introuvable"));
     }
 
-    /** Explicit revision if provided (validated unique), else auto-bumped. */
+    /** The mark that was typed, or the next one. The caller holds the lock of the document, so nobody takes it meanwhile. */
     private String resolveRevLabel(UUID documentId, String revision) {
-        if (revision != null && !revision.isBlank()) {
-            String label = FilenameBuilder.revision(revision);
-            if (revisions.findByDocument_IdAndRevLabel(documentId, label).isPresent())
-                throw new BadRequestException("REV_EXISTS", "Cette révision existe déjà");
-            return label;
-        }
-        return nextRevLabel(documentId);
-    }
-
-    /** Rev.0 -> Rev.A -> Rev.B ... ; first revision is Rev.0. */
-    private String nextRevLabel(UUID documentId) {
-        return revisions.findTopByDocument_IdOrderByCreatedAtDesc(documentId)
-                .map(r -> bump(r.getRevLabel()))
-                .orElse("Rev.0");
-    }
-
-    private String bump(String label) {
-        String cur = (label == null || label.isBlank()) ? "Rev.0" : label.trim();
-        if (cur.equalsIgnoreCase("Rev.0")) return "Rev.A";
-        char last = cur.charAt(cur.length() - 1);
-        if (Character.isLetter(last)) {
-            char upper = Character.toUpperCase(last);
-            if (upper == 'Z') throw new BadRequestException("REV_LIMIT", "Limite de révision atteinte");
-            return "Rev." + (char) (upper + 1);
-        }
-        return "Rev.A";
+        List<String> used = new java.util.ArrayList<>(revisions.findByDocument_IdOrderByCreatedAtAsc(documentId).stream().map(DocumentRevision::getRevLabel).toList());
+        revisions.findTopByDocument_IdOrderByCreatedAtDesc(documentId).ifPresent(last -> used.add(last.getRevLabel()));
+        if (revision == null || revision.isBlank()) return RevisionNumbers.next(used);
+        String label = FilenameBuilder.revision(revision);
+        if (RevisionNumbers.taken(used, label)) throw new BadRequestException("REV_EXISTS", "Cette révision existe déjà");
+        return label;
     }
 }

@@ -23,6 +23,7 @@ Files, revisions, folders and file storage (disk or S3).
   (`DocumentService.assertMayChange`). A reader who cannot open the folder gets 404, like everywhere.
 - Kinds of file: `FileTypes` only, for a new file and for a revision. The server decides the kind from the name, never from what the sender says.
 - What a person types (revision, code of the chantier) goes into a file name only through `FilenameBuilder`.
+- The next mark of a revision comes from `RevisionNumbers`, while the document is held by `DocumentRepository.lock`. A new file on an approved document puts it back to « Brouillon » (T302).
 - Red banner « Stockage temporaire » = files are lost at each deployment: configure S3 first.
 
 ## 4. Read next, in this order
