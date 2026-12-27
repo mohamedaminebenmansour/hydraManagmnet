@@ -897,3 +897,6 @@ Older notes: `docs/archive/handoff-notes-2026-12.md` (history, do not read it to
   « Reçu » button missing, finance steps not sent to the treasurer (V74 `hydra_holds_role`), treasurer could not propose a RIB, sign of
   a transfer seen from the box that receives it, approval steps in French (V73), amounts with 3 decimals, menu as a drawer on a phone. Next migration V75.
   Left for the owner: a site manager with `CASH_READ` sees the bank account and its balance; a month can be closed before it ends.
+- **Tickets: one rule to read, change and link (claude account2, 27/12/2026).** Branch `fix/ticket-one-door`, no migration (V196 not used), no screen.
+  Done: `ticket/TicketAccess` answers for the pages, the photos and the linked papers; changing a ticket follows the rule of « Annuler ». 179 related tests green, full suite not run.
+  Left: « Confier à… » on the page of a ticket (`docs/modules/platform/REVUE-TRACES-DOCUMENTS-TICKETS.md`, B1, on branch `claude/review-trace-docs-tickets-7bab81`).
