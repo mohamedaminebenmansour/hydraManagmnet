@@ -483,6 +483,8 @@ The days late on our side are proposed with the sheets of these days, and a pers
 
 **D319 (26/12/2026, T230)**: Arabic is a second word under the French one, by choice and by device, never a second version of a page: one button has one name for everybody. A word nobody translated stays in French.
 
+**D320 (27/12/2026, T242, T243)**: one box searches everything, and each kind of record asks the right of its own list: the search never opens wider than the pages. No amount is written in a result.
+
 **D254 (24/12/2026, owner's yes to small fixes before the trial, recommended option taken, T127)**: on the phone of the site, the act done most is first and wide, everything else stays one press away; every form of the site has the same panel, photo button,
 save button over the whole width and sentences in French; a form says what is missing when it is pressed, instead of a grey button. « Recevoir » is one press and proposes what is left of the order. In the browser nothing is promised without network: the application of the
 phone will do it. `docs/modules/purchase/receptions.md` RC5 to RC8, `docs/modules/field/README.md`.

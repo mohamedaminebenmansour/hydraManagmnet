@@ -183,6 +183,13 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T239 | **Road 4, step 13.** File of the works given to the client (`docs/product/ROAD-4.md`) | — | todo | — | T237 |
 | T240 | **Road 4, step 16.** What one metre really cost, beside the next offer (`docs/product/ROAD-4.md`) | — | todo | — | two finished chantiers |
 | T241 | **Road 4, step 17.** Backup restored alone each month (`docs/product/ROAD-4.md`) | — | todo | — | the real server |
+| T242 | **Road 5, step 1.** Search everything from one box (`docs/product/ROAD-5.md`) | claude | review | `feature/route-5` | — |
+| T243 | **Road 5, step 2.** The last pages opened, in the same box (`docs/product/ROAD-5.md`) | claude | review | `feature/route-5` | T242 |
+| T244 | **Road 5, step 3.** « À la fin »: what the chantier will leave (`docs/product/ROAD-5.md`) | — | todo | — | — |
+| T245 | **Road 5, step 6.** « Rapport du mois » for the client, without money (`docs/product/ROAD-5.md`) | — | todo | — | — |
+| T246 | **Road 5, step 7.** The paper joined to « Agréments » and « Papiers à renouveler » (`docs/product/ROAD-5.md`) | — | todo | — | T238 |
+| T247 | **Road 5, step 8.** « Nos fournisseurs »: on time, refused, prices (`docs/product/ROAD-5.md`) | — | todo | — | — |
+| T248 | **Road 5, step 9.** Arabic, the rest of the site (`docs/product/ROAD-5.md`) | — | todo | — | T230 |
 | T42 | **Road step 34.** What is missing: before the work of a subcontractor (G0), before the month closes (G7) | claude | done | `feature/what-is-missing-before` | T200 |
 | T66 | **New « Prévision »**: picture of the 13 weeks, minimum and lowest week, a line tried in another week by drag or buttons, nothing stored (`docs/modules/cash/prevision-13-semaines.md` PV11, D186). No migration | claude | done (PR #176) | `claude/project-thread-b5p9kp` | T31, T45 |
 | T67 | **Design study, step 1**: menu that can be narrowed, « Bon de caisse » button on site, right main button for finance, header number (`docs/product/design-study-2026-12/README.md`). Front only. Left: the five pages of the site manager | account2 | done (PR #191) | `feature/design-step-1` | T56, T58, T60 |
@@ -381,6 +388,8 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 
 ## Handoff notes
 
+- **Road 5 (claude, 27/12/2026): T242, T243, T244, T145, T239, T245, T246, T247, T248, T240, asked by the owner.** Plan `docs/product/ROAD-5.md`. One branch for the ten, `feature/route-5`, one commit per step, one pull request, as the owner wants.
+- **T242, T243: branch `feature/route-5`.** « Chercher… »: a number, a name or an exact amount finds the record; the last pages before a word (docs/modules/platform/chercher-partout.md, D320)
 - **Road 4 (claude, 26/12/2026): T228, T234, T235, T229, T227, T226, T236, T237, T238, T230, asked by the owner: « twenty new steps, make the first ten ».** Plan `docs/product/ROAD-4.md`. Each branch is cut from the one before, after T223.
 - **T230: branch `feature/arabic-words`.** « Mots en arabe »: the Arabic word under the French one on the pages of the site, one press in the menu of the person, off by default (docs/core/arabe.md, D319). The words must be read by a person who reads Arabic
 - **T238: branch `feature/papers-that-end`.** « Papiers à renouveler »: papers that end, one list, a line in « À faire » 30 days before (docs/modules/letter/papiers.md, D318, V188)

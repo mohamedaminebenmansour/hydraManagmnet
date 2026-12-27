@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, Injector, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -22,6 +22,7 @@ import { BottomBarComponent } from './bottom-bar.component';
 import { PageFinderComponent } from './page-finder.component';
 import { OperationPanelComponent } from '../cash/operation/operation-panel.component';
 import { SideNavComponent } from './side-nav.component';
+import { rememberPage, titleOf } from '@app/core/recent-pages';
 import { TroublePanelComponent } from '../trial/trouble-panel.component';
 
 /** Menu narrowed on this computer (T67). */
@@ -77,8 +78,10 @@ export class ShellComponent implements OnInit {
   protected readonly findable = this.all;
 
   private path = '';
+  private reading?: ReturnType<typeof setTimeout>;
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly url = toSignal(this.router.events.pipe(
-    filter(e => e instanceof NavigationEnd), tap(e => { this.navOpen.set(false); this.operation.asked.set(null); this.toTop(e.urlAfterRedirects); }), map(e => e.urlAfterRedirects)),
+    filter(e => e instanceof NavigationEnd), tap(e => { this.navOpen.set(false); this.operation.asked.set(null); this.toTop(e.urlAfterRedirects); this.remember(e.urlAfterRedirects); }), map(e => e.urlAfterRedirects)),
     { initialValue: this.router.url });
   private readonly here = computed(() => locate(this.all(), this.url()));
   /** T189 « Un souci ? »: its panel is loaded at the first press. The page is named by its word in the menu, never by a record. */
@@ -116,9 +119,21 @@ export class ShellComponent implements OnInit {
     this.path = path;
   }
 
+  /** T243: a page of the menu by its word, a record by its title, read once the page is written. */
+  private remember(url: string): void {
+    clearTimeout(this.reading);
+    const path = url.split(/[?#]/)[0], user = this.auth.me()?.id;
+    if (path === '/' || !user) return;
+    const here = locate(this.all(), url);
+    if (here?.exact) return rememberPage(user, { label: here.page.tab.label, detail: here.place.label, path });
+    this.reading = setTimeout(() => {
+      if (this.path === path) rememberPage(user, { label: titleOf(this.host.nativeElement.querySelector('main')), detail: here?.page.tab.label ?? 'Fiche', path });
+    }, 1500);
+  }
+
   constructor() {
     this.operation.ready.set(true);
-    inject(DestroyRef).onDestroy(() => { this.operation.ready.set(false); this.operation.asked.set(null); });
+    inject(DestroyRef).onDestroy(() => { clearTimeout(this.reading); this.operation.ready.set(false); this.operation.asked.set(null); });
     effect(() => { if (this.operation.saved()) untracked(() => this.again()); });
     effect(() => { if (this.myActions.changed()) untracked(() => this.loadTaskCount()); });
     const injector = inject(Injector);

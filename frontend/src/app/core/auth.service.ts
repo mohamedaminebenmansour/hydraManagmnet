@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Observable, Subject, catchError, defer, map, of, switchMap, take, tap } from 'rxjs';
 import { silence } from './push-start';
+import { forgetPages } from './recent-pages';
 
 export interface Me {
   // NOTE (optional backend gap): /api/auth/me currently returns no id, so
@@ -90,7 +91,7 @@ export class AuthService {
     const support = !!this.meSignal()?.support;
     void silence();                                  // T184: signed out, this device is told nothing more
     this.http.post('/api/auth/logout', {}).subscribe({
-      complete: () => { this.meSignal.set(null); this.router.navigate([support ? '/support' : '/login']); }
+      complete: () => { forgetPages(); this.meSignal.set(null); this.router.navigate([support ? '/support' : '/login']); }
     });
   }
 }
