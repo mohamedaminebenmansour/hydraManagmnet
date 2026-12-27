@@ -20,6 +20,7 @@ Not laid on 31/12 for the accountant (T145): `non-pose.md`. Where the material i
 
 ## 3. Rules not to break
 - `stock_move` is append-only: a mistake is corrected by a reversal, never by an edit. The move of a delivery goes back only with its delivery (`MoveByHand`, D248).
+- What leaves a place waits its turn (`requireNonNegative` locks the place, D349): never add up the stock and write outside it.
 - An exit is written by the exit form, with its article and who took it; a move is taken back once (`reverses_id`).
 - A delivery needs a stock location on the chantier.
 

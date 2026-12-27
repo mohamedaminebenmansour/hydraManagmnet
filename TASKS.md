@@ -4,10 +4,11 @@ Shared by the owner, Claude account1, Claude account2, GitHub Copilot and GLM.
 How to use it: `AGENTS.md` §1. Status: `todo`, `doing`, `done`, `blocked`.
 Update this file **in the same branch** as the work. Newest handoff note first.
 
-**Current phase (24/12/2026): the building before the trial is finished** (T106 step 1, T108 to T123 are merged, PR #233 to #243). Now: check that all works together, then real data.
-**Next**, in this order: 1. the full story played on `main` (T125, `docs/core/FULL-STORY.md`); 2. the owner protects the real data (O6, O9, O12); 3. the trial site and the accountant's answers (O13 U-01, `52` K-19 to K-24); 4. one finished month beside the Excel, never in GitHub; 5. one real month (T12). No new module before the month.
-**The order of work: `docs/product/ROAD-2.md` (steps 21 to 40, T196; the prompt for an account is its §8). Steps 1 to 20 are `ROAD.md`, merged.** **Read first: `docs/product/planning-2026-12-22/12-STATE-2026-12-23.md`** (what was merged, what was checked, the order, the rules for two accounts). Next free on 27/12/2026: task **T265** (T198 to T264 are taken), decision **D335**, migration **V193**, question **Y-19** (then the last handoff note says it). The road steps 1 to 20 are merged (PR 282). Older notes: (V146 is T146, PR 266; V147 is T148) (never V113, V117, V118; V141 to V143 are T140 to T142; V139 and V140 were reserved by account2: once V141 is merged they need a new number, Flyway refuses an older one), (D268 is T148), next task **T174** (T146 and T147 are PR 266 and 267) (T148 to T152 are kept for the money plan).
-The order is a proposal of account2, **not approved**. Steps and gates: documents 9 and 11 of the same folder.
+**Current phase (27/12/2026): repair, then one real month.** Five reviews on one day say the same: stop adding.
+**The order of work is `docs/product/ROAD-9.md`**: waves, lanes that can run together, the gate. ROAD.md to ROAD-7.md are history. Take the first `todo` of the lowest wave.
+**Next**, in this order: 1. finish wave 1 (T291b, T323, T297); 2. wave 2; 3. three people (T231) and the real data protected (O6, O9 to O12); 4. one real month beside the Excel (T12). No new module before.
+Next free on 27/12/2026: task **T332**, decision **D351**, migration **V196** (the session « Chantiers » may take V198).
+The order is a proposal of account2; the owner may change it at any time.
 
 ## Road (what we build, and when; the detail is in each task)
 
@@ -67,7 +68,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T18 | **S3** New front, base: tokens, icons, shared components, menu in six places, login (`docs/core/FRONT-V2.md`) | account2 | done (PR #114) | `feature/front-v2-shell` | T11, T16 |
 | T19 | **S4** Home « À faire » per role, default view per list | account2 | done (PR #115) | `feature/front-v2-home` | T18 |
 | T21 | **S5** One form for all money; replaces `movement-form` and V1.9 step 2 (`docs/core/FRONT-COMPONENTS.md` §3) | account2 | done | `feature/front-v2-money-form` | T17, T18 |
-| T22 | **S6–S9** Place by place: Argent, Achats + Stock, Chantiers, Réglages | claude | review | T208, T209, T210, T211 | T21, trial month |
+| T22 | **S6–S9** Place by place: Argent, Achats + Stock, Chantiers, Réglages | claude | done | T208, T209, T210, T211 | T21, trial month |
 | T23 | **C1** Invoice against delivery: invoiced, received and ordered compared per line; warns or blocks per company (`docs/plan-metier/49-UNE-SEULE-CHAINE-COMMANDE-STOCK-ST-DECOMPTE-BANQUE-CAISSE.md` §10). Fix 20/12: invoice without order follows the rule, access out of the controller, gap said once | account2 | done | `feature/c1-invoice-match` | T17 |
 | T24 | **C2** Subcontractor account, short version: contract, measured work, material and bills « for whom? », advances, guarantee → bon (`docs/modules/subcontract/spec.md`, D163) | claude | done (PR #129) | `claude/project-thread-9tuxvw` | T18, T23 |
 | T24b | **C2** Subcontract: avenant, « Remis à » on stock exits, home lines (spec ST13–ST15, D165). **Merge PR 130 (T25, V88) first**: this one adds V89 | claude | done | `claude/project-thread-9tuxvw` | T24, T25 |
@@ -93,10 +94,10 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T41 | **Road step 37.** Given against laid, tolerance per family, the fuel against the hours (`docs/modules/stock/donne-et-pose.md`) | claude | done | `feature/given-against-laid` | T179 |
 | T143 | **Material, step M1: true delivery**: written, counted, refused; who signed; straight to a subcontractor; one truck divided (`docs/modules/stock/suivi-materiel.md`, screens `suivi-ecrans.md`, D265) | account2 | done, PR 282 | `feature/true-delivery` | T168 |
 | T144 | **Material, step M2**: give, lend, return, bon de sortie, on the road, states of the reusable material | account2 | done, PR 282 | `feature/in-his-hands` | T143 |
-| T145 | **Material, step M4**: register for the accountant, material not laid on 31/12, count at the closing (step M3 is T41) | claude | review | `feature/route-5` | T41 |
+| T145 | **Material, step M4**: register for the accountant, material not laid on 31/12, count at the closing (step M3 is T41) | claude | done | `feature/route-5` | T41 |
 | T172 | **Design plan**: five levels, 56 menu pages become 32, one winner where two design rules disagree, words, settings that show their effect (`docs/core/DESIGN-PLAN.md`, model `docs/core/maquette/plan-design.html`). Step 0 first: the « Sous-traitant » role can read the names and quantities of other subcontractors on the page of an article (read in the code, not tested) | account2 | approved (D266), old documents corrected; step 0 on `fix/subcontractor-sees-only-his`; step 2 is next | `docs/design-plan` | — |
 | T173 | **Money plan**: five books, a paper becomes something, one list of what is due, the part of each role (`docs/core/MONEY-PLAN.md`, model `plan-argent.html`). Steps T148 to T152 | account2 | approved (D267); step 1 = T148 is next | `docs/design-plan` | T172 |
-| T153 | **Twenty steps to a HYDRA that a company really uses** (`docs/product/ROAD.md`): order, what finished means, two lanes, target 24/02/2027. The order of the first ten is approved (D269); the ten added steps wait for the owner's yes | account2 | review | `docs/design-plan` | T173 |
+| T153 | **Twenty steps to a HYDRA that a company really uses** (`docs/product/ROAD.md`): order, what finished means, two lanes, target 24/02/2027. The order of the first ten is approved (D269); the ten added steps wait for the owner's yes | account2 | done | `docs/design-plan` | T173 |
 | T154 | Road step 1: a new role sees its chantiers only, a copy keeps what its source sees, the role page shows and changes it (`docs/modules/user/README.md` §4, D271); all tests on `main`; the full story played in the browser; « today » is the day of the company (D272). No migration | claude | done, PR 271 | `fix/role-scope` | T153 |
 | T155 | Road step 2: the subcontractor's invoice joins his attachement, one debt and not two (`docs/modules/subcontract/facture-du-sous-traitant.md`, D273, V148) | claude | done, PR 272 | `feature/subcontractor-invoice` | T154 |
 | T149 | Road step 4: « À payer », one list and one total on every page, « On nous doit » (`docs/modules/cash/a-payer.md`, D275, V150) | claude | done, PR 274 | `feature/to-pay` | T155 |
@@ -105,7 +106,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T158 | Road step 19: done on site, due to the subcontractors, billed to the client, side by side | account2 | done, PR 282 | `feature/three-quantities` | T155 |
 | T159 | Road step 20: « Le dossier », the whole trace on one page and in one PDF | account2 | done, PR 282 | `feature/whole-file` | T156 |
 | T160 | Road step 16: close the real month, correct the most frequent first | account2 | tool done, PR 282; the real month waits for the owner (O6, O9) | `feature/real-month` | T12 |
-| T161 | **Study: all the money of a subcontractor**, workers, machines, requests that climb, three company sizes, automatic / hybrid / manual, the law of 2025 (`docs/modules/subcontract/argent-du-sous-traitant.md`). Rules proposed, no code | account2 | review | `docs/design-plan` | T153 |
+| T161 | **Study: all the money of a subcontractor**, workers, machines, requests that climb, three company sizes, automatic / hybrid / manual, the law of 2025 (`docs/modules/subcontract/argent-du-sous-traitant.md`). Rules proposed, no code | account2 | done | `docs/design-plan` | T153 |
 | T162 | Road step 5: chef d'équipe, his role, his team, his screen (`docs/modules/field/equipe.md`, D276, V151) | claude | done, PR 275 | `feature/team-leader` | T149 |
 | T163 | Road step 6: a circuit that fits each company, three sizes and « Essayer » (`docs/modules/process/circuit-par-taille.md`, D277, V152) | claude | done, PR 276 | `feature/circuit-by-size` | T162 |
 | T164 | Road step 7: « J'ai besoin de… », the request that climbs (`docs/modules/field/besoin.md`, D278, V153) | claude | done, PR 277 | `feature/site-request` | T163 |
@@ -117,7 +118,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T170 | Road step 17: workers by trade, hours and cost per work | account2 | done, PR 282 | `feature/workers-by-trade` | T168 |
 | T171 | Road step 18: machines, driver, mechanic, hired machine against its invoice | account2 | done, PR 282 | `feature/machines` | T168 |
 | T174 | The ten road steps read again and played in the real app; what was wrong corrected (D282, V157) | account2 | done, PR 282 | `fix/ten-steps-review` | T166 |
-| T175 | Study: what the real papers teach on the voice, the material and the contracts (`docs/product/voice-and-contracts-2026-12/README.md`). Documents only | account2 | review | `docs/real-papers-voice-contracts` | — |
+| T175 | Study: what the real papers teach on the voice, the material and the contracts (`docs/product/voice-and-contracts-2026-12/README.md`). Documents only | account2 | done | `docs/real-papers-voice-contracts` | — |
 | T176 | « À écouter »: « Dire », a WhatsApp file or share, « Noter un appel »; one person listens and makes the request or the problem (`docs/modules/field/a-ecouter.md`, D293) | account2 | done | `feature/voice-inbox` | T175 |
 | T177 | **Road step 30.** Facts of a subcontract beside its signed paper: start, days, late, notice, days to pay (page 4 §3) | claude | done | `feature/contract-facts` | T175 |
 | T178 | **Road step 31.** Clock of material: message → days of notice → who waits for whom (page 4 §6) | claude | done | `feature/material-clock` | T176, T177 |
@@ -144,81 +145,81 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T200 | The faults of that month, one fault = one test | claude | done | `fix/invented-month-faults` | T199 |
 | T201 | The company leaves with its data in one download, and the support comes in for some hours (`docs/modules/platform/partir-et-support.md`) | claude | done | `feature/leave-and-support` | T39 |
 | T202 | **The proof**: the invented month again with T42 to T201, backup and restore, speed, one page for the owner (`docs/product/TRY-BY-HAND.md`) | claude | done | `chore/the-proof` | T201 |
-| T203 | **Faults seen on the screens of 26/12**: « Nouveau signalement » hidden behind the bar of the phone, « Signalements » on the shared list with its Excel, twelve buttons on the site home, last column of « Marchés clients » cut | claude | review | `fix/phone-and-demo` | — |
-| T204 | **Ready to try, step 1.** The screen robot refuses a hidden button and a cut table | claude | review | `feature/robot-sees-more` | T203 |
-| T205 | **Ready to try, step 2.** The robot plays the real roles | claude | review | `feature/robot-real-roles` | T204 |
-| T206 | **Ready to try, step 3.** The demo company is complete (contract, attachement, sheet of the day…) | claude | review | `feature/demo-complete` | T205 |
-| T207 | **Ready to try, step 4.** A company shows only the pages it needs | claude | review | `feature/simple-start` | T206 |
-| T208 | **Ready to try, step 5.** T22 for « Argent » | claude | review | `feature/argent-pages` | T207 |
-| T209 | **Ready to try, step 6.** T22 for « Achats » and « Stock » | claude | review | `feature/stock-pages` | T208 |
-| T210 | **Ready to try, step 7.** T22 for « Chantiers » | claude | review | `feature/chantier-pages` | T209 |
-| T211 | **Ready to try, step 8.** T22 for « Réglages » | claude | review | `feature/settings-pages` | T210 |
-| T212 | **Ready to try, step 9.** T50: the biggest screens split | claude | review | `chore/split-big-screens` | T211 |
-| T213 | **Ready to try, step 10.** Everything together again, and the page of the owner | claude | review | `feature/ready-to-try` | T212 |
-| T214 | **Road 3, step 1.** « Pointage » of the month: trades × days, days without a sheet (`docs/product/ROAD-3.md`) | claude | review | `feature/pointage-month` | T213 |
-| T215 | **Road 3, step 2.** « Nos gens »: names of our own employees, off by default, erased for good (`docs/product/ROAD-3.md`) | claude | review | `feature/crew-names` | T214 |
-| T216 | **Road 3, step 3.** Pointage by touch on the sheet: all present, absent, half a day (`docs/product/ROAD-3.md`) | claude | review | `feature/crew-names` | T215 |
-| T217 | **Road 3, step 4.** The month of each person, and a paper to sign (`docs/product/ROAD-3.md`) | claude | review | `feature/crew-week` | T216 |
-| T218 | **Road 3, step 5.** « Semaine vérifiée », and what changed after (`docs/product/ROAD-3.md`) | claude | review | `feature/crew-week` | T217 |
-| T219 | **Road 3, step 6.** « Hier sur vos chantiers » on Accueil (`docs/product/ROAD-3.md`) | claude | review | `feature/yesterday-on-home` | T218 |
-| T220 | **Road 3, step 7.** Settings of the company in four groups (`docs/product/ROAD-3.md`) | claude | review | `feature/settings-four-groups` | T219 |
-| T221 | **Road 3, step 8.** One window: small windows like the panels (`docs/product/ROAD-3.md`) | claude | review | `feature/one-window` | T220 |
-| T222 | **Road 3, step 9.** Every list complete: Excel and pages (`docs/product/ROAD-3.md`) | claude | review | `feature/complete-lists` | T221 |
-| T223 | **Road 3, step 10.** One page of balances, last design faults (`docs/product/ROAD-3.md`) | claude | review | `feature/one-money-page` | T222 |
+| T203 | **Faults seen on the screens of 26/12**: « Nouveau signalement » hidden behind the bar of the phone, « Signalements » on the shared list with its Excel, twelve buttons on the site home, last column of « Marchés clients » cut | claude | done | `fix/phone-and-demo` | — |
+| T204 | **Ready to try, step 1.** The screen robot refuses a hidden button and a cut table | claude | done | `feature/robot-sees-more` | T203 |
+| T205 | **Ready to try, step 2.** The robot plays the real roles | claude | done | `feature/robot-real-roles` | T204 |
+| T206 | **Ready to try, step 3.** The demo company is complete (contract, attachement, sheet of the day…) | claude | done | `feature/demo-complete` | T205 |
+| T207 | **Ready to try, step 4.** A company shows only the pages it needs | claude | done | `feature/simple-start` | T206 |
+| T208 | **Ready to try, step 5.** T22 for « Argent » | claude | done | `feature/argent-pages` | T207 |
+| T209 | **Ready to try, step 6.** T22 for « Achats » and « Stock » | claude | done | `feature/stock-pages` | T208 |
+| T210 | **Ready to try, step 7.** T22 for « Chantiers » | claude | done | `feature/chantier-pages` | T209 |
+| T211 | **Ready to try, step 8.** T22 for « Réglages » | claude | done | `feature/settings-pages` | T210 |
+| T212 | **Ready to try, step 9.** T50: the biggest screens split | claude | done | `chore/split-big-screens` | T211 |
+| T213 | **Ready to try, step 10.** Everything together again, and the page of the owner | claude | done | `feature/ready-to-try` | T212 |
+| T214 | **Road 3, step 1.** « Pointage » of the month: trades × days, days without a sheet (`docs/product/ROAD-3.md`) | claude | done | `feature/pointage-month` | T213 |
+| T215 | **Road 3, step 2.** « Nos gens »: names of our own employees, off by default, erased for good (`docs/product/ROAD-3.md`) | claude | done | `feature/crew-names` | T214 |
+| T216 | **Road 3, step 3.** Pointage by touch on the sheet: all present, absent, half a day (`docs/product/ROAD-3.md`) | claude | done | `feature/crew-names` | T215 |
+| T217 | **Road 3, step 4.** The month of each person, and a paper to sign (`docs/product/ROAD-3.md`) | claude | done | `feature/crew-week` | T216 |
+| T218 | **Road 3, step 5.** « Semaine vérifiée », and what changed after (`docs/product/ROAD-3.md`) | claude | done | `feature/crew-week` | T217 |
+| T219 | **Road 3, step 6.** « Hier sur vos chantiers » on Accueil (`docs/product/ROAD-3.md`) | claude | done | `feature/yesterday-on-home` | T218 |
+| T220 | **Road 3, step 7.** Settings of the company in four groups (`docs/product/ROAD-3.md`) | claude | done | `feature/settings-four-groups` | T219 |
+| T221 | **Road 3, step 8.** One window: small windows like the panels (`docs/product/ROAD-3.md`) | claude | done | `feature/one-window` | T220 |
+| T222 | **Road 3, step 9.** Every list complete: Excel and pages (`docs/product/ROAD-3.md`) | claude | done | `feature/complete-lists` | T221 |
+| T223 | **Road 3, step 10.** One page of balances, last design faults (`docs/product/ROAD-3.md`) | claude | done | `feature/one-money-page` | T222 |
 | T224 | **Road 3, step 11.** The touch pointage in the phone app (`docs/product/ROAD-3.md`) | — | todo | — | T223 |
 | T225 | **Road 3, step 12.** Advances given to a person beside the days worked, never a pay (`docs/product/ROAD-3.md`) | — | todo | — | T224 |
-| T226 | **Road 3, step 13.** Import people and the first month from an Excel (`docs/product/ROAD-3.md`) | claude | review | `feature/people-import` | T225 |
-| T227 | **Road 3, step 14.** Machines by touch, picture of the counter (`docs/product/ROAD-3.md`) | claude | review | `feature/machines-touch` | T226 |
-| T228 | **Road 3, step 15.** Planned against present: teams of tomorrow (`docs/product/ROAD-3.md`) | claude | review | `feature/site-week` | T227 |
-| T229 | **Road 3, step 16.** One page to print per chantier for the weekly meeting (`docs/product/ROAD-3.md`) | claude | review | `feature/site-meeting` | T228 |
-| T230 | **Road 3, step 17.** Arabic words on the pages of the site (`docs/product/ROAD-3.md`) | claude | review | `feature/arabic-words` | T229 |
+| T226 | **Road 3, step 13.** Import people and the first month from an Excel (`docs/product/ROAD-3.md`) | claude | done | `feature/people-import` | T225 |
+| T227 | **Road 3, step 14.** Machines by touch, picture of the counter (`docs/product/ROAD-3.md`) | claude | done | `feature/machines-touch` | T226 |
+| T228 | **Road 3, step 15.** Planned against present: teams of tomorrow (`docs/product/ROAD-3.md`) | claude | done | `feature/site-week` | T227 |
+| T229 | **Road 3, step 16.** One page to print per chantier for the weekly meeting (`docs/product/ROAD-3.md`) | claude | done | `feature/site-meeting` | T228 |
+| T230 | **Road 3, step 17.** Arabic words on the pages of the site (`docs/product/ROAD-3.md`) | claude | done | `feature/arabic-words` | T229 |
 | T231 | **Road 3, step 18.** Three people, five timed tasks (`docs/product/ROAD-3.md`) | — | todo | — | T230 |
 | T232 | **Road 3, step 19.** One real month beside the Excel (`docs/product/ROAD-3.md`) | — | todo | — | T231 |
 | T233 | **Road 3, step 20.** What it saved, and the price tested with three companies (`docs/product/ROAD-3.md`) | — | todo | — | T232 |
-| T234 | **Road 4, step 2.** What can stop the week, read by HYDRA (`docs/product/ROAD-4.md`) | claude | review | `feature/site-week` | T228 |
-| T235 | **Road 4, step 3.** Promised and done, causes (`docs/product/ROAD-4.md`) | claude | review | `feature/site-week` | T234 |
-| T236 | **Road 4, step 7.** « Fin de chantier »: what is missing to be paid to the end (`docs/product/ROAD-4.md`) | claude | review | `feature/site-closing` | T226 |
-| T237 | **Road 4, step 8.** « Agréments » of material by the client (`docs/product/ROAD-4.md`) | claude | review | `feature/material-agreements` | T236 |
-| T238 | **Road 4, step 9.** Papers that end, one list (`docs/product/ROAD-4.md`) | claude | review | `feature/papers-that-end` | T237 |
-| T239 | **Road 4, step 13.** File of the works given to the client (`docs/product/ROAD-4.md`) | claude | review | `feature/route-5` | T237 |
-| T240 | **Road 4, step 16.** What one metre really cost, beside the next offer (`docs/product/ROAD-4.md`) | claude | review | `feature/route-5` | two finished chantiers |
+| T234 | **Road 4, step 2.** What can stop the week, read by HYDRA (`docs/product/ROAD-4.md`) | claude | done | `feature/site-week` | T228 |
+| T235 | **Road 4, step 3.** Promised and done, causes (`docs/product/ROAD-4.md`) | claude | done | `feature/site-week` | T234 |
+| T236 | **Road 4, step 7.** « Fin de chantier »: what is missing to be paid to the end (`docs/product/ROAD-4.md`) | claude | done | `feature/site-closing` | T226 |
+| T237 | **Road 4, step 8.** « Agréments » of material by the client (`docs/product/ROAD-4.md`) | claude | done | `feature/material-agreements` | T236 |
+| T238 | **Road 4, step 9.** Papers that end, one list (`docs/product/ROAD-4.md`) | claude | done | `feature/papers-that-end` | T237 |
+| T239 | **Road 4, step 13.** File of the works given to the client (`docs/product/ROAD-4.md`) | claude | done | `feature/route-5` | T237 |
+| T240 | **Road 4, step 16.** What one metre really cost, beside the next offer (`docs/product/ROAD-4.md`) | claude | done | `feature/route-5` | two finished chantiers |
 | T241 | **Road 4, step 17.** Backup restored alone each month (`docs/product/ROAD-4.md`) | — | todo | — | the real server |
-| T242 | **Road 5, step 1.** Search everything from one box (`docs/product/ROAD-5.md`) | claude | review | `feature/route-5` | — |
-| T243 | **Road 5, step 2.** The last pages opened, in the same box (`docs/product/ROAD-5.md`) | claude | review | `feature/route-5` | T242 |
-| T244 | **Road 5, step 3.** « À la fin »: what the chantier will leave (`docs/product/ROAD-5.md`) | claude | review | `feature/route-5` | — |
-| T245 | **Road 5, step 6.** « Rapport du mois » for the client, without money (`docs/product/ROAD-5.md`) | claude | review | `feature/route-5` | — |
-| T246 | **Road 5, step 7.** The paper joined to « Agréments » and « Papiers à renouveler » (`docs/product/ROAD-5.md`) | claude | review | `feature/route-5` | T238 |
-| T247 | **Road 5, step 8.** « Nos fournisseurs »: on time, refused, prices (`docs/product/ROAD-5.md`) | claude | review | `feature/route-5` | — |
-| T248 | **Road 5, step 9.** Arabic, the rest of the site (`docs/product/ROAD-5.md`) | claude | review | `feature/route-5` | T230 |
-| T249 | **Road 6, step 1.** « Ce soir »: the report of the day that nobody writes (`docs/product/ROAD-6.md`) | claude | review | `feature/route-6` | — |
-| T250 | **Road 6, step 2.** « Carte »: photos, chantier and lines at their place (`docs/product/ROAD-6.md`) | claude | review | `feature/route-6` | — |
-| T251 | **Road 6, step 3.** A message left on a place of the map (`docs/product/ROAD-6.md`) | claude | review | `feature/route-6` | — |
-| T252 | **Road 6, step 4.** « Lignes »: the points of the plan, a strip for each step (`docs/product/ROAD-6.md`) | claude | review | `feature/route-6` | — |
-| T253 | **Road 6, step 5.** « Jusqu'où ? »: how far a step came, « environ » (`docs/product/ROAD-6.md`) | claude | review | `feature/route-6` | — |
-| T254 | **Road 6, step 6.** « Mesurer »: the real measure, to check, never twice (`docs/product/ROAD-6.md`) | claude | review | `feature/route-6` | — |
-| T255 | **Road 6, step 7.** A structure in its pieces (`docs/product/ROAD-6.md`) | claude | review | `feature/route-6` | — |
-| T256 | **Road 6, step 8.** Steel, form, concrete, with the photo of the steel (`docs/product/ROAD-6.md`) | claude | review | `feature/route-6` | — |
-| T257 | **Road 6, step 9.** Days of stock left on the chantier (`docs/product/ROAD-6.md`) | claude | review | `feature/route-6` | — |
-| T258 | **Road 6, step 10.** Three alerts at most, and « Qui attend quoi » (`docs/product/ROAD-6.md`) | claude | review | `feature/route-6` | — |
-| T259 | **Road 6, step 11.** « Jusqu'où ? » and the pieces in the phone app, without network (`docs/product/ROAD-6.md`) | claude account2 | review | `feature/road-7-site` + `hydra_v0` `feature/site-place` | T253, T256 |
+| T242 | **Road 5, step 1.** Search everything from one box (`docs/product/ROAD-5.md`) | claude | done | `feature/route-5` | — |
+| T243 | **Road 5, step 2.** The last pages opened, in the same box (`docs/product/ROAD-5.md`) | claude | done | `feature/route-5` | T242 |
+| T244 | **Road 5, step 3.** « À la fin »: what the chantier will leave (`docs/product/ROAD-5.md`) | claude | done | `feature/route-5` | — |
+| T245 | **Road 5, step 6.** « Rapport du mois » for the client, without money (`docs/product/ROAD-5.md`) | claude | done | `feature/route-5` | — |
+| T246 | **Road 5, step 7.** The paper joined to « Agréments » and « Papiers à renouveler » (`docs/product/ROAD-5.md`) | claude | done | `feature/route-5` | T238 |
+| T247 | **Road 5, step 8.** « Nos fournisseurs »: on time, refused, prices (`docs/product/ROAD-5.md`) | claude | done | `feature/route-5` | — |
+| T248 | **Road 5, step 9.** Arabic, the rest of the site (`docs/product/ROAD-5.md`) | claude | done | `feature/route-5` | T230 |
+| T249 | **Road 6, step 1.** « Ce soir »: the report of the day that nobody writes (`docs/product/ROAD-6.md`) | claude | done | `feature/route-6` | — |
+| T250 | **Road 6, step 2.** « Carte »: photos, chantier and lines at their place (`docs/product/ROAD-6.md`) | claude | done | `feature/route-6` | — |
+| T251 | **Road 6, step 3.** A message left on a place of the map (`docs/product/ROAD-6.md`) | claude | done | `feature/route-6` | — |
+| T252 | **Road 6, step 4.** « Lignes »: the points of the plan, a strip for each step (`docs/product/ROAD-6.md`) | claude | done | `feature/route-6` | — |
+| T253 | **Road 6, step 5.** « Jusqu'où ? »: how far a step came, « environ » (`docs/product/ROAD-6.md`) | claude | done | `feature/route-6` | — |
+| T254 | **Road 6, step 6.** « Mesurer »: the real measure, to check, never twice (`docs/product/ROAD-6.md`) | claude | done | `feature/route-6` | — |
+| T255 | **Road 6, step 7.** A structure in its pieces (`docs/product/ROAD-6.md`) | claude | done | `feature/route-6` | — |
+| T256 | **Road 6, step 8.** Steel, form, concrete, with the photo of the steel (`docs/product/ROAD-6.md`) | claude | done | `feature/route-6` | — |
+| T257 | **Road 6, step 9.** Days of stock left on the chantier (`docs/product/ROAD-6.md`) | claude | done | `feature/route-6` | — |
+| T258 | **Road 6, step 10.** Three alerts at most, and « Qui attend quoi » (`docs/product/ROAD-6.md`) | claude | done | `feature/route-6` | — |
+| T259 | **Road 6, step 11.** « Jusqu'où ? » and the pieces in the phone app, without network (`docs/product/ROAD-6.md`) | claude account2 | done | `feature/road-7-site` + `hydra_v0` `feature/site-place` | T253, T256 |
 | T260 | **Road 6, step 14.** « Ce soir » sent as a notice at an hour chosen (`docs/product/ROAD-6.md`) | — | todo | — | T232 |
 | T261 | **Road 6, step 15.** Trucks counted with one touch (`docs/product/ROAD-6.md`) | — | todo | — | asked by one site |
 | T262 | **Road 6, step 16.** Concrete delivered against the plan of the piece (`docs/product/ROAD-6.md`) | — | todo | — | T256 used |
 | T263 | **Road 6, step 17.** The attachement with its coloured line (`docs/product/ROAD-6.md`) | — | todo | — | T254 used |
-| T264 | The idea of the owner on one page (`docs/product/SITE-TO-MONEY.md`); it was called T242 on the branch `docs/site-to-money-idea`, which is no longer needed | claude | review | `feature/route-6` | — |
-| T265 | **Road 7, step 1.** The order of the steps: the work before is deduced, a test never (`docs/product/ROAD-7.md`) | claude | review | `feature/route-7` | — |
-| T266 | **Road 7, step 2.** Jump from place to place: the hole, its reason, said when it lasts (`docs/product/ROAD-7.md`) | claude | review | `feature/route-7` | — |
-| T267 | **Road 7, step 3.** A problem at its place, with the kinds of the company (`docs/product/ROAD-7.md`) | claude | review | `feature/route-7` | — |
-| T268 | **Road 7, step 4.** The life of a problem: when, how long, hours lost, cost, solution (`docs/product/ROAD-7.md`) | claude | review | `feature/route-7` | — |
-| T269 | **Road 7, step 5.** « Problèmes »: what comes back, with Excel (`docs/product/ROAD-7.md`) | claude | review | `feature/route-7` | — |
-| T270 | **Road 7, step 6.** « Déjà vu »: what worked last time (`docs/product/ROAD-7.md`) | claude | review | `feature/route-7` | — |
-| T271 | **Road 7, step 7.** Difficult places: what must be ready, said before the work arrives (`docs/product/ROAD-7.md`) | claude | review | `feature/route-7` | — |
-| T272 | **Road 7, step 8.** Before covering: the metres without a test or a photo (`docs/product/ROAD-7.md`) | claude | review | `feature/route-7` | — |
-| T273 | **Road 7, step 9.** Touch a place: all its history (`docs/product/ROAD-7.md`) | claude | review | `feature/route-7` | — |
-| T274 | **Road 7, step 10.** The map by layers, grouped, filtered (`docs/product/ROAD-7.md`) | claude | review | `feature/route-7` | — |
-| T275 | **Road 7, step 11.** The control tower: « Ce soir » on a map (`docs/product/ROAD-7.md`) | claude | review | `feature/route-7` | — |
-| T276 | **Road 7, step 14.** A voice left on the map (`docs/product/ROAD-7.md`) | claude account2 | review | `feature/road-7-site` + `hydra_v0` `feature/site-place` | T231 |
-| T277 | **Road 7, step 16.** A problem on a piece of a reservoir (`docs/product/ROAD-7.md`) | claude account2 | review | `feature/road-7-site` | T231 |
+| T264 | The idea of the owner on one page (`docs/product/SITE-TO-MONEY.md`); it was called T242 on the branch `docs/site-to-money-idea`, which is no longer needed | claude | done | `feature/route-6` | — |
+| T265 | **Road 7, step 1.** The order of the steps: the work before is deduced, a test never (`docs/product/ROAD-7.md`) | claude | done | `feature/route-7` | — |
+| T266 | **Road 7, step 2.** Jump from place to place: the hole, its reason, said when it lasts (`docs/product/ROAD-7.md`) | claude | done | `feature/route-7` | — |
+| T267 | **Road 7, step 3.** A problem at its place, with the kinds of the company (`docs/product/ROAD-7.md`) | claude | done | `feature/route-7` | — |
+| T268 | **Road 7, step 4.** The life of a problem: when, how long, hours lost, cost, solution (`docs/product/ROAD-7.md`) | claude | done | `feature/route-7` | — |
+| T269 | **Road 7, step 5.** « Problèmes »: what comes back, with Excel (`docs/product/ROAD-7.md`) | claude | done | `feature/route-7` | — |
+| T270 | **Road 7, step 6.** « Déjà vu »: what worked last time (`docs/product/ROAD-7.md`) | claude | done | `feature/route-7` | — |
+| T271 | **Road 7, step 7.** Difficult places: what must be ready, said before the work arrives (`docs/product/ROAD-7.md`) | claude | done | `feature/route-7` | — |
+| T272 | **Road 7, step 8.** Before covering: the metres without a test or a photo (`docs/product/ROAD-7.md`) | claude | done | `feature/route-7` | — |
+| T273 | **Road 7, step 9.** Touch a place: all its history (`docs/product/ROAD-7.md`) | claude | done | `feature/route-7` | — |
+| T274 | **Road 7, step 10.** The map by layers, grouped, filtered (`docs/product/ROAD-7.md`) | claude | done | `feature/route-7` | — |
+| T275 | **Road 7, step 11.** The control tower: « Ce soir » on a map (`docs/product/ROAD-7.md`) | claude | done | `feature/route-7` | — |
+| T276 | **Road 7, step 14.** A voice left on the map (`docs/product/ROAD-7.md`) | claude account2 | done | `feature/road-7-site` + `hydra_v0` `feature/site-place` | T231 |
+| T277 | **Road 7, step 16.** A problem on a piece of a reservoir (`docs/product/ROAD-7.md`) | claude account2 | done | `feature/road-7-site` | T231 |
 | T278 | **Road 7, step 17.** The strategy of the company on one page (`docs/product/ROAD-7.md`) | — | todo | — | T231 |
 | T279 | **Road 7, step 18.** Material needed for the metres to come (`docs/product/ROAD-7.md`) | — | todo | — | T231 |
 | T280 | **Road 7, step 20.** The money of a metre (`docs/product/ROAD-7.md`) | — | todo | — | T231 |
@@ -226,11 +227,53 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T282 | **Road 7, step 22.** The papers of a difficult place (`docs/product/ROAD-7.md`) | — | todo | — | T231 |
 | T283 | **Road 7, step 23.** Points read from KML, GPX or DXF (`docs/product/ROAD-7.md`) | — | todo | — | T231 |
 | T284 | **Road 7, step 24.** The streets without network (`docs/product/ROAD-7.md`) | — | todo | — | T231 |
-| T285 | **Traceability.** Each line of an attachement keeps its accepted entries (`docs/modules/proof/README.md` PV1, PV2) | claude account2 | review | `feature/road-8-proof` | |
-| T286 | **Traceability.** The same for the client's décompte (PV2, PV3) | claude account2 | review | `feature/road-8-proof` | |
-| T287 | **Traceability.** A late correction goes in the next paper, in words (PV4, PV5) | claude account2 | review | `feature/road-8-proof` | |
-| T288 | **Traceability.** « Le dossier » from the photo to the client's money (PV7, PV8) | claude account2 | review | `feature/road-8-proof` | |
-| T289 | **Traceability.** « Mes actions » is the one inbox (`docs/modules/process/une-seule-boite.md`) | claude account2 | review | `feature/road-8-proof` | |
+| T285 | **Traceability.** Each line of an attachement keeps its accepted entries (`docs/modules/proof/README.md` PV1, PV2) | claude account2 | done (PR #319) | `feature/road-8-proof` | |
+| T286 | **Traceability.** The same for the client's décompte (PV2, PV3) | claude account2 | done (PR #319) | `feature/road-8-proof` | |
+| T287 | **Traceability.** A late correction goes in the next paper, in words (PV4, PV5) | claude account2 | done (PR #319) | `feature/road-8-proof` | |
+| T288 | **Traceability.** « Le dossier » from the photo to the client's money (PV7, PV8) | claude account2 | done (PR #319) | `feature/road-8-proof` | |
+| T289 | **Traceability.** « Mes actions » is the one inbox (`docs/modules/process/une-seule-boite.md`) | claude account2 | done (PR #319) | `feature/road-8-proof` | |
+| T290 | **One truck enters once.** Reception, order cap and stock exits wait for their turn (`docs/product/ROAD-9.md`) | claude account2 | review | `fix/documents-of-the-chantier` |  |
+| T291 | **A payment stays a payment.** a. done; b. left: one single door to pay, the two old addresses keep no withholding (`docs/product/ROAD-9.md`) | claude account2 | doing | `fix/documents-of-the-chantier` |  |
+| T292 | « Annuler cette quantité » on an accepted site entry (`docs/product/ROAD-9.md`) | — | todo | — |  |
+| T293 | A payment keeps photos and PDF, never a voice; a cancelled receipt frees its entry (`docs/product/ROAD-9.md`) | — | todo | — | T290 |
+| T294 | Received order not cancelled; a reception takes only the lines of its order; supplier of the invoice = supplier of the order (`docs/product/ROAD-9.md`) | claude account2 | review | `fix/documents-of-the-chantier` |  |
+| T295 | Money given back is counted, client and subcontractor (`docs/product/ROAD-9.md`) | — | todo | — | T291 |
+| T296 | Repayment of the advance on the cumulated work (`docs/product/ROAD-9.md`) | — | todo | — | accountant |
+| T297 | Unit of the article; no payment dated years ahead (`docs/product/ROAD-9.md`) | — | todo | — | T290 |
+| T298 | Dead code of the second opinion (`docs/product/ROAD-9.md`) | — | todo | — | T12 |
+| T299 | Duplicates of the second opinion (`docs/product/ROAD-9.md`) | — | todo | — | T12 |
+| T300 | **The folder page can be read.** Titles visible at 390 px, no button over another text, same list as the register; the same for the cards of « Ouvrages » (`docs/modules/project/REVUE-2026-12-27.md` §3.1) | claude (session « Screens ») | review | `fix/screens-quantities-words` |  |
+| T301 | **« Règles » tells the truth.** The screen and the engine read a missing line the same way (`docs/modules/project/REVUE-2026-12-27.md` §3.2) | claude (session « Chantiers ») | doing | `fix/project-rules-revisions` |  |
+| T302 | **Revisions never block.** Next free name, two people at once, an approved document goes back to draft (`docs/modules/project/REVUE-2026-12-27.md` §3.3) | claude (session « Chantiers ») | doing | `fix/project-rules-revisions` |  |
+| T303 | **Default rights that match the work.** Plans for the chef de chantier, delivery notes for the magasinier, Finance for finance, « Peut déposer » on by default. The gérant accepts the change for a company already there (`docs/modules/project/REVUE-2026-12-27.md` §3.4) | — | todo | — |  |
+| T304 | **One place for « who does what ».** Job and place in the chantier; the four old roles leave the screen, « Admin » is removed and not repaired. After three people tried it (`docs/modules/project/REVUE-2026-12-27.md` §3.5) | — | todo | — | T231 |
+| T305 | **Creating a chantier refuses mistakes.** Double click, same code, dates, typed date, amount, text lost by « Fermer » (`docs/modules/project/REVUE-2026-12-27.md` §3.6) | claude (session « Chantiers ») | doing | `fix/project-rules-revisions` |  |
+| T306 | **Delete an empty chantier, really close a finished one** (`docs/modules/project/REVUE-2026-12-27.md` §3.7) | — | todo | — |  |
+| T307 | **Adding a document in one step.** File first, title and type filled, French messages, the file is never lost (`docs/modules/project/REVUE-2026-12-27.md` §3.8) | — | todo | — |  |
+| T308 | **A person who left can be removed; phone and « Fonction » are kept** (`docs/modules/project/REVUE-2026-12-27.md` §3.9) | — | todo | — |  |
+| T309 | **A document can be renamed, approved and found** (Ctrl K, link to the register, delete that says what it does) (`docs/modules/project/REVUE-2026-12-27.md` §3.10) | — | todo | — | T302 |
+| T310 | **The company manages its folders.** Add, rename, hide; no codes on screen. After three people tried it (`docs/modules/project/REVUE-2026-12-27.md` §4) | — | todo | — | T231 |
+| T311 | **Remove the services nobody uses.** Check the phone app first (`docs/modules/project/REVUE-2026-12-27.md` §5) | — | todo | — |  |
+| T312 | **One decimal box for every quantity** (`docs/product/ROAD-9.md`) | claude (session « Screens ») | review | `fix/screens-quantities-words` |  |
+| T313 | Wrong words: cost message, code on « Saisies de terrain » (`docs/product/ROAD-9.md`) | claude (session « Screens ») | review | `fix/screens-quantities-words` |  |
+| T314 | Second decision seen; décompte to issue or hand in on the home page (`docs/product/ROAD-9.md`) | — | todo | — |  |
+| T315 | One named checker for site work; one count everywhere (`docs/product/ROAD-9.md`) | — | todo | — | T292 |
+| T316 | Delivery above the order: recorded, the buyer decides (`docs/product/ROAD-9.md`) | — | todo | — | T290 |
+| T317 | A phone form asks before it loses text (`docs/product/ROAD-9.md`) | — | todo | — | T312 |
+| T318 | One question before closing a month or confirming an order (`docs/product/ROAD-9.md`) | — | todo | — |  |
+| T319 | Page of a cash box: one balance, one list (`docs/product/ROAD-9.md`) | — | todo | — |  |
+| T320 | « Cette page n'est pas dans vos droits » (`docs/product/ROAD-9.md`) | — | todo | — |  |
+| T321 | Words: English text, numbers, amounts in messages (`docs/product/ROAD-9.md`) | — | todo | — |  |
+| T322 | Fewer choices per job (`docs/product/ROAD-9.md`) | — | todo | — | T231 |
+| T323 | **Import of a real price list reads its quantities** (`docs/product/ROAD-9.md`) | — | todo | — | T305 |
+| T324 | Same bon number on two sites: warn (`docs/product/ROAD-9.md`) | — | todo | — |  |
+| T325 | Box below zero: « Une entrée manque ? » (`docs/product/ROAD-9.md`) | — | todo | — |  |
+| T326 | Base of the taxes kept by the client (`docs/product/ROAD-9.md`) | — | todo | — | accountant |
+| T327 | Account with a main contractor (`docs/product/ROAD-9.md`) | — | todo | — | owner |
+| T328 | Invoice to the client (`docs/product/ROAD-9.md`) | — | todo | — | accountant |
+| T329 | Invoice shared by two sites or issued for another company (`docs/product/ROAD-9.md`) | — | todo | — | accountant |
+| T330 | **A document follows its chantier** (`docs/product/ROAD-9.md`) | claude account2 | review | `fix/documents-of-the-chantier` |  |
+| T331 | Small gaps of the real workflow (`docs/product/ROAD-9.md`) | — | todo | — | T12 |
 | T42 | **Road step 34.** What is missing: before the work of a subcontractor (G0), before the month closes (G7) | claude | done | `feature/what-is-missing-before` | T200 |
 | T66 | **New « Prévision »**: picture of the 13 weeks, minimum and lowest week, a line tried in another week by drag or buttons, nothing stored (`docs/modules/cash/prevision-13-semaines.md` PV11, D186). No migration | claude | done (PR #176) | `claude/project-thread-b5p9kp` | T31, T45 |
 | T67 | **Design study, step 1**: menu that can be narrowed, « Bon de caisse » button on site, right main button for finance, header number (`docs/product/design-study-2026-12/README.md`). Front only. Left: the five pages of the site manager | account2 | done (PR #191) | `feature/design-step-1` | T56, T58, T60 |
@@ -258,8 +301,8 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T47 | **Easy to change, guards**: two-way module links, SQL in controllers, PrimeNG pieces that HYDRA replaces, fixed sizes: nothing new (`tools/guards/`) | account2 | done (PR #174) | `chore/guards-easy-to-change` | T14 |
 | T48 | **Easy to change, trial**: one more approval above an amount = 0 file; own request on the approval page = 4 files (`EASY-TO-CHANGE.md` §4.1) | account2 | done (PR #181) | `feature/own-request-page` | T14 |
 | T49 | **One theme**: the blue in one line, one small window, one question, `/modeles` complete | account2 | done (PR #182) | `feature/one-theme` | D184 |
-| T50 | **Look apart from logic** for screens over 300 lines, with T22 | claude | review | `chore/split-big-screens` | T22, T49 |
-| T51 | **Trial of the design**: colour, corners and buttons changed from `styles` and `shared` only | claude | review | `feature/ready-to-try` | T22 |
+| T50 | **Look apart from logic** for screens over 300 lines, with T22 | claude | done | `chore/split-big-screens` | T22, T49 |
+| T51 | **Trial of the design**: colour, corners and buttons changed from `styles` and `shared` only | claude | done | `feature/ready-to-try` | T22 |
 
 **Before one real site** (from the planning of 22/12/2026, `docs/product/planning-2026-12-22/`, PR #162; checked against the code)
 
@@ -320,8 +363,8 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T138 | **Five small steps that make the site easier** before the trial (D261, `docs/product/design-study-2026-12/5-FOUNDATION.md`), one pull request each: 1 messages; 2 shared pieces; 3 home with pictures; 4 tabs of Chantiers in groups; 5 old green pages. No migration, no rule of money | claude | step 1 done (PR #254), steps 2 to 4 coded | `claude/project-thread-xhuu36` | T131 |
 | T108 | **« Total payé » of a third party**: a cancelled payment is not counted, the tax withheld is shown apart (`PartyMoneyQuery.cashSummary`; planning document 12 §4). A test first | claude | done (PR #233) | `claude/project-thread-qxx5pe` | T101 |
 | T109 | **No real name in the repository**: names of the old cash Excel in a private file, invented names elsewhere (`docs/controle/NOMS-PRIVES.md`, D235). No migration | claude | done (PR #231) | `claude/project-thread-uz71a5` | — |
-| T132 | **The problems of Excel played on HYDRA**: 24 stopped or said, six gaps to decide (`docs/core/EXCEL-PROBLEMS.md`). Tests and document only, no migration, no decision | account2 | review | `feature/excel-problems` | — |
-| T133 | **A cheque already written is not written a second time from the bank line** (gap G1 of `docs/core/EXCEL-PROBLEMS.md`; rule 2b of `docs/modules/cash/QUI-FAIT-FOI.md`). Extends D154, no migration, no new decision | account2 | review | `feature/excel-problems` | T132 |
+| T132 | **The problems of Excel played on HYDRA**: 24 stopped or said, six gaps to decide (`docs/core/EXCEL-PROBLEMS.md`). Tests and document only, no migration, no decision | account2 | done | `feature/excel-problems` | — |
+| T133 | **A cheque already written is not written a second time from the bank line** (gap G1 of `docs/core/EXCEL-PROBLEMS.md`; rule 2b of `docs/modules/cash/QUI-FAIT-FOI.md`). Extends D154, no migration, no new decision | account2 | done | `feature/excel-problems` | T132 |
 | T125 | **The full story, each step by its role**, and the faults it found: money received waits in the list of who validates it, amount of the market from the contract (`docs/core/FULL-STORY.md`). No migration | account2 | done (PR #246) | `chore/full-story` | T123 |
 | T126 | **Small points seen while playing the full story** (`docs/core/FULL-STORY.md`): 1. the page of a client says « Total payé 0 » and « Payer ce tiers »: show what the client paid us, and « Encaisser »; 2. a person who may not validate their own receipt still sees « Valider »: say who must validate instead. No migration, no decision | account2 | done (PR #248) | `fix/client-page-receipts` | T125 |
 | T127 | **The pages of the site on a phone** (D254): « Accueil » per role, a problem in one press and never twice, a delivery received in one press with what is left, the same forms, photo and save buttons, French message without network (`docs/modules/purchase/receptions.md` §4). No migration. Not here: work without network (application of the phone) | claude | done (PR #249) | `claude/project-thread-1gu3ff` | T125 |
@@ -329,13 +372,13 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T110 | **Prices of the client follow a right** (`docs/core/ACCESS-MATRIX.md` §3, V125, D236) | claude | done (PR #233) | `claude/project-thread-qxx5pe` | — |
 | T111 | **Who sees a problem says it**: chef de chantier, quality, safety (V125, D237) | claude | done (PR #233) | `claude/project-thread-qxx5pe` | — |
 | T112 | **Roles Magasinier and Métreur**, finance reads « Contrôle caisse » (V125, D238) | claude | done (PR #233) | `claude/project-thread-qxx5pe` | T110 |
-| T134 | **Supplier quotes**: enter, compare on the same material, draft order, keep every price offered (`docs/modules/purchase/devis.md`). Spec written; the owner accepted step 1 (T135) | account2 | review | `feature/quotes-spec` | owner |
-| T135 | **Supplier quotes, step 1**: a quote typed with its paper, the supplier's names taught once, comparison on our quantity with the transport, cheapest split (D258, V144) | account2 | review | `feature/supplier-quotes` | T134, PR 252, PR 253 |
+| T134 | **Supplier quotes**: enter, compare on the same material, draft order, keep every price offered (`docs/modules/purchase/devis.md`). Spec written; the owner accepted step 1 (T135) | account2 | done | `feature/quotes-spec` | owner |
+| T135 | **Supplier quotes, step 1**: a quote typed with its paper, the supplier's names taught once, comparison on our quantity with the transport, cheapest split (D258, V144) | account2 | done | `feature/supplier-quotes` | T134, PR 252, PR 253 |
 | T113 | **Page « Essais de qualité »** for who has no access to the market (V125, D239) | claude | done (PR #233) | `claude/project-thread-qxx5pe` | T96 |
 | T114 | **Quantities typed once**: accepted on site, proposed in the décompte and the attachement (`docs/modules/field/feuille-du-jour.md` §3, V126, D240) | claude | done (PR #233) | `claude/project-thread-qxx5pe` | T87 |
 | T115 | **Page of an article**: planned, done, billed, spent, hours, material, documents (`docs/modules/project/page-article.md`, D242) | claude | done (PR #233) | `claude/project-thread-qxx5pe` | T59, T114 |
 | T116 | **Complete machine list**: ours or hired, litres, whose people, conditions of the day (`docs/modules/field/feuille-du-jour.md` FJ12 to FJ16, V127, D243) | claude | done (PR #234) | `claude/project-thread-y2qf50` | T59 |
-| T136 | **Catalogue of materials, step C1**: families and characteristics that the company changes itself, our code, name written by HYDRA, « à compléter », imposed brand (`docs/modules/stock/catalogue.md`, D259, V145) | account2 | review | `feature/item-catalogue` | T135 |
+| T136 | **Catalogue of materials, step C1**: families and characteristics that the company changes itself, our code, name written by HYDRA, « à compléter », imposed brand (`docs/modules/stock/catalogue.md`, D259, V145) | account2 | done | `feature/item-catalogue` | T135 |
 | T137 | **Catalogue, step C2**: HYDRA reads the supplier's words and proposes, « Noms à vérifier », correct a wrong link, price that is far away, brand on a quote line. Words and limits are settings | — | todo | — | T136 |
 | T139 | **Catalogue, step C3**: Excel import per family with its review, joining two sheets of one material with undo | — | todo | — | T137 |
 | T117 | **Complete stock exit**: its article, who received it, cause and photo of a loss (`docs/modules/stock/sortie.md`, V129, D245) | claude | done (merged) | `claude/project-thread-y2qf50` | T116, T106 step 1 |
@@ -350,11 +393,11 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T129 | **The server receives what the phone sends**: entries, photos, voice, papers to file, problems; and says what became of them (`docs/modules/terrain-mobile.md` §0, V137, D256) | claude | done (PR #252) | `claude/project-thread-au2iw4` | T128 |
 | T130 | **The site asks for money and says its team on the phone**, the office answers in one press (`docs/modules/cash/demande-argent.md`, `terrain-mobile.md` SV9 and SV11, V138, D257) | claude | done (PR #252) | `claude/project-thread-au2iw4` | T129 |
 | T140 | **A picture and a name in three languages for each trade and article on the phone**, chosen by a list of words, changeable by the company (`docs/modules/field/images-telephone.md`, V141, D262) | claude | done (PR #255) | `claude/project-thread-au2iw4` | T130 |
-| T148 | **Money plan, step 1: a paper becomes something**: every employee hands in a photo, it becomes an invoice, a receipt or a refusal, the sender sees which (`docs/modules/field/papiers.md`, V147, D268) | account2 | review | `feature/paper-to-invoice` | — |
+| T148 | **Money plan, step 1: a paper becomes something**: every employee hands in a photo, it becomes an invoice, a receipt or a refusal, the sender sees which (`docs/modules/field/papiers.md`, V147, D268) | account2 | done | `feature/paper-to-invoice` | — |
 | T141 | **A refusal with a reason in one press and the voice of the office** (`docs/modules/field/refus.md`, V142, D263) | claude | done (PR #255) | `claude/project-thread-au2iw4` | T140 |
 | T142 | **A phone signs in with a code shown by the office**, no e-mail and no password on site (`docs/modules/user/connexion-telephone.md` TP7 to TP10, V143, D264) | claude | done | `claude/project-thread-au2iw4` | T141 |
-| T146 | **The office is told when a site phone gives no more news** (2 working days, the company chooses; `docs/modules/user/connexion-telephone.md` TP11, V146) | claude | review | `claude/project-thread-qrug4l` | T142 |
-| T147 | **Rights and files before the trial**: one rule to change a document, a ticket opens only for its readers, kinds of file decided by the server, rights of a new chantier written at once, texts on several lines accepted (no migration, no new decision) | claude | review | `claude/project-thread-exdlix` | — |
+| T146 | **The office is told when a site phone gives no more news** (2 working days, the company chooses; `docs/modules/user/connexion-telephone.md` TP11, V146) | claude | done | `claude/project-thread-qrug4l` | T142 |
+| T147 | **Rights and files before the trial**: one rule to change a document, a ticket opens only for its readers, kinds of file decided by the server, rights of a new chantier written at once, texts on several lines accepted (no migration, no new decision) | claude | done | `claude/project-thread-exdlix` | — |
 
 Not now: drag and drop for bank and payments, reminders by schedule, planning board, offline phone. They wait for the trial month (stage 4).
 
@@ -428,6 +471,10 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 | 10 | The old sentence that quoted the decree beside the agreement of the public buyer is now a question | `contract-proofs.component.ts` |
 
 ## Handoff notes
+- **ROAD-9 and the first repairs (claude account2, 27/12/2026), asked by the owner.** Branch `fix/documents-of-the-chantier`, no migration, no screen. Done: T330, T290, T294, T291a, D348 to D350, each with a test that failed before.
+  The four review documents of PR 320 to 323 are in this branch, and the `TASKS.md` conflict of 322 is solved here. Two sessions run beside it: `fix/screens-quantities-words` (T300, T312, T313) and `fix/project-rules-revisions` (T301, T302, T305). Left: T291b.
+- **Screens (session « Screens », 27/12/2026).** Branch `fix/screens-quantities-words`, front only: T300, T312, T313, 867 front tests green. `hydra-number-input` is the one box for a quantity. « Nouvelle révision » and « Supprimer » are now on the page of the document. Left: 100 old decimal boxes counted by the guard; a payment to a subcontractor without an invoice may still say « coûts » (`ChainQuery`). Not tried on a real phone.
+- **Review of the base: chantier, folders, people (claude account2, 27/12/2026).** `docs/modules/project/REVUE-2026-12-27.md`, T300 to T311. Not tried: a real phone, a real bordereau, an order with its visa.
 - **T285 to T289 (claude account2, 27/12/2026), asked by the owner: traceability and one inbox.** Branch `feature/road-8-proof` (V195, D344 to D347). Start with `docs/modules/proof/README.md`. Done: the entries behind each attachement and décompte,
   corrections in the next paper, « Le dossier » to the client's money, « Mes actions » with the problems. The phone app is not touched. **After this, no new feature before the test with three people (T231).**
   A test that looks for a figure in an answer reads it through `TestCompany.withoutMarks`: a random id can hold the same digits (`MobilePlacesTest`, `SiteProblemTest`, `WeekPlanTest` repaired).

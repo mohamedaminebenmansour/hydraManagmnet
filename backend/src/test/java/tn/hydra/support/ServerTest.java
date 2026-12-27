@@ -93,6 +93,8 @@ public abstract class ServerTest {
 
     protected HttpResponse<String> post(String session, String path, String body) { return write(session, path, "POST", body); }
 
+    protected HttpResponse<String> patch(String session, String path, String body) { return write(session, path, "PATCH", body); }
+
     protected HttpResponse<String> delete(String session, String path) { return write(session, path, "DELETE", null); }
 
     private HttpResponse<String> write(String session, String path, String method, String body) {

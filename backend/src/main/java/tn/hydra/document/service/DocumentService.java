@@ -329,6 +329,7 @@ public class DocumentService {
 
     public PageResponse<DocumentResponse> search(Authentication auth, DocumentSearchQuery q, Pageable pageable) {
         AppUser me = currentUser(auth);
+        folderAccess.assertSeesChantier(me.getId(), q.projectId());
         // folder ACL: null = no filter (owner / project ADMIN)
         Set<UUID> readable = folderAccess.readableFolderIds(me, q.projectId());
         log.info("[DOC-SEARCH] user={} org={} projectId={} folderId={} readableNull={}",
@@ -355,6 +356,7 @@ public class DocumentService {
     /** Master Document Register: all documents of a project, ordered by reference. */
     public PageResponse<DocumentResponse> register(Authentication auth, UUID projectId, Pageable pageable) {
         AppUser me = currentUser(auth);
+        folderAccess.assertSeesChantier(me.getId(), projectId);
         Set<UUID> readable = folderAccess.readableFolderIds(me, projectId);
         log.info("[DOC-REGISTER] user={} org={} projectId={} readableNull={}",
                 me.getEmail(), me.getOrgId(), projectId, readable == null);

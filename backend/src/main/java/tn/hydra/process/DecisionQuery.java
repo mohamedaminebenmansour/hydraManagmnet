@@ -158,7 +158,7 @@ public class DecisionQuery {
                 """, rs -> {
             UUID folder = rs.getObject(2, UUID.class);
             String mime = rs.getString(5);
-            if (may.computeIfAbsent(folder, f -> folders.canAccessFolder(me.getId(), f, FolderAccessService.FolderAction.DOWNLOAD))) {
+            if (may.computeIfAbsent(folder, f -> folders.mayOpen(me.getId(), f, FolderAccessService.FolderAction.DOWNLOAD))) {
                 out.put(rs.getObject(1, UUID.class), new Paper(rs.getObject(1, UUID.class), rs.getObject(3, UUID.class), rs.getString(4),
                         mime.startsWith("image/") && !mime.contains("svg")));
             }

@@ -306,6 +306,7 @@ public class BonLivraisonService {
     public BlLineResponse addLine(Authentication auth, UUID blId, CreateBlLineRequest req) {
         AppUser me = currentUser(auth);
         requirePermission(auth, "STOCK_MOVE", "add-bl-line");
+        DeliveryRules.hold(jdbc, me.getOrgId(), blId);
         BonLivraison bl = blOrNotFound(me.getOrgId(), blId);
         requireProjectVisible(me, bl.getProjectId());
         assertDraft(bl);
@@ -316,6 +317,7 @@ public class BonLivraisonService {
     public BlLineResponse updateLine(Authentication auth, UUID blId, UUID lineId, UpdateBlLineRequest req) {
         AppUser me = currentUser(auth);
         requirePermission(auth, "STOCK_MOVE", "update-bl-line");
+        DeliveryRules.hold(jdbc, me.getOrgId(), blId);
         BonLivraison bl = blOrNotFound(me.getOrgId(), blId);
         requireProjectVisible(me, bl.getProjectId());
         assertDraft(bl);
@@ -329,7 +331,7 @@ public class BonLivraisonService {
             }
             // If line has a bcLineId, re-check the hard cap with the new qty
             if (line.getBcLineId() != null) {
-                checkHardCap(me.getOrgId(), line.getBcLineId(), req.qtyReceived(), line.getId());
+                checkHardCap(bl, line.getBcLineId(), req.qtyReceived(), line.getId());
             }
             line.setQtyReceived(req.qtyReceived());
         }
@@ -347,6 +349,7 @@ public class BonLivraisonService {
     public void removeLine(Authentication auth, UUID blId, UUID lineId) {
         AppUser me = currentUser(auth);
         requirePermission(auth, "STOCK_MOVE", "remove-bl-line");
+        DeliveryRules.hold(jdbc, me.getOrgId(), blId);
         BonLivraison bl = blOrNotFound(me.getOrgId(), blId);
         requireProjectVisible(me, bl.getProjectId());
         assertDraft(bl);
@@ -378,6 +381,7 @@ public class BonLivraisonService {
     public BlResponse post(Authentication auth, UUID blId) {
         AppUser me = currentUser(auth);
         requirePermission(auth, "STOCK_MOVE", "post-bl");
+        DeliveryRules.hold(jdbc, me.getOrgId(), blId);
         BonLivraison bl = blOrNotFound(me.getOrgId(), blId);
         requireProjectVisible(me, bl.getProjectId());
         assertDraft(bl);
@@ -385,6 +389,7 @@ public class BonLivraisonService {
         // Validate BC (if set) — must be CONFIRMED + same project
         String bcReference = null;
         if (bl.getBcId() != null) {
+            DeliveryRules.holdOrder(jdbc, me.getOrgId(), bl.getBcId());
             PurchaseOrder po = pos.findByIdAndOrgId(bl.getBcId(), me.getOrgId())
                     .orElseThrow(() -> new BusinessRuleException("BC_NOT_FOUND",
                             "Bon de commande lié introuvable"));
@@ -419,17 +424,8 @@ public class BonLivraisonService {
                             "Article introuvable pour la ligne " + line.getId()));
             // Hard cap (if bcLineId set)
             if (line.getBcLineId() != null) {
-                checkHardCap(bl.getOrgId(), line.getBcLineId(), line.getQtyReceived(), line.getId());
-                // bcLineId must belong to the BL's BC
-                if (bl.getBcId() != null) {
-                    UUID lineBcId = jdbc.queryForObject(
-                            "select po.id from purchase_order_line pol join purchase_order po on po.id = pol.purchase_order_id where pol.id = ?",
-                            UUID.class, line.getBcLineId());
-                    if (lineBcId == null || !lineBcId.equals(bl.getBcId())) {
-                        throw new BusinessRuleException("BL_LINE_BC_MISMATCH",
-                                "La ligne " + line.getId() + " ne référence pas une ligne du bon de commande lié");
-                    }
-                }
+                DeliveryRules.sameOrder(jdbc, bl.getOrgId(), line.getBcLineId(), bl.getBcId());
+                checkHardCap(bl, line.getBcLineId(), line.getQtyReceived(), line.getId());
             }
         }
 
@@ -587,12 +583,13 @@ public class BonLivraisonService {
     }
 
     /**
-     * Hard cap: SUM(qty_received) per bc_line_id across POSTED BLs ≤ qty_ordered.
+     * Hard cap: SUM(qty_received) per bc_line_id across POSTED BLs, with the other lines of this BL, ≤ qty_ordered.
      * Throws 409 BL_OVER_RECEIVE with the remaining qty in French.
      *
      * @param excludeLineId the line being edited (its own qty shouldn't count twice)
      */
-    private void checkHardCap(UUID orgId, UUID bcLineId, BigDecimal newQty, UUID excludeLineId) {
+    private void checkHardCap(BonLivraison bl, UUID bcLineId, BigDecimal lineQty, UUID excludeLineId) {
+        UUID orgId = bl.getOrgId();
         // Get qty_ordered from the BC line
         BigDecimal qtyOrdered = jdbc.queryForObject(
                 "select qty_ordered from purchase_order_line where id = ? and org_id = ?",
@@ -604,8 +601,10 @@ public class BonLivraisonService {
         // Get already-received (POSTED BLs, excluding the current line being edited)
         BigDecimal alreadyReceived = blLines.sumPostedReceivedForBcLine(orgId, bcLineId);
         if (alreadyReceived == null) alreadyReceived = BigDecimal.ZERO;
-        // For an edit: subtract the current line's qty (it's already counted in alreadyReceived if its BL was POSTED — but we only call checkHardCap when the BL is DRAFT, so the line's qty is NOT yet in the POSTED sum)
-        // For a new line: alreadyReceived is correct as-is.
+        // The BL is a draft: its lines are not in that sum. The same order line written twice here counts twice.
+        BigDecimal newQty = blLines.findByBonLivraisonIdAndOrgIdOrderByCreatedAt(bl.getId(), orgId).stream()
+                .filter(l -> bcLineId.equals(l.getBcLineId()) && !l.getId().equals(excludeLineId))
+                .map(BonLivraisonLine::getQtyReceived).reduce(lineQty, BigDecimal::add);
 
         BigDecimal totalAfter = alreadyReceived.add(newQty);
         if (totalAfter.compareTo(qtyOrdered) > 0) {
@@ -663,20 +662,9 @@ public class BonLivraisonService {
 
         // If bcLineId provided, validate it belongs to the BL's BC + hard cap
         if (req.bcLineId() != null) {
-            if (bl.getBcId() != null) {
-                UUID lineBcId;
-                try {
-                    lineBcId = jdbc.queryForObject(
-                            "select po.id from purchase_order_line pol join purchase_order po on po.id = pol.purchase_order_id where pol.id = ? and pol.org_id = ?",
-                            UUID.class, req.bcLineId(), bl.getOrgId());
-                } catch (Exception e) { lineBcId = null; }
-                if (lineBcId == null || !lineBcId.equals(bl.getBcId())) {
-                    throw new BusinessRuleException("BL_LINE_BC_MISMATCH",
-                            "La ligne ne référence pas une ligne du bon de commande lié");
-                }
-            }
+            DeliveryRules.sameOrder(jdbc, bl.getOrgId(), req.bcLineId(), bl.getBcId());
             DeliveryRules.sameArticle(jdbc, bl.getOrgId(), req.bcLineId(), req.itemId(), uom);
-            checkHardCap(bl.getOrgId(), req.bcLineId(), req.qtyReceived(), null);
+            checkHardCap(bl, req.bcLineId(), req.qtyReceived(), null);
         }
 
         BonLivraisonLine line = new BonLivraisonLine();

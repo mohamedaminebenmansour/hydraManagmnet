@@ -181,6 +181,7 @@ public class MovementWriter {
                     "Seul un mouvement DRAFT peut être modifié (statut actuel: " + currentStatus + ")");
         }
         allocations.refuseIfInVisa(me.getOrgId(), id);
+        if (!"OUT".equals(normalizeType(req.movementType()))) allocations.refuseIfPaysInvoice(me.getOrgId(), id);
 
         UUID projectId = (UUID) row.get("project_id");
         cashAccess.requireCanWrite(auth, me, projectId, "update-movement");

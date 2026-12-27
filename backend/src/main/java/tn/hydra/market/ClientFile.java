@@ -115,7 +115,7 @@ public class ClientFile {
         if (access.has(me, "PURCHASE_READ") && access.sees(me, h.projectId(), "PURCHASE_READ")) out.addAll(all(AGREEMENTS, me, h));
         if (access.has(me, "DOCUMENT_READ") && access.sees(me, h.projectId(), "DOCUMENT_READ")) {
             Map<UUID, Boolean> may = new HashMap<>();
-            for (Paper p : all(DOCUMENTS, me, h)) if (may.computeIfAbsent(p.folder(), f -> folders.canAccessFolder(me.getId(), f, FolderAction.DOWNLOAD))) out.add(p);
+            for (Paper p : all(DOCUMENTS, me, h)) if (may.computeIfAbsent(p.folder(), f -> folders.mayOpen(me.getId(), f, FolderAction.DOWNLOAD))) out.add(p);
         }
         return out;
     }

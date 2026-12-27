@@ -53,6 +53,14 @@ public class FactureRules {
                 (UUID) f.get("id"));
     }
 
+    /** An invoice of an order comes from the supplier of this order, when it is written and when it is changed. */
+    public void checkSupplier(UUID orgId, UUID orderId, UUID supplierId) {
+        if (orderId == null || supplierId == null) return;
+        if (!jdbc.queryForList("select 1 from purchase_order where id = ? and org_id = ? and supplier_party_id <> ?", orderId, orgId, supplierId).isEmpty()) {
+            throw new BusinessRuleException("FACTURE_SUPPLIER_MISMATCH", "Le fournisseur de la facture ne correspond pas à celui du bon de commande");
+        }
+    }
+
     /** A line may only point to the order of its own invoice, and to a delivery of the same chantier. */
     public void checkLineOrigin(Facture f, UUID bcLineId, UUID blLineId) {
         if (bcLineId != null && (f.getBcId() == null || jdbc.queryForObject("select count(*) from purchase_order_line where id = ? and purchase_order_id = ? and org_id = ?",
