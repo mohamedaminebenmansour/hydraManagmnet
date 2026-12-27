@@ -204,11 +204,7 @@ public class FactureService {
             }
         }
 
-        // Supplier consistency: if both facture supplier AND BC supplier set and differ → 409
-        if (req.supplierPartyId() != null && bcSupplier != null && !req.supplierPartyId().equals(bcSupplier)) {
-            throw new BusinessRuleException("FACTURE_SUPPLIER_MISMATCH",
-                    "Le fournisseur de la facture ne correspond pas à celui du bon de commande");
-        }
+        rules.checkSupplier(me.getOrgId(), req.bcId(), req.supplierPartyId());
 
         // Validate supplier (org-scoped party); V1.3: the BC gives it when the form does not
         UUID supplierId = req.supplierPartyId() != null ? req.supplierPartyId() : bcSupplier;
@@ -319,6 +315,7 @@ public class FactureService {
         if (req.reference() != null) f.setReference(req.reference().isBlank() ? null : req.reference());
         if (req.supplierPartyId() != null) {
             validateSupplier(req.supplierPartyId(), me.getOrgId());
+            rules.checkSupplier(me.getOrgId(), f.getBcId(), req.supplierPartyId());
             if (!req.supplierPartyId().equals(f.getSupplierPartyId())) forWork.forget(me.getOrgId(), factureId);
             f.setSupplierPartyId(req.supplierPartyId());
         }

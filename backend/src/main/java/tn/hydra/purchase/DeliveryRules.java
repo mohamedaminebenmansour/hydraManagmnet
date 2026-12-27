@@ -14,6 +14,31 @@ final class DeliveryRules {
 
     private DeliveryRules() {}
 
+    /** Two clicks, or two people, on one reception: the second waits, then reads what the first one wrote. Called before the reception is read. */
+    static void hold(JdbcTemplate jdbc, UUID orgId, UUID delivery) {
+        jdbc.queryForList("select id from bon_livraison where id = ? and org_id = ? for update", delivery, orgId);
+    }
+
+    /** The order waits too: what is left on it is counted once, and it is not cancelled while goods arrive. Always after {@link #hold}. */
+    static void holdOrder(JdbcTemplate jdbc, UUID orgId, UUID order) {
+        if (order != null) jdbc.queryForList("select id from purchase_order where id = ? and org_id = ? for update", order, orgId);
+    }
+
+    /** A line of an order is received only on the reception of this order: another chantier, or no order at all, would close it for others. */
+    static void sameOrder(JdbcTemplate jdbc, UUID orgId, UUID orderLine, UUID order) {
+        if (order == null || jdbc.queryForList("select 1 from purchase_order_line where id = ? and org_id = ? and purchase_order_id = ?", orderLine, orgId, order).isEmpty()) {
+            throw new BusinessRuleException("BL_LINE_BC_MISMATCH", "Cette ligne n'appartient pas au bon de commande de la réception. Choisissez d'abord la bonne commande.");
+        }
+    }
+
+    /** Goods arrived on this order: the receptions refer to it, so it stays. Locks the order, a reception of the same moment waits. */
+    static void refuseIfReceived(JdbcTemplate jdbc, UUID orgId, UUID order, String cannot) {
+        holdOrder(jdbc, orgId, order);
+        if (!jdbc.queryForList("select 1 from bon_livraison where bc_id = ? and org_id = ? and status <> 'CANCELLED' limit 1", order, orgId).isEmpty()) {
+            throw new BusinessRuleException("BC_RECEIVED", "Des marchandises ont déjà été réceptionnées sur ce bon de commande : " + cannot);
+        }
+    }
+
     /** D248: the line of the order says the article and the unit. Another article, or kilos for metres, would close the wrong line of the order and give a false stock. */
     static void sameArticle(JdbcTemplate jdbc, UUID orgId, UUID orderLine, UUID item, String unit) {
         jdbc.query("""

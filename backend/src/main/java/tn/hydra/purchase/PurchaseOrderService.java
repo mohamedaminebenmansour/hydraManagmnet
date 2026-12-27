@@ -479,12 +479,14 @@ public class PurchaseOrderService {
         if (po.getStatus() == PurchaseOrderStatus.PENDING_APPROVAL) {
             approval.withdraw(me.getOrgId(), po.getId(), me.getId());
         }
+        DeliveryRules.refuseIfReceived(jdbc, me.getOrgId(), po.getId(), "il ne peut plus être annulé. Annulez d'abord la réception, ou clôturez la commande.");
         String reason = req != null && req.reason() != null ? req.reason().trim() : null;
+        PurchaseOrderStatus before = po.getStatus();
         po.setStatus(PurchaseOrderStatus.CANCELLED);
         po.setUpdatedAt(Instant.now());
         pos.save(po);
         audit.log("STOCK_BC_CANCELLED", "purchase_order", po.getId(),
-                "{\"previousStatus\":\"" + (po.getStatus() == PurchaseOrderStatus.CANCELLED ? "DRAFT/CONFIRMED" : po.getStatus()) + "\""
+                "{\"previousStatus\":\"" + before + "\""
                 + ",\"reason\":" + jsonOrNull(reason) + "}");
         return toBcResponse(po, projectName(po.getProjectId()), supplierName(po), loadLines(po), 0);
     }
@@ -512,13 +514,7 @@ public class PurchaseOrderService {
         if (reason.isEmpty()) {
             throw new BadRequestException("REASON_REQUIRED", "Indiquez le motif de la correction.");
         }
-        Integer received = jdbc.queryForObject(
-                "select count(*) from bon_livraison where bc_id = ? and org_id = ? and status <> 'CANCELLED'",
-                Integer.class, po.getId(), me.getOrgId());
-        if (received != null && received > 0) {
-            throw new BusinessRuleException("BC_RECEIVED",
-                    "Des marchandises ont déjà été réceptionnées sur ce bon de commande : il ne peut plus être corrigé.");
-        }
+        DeliveryRules.refuseIfReceived(jdbc, me.getOrgId(), po.getId(), "il ne peut plus être corrigé.");
         LocalDate today = LocalDate.now();
         requireMonthOpen(me.getOrgId(), po.getProjectId(), po.getOrderedAt());
         requireMonthOpen(me.getOrgId(), po.getProjectId(), today);

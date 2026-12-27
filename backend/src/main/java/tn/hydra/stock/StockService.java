@@ -618,9 +618,7 @@ public class StockService {
         }
 
         // Negative-stock guard (hard block — Part 1.1 decision).
-        if (type == StockMoveType.OUT || type == StockMoveType.DIRECT_USE) {
-            requireNonNegative(from, item.getId(), qty.negate());
-        } else if (type == StockMoveType.TRANSFER) {
+        if (type == StockMoveType.OUT || type == StockMoveType.DIRECT_USE || type == StockMoveType.TRANSFER) {
             requireNonNegative(from, item.getId(), qty.negate());
         } else if (type == StockMoveType.ADJUST && qty.signum() < 0) {
             requireNonNegative(from, item.getId(), qty);
@@ -669,8 +667,9 @@ public class StockService {
         }
     }
 
-    /** Hard-block: projected balance at a location must stay >= 0. */
+    /** Hard-block: projected balance at a location must stay >= 0. Two exits of one place: the second waits, then reads what is left. */
     private void requireNonNegative(StockLocation loc, UUID itemId, BigDecimal delta) {
+        jdbc.queryForList("select pg_advisory_xact_lock(hashtextextended(?, 0))::text", "stock_place:" + loc.getId());
         BigDecimal current = moves.signedBalance(loc.getOrgId(), itemId, loc.getId());
         BigDecimal projected = (current == null ? BigDecimal.ZERO : current).add(delta);
         if (projected.compareTo(BigDecimal.ZERO) < 0) {
@@ -838,6 +837,7 @@ public class StockService {
     }
 
     private void requireNotReversed(StockMove m) {
+        jdbc.queryForList("select pg_advisory_xact_lock(hashtextextended(?, 0))::text", "stock_move:" + m.getId());
         if (jdbc.queryForList("select 1 from stock_move where reverses_id = ?", m.getId()).isEmpty()) return;
         throw new BusinessRuleException("MOVE_REVERSED", "Ce mouvement est déjà annulé.");
     }
