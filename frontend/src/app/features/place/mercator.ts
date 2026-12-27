@@ -44,3 +44,40 @@ export function tilesFor(center: Place, zoom: number, width: number, height: num
   }
   return out;
 }
+
+/** CA3: points nearer than a finger become one. In pixels of the world at this zoom, so moving the map changes nothing. */
+export const FINGER = 44;
+export interface Group<T> { x: number; y: number; items: T[] }
+export function group<T extends Place>(items: readonly T[], zoom: number, near = FINGER): Group<T>[] {
+  const out: Group<T>[] = [], cells = new Map<string, Group<T>[]>(), cell = (n: number) => Math.floor(n / near);
+  for (const item of items) {
+    const p = project(item, zoom), cx = cell(p.x), cy = cell(p.y);
+    let best: Group<T> | null = null, far = near;
+    for (let i = cx - 1; i <= cx + 1; i++) for (let j = cy - 1; j <= cy + 1; j++) for (const g of cells.get(`${i}/${j}`) ?? []) {
+      const d = Math.hypot(g.x - p.x, g.y - p.y);
+      if (d < far) { best = g; far = d; }
+    }
+    if (best) { best.items.push(item); continue; }
+    const made: Group<T> = { x: p.x, y: p.y, items: [item] }, key = `${cx}/${cy}`;
+    out.push(made);
+    cells.set(key, [...cells.get(key) ?? [], made]);
+  }
+  return out;
+}
+
+/** Metres of one pixel at this place. */
+export const metresOf = (lat: number, zoom: number) => 40_075_016 * Math.cos(lat * Math.PI / 180) / (TILE * 2 ** zoom);
+
+/** Where a touch falls on a line: the distance along it and how far beside. Null: the line has no positions. */
+export function alongLine(points: readonly { pk: number; lat: number | null; lng: number | null }[], at: Place): { pk: number; away: number } | null {
+  const k = Math.cos(at.lat * Math.PI / 180) * 111_195, m = 111_195;
+  let best: { pk: number; away: number } | null = null;
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1], b = points[i];
+    if (a.lat === null || a.lng === null || b.lat === null || b.lng === null) continue;
+    const ax = (a.lng - at.lng) * k, ay = (a.lat - at.lat) * m, dx = (b.lng - a.lng) * k, dy = (b.lat - a.lat) * m, all = dx * dx + dy * dy, t = all ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / all)) : 0;
+    const away = Math.hypot(ax + t * dx, ay + t * dy);
+    if (!best || away < best.away) best = { pk: a.pk + t * (b.pk - a.pk), away };
+  }
+  return best;
+}

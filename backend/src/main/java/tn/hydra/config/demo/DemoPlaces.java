@@ -75,7 +75,7 @@ class DemoPlaces {
         });
         String[][] seen = {{"Tranchée", "2", "0", "540"}, {"Tranchée", "0", "540", "660"}, {"Pose", "1", "0", "420"}, {"Pose", "0", "420", "510"}, {"Essai", "1", "0", "240"}, {"Remblai", "1", "0", "180"}};
         for (String[] s : seen) {
-            as(ctx, CHIEF, a -> lines.seen(a, people.me(a), line, new LineWork.Seen(UUID.randomUUID(), s[0], n(s[2]), n(s[3]), ctx.today().minusDays(Long.parseLong(s[1])), null, null, null, null), photo(s[0])));
+            as(ctx, CHIEF, a -> lines.seen(a, people.me(a), line, new LineWork.Seen(UUID.randomUUID(), s[0], n(s[2]), n(s[3]), ctx.today().minusDays(Long.parseLong(s[1])), null, null, null, null, true, null), photo(s[0])));
         }
         as(ctx, CHIEF, a -> lines.measure(a, people.me(a), line, new LineWork.Measure(UUID.randomUUID(), "Pose", n("0"), n("240"), article, n("238.5"), "Mesuré au ruban, avec le chef d'équipe")));
         for (int[] p : new int[][] {{2, 9}, {5, 4}, {8, 1}, {8, 0}}) taken(ctx, p[0], p[1]);

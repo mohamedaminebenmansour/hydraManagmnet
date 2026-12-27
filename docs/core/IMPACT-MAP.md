@@ -86,10 +86,12 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `let_letter` | V123 | letter | dossier, find, market |  |
 | `let_model` | V123 | letter | — |  |
 | `let_setting` | V123 | letter | — |  |
-| `lin_line` | V191 | place | — |  |
+| `lin_line` | V191 | place | config, ticket |  |
 | `lin_measure` | V191 | place | — |  |
 | `lin_point` | V191 | place | — |  |
 | `lin_seen` | V191 | place | — |  |
+| `lin_special` | V193 | place | config |  |
+| `lin_special_need` | V193 | place | — |  |
 | `machine_breakdown` | V164 | machine | field, timeline |  |
 | `machine_paper` | V164 | machine | — |  |
 | `material_approval` | V187 | purchase | market |  |
@@ -141,6 +143,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `permission` | V1 | — | role, security |  |
 | `phone_code` | V143 | auth | — |  |
 | `place_setting` | V190 | place | — |  |
+| `plc_problem` | V193 | ticket | — |  |
 | `price_request` | V144 | purchase | — |  |
 | `price_request_line` | V144 | purchase | stock |  |
 | `process_instance` | V17 | config, process, purchase | cash, check, dossier, market, need, period, subcontract, withholding | ⚠ |
@@ -217,7 +220,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `sub_attachment` | V87 | subcontract | article, cash, dossier, opening, period, project, purchase, start, stock, tax |  |
 | `sub_attachment_line` | V87 | subcontract | article, purchase, stock, tax |  |
 | `sub_charge` | V87 | subcontract | — |  |
-| `sub_contract` | V87 | subcontract | article, cash, config, dossier, field, find, letter, machine, market, mobile, need, opening, period, project, purchase, start, stock, tax, voice |  |
+| `sub_contract` | V87 | subcontract | article, cash, config, dossier, field, find, letter, machine, market, mobile, need, opening, period, place, project, purchase, start, stock, tax, voice |  |
 | `sub_contract_check` | V120 | subcontract | dossier |  |
 | `sub_contract_clause` | V120 | subcontract | — |  |
 | `sub_contract_fact` | V173 | subcontract | — |  |

@@ -206,6 +206,26 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T262 | **Road 6, step 16.** Concrete delivered against the plan of the piece (`docs/product/ROAD-6.md`) | — | todo | — | T256 used |
 | T263 | **Road 6, step 17.** The attachement with its coloured line (`docs/product/ROAD-6.md`) | — | todo | — | T254 used |
 | T264 | The idea of the owner on one page (`docs/product/SITE-TO-MONEY.md`); it was called T242 on the branch `docs/site-to-money-idea`, which is no longer needed | claude | review | `feature/route-6` | — |
+| T265 | **Road 7, step 1.** The order of the steps: the work before is deduced, a test never (`docs/product/ROAD-7.md`) | claude | review | `feature/route-7` | — |
+| T266 | **Road 7, step 2.** Jump from place to place: the hole, its reason, said when it lasts (`docs/product/ROAD-7.md`) | claude | review | `feature/route-7` | — |
+| T267 | **Road 7, step 3.** A problem at its place, with the kinds of the company (`docs/product/ROAD-7.md`) | claude | review | `feature/route-7` | — |
+| T268 | **Road 7, step 4.** The life of a problem: when, how long, hours lost, cost, solution (`docs/product/ROAD-7.md`) | claude | review | `feature/route-7` | — |
+| T269 | **Road 7, step 5.** « Problèmes »: what comes back, with Excel (`docs/product/ROAD-7.md`) | claude | review | `feature/route-7` | — |
+| T270 | **Road 7, step 6.** « Déjà vu »: what worked last time (`docs/product/ROAD-7.md`) | claude | review | `feature/route-7` | — |
+| T271 | **Road 7, step 7.** Difficult places: what must be ready, said before the work arrives (`docs/product/ROAD-7.md`) | claude | review | `feature/route-7` | — |
+| T272 | **Road 7, step 8.** Before covering: the metres without a test or a photo (`docs/product/ROAD-7.md`) | claude | review | `feature/route-7` | — |
+| T273 | **Road 7, step 9.** Touch a place: all its history (`docs/product/ROAD-7.md`) | claude | review | `feature/route-7` | — |
+| T274 | **Road 7, step 10.** The map by layers, grouped, filtered (`docs/product/ROAD-7.md`) | claude | review | `feature/route-7` | — |
+| T275 | **Road 7, step 11.** The control tower: « Ce soir » on a map (`docs/product/ROAD-7.md`) | claude | review | `feature/route-7` | — |
+| T276 | **Road 7, step 14.** A voice left on the map (`docs/product/ROAD-7.md`) | — | todo | — | T231 |
+| T277 | **Road 7, step 16.** A problem on a piece of a reservoir (`docs/product/ROAD-7.md`) | — | todo | — | T231 |
+| T278 | **Road 7, step 17.** The strategy of the company on one page (`docs/product/ROAD-7.md`) | — | todo | — | T231 |
+| T279 | **Road 7, step 18.** Material needed for the metres to come (`docs/product/ROAD-7.md`) | — | todo | — | T231 |
+| T280 | **Road 7, step 20.** The money of a metre (`docs/product/ROAD-7.md`) | — | todo | — | T231 |
+| T281 | **Road 7, step 21.** Dates on a line (`docs/product/ROAD-7.md`) | — | todo | — | T231 |
+| T282 | **Road 7, step 22.** The papers of a difficult place (`docs/product/ROAD-7.md`) | — | todo | — | T231 |
+| T283 | **Road 7, step 23.** Points read from KML, GPX or DXF (`docs/product/ROAD-7.md`) | — | todo | — | T231 |
+| T284 | **Road 7, step 24.** The streets without network (`docs/product/ROAD-7.md`) | — | todo | — | T231 |
 | T42 | **Road step 34.** What is missing: before the work of a subcontractor (G0), before the month closes (G7) | claude | done | `feature/what-is-missing-before` | T200 |
 | T66 | **New « Prévision »**: picture of the 13 weeks, minimum and lowest week, a line tried in another week by drag or buttons, nothing stored (`docs/modules/cash/prevision-13-semaines.md` PV11, D186). No migration | claude | done (PR #176) | `claude/project-thread-b5p9kp` | T31, T45 |
 | T67 | **Design study, step 1**: menu that can be narrowed, « Bon de caisse » button on site, right main button for finance, header number (`docs/product/design-study-2026-12/README.md`). Front only. Left: the five pages of the site manager | account2 | done (PR #191) | `feature/design-step-1` | T56, T58, T60 |
@@ -404,6 +424,8 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 
 ## Handoff notes
 
+- **Road 7 (claude account2, 27/12/2026): T265 to T275, asked by the owner.** Plan and research `docs/product/ROAD-7.md`, start page `docs/modules/place/README.md`, branch `feature/route-7`, migration V193 only, decisions D335 to D340, questions Y-19 to Y-21. Tried in a browser with the demo company; no real site, phone or person yet.
+  Left: steps 12 to 30. The next useful one is not code: three people try it (T231). Offline is written (`hors-ligne.md`) and not built: it belongs to the phone app (T259).
 - **Road 6 (claude account2, 27/12/2026): T249 to T258, asked by the owner.** Plan `docs/product/ROAD-6.md`, start page `docs/modules/place/README.md`, branch `feature/route-6`, migrations V190 to V192, decisions D329 to D334. Tried in a browser with the demo company, not on a real phone.
   Left: the phone app (T259); three people and a real month (T231, T232) come before any new page. T89 and T90 stay for the full specification: a light version exists (D331).
 - **Road 5 (claude, 27/12/2026): T242, T243, T244, T145, T239, T245, T246, T247, T248, T240, asked by the owner.** Plan `docs/product/ROAD-5.md`. One branch for the ten, `feature/route-5`, one commit per step, one pull request, as the owner wants.

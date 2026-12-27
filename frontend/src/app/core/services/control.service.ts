@@ -14,13 +14,15 @@ export interface ControlSetting {
   warnOnly?: boolean;
 }
 
-export type ListKind = 'TEST' | 'CLAUSE' | 'LOSS_CAUSE' | 'EXTRA_CAUSE' | 'BRAND_REASON' | 'WEEK_CAUSE' | 'LINE_STEP';
+export type ListKind = 'TEST' | 'CLAUSE' | 'LOSS_CAUSE' | 'EXTRA_CAUSE' | 'BRAND_REASON' | 'WEEK_CAUSE' | 'LINE_STEP' | 'JUMP_REASON' | 'PROBLEM_KIND' | 'SPECIAL_KIND';
+/** T265: what a step of a line is. A test is asked, never deduced; what covers hides the rest. */
+export type StepNature = 'WORK' | 'PROOF' | 'COVER';
 
-export interface ListItem { id: string; label: string; words: string | null; stopped: boolean }
+export interface ListItem { id: string; label: string; words: string | null; stopped: boolean; nature?: StepNature | null }
 
 export interface NumberLook { pattern: string; example: string; choices: string[] }
 
-export interface ControlPage { controls: ControlSetting[]; tests: ListItem[]; clauses: ListItem[]; lossCauses?: ListItem[]; extraCauses?: ListItem[]; brandReasons?: ListItem[]; weekCauses?: ListItem[]; lineSteps?: ListItem[]; orderNumber: NumberLook }
+export interface ControlPage { controls: ControlSetting[]; tests: ListItem[]; clauses: ListItem[]; lossCauses?: ListItem[]; extraCauses?: ListItem[]; brandReasons?: ListItem[]; weekCauses?: ListItem[]; lineSteps?: ListItem[]; jumpReasons?: ListItem[]; problemKinds?: ListItem[]; specialKinds?: ListItem[]; orderNumber: NumberLook }
 
 export interface ControlPass { id: string; code: string | null; label: string; message: string; reason: string | null; by: string; at: string; project: string | null }
 
@@ -33,8 +35,9 @@ export class ControlService {
   change(code: string, body: { mode: ControlMode; fromAmount: number; limit: number | null }): Observable<void> { return this.http.put<void>(`${this.base}/${code}`, body); }
   addItem(list: ListKind, label: string, words: string | null): Observable<void> { return this.http.post<void>(`${this.base}/lists/${list}`, { label, words, stopped: false }); }
   changeItem(list: ListKind, item: ListItem): Observable<void> {
-    return this.http.put<void>(`${this.base}/lists/${list}/${item.id}`, { label: item.label, words: item.words, stopped: item.stopped });
+    return this.http.put<void>(`${this.base}/lists/${list}/${item.id}`, { label: item.label, words: item.words, stopped: item.stopped, nature: item.nature ?? null });
   }
+  raiseItem(list: ListKind, id: string): Observable<void> { return this.http.post<void>(`${this.base}/lists/${list}/${id}/up`, {}); }
   orderNumber(pattern: string): Observable<NumberLook> { return this.http.put<NumberLook>(`${this.base}/order-number`, { pattern }); }
   passes(page: number, size: number): Observable<{ items: ControlPass[]; total: number }> {
     return this.http.get<{ items: ControlPass[]; total: number }>(`${this.base}/passes`, { params: { page, size } });

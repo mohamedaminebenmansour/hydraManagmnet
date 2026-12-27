@@ -12,14 +12,17 @@ import { Tab, TabsComponent } from '@app/shared/ui/tabs.component';
 import { LinesComponent } from './lines.component';
 import { PiecesComponent } from './pieces.component';
 import { PlaceMapComponent } from './place-map.component';
+import { PlaceSettingsComponent } from './place-settings.component';
 import { PlaceApi, PlacePage } from './place.api';
+import { ProblemsComponent } from './problems.component';
 
-type View = 'lignes' | 'ouvrages' | 'carte';
+const VIEWS = [['lignes', 'Lignes'], ['ouvrages', 'Ouvrages'], ['carte', 'Carte'], ['problemes', 'Problèmes']] as const;
+type View = (typeof VIEWS)[number][0];
 
 /** T250 to T256 « Avancement » (docs/modules/place/README.md): where the work is, on a line, on a structure, on a map. Seen every day, exact only when a person measures. */
 @Component({
   selector: 'app-places',
-  imports: [ButtonComponent, EmptyComponent, ErrorComponent, FieldComponent, LinesComponent, LoadingComponent, PageComponent, PiecesComponent, PlaceMapComponent, TabsComponent],
+  imports: [ButtonComponent, EmptyComponent, ErrorComponent, FieldComponent, LinesComponent, LoadingComponent, PageComponent, PiecesComponent, PlaceMapComponent, PlaceSettingsComponent, ProblemsComponent, TabsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page title="Avancement" sub="Où en est le travail. On le voit tous les jours ; on mesure quand il faut un papier.">
@@ -35,9 +38,11 @@ type View = 'lignes' | 'ouvrages' | 'carte';
             @switch (view()) {
               @case ('ouvrages') { <app-pieces [page]="p" (changed)="load()" /> }
               @case ('carte') { <app-place-map [page]="p" (changed)="load()" /> }
+              @case ('problemes') { <app-problems [page]="p" (changed)="load()" /> }
               @default { <app-lines [page]="p" [asks]="asks()" (changed)="load()" /> }
             }
           </div>
+          @if (p.setting.canSwitch) { <app-place-settings [setting]="p.setting" (saved)="load()" /> }
         }
       } @else { <hydra-loading /> }
     </hydra-page>
@@ -61,13 +66,13 @@ export class PlacesComponent {
   private readonly asked = signal<View | null>(null);
   /** Without a choice: what this chantier has. A reservoir alone does not open on an empty list of lines. */
   protected readonly view = computed<View>(() => this.asked() ?? (this.page()?.structures.length && !this.page()?.lines.length ? 'ouvrages' : 'lignes'));
-  protected readonly tabs = computed<Tab[]>(() => ([['lignes', 'Lignes'], ['ouvrages', 'Ouvrages'], ['carte', 'Carte']] as const).map(([key, label]) => ({ key, label, link: '/avancement', params: { ...(this.site() ? { chantier: this.site() } : {}), vue: key } })));
+  protected readonly tabs = computed<Tab[]>(() => VIEWS.map(([key, label]) => ({ key, label, link: '/avancement', params: { ...(this.site() ? { chantier: this.site() } : {}), vue: key } })));
 
   constructor() {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(p => {
       const v = p.get('vue'), site = p.get('chantier') ?? '';
       this.asks.set(p.get('dire') === '1');
-      this.asked.set(v === 'lignes' || v === 'ouvrages' || v === 'carte' ? v : null);
+      this.asked.set(VIEWS.find(([key]) => key === v)?.[0] ?? null);
       if (site === this.site() && this.page()) return;                       // another view of the same chantier: nothing to read again
       this.site.set(site);
       this.load();

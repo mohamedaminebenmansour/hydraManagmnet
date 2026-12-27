@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
@@ -7,9 +7,40 @@ export interface Choice { id: string; name: string }
 export interface Spot { lat: number; lng: number }
 export interface LinePoint { label: string; pk: number; lat: number | null; lng: number | null }
 export type PartState = 'SEEN' | 'PENDING' | 'ACCEPTED';
-export interface Part { id: string; state: PartState; from: number; to: number; day: string; who: string; photo: string | null; mine: boolean }
-export interface LineStep { label: string; seen: number; today: number; pending: number; accepted: number; next: number; parts: Part[] }
+export interface Part { id: string; state: PartState; from: number; to: number; day: string; who: string; photo: string | null; mine: boolean; implied?: boolean; pictured?: boolean; why?: string | null }
+/** A piece left behind, between two parts said. */
+export interface Hole { from: number; to: number; metres: number; since: string; why: string | null }
+export type StepNature = 'WORK' | 'PROOF' | 'COVER';
+export interface LineStep { label: string; nature?: StepNature; holes?: Hole[]; seen: number; today: number; pending: number; accepted: number; next: number; parts: Part[] }
 export interface WorkLine { id: string; name: string; from: number; to: number; points: LinePoint[]; steps: LineStep[]; started: boolean; version: number }
+
+/** What follows from « done from here to there », before « Enregistrer ». */
+export interface Missing { step: string; metres: number; where: string }
+export interface Look { from: number; to: number; added: number; before: Missing[]; tests: Missing[]; photos: Missing[]; hole: Hole | null; rule: 'WARN' | 'REASON' | null }
+
+export interface Need { id: string; label: string; ready: boolean; who: string | null }
+export interface Special { id: string; lineId: string; kind: string; from: number; to: number; where: string; note: string | null; needs: Need[]; ready: number; state: 'FAR' | 'SOON' | 'THERE'; metres: number | null; days: number | null; perDay: number | null; mine: boolean }
+export interface SpecialAsk { id: string; kind: string; fromPk: number; toPk: number | null; note: string | null; needs: string[] }
+
+export type EventKind = 'SEEN' | 'DEDUCED' | 'MEASURE' | 'PHOTO' | 'PROBLEM' | 'SOLVED' | 'SPECIAL' | 'READY';
+export interface PlaceEvent { kind: EventKind; at: string; dayOnly: boolean; title: string; detail: string | null; where: string; who: string; photo: string | null; link: string | null; accuracy: number | null }
+export interface PlaceStory { line: string; where: string; events: PlaceEvent[]; left: number }
+
+/** cost null: nobody wrote it, or this person does not see the costs. */
+export interface Problem {
+  id: string; title: string; text: string | null; kind: string; projectId: string; project: string; lineId: string | null; line: string | null; step: string | null; from: number | null; to: number | null; party: string | null; status: string; open: boolean;
+  urgent: boolean; happenedAt: string; saidAt: string; solvedAt: string | null; hours: number; solution: string | null; lostHours: number | null; cost: number | null; who: string; forWhom: string | null; mine: boolean; photos: number;
+}
+export interface ProblemCount { kind: string; all: number; open: number; solved: number; usualHours: number | null; lostHours: number | null; cost: number | null }
+export interface ProblemPage { items: Problem[]; total: number; page: number; size: number; counts: ProblemCount[]; seesCost: boolean }
+export interface ProblemFilter { projectId: string; state: string; kind: string; months: number }
+export interface ProblemSay {
+  id: string; projectId: string; kind: string; text: string | null; lineId: string | null; step: string | null; fromPk: number | null; toPk: number | null; lat: number | null; lng: number | null; partyId: string | null; happenedAt: string | null;
+  assignedToId: string | null; urgent: boolean;
+}
+export interface ProblemSolve { solution: string | null; solvedAt: string | null; lostHours: number | null; cost: number | null }
+/** What the company wrote in its lists. */
+export interface PlaceWords { jumps: string[]; problems: string[]; specials: { label: string; words: string | null }[]; parties: Choice[] }
 
 export type PieceStep = 'STEEL' | 'FORM' | 'POUR' | 'DONE';
 export type PieceKind = 'BASE' | 'WALL' | 'ROOF' | 'OTHER';
@@ -20,27 +51,29 @@ export interface Piece extends PieceSize { id: string; steps: StepDone[]; below:
 export interface Structure { id: string; ouvrageId: string; name: string; shape: Shape; version: number; pieces: Piece[] }
 
 export interface MapPhoto extends Spot { entryId: string; url: string; title: string; who: string; at: string; accuracy: number | null }
-export interface MapMessage extends Spot { ticketId: string; title: string; type: string; status: string; open: boolean; forWhom: string | null; at: string }
-export interface MapSetting { background: boolean; stockDays: number; canSwitch: boolean }
+export interface MapMessage extends Spot { ticketId: string; title: string; type: string; status: string; open: boolean; forWhom: string | null; at: string; kind?: string | null }
+export type CoverRule = 'OFF' | 'WARN' | 'REASON';
+export interface MapSetting { background: boolean; stockDays: number; coverRule: CoverRule; holeDays: number; warnDays: number; warnMetres: number; canSwitch: boolean }
 export interface PlacePage {
   sites: Choice[]; projectId: string | null; position: Spot | null; proposed: Spot | null; photos: MapPhoto[]; unplaced: number; spots: MapMessage[] | null; readers: Choice[] | null; lines: WorkLine[]; steps: string[];
   structures: Structure[]; free: Choice[]; setting: MapSetting; mayPlan: boolean; maySay: boolean; mayMessage: boolean;
+  specials: Special[]; words: PlaceWords;
 }
 export interface PointsRead { points: LinePoint[]; problems: string[]; calculated: boolean }
 export interface Near { entryId: string | null; at: string; photo: string | null; note: string | null; pk: number; away: number; accuracy: number | null; words: string }
-export interface Seen { id: string; step: string; fromPk: number | null; toPk: number; day?: string; entryId: string | null; lat: number | null; lng: number | null; accuracyM: number | null }
+export interface Seen { id: string; step: string; fromPk: number | null; toPk: number; day?: string; entryId: string | null; lat: number | null; lng: number | null; accuracyM: number | null; withBefore?: boolean; why?: string | null }
 export interface Measure { id: string; step: string; fromPk: number; toPk: number; articleId: string; quantity: number; note: string | null }
 export interface ModelAsk { shape: Shape; length: number | null; width: number | null; height: number | null; wall: number | null; slab: number | null; roof: number | null; walls: number | null; lifts: number | null; steel: number | null }
 
-export type AlertKind = 'PROBLEM' | 'MACHINE' | 'STOP' | 'STOCK' | 'DELIVERY' | 'REQUEST';
+export type AlertKind = 'PROBLEM' | 'MACHINE' | 'STOP' | 'STOCK' | 'DELIVERY' | 'REQUEST' | 'HOLE' | 'SPECIAL';
 export interface EveningAlert { kind: AlertKind; id: string; what: string; days: number | null; late: boolean }
 export interface EveningWork { what: string; quantity: number | null; unit: string | null; exact: boolean }
 export interface EveningWait { id: string; who: string; what: string; asked: string; answered: string | null; needed: string | null; turn: 'DECIDE' | 'SERVE'; days: number }
 export interface EveningSite {
   projectId: string; name: string; news: boolean; lastNews: string | null; sheet: boolean; people: number; hours: number; works: EveningWork[]; photos: number; deliveries: string[]; voices: number | null;
-  alerts: EveningAlert[]; more: number; waiting: EveningWait[];
+  alerts: EveningAlert[]; more: number; waiting: EveningWait[]; lat?: number | null; lng?: number | null;
 }
-export interface Evening { day: string; today: boolean; total: number; silent: number; sites: EveningSite[] }
+export interface Evening { day: string; today: boolean; total: number; silent: number; background?: boolean; sites: EveningSite[] }
 
 @Injectable({ providedIn: 'root' })
 export class PlaceApi {
@@ -49,7 +82,7 @@ export class PlaceApi {
 
   evening(day?: string): Observable<Evening> { return this.http.get<Evening>(`${this.base}/evening`, { params: day ? { day } : {} }); }
   page(projectId: string): Observable<PlacePage> { return this.http.get<PlacePage>(this.base, { params: projectId ? { projectId } : {} }); }
-  settings(body: { background?: boolean; stockDays?: number }): Observable<void> { return this.http.put<void>(`${this.base}/settings`, body); }
+  settings(body: Partial<Omit<MapSetting, 'canSwitch'>>): Observable<void> { return this.http.put<void>(`${this.base}/settings`, body); }
   place(projectId: string, spot: Spot): Observable<void> { return this.http.put<void>(`${this.base}/sites/${projectId}/position`, spot); }
   message(body: Spot & { id: string; projectId: string; text: string; assignedToId: string | null; problem: boolean; urgent: boolean }): Observable<{ id: string }> { return this.http.post<{ id: string }>(`${this.base}/messages`, body); }
 
@@ -61,6 +94,20 @@ export class PlaceApi {
   unsee(id: string): Observable<void> { return this.http.delete<void>(`${this.base}/seen/${id}`); }
   measure(line: string, body: Measure): Observable<{ entryId: string }> { return this.http.post<{ entryId: string }>(`${this.base}/lines/${line}/measures`, body); }
 
+  ahead(line: string, step: string, from: number, to: number): Observable<Look> { return this.http.get<Look>(`${this.base}/lines/${line}/ahead`, { params: { step, from, to } }); }
+  story(line: string, from: number, to: number): Observable<PlaceStory> { return this.http.get<PlaceStory>(`${this.base}/lines/${line}/story`, { params: { from, to } }); }
+  special(line: string, body: SpecialAsk): Observable<void> { return this.http.put<void>(`${this.base}/lines/${line}/specials`, body); }
+  removeSpecial(id: string): Observable<void> { return this.http.delete<void>(`${this.base}/specials/${id}`); }
+  ready(need: string, ready: boolean): Observable<void> { return this.http.put<void>(`${this.base}/needs/${need}`, { ready }); }
+
+  problems(f: ProblemFilter, page: number): Observable<ProblemPage> { return this.http.get<ProblemPage>(`${this.base}/problems`, { params: asked(f).set('page', page) }); }
+  problemsExcel(f: ProblemFilter): Observable<Blob> { return this.http.get(`${this.base}/problems/export`, { params: asked(f), responseType: 'blob' }); }
+  before(projectId: string, kind: string): Observable<Problem[]> { return this.http.get<Problem[]>(`${this.base}/problems/before`, { params: { projectId, kind } }); }
+  problem(body: ProblemSay): Observable<{ id: string }> { return this.http.post<{ id: string }>(`${this.base}/problems`, body); }
+  solve(id: string, body: ProblemSolve): Observable<void> { return this.http.post<void>(`${this.base}/problems/${id}/solve`, body); }
+  /** The photo of a problem, by the door of the tickets. */
+  problemPhoto(id: string, photo: File): Observable<unknown> { const f = new FormData(); f.append('file', photo); return this.http.post(`/api/tickets/${id}/photos`, f); }
+
   model(ask: ModelAsk): Observable<PieceSize[]> { return this.http.post<PieceSize[]>(`${this.base}/pieces/model`, ask); }
   structure(body: { id: string; ouvrageId: string; shape: Shape; version: number | null; pieces: (PieceSize & { id: string })[] }): Observable<void> { return this.http.put<void>(`${this.base}/pieces`, body); }
   finish(piece: string, body: { id: string; step: PieceStep; day?: string; why: string | null }, photo: File | null): Observable<void> { return this.http.post<void>(`${this.base}/pieces/${piece}/steps`, form('done', body, photo)); }
@@ -68,6 +115,13 @@ export class PlaceApi {
 
   /** The articles of the bordereau, as the sheet of the day offers them. */
   articles(projectId: string, day: string): Observable<{ articles: { key: string; label: string }[] }> { return this.http.get<{ articles: { key: string; label: string }[] }>('/api/site-days/start', { params: { projectId, day } }); }
+}
+
+/** An empty choice is not sent. */
+function asked(f: ProblemFilter): HttpParams {
+  let p = new HttpParams().set('months', f.months);
+  for (const [k, v] of Object.entries({ projectId: f.projectId, state: f.state, kind: f.kind })) if (v) p = p.set(k, v);
+  return p;
 }
 
 function form(name: string, body: unknown, photo: File | null): FormData {

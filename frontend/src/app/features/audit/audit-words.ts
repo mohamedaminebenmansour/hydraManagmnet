@@ -178,6 +178,8 @@ export const ACTIONS: Record<string, string> = {
   SITE_MEETING_WRITTEN: 'Réunion : notes écrites', SITE_MEETING_DECIDED: 'Réunion : décision prise', SITE_MEETING_DECISION_DONE: 'Réunion : décision faite',
   LINE_PLANNED: 'Ligne de travaux enregistrée', LINE_ARCHIVED: 'Ligne de travaux retirée', LINE_SEEN: 'Avancement dit sur une ligne', LINE_SEEN_CANCELLED: 'Avancement retiré',
   PIECES_PLANNED: 'Morceaux d\'un ouvrage enregistrés', PIECE_STEP_DONE: 'Étape d\'un morceau terminée', PIECE_STEP_CANCELLED: 'Étape d\'un morceau retirée',
+  PROBLEM_SAID: 'Problème signalé à son endroit', PROBLEM_SOLVED: 'Problème réglé', PROBLEM_COUNTED: 'Heures ou coût d\'un problème complétés',
+  SPECIAL_PLANNED: 'Endroit difficile ajouté', SPECIAL_REMOVED: 'Endroit difficile retiré', SPECIAL_READY: 'Préparation d\'un endroit difficile cochée',
   PLACE_SETTING_CHANGED: 'Réglage de la carte changé', PROJECT_PLACED: 'Chantier placé sur la carte',
   CREW_WEEK_CHECKED: 'Semaine de pointage vérifiée',
   // contrôle Excel
@@ -195,6 +197,8 @@ export const ENTITIES: Record<string, { icon: string; label: string }> = {
   site_meeting: { icon: 'pi-users', label: 'Réunion de chantier' },
   site_week_task: { icon: 'pi-list-check', label: 'Travail de la semaine' },
   lin_line: { icon: 'pi-arrows-h', label: 'Ligne de travaux' },
+  lin_special: { icon: 'pi-flag', label: 'Endroit difficile' },
+  lin_special_need: { icon: 'pi-check-square', label: 'À préparer' },
   lin_seen: { icon: 'pi-camera', label: 'Avancement d\'une ligne' },
   pce_plan: { icon: 'pi-th-large', label: 'Morceaux d\'un ouvrage' },
   pce_step: { icon: 'pi-check', label: 'Étape d\'un morceau' },

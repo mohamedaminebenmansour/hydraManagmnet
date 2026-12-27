@@ -513,6 +513,18 @@ The days late on our side are proposed with the sheets of these days, and a pers
 
 **D334 (27/12/2026, T256, T257, T258)**: before the concrete, the photo of the steel or a reason; the level under poured or a reason. Days of stock only after exits on three days. Three alerts at most for one chantier.
 
+**D335 (27/12/2026, T265)**: a step said done says the work before it too, in the same metres; the person can untick it. A test is asked, never deduced. The company writes the order and the nature of its steps (work, test, covers).
+
+**D336 (27/12/2026, T266)**: jumping is allowed. The hole is kept with its reason and said in « Ce soir » after a number of days that the company chooses (10). It never stops the work.
+
+**D337 (27/12/2026, T267 to T270)**: a problem is a ticket with a place and a kind, not a second system. The time is counted by HYDRA; the hours lost and the cost are written by a person, empty is « nobody knows ». The cost enters no account. Numbers are counted for a kind of problem and a chantier, never for a person or a subcontractor.
+
+**D338 (27/12/2026, T271)**: a difficult place is said before the work arrives, with what must be ready. The warning is the distance divided by the metres of a day of work, both written on the page.
+
+**D339 (27/12/2026, T272)**: before a step that covers, HYDRA says which metres have no test and no photo. The company chooses: nothing, a word, or a reason. Never a block.
+
+**D340 (27/12/2026, T274, T275)**: the map shows layers and groups what is nearer than a finger; no library, no real-time position of a person. « Ce soir » has the map of all the chantiers.
+
 **D254 (24/12/2026, owner's yes to small fixes before the trial, recommended option taken, T127)**: on the phone of the site, the act done most is first and wide, everything else stays one press away; every form of the site has the same panel, photo button,
 save button over the whole width and sentences in French; a form says what is missing when it is pressed, instead of a grey button. « Recevoir » is one press and proposes what is left of the order. In the browser nothing is promised without network: the application of the
 phone will do it. `docs/modules/purchase/receptions.md` RC5 to RC8, `docs/modules/field/README.md`.

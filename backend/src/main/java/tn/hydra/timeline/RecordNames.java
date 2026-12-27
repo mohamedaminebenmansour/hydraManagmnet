@@ -59,6 +59,7 @@ public class RecordNames {
             Map.entry("stock_move", "'Sortie du ' || to_char(t.move_date, 'DD/MM/YYYY')"),
             Map.entry("site_team", "t.name"),
             Map.entry("lin_line", "t.name"),
+            Map.entry("lin_special", "t.kind"),
             Map.entry("site_worker", "coalesce((select n.name from site_worker_name n where n.worker_id = t.id), 'Nom effacé')"),
             Map.entry("site_condition", "t.label"),
             Map.entry("sub_attachment", "'n° ' || t.number"),

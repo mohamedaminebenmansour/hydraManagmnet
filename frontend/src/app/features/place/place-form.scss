@@ -1,0 +1,24 @@
+/* The small forms of « Avancement »: problems, difficult places, settings. */
+.form { display: grid; gap: var(--hy-4); }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--hy-3); align-items: end; }
+.kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--hy-2); }
+.kinds button { min-height: var(--hy-touch); padding: var(--hy-1) var(--hy-2); border: 1px solid var(--hy-field-line); border-radius: var(--hy-r); background: var(--hy-surface); color: var(--hy-ink); font: 600 var(--hy-text)/1.2 var(--hy-font); cursor: pointer; }
+.kinds .on { border-color: var(--hy-brand); background: var(--hy-brand); color: var(--hy-on-brand); }
+button:focus-visible, summary:focus-visible { outline: 3px solid var(--hy-focus); outline-offset: 1px; }
+h3 { margin: 0 0 var(--hy-2); font-size: var(--hy-text); }
+p { margin: 0; }
+ul { display: grid; gap: var(--hy-2); margin: 0; padding: 0; list-style: none; }
+small { display: block; color: var(--hy-ink-2); font-size: var(--hy-text-s); font-weight: 400; }
+.num { text-align: end; }
+.box { padding: var(--hy-3); border-radius: var(--hy-r); background: var(--hy-brand-soft); }
+.box li + li { padding-top: var(--hy-2); border-top: 1px solid var(--hy-line); }
+.check { display: flex; align-items: center; gap: var(--hy-2); min-height: var(--hy-touch); font-weight: 600; }
+.check input { flex: none; width: 22px; height: 22px; }
+ul + hydra-button { display: inline-block; margin-top: var(--hy-2); }
+.acts { display: flex; flex-wrap: wrap; gap: var(--hy-2); }
+.need { display: flex; align-items: center; gap: var(--hy-2); }
+.need input { flex: 1; min-width: 0; }
+summary { display: flex; align-items: center; min-height: var(--hy-touch); font-weight: 600; cursor: pointer; }
+details .form { padding-top: var(--hy-2); }
+
+@media (max-width: 480px) { .kinds { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

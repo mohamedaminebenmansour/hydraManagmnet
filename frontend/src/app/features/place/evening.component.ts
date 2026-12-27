@@ -11,26 +11,29 @@ import { IconComponent } from '@app/shared/ui/icon.component';
 import { LoadingComponent } from '@app/shared/ui/loading.component';
 import { PageComponent } from '@app/shared/ui/page.component';
 import { addDays, longDay, todayInTunis } from '../field/site-day-words';
+import { EveningMapComponent } from './evening-map.component';
 import { Evening, EveningSite, PlaceApi } from './place.api';
 import { alertLine, count, eveningSay, eveningText, newsSay, peopleSay, siteText, waitSay, workSay } from './place-words';
 
 /** T249, T257, T258 « Ce soir » (docs/modules/place/ce-soir.md): the report of the day that nobody writes. What must be seen comes first; a chantier that said nothing is said. */
 @Component({
   selector: 'app-evening',
-  imports: [ArabicComponent, ButtonComponent, EmptyComponent, ErrorComponent, IconComponent, LoadingComponent, PageComponent, RouterLink],
+  imports: [ArabicComponent, ButtonComponent, EmptyComponent, ErrorComponent, EveningMapComponent, IconComponent, LoadingComponent, PageComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page title="Ce soir" sub="Tous les chantiers sur une page. Personne ne l'écrit : HYDRA lit ce que la journée a laissé.">
       <hydra-button action kind="main" icon="copy" label="Copier pour WhatsApp" [disabled]="!read()?.sites?.length" (press)="copy()" />
       <div class="day" role="group" aria-label="Jour">
         <hydra-button icon="back" label="Avant" (press)="go(-1)" /><strong aria-live="polite">{{ name() }}</strong><hydra-button icon="open" label="Après" [disabled]="day() >= now" (press)="go(1)" />
+        <hydra-button [icon]="map() ? 'todo' : 'map'" [label]="map() ? 'Voir la liste' : 'Voir la carte'" (press)="flip()" />
       </div>
       @if (failed()) { <hydra-error text="Impossible de lire la journée." (retry)="load()" /> }
       @else if (read(); as e) {
         @if (!e.sites.length) { <hydra-empty icon="site" text="Aucun chantier en cours pour vous." /> }
         @else {
           <p class="say"><strong>{{ say() }}.</strong>@if (!e.today) { Les alertes et les attentes ne se lisent que pour aujourd'hui. }</p>
-          @for (s of e.sites; track s.projectId) {
+          @if (map()) { <app-evening-map [evening]="e" [background]="e.background ?? false" /> }
+          @else { @for (s of e.sites; track s.projectId) {
             <section class="card" [class.silent]="!s.news" [attr.aria-label]="s.name">
               <header><h2><bdi>{{ s.name }}</bdi></h2>
                 @if (quiet(s); as q) { <span class="quiet"><hydra-icon name="waiting" /> {{ q }}</span> } @else if (people(s)) { <span class="who"><hydra-icon name="team" /> {{ people(s) }}</span> }</header>
@@ -55,6 +58,7 @@ import { alertLine, count, eveningSay, eveningText, newsSay, peopleSay, siteText
               </footer>
             </section>
           }
+          }
           <p class="note">« Environ » : vu sur une photo ou sur la ligne, jamais un métrage. Les jours de stock se calculent avec les sorties des trois dernières semaines.</p>
         }
       } @else { <hydra-loading /> }
@@ -73,6 +77,7 @@ export class EveningComponent {
   protected readonly day = signal(this.now);
   protected readonly read = signal<Evening | null>(null);
   protected readonly failed = signal(false);
+  protected readonly map = signal(false);
   protected readonly name = computed(() => this.day() === this.now ? 'Aujourd\'hui' : longDay(this.day()));
   protected readonly say = computed(() => { const e = this.read(); return e ? eveningSay(e) : ''; });
   protected readonly people = peopleSay;
@@ -88,11 +93,14 @@ export class EveningComponent {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(p => {
       const d = p.get('jour') ?? '';
       this.day.set(/^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d)) && d < this.now ? d : this.now);
-      this.load();
+      const map = p.get('vue') === 'carte', again = !this.read() || this.read()!.day !== this.day();
+      this.map.set(map);
+      if (again) this.load();
     });
   }
 
-  protected go(n: number): void { const d = addDays(this.day(), n); void this.router.navigate([], { relativeTo: this.route, queryParams: { jour: d >= this.now ? null : d } }); }
+  protected go(n: number): void { const d = addDays(this.day(), n); void this.router.navigate([], { relativeTo: this.route, queryParams: { jour: d >= this.now ? null : d }, queryParamsHandling: 'merge' }); }
+  protected flip(): void { void this.router.navigate([], { relativeTo: this.route, queryParams: { vue: this.map() ? null : 'carte' }, queryParamsHandling: 'merge' }); }
   protected load(): void {
     this.failed.set(false);
     this.request?.unsubscribe();

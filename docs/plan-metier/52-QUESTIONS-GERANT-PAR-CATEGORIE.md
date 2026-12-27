@@ -381,6 +381,9 @@ Tout se règle dans « Entreprise », onglet « Contrôles ». Sans réponse, HY
 | Y-16 | Au 31 décembre, quelle méthode pour la valeur du matériel non posé : dernier prix d'achat, ou prix moyen ? (T145) | Expert-comptable | dernier prix d'achat connu ce jour-là, écrit sur la page et dans l'Excel | le nom de la méthode |
 | Y-17 | Qui, sur un chantier, relit les mots en arabe de HYDRA ? Personne ne l'a encore fait. (T230, T248) | Gérant | les mots arabes sont éteints au départ ; chacun les allume sur son téléphone | le nom d'une personne, et les mots à corriger |
 | Y-18 | Faut-il montrer les avances données à un ouvrier à côté de ses jours travaillés ? Ce n'est jamais une paie. (T225) | Gérant | rien n'est montré | oui ou non, et qui peut le voir |
+| Y-19 | Qui a le droit de voir ce qu'un problème a coûté ? Le sous-traitant concerné doit-il le savoir ? (T268) | Gérant | ceux qui voient déjà les coûts, et la personne qui a écrit le chiffre ; le sous-traitant n'a pas de compte | des noms ou des fonctions |
+| Y-20 | Les listes de départ sont-elles bonnes : sortes de problème, endroits difficiles, choses à préparer ? (T267, T271) | Ingénieur, chef de chantier | 14 sortes de problème et 8 endroits difficiles, écrits d'après des guides de pose, à corriger dans Entreprise, Contrôles | des mots à changer, ajouter ou retirer |
+| Y-21 | Chez vous, l'essai de pression se fait-il avant ou après le remblai, et sur quelle longueur ? (T265, T272) | Ingénieur | essai avant remblai ; HYDRA prévient, sans jamais bloquer | l'ordre réel, et la règle : rien, prévenir, demander pourquoi |
 
 ## Z. Déjà répondu ou mis de côté
 

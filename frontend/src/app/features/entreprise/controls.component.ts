@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { MessageService } from 'primeng/api';
 import { serverMessage } from '@app/core/services/bank.service';
-import { ControlMode, ControlPage, ControlPass, ControlService, ControlSetting, ListItem, ListKind } from '@app/core/services/control.service';
+import { ControlMode, ControlPage, ControlPass, ControlService, ControlSetting, ListItem, ListKind, StepNature } from '@app/core/services/control.service';
 import { dateText } from '@app/shared/forms/date-text';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
@@ -17,9 +17,13 @@ const LISTS: { key: ListKind; label: string; help: string; add: string }[] = [
   { key: 'LOSS_CAUSE', label: 'Causes d\'une perte de matériel', help: 'Le magasinier en choisit une quand du matériel est cassé, volé ou introuvable.', add: 'Ajouter une cause' },
   { key: 'EXTRA_CAUSE', label: 'Causes d\'un travail en plus', help: 'Le chef de chantier en choisit une quand il note un travail qui n\'est pas dans le marché.', add: 'Ajouter une cause' },
   { key: 'WEEK_CAUSE', label: 'Causes d\'un travail pas fait', help: 'Demandées dans « La semaine » quand un travail promis n\'est pas fait, ou en partie.', add: 'Ajouter une cause' },
-  { key: 'LINE_STEP', label: 'Étapes d\'une ligne', help: 'Demandées dans « Avancement » quand le chantier dit jusqu\'où il est arrivé. Une étape arrêtée garde ce qui est déjà noté.', add: 'Ajouter une étape' },
+  { key: 'LINE_STEP', label: 'Étapes d\'une ligne', help: 'Dans l\'ordre du travail. Dire une étape faite dit aussi les travaux d\'avant, jamais les essais. Une étape arrêtée garde ce qui est déjà noté.', add: 'Ajouter une étape' },
+  { key: 'JUMP_REASON', label: 'Raisons de sauter un morceau', help: 'Proposées quand le chantier laisse un trou dans une ligne et continue plus loin.', add: 'Ajouter une raison' },
+  { key: 'PROBLEM_KIND', label: 'Sortes de problème', help: 'Choisies quand le chantier signale un problème. Elles servent à compter ce qui revient.', add: 'Ajouter une sorte' },
+  { key: 'SPECIAL_KIND', label: 'Endroits difficiles d\'une ligne', help: 'À droite, ce qu\'il faut préparer avant d\'y arriver, séparé par des virgules. HYDRA le propose, vous corrigez sur chaque ligne.', add: 'Ajouter un endroit' },
   { key: 'BRAND_REASON', label: 'Raisons d\'une marque imposée', help: 'Demandées quand la marque fait partie d\'un article : un autre fournisseur ne peut pas la remplacer.', add: 'Ajouter une raison' },
 ];
+const NATURES: { value: StepNature; label: string }[] = [{ value: 'WORK', label: 'Travail' }, { value: 'PROOF', label: 'Essai : jamais déduit' }, { value: 'COVER', label: 'Couvre le reste' }];
 const SIZE = 10;
 
 /** docs/modules/platform/controles.md: « Contrôles » of the page Entreprise: what HYDRA does before a bill, a subcontractor's work or an order; the short lists; who went on and why. */
@@ -65,14 +69,18 @@ const SIZE = 10;
           <h2>{{ l.label }}</h2>
           <p class="hint">{{ l.help }}</p>
           <ul>
-            @for (i of items(l.key); track i.id) {
+            @for (i of items(l.key); track i.id; let top = $first) {
               <li class="item" [class.off]="i.stopped">
-                <input #a class="hy-input" maxlength="80" [attr.aria-label]="'Nom, ' + i.label" [value]="i.label" (change)="saveItem(l.key, { id: i.id, label: a.value, words: i.words, stopped: i.stopped })" />
-                @if (l.key === 'TEST') {
-                  <input #w class="hy-input" maxlength="300" [attr.aria-label]="'Mots, ' + i.label" placeholder="Mots de l'article" [value]="i.words ?? ''" (change)="saveItem(l.key, { id: i.id, label: i.label, words: w.value, stopped: i.stopped })" />
+                <input #a class="hy-input" maxlength="80" [attr.aria-label]="'Nom, ' + i.label" [value]="i.label" (change)="saveItem(l.key, { ...i, label: a.value })" />
+                @if (l.key === 'TEST' || l.key === 'SPECIAL_KIND') {
+                  <input #w class="hy-input" maxlength="300" [attr.aria-label]="'Mots, ' + i.label" [placeholder]="l.key === 'TEST' ? 'Mots de l\\'article' : 'À préparer'" [value]="i.words ?? ''" (change)="saveItem(l.key, { ...i, words: w.value })" />
+                }
+                @if (l.key === 'LINE_STEP') {
+                  <select #k class="hy-input nature" [attr.aria-label]="'Nature, ' + i.label" (change)="saveItem(l.key, { ...i, nature: $any(k.value) })">@for (o of natures; track o.value) { <option [value]="o.value" [selected]="o.value === i.nature">{{ o.label }}</option> }</select>
+                  @if (!top) { <hydra-button kind="quiet" icon="up" label="Monter" (press)="raise(l.key, i)" /> }
                 }
                 @if (i.stopped) { <hydra-status tone="off" label="Retiré" /> }
-                <hydra-button kind="quiet" [icon]="i.stopped ? 'redo' : 'remove'" [label]="i.stopped ? 'Remettre' : 'Retirer'" (press)="saveItem(l.key, { id: i.id, label: i.label, words: i.words, stopped: !i.stopped })" />
+                <hydra-button kind="quiet" [icon]="i.stopped ? 'redo' : 'remove'" [label]="i.stopped ? 'Remettre' : 'Retirer'" (press)="saveItem(l.key, { ...i, stopped: !i.stopped })" />
               </li>
             }
           </ul>
@@ -108,6 +116,7 @@ const SIZE = 10;
     .pass { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--hy-3); }
     .item { display: flex; flex-wrap: wrap; gap: var(--hy-2); align-items: center; padding: var(--hy-2) var(--hy-3); }
     .item input { flex: 1 1 200px; }
+    .item .nature { flex: 0 1 200px; }
     .item.off { background: var(--hy-ground); }
     .what { align-self: center; }
     small { display: block; color: var(--hy-ink-2); font-size: var(--hy-text-s); font-weight: 400; }
@@ -126,6 +135,7 @@ export class ControlsComponent {
   private readonly msgs = inject(MessageService);
   protected readonly groups = GROUPS;
   protected readonly lists = LISTS;
+  protected readonly natures = NATURES;
   protected readonly size = SIZE;
   protected readonly min = Math.min;
   protected readonly day = dateText;
@@ -140,7 +150,7 @@ export class ControlsComponent {
   protected of(group: string): ControlSetting[] { return this.byGroup()[group] ?? []; }
   /** A question for the company's adviser never stops anybody: only two choices. */
   protected choices(c: ControlSetting) { return c.warnOnly ? MODES.slice(0, 2) : MODES; }
-  protected items(list: ListKind): ListItem[] { const p = this.page(); return (list === 'TEST' ? p?.tests : list === 'CLAUSE' ? p?.clauses : list === 'LINE_STEP' ? p?.lineSteps : list === 'LOSS_CAUSE' ? p?.lossCauses : list === 'EXTRA_CAUSE' ? p?.extraCauses : list === 'WEEK_CAUSE' ? p?.weekCauses : p?.brandReasons) ?? []; }
+  protected items(list: ListKind): ListItem[] { const p = this.page(); return (list === 'TEST' ? p?.tests : list === 'CLAUSE' ? p?.clauses : list === 'LINE_STEP' ? p?.lineSteps : list === 'LOSS_CAUSE' ? p?.lossCauses : list === 'EXTRA_CAUSE' ? p?.extraCauses : list === 'WEEK_CAUSE' ? p?.weekCauses : list === 'JUMP_REASON' ? p?.jumpReasons : list === 'PROBLEM_KIND' ? p?.problemKinds : list === 'SPECIAL_KIND' ? p?.specialKinds : p?.brandReasons) ?? []; }
   protected text(v: number): string { return String(v).replace('.', ','); }
   protected number(s: string): number { return Number(s.replace(/\s/g, '').replace(',', '.')); }
 
@@ -171,6 +181,8 @@ export class ControlsComponent {
   protected saveItem(list: ListKind, item: ListItem): void {
     this.api.changeItem(list, item).subscribe({ next: () => this.done(item.label), error: e => this.fail(serverMessage(e, 'Réessayez.')) });
   }
+
+  protected raise(list: ListKind, item: ListItem): void { this.api.raiseItem(list, item.id).subscribe({ next: () => this.done(item.label), error: e => this.fail(serverMessage(e, 'Réessayez.')) }); }
 
   private done(what: string): void {
     this.msgs.add({ severity: 'success', summary: 'Enregistré', detail: what });

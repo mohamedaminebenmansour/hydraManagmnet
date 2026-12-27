@@ -13,14 +13,17 @@ import tn.hydra.user.AppUser;
 import java.util.List;
 import java.util.UUID;
 
-/** CT5: the short lists a company edits itself: kinds of test (TEST), clauses of a subcontract (CLAUSE), causes of a loss of material (LOSS_CAUSE), of a work that is not in the contract (EXTRA_CAUSE), reasons of an imposed brand (BRAND_REASON). An item is stopped, never deleted. */
+/** CT5: the short lists a company edits itself: kinds of test (TEST), clauses of a subcontract (CLAUSE), causes of a loss of material (LOSS_CAUSE), of a work that is not in the contract (EXTRA_CAUSE), reasons of an imposed brand (BRAND_REASON), and those of « Avancement »: steps, reasons to jump, kinds of problem, difficult places. An item is stopped, never deleted. */
 @Service
 public class CompanyLists {
 
-    public enum Kind { TEST, CLAUSE, LOSS_CAUSE, EXTRA_CAUSE, BRAND_REASON, WEEK_CAUSE, LINE_STEP }
+    public enum Kind { TEST, CLAUSE, LOSS_CAUSE, EXTRA_CAUSE, BRAND_REASON, WEEK_CAUSE, LINE_STEP, JUMP_REASON, PROBLEM_KIND, SPECIAL_KIND }
 
     /** id null: a value of the first day, before the company opened its list. */
-    public record Item(UUID id, String label, String words, boolean stopped) {}
+    public record Item(UUID id, String label, String words, boolean stopped, Nature nature) {}
+
+    /** SQ2 (LINE_STEP only): WORK is deduced from what follows it, PROOF never is, COVER hides the rest. */
+    public enum Nature { WORK, PROOF, COVER }
 
     private static final List<Item> TESTS = List.of(
             first("Pression", "conduite, canalisation, tuyau, pehd, pvc, fonte, refoulement, adduction"),
@@ -46,6 +49,22 @@ public class CompanyLists {
     /** T253: the steps of a line of pipe or road, in their order. */
     private static final List<Item> LINE_STEPS = List.of(first("Tranchée", null), first("Pose", null), first("Essai", null), first("Remblai", null));
 
+    /** T266: why a piece of a line is left behind. */
+    private static final List<Item> JUMP_REASONS = List.of(first("Rocher", null), first("Réseau existant", null), first("Traversée à préparer", null), first("Accès refusé ou fermé", null), first("Matériel manquant", null),
+            first("Deux équipes", null), first("Demande du client", null));
+
+    /** T267: the kinds of problem. Those that « Signalements » already has keep the same words: they count together. */
+    private static final List<Item> PROBLEM_KINDS = List.of(first("Matériel manquant", null), first("Panne d'engin", null), first("Équipe absente", null), first("Réseau existant trouvé", null), first("Rocher", null),
+            first("Eau dans la tranchée", null), first("Tranchée qui s'éboule", null), first("Joint ou soudure", null), first("Essai raté", null), first("Tuyau abîmé", null), first("Accès / riverains", null),
+            first("Erreur de plan", null), first("Météo", null), first("Autre", null));
+
+    /** T271: a difficult place of a line. Its words: what must be ready before the work arrives. */
+    private static final List<Item> SPECIAL_KINDS = List.of(first("Traversée de route", "autorisation, signalisation, déviation ou plaques, matériaux de réfection"),
+            first("Traversée d'oued", "autorisation, pompe, protection du tuyau, période sèche"), first("Rocher", "brise-roche ou trancheuse, sable pour le lit"),
+            first("Réseau existant", "plan du réseau, accord du propriétaire du réseau, sondage à la main"), first("Eau dans le sol", "pompe, endroit où rejeter l'eau, blindage"),
+            first("Raccordement", "niveaux relevés aux deux bouts, pièces de raccord, date de coupure"), first("Coude ou té à buter", "coffrage, béton de la butée, jours de séchage"),
+            first("Passage profond", "blindage, échelle, engin adapté"));
+
     private final JdbcTemplate jdbc;
     private final EventLogService audit;
 
@@ -56,9 +75,15 @@ public class CompanyLists {
 
     /** Reads only: safe anywhere. */
     public List<Item> read(UUID orgId, Kind kind) {
-        List<Item> own = jdbc.query("select id, label, words, stopped_at is not null from company_list_item where org_id = ? and list = ? order by sort_order, label",
-                (rs, n) -> new Item(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getBoolean(4)), orgId, kind.name());
+        List<Item> own = jdbc.query("select id, label, words, stopped_at is not null, nature from company_list_item where org_id = ? and list = ? order by sort_order, label",
+                (rs, n) -> new Item(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getBoolean(4), kind == Kind.LINE_STEP ? nature(rs.getString(5), rs.getString(2)) : null), orgId, kind.name());
         return own.isEmpty() ? firstDay(kind) : own;
+    }
+
+    private static Nature nature(String said, String label) {
+        if (said != null) return Nature.valueOf(said);
+        String name = label.toLowerCase(java.util.Locale.ROOT);
+        return name.startsWith("essai") || name.startsWith("test") ? Nature.PROOF : name.startsWith("remblai") ? Nature.COVER : Nature.WORK;
     }
 
     public List<Item> active(UUID orgId, Kind kind) {
@@ -78,19 +103,35 @@ public class CompanyLists {
         return read(orgId, kind);
     }
 
-    /** id null: a new item. */
     @Transactional
-    public void save(AppUser me, Kind kind, UUID id, String label, String words, boolean stopped) {
+    public void save(AppUser me, Kind kind, UUID id, String label, String words, boolean stopped) { save(me, kind, id, label, words, stopped, null); }
+
+    /** SQ1: one place higher in the list. */
+    @Transactional
+    public void raise(AppUser me, Kind kind, UUID id) {
+        List<UUID> ids = new java.util.ArrayList<>(open(me.getOrgId(), kind).stream().map(Item::id).toList());
+        int at = ids.indexOf(id);
+        if (at < 0) throw new ResourceNotFoundException("LIST_ITEM_NOT_FOUND", "Cette ligne n'existe plus : rechargez la page.");
+        if (at == 0) return;
+        java.util.Collections.swap(ids, at, at - 1);
+        for (int i = 0; i < ids.size(); i++) jdbc.update("update company_list_item set sort_order = ? where id = ? and org_id = ? and sort_order <> ?", (i + 1) * 10, ids.get(i), me.getOrgId(), (i + 1) * 10);
+        audit.log("COMPANY_LIST_CHANGED", "organization", me.getOrgId(), "{\"list\":\"" + kind + "\"}");
+    }
+
+    /** id null: a new item. nature null: unchanged. */
+    @Transactional
+    public void save(AppUser me, Kind kind, UUID id, String label, String words, boolean stopped, Nature nature) {
         open(me.getOrgId(), kind);
+        String is = nature == null || kind != Kind.LINE_STEP ? null : nature.name();
         String name = label == null ? "" : label.trim().replaceAll("\\s+", " "), w = words == null || words.isBlank() ? null : words.trim();
         if (name.length() < 2 || name.length() > 80) throw new BadRequestException("LIST_LABEL_INVALID", "Le nom a de 2 à 80 caractères.");
         if (w != null && w.length() > 300) throw new BadRequestException("LIST_WORDS_TOO_LONG", "Les mots ont 300 caractères au plus.");
         try {
             if (id == null) {
-                jdbc.update("insert into company_list_item (org_id, list, label, words, sort_order, created_by) values (?, ?, ?, ?, 1000, ?)", me.getOrgId(), kind.name(), name, w, me.getId());
+                jdbc.update("insert into company_list_item (org_id, list, label, words, sort_order, created_by, nature) values (?, ?, ?, ?, 1000, ?, ?)", me.getOrgId(), kind.name(), name, w, me.getId(), is);
             } else if (jdbc.update("""
-                    update company_list_item set label = ?, words = ?, stopped_at = case when ? then coalesce(stopped_at, now()) end where id = ? and org_id = ? and list = ?
-                    """, name, w, stopped, id, me.getOrgId(), kind.name()) == 0) {
+                    update company_list_item set label = ?, words = ?, stopped_at = case when ? then coalesce(stopped_at, now()) end, nature = coalesce(?, nature) where id = ? and org_id = ? and list = ?
+                    """, name, w, stopped, is, id, me.getOrgId(), kind.name()) == 0) {
                 throw new ResourceNotFoundException("LIST_ITEM_NOT_FOUND", "Cette ligne n'existe plus : rechargez la page.");
             }
         } catch (DuplicateKeyException e) {
@@ -100,10 +141,11 @@ public class CompanyLists {
     }
 
     private static List<Item> firstDay(Kind kind) {
-        return switch (kind) { case TEST -> TESTS; case CLAUSE -> CLAUSES; case LOSS_CAUSE -> LOSS_CAUSES; case EXTRA_CAUSE -> EXTRA_CAUSES; case BRAND_REASON -> BRAND_REASONS; case WEEK_CAUSE -> WEEK_CAUSES; case LINE_STEP -> LINE_STEPS; };
+        return switch (kind) { case TEST -> TESTS; case CLAUSE -> CLAUSES; case LOSS_CAUSE -> LOSS_CAUSES; case EXTRA_CAUSE -> EXTRA_CAUSES; case BRAND_REASON -> BRAND_REASONS; case WEEK_CAUSE -> WEEK_CAUSES; case LINE_STEP -> LINE_STEPS;
+            case JUMP_REASON -> JUMP_REASONS; case PROBLEM_KIND -> PROBLEM_KINDS; case SPECIAL_KIND -> SPECIAL_KINDS; };
     }
 
     private static Item first(String label, String words) {
-        return new Item(null, label, words, false);
+        return new Item(null, label, words, false, nature(null, label));
     }
 }
