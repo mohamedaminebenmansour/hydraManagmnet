@@ -44,6 +44,7 @@ What every module uses: company isolation, history of every change, events, numb
 4. `docs/core/FRONT-FOUNDATION.md`
 5. `docs/REAL-SERVER.md` (real environment: install, backup, restore, alert)
 6. `mise-en-route.md` (a company starts), `partir-et-support.md` (it leaves, or calls the support)
+7. `REVUE-QUI-VOIT-QUOI.md` (review of 27/12/2026: who sees what, job by screen, and what to repair)
 
 Spec not yet accepted: `plan.md` (page « Plan », tab of Accueil, T105).
 
