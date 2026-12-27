@@ -491,6 +491,8 @@ The days late on our side are proposed with the sheets of these days, and a pers
 
 **D323 (27/12/2026, T246)**: a line that speaks of a paper holds the paper: one file, the last one, read with the right of the line and not of the folder. No second place where papers live: it is a document of the chantier.
 
+**D324 (27/12/2026, T239)**: the file for the client is read before it is downloaded, and HYDRA never sends it. It holds what is good and accepted; what is missing is said, never hidden.
+
 **D254 (24/12/2026, owner's yes to small fixes before the trial, recommended option taken, T127)**: on the phone of the site, the act done most is first and wide, everything else stays one press away; every form of the site has the same panel, photo button,
 save button over the whole width and sentences in French; a form says what is missing when it is pressed, instead of a grey button. « Recevoir » is one press and proposes what is left of the order. In the browser nothing is promised without network: the application of the
 phone will do it. `docs/modules/purchase/receptions.md` RC5 to RC8, `docs/modules/field/README.md`.

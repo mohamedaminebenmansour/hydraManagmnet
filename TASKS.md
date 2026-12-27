@@ -180,7 +180,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T236 | **Road 4, step 7.** « Fin de chantier »: what is missing to be paid to the end (`docs/product/ROAD-4.md`) | claude | review | `feature/site-closing` | T226 |
 | T237 | **Road 4, step 8.** « Agréments » of material by the client (`docs/product/ROAD-4.md`) | claude | review | `feature/material-agreements` | T236 |
 | T238 | **Road 4, step 9.** Papers that end, one list (`docs/product/ROAD-4.md`) | claude | review | `feature/papers-that-end` | T237 |
-| T239 | **Road 4, step 13.** File of the works given to the client (`docs/product/ROAD-4.md`) | — | todo | — | T237 |
+| T239 | **Road 4, step 13.** File of the works given to the client (`docs/product/ROAD-4.md`) | claude | review | `feature/route-5` | T237 |
 | T240 | **Road 4, step 16.** What one metre really cost, beside the next offer (`docs/product/ROAD-4.md`) | — | todo | — | two finished chantiers |
 | T241 | **Road 4, step 17.** Backup restored alone each month (`docs/product/ROAD-4.md`) | — | todo | — | the real server |
 | T242 | **Road 5, step 1.** Search everything from one box (`docs/product/ROAD-5.md`) | claude | review | `feature/route-5` | — |
@@ -389,6 +389,7 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 ## Handoff notes
 
 - **Road 5 (claude, 27/12/2026): T242, T243, T244, T145, T239, T245, T246, T247, T248, T240, asked by the owner.** Plan `docs/product/ROAD-5.md`. One branch for the ten, `feature/route-5`, one commit per step, one pull request, as the owner wants.
+- **T239: branch `feature/route-5`.** « Dossier pour le client » in « Fin de chantier »: good tests, accepted material, plans, PV, in one ZIP with its list (docs/modules/market/dossier-client.md, D324)
 - **T246: branch `feature/route-5`.** One paper joined to a line of « Agréments » and « Papiers à renouveler », seen, replaced (D323, V189, `hydra-paper`)
 - **T145: branch `feature/route-5`.** « Matériel non posé » at any day, per chantier, with value and Excel (docs/modules/stock/non-pose.md, D322). Left of M4: the numbered register, the count at the closing
 - **T244: branch `feature/route-5`.** « À la fin (prévision) » on the chantier dashboard and one sentence for the gérante when a chantier goes to a loss (TB13, D321)

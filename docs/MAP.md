@@ -256,6 +256,7 @@ R5 T242, T243 search everywhere (D320, no migration: back `find/`, `/api/find`; 
 R5 T244 what the chantier leaves at the end, forecast (D321, TB13; `ClientMargin.atEnd`; test `ForecastAtEndTest`)
 R5 T145 material not laid on 31/12 (D322, no migration: back `stock/unlaid/`, page `/stock/non-pose`; document `docs/modules/stock/non-pose.md`; test `UnlaidTest`)
 R5 T246 the paper joined to agreements and dated papers (D323, V189 `material_approval.document_id`, `dated_paper.document_id`; front `hydra-paper`; test `PaperOfALineTest`)
+R5 T239 file of the works for the client (D324, no migration: `market/ClientFile`, `/api/markets/{id}/client-file`; document `docs/modules/market/dossier-client.md`; test `ClientFileTest`)
 V184 site_week (T228, T234, T235, D314: `site_week_task`, list `WEEK_CAUSE`; back `field/plan/`, `/api/site-week`; front `features/field/week/`, page `/semaine`; document `docs/modules/field/semaine.md`; test `WeekPlanTest`)
 `/api/company/support`, `/api/support/sign-in`; front `entreprise/takeout.component.ts`, `support-access.component.ts`, `features/support/`; `docs/modules/platform/partir-et-support.md`; tests `TakeoutTest`, `TakeoutListsTest`, `SupportAccessTest`)
 V136 phone_sign_in (T128, D255: tables `mobile_setting`, `mobile_phone`; back `auth/phone/`, `mobile/MobileStart`, `/api/mobile/sign-in`, `/api/mobile/sign-out`, `/api/mobile/start`, `/api/phones`; second chain in `config/SecurityConfig`; front « Entreprise », « Connexion », `features/entreprise/phones.component.ts`; spec `docs/modules/user/connexion-telephone.md`),

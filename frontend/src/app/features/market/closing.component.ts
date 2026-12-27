@@ -10,6 +10,7 @@ import { ErrorComponent } from '@app/shared/ui/error.component';
 import { MoneyComponent } from '@app/shared/ui/money.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
 import { StatusComponent, Tone } from '@app/shared/ui/status.component';
+import { ClientFileComponent } from './client-file.component';
 
 type Code = 'TESTS' | 'PROVISIONAL' | 'PAPER' | 'RESERVES' | 'BILLS' | 'FINAL' | 'RETENTION' | 'CAUTIONS';
 /** Mirrors tn.hydra.market.MarketClosing. */
@@ -24,7 +25,7 @@ const STATE: Record<string, { tone: Tone; label: string }> = { DONE: { tone: 'ok
 /** T236 « Fin de chantier » (docs/modules/market/fin-de-chantier.md): the last steps in their order, the money each one holds, and the page that solves it. */
 @Component({
   selector: 'app-closing',
-  imports: [ButtonComponent, DateInputComponent, ErrorComponent, FieldComponent, MoneyComponent, PanelComponent, StatusComponent],
+  imports: [ButtonComponent, ClientFileComponent, DateInputComponent, ErrorComponent, FieldComponent, MoneyComponent, PanelComponent, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (failed()) { <hydra-error text="Impossible de lire la fin du chantier." (retry)="load()" /> }
@@ -44,6 +45,7 @@ const STATE: Record<string, { tone: Tone; label: string }> = { DONE: { tone: 'ok
             @case ('RETENTION') { <hydra-button kind="quiet" label="Voir la retenue" (press)="go.emit('attendu')" /> }
             @case ('CAUTIONS') { <hydra-button kind="quiet" label="Voir les cautions" (press)="go.emit('attendu')" /> } } }
         </li> }</ol>
+      <app-client-file [market]="market()" />
       <p class="hint">Les délais viennent de votre marché : HYDRA ne connaît pas la loi à votre place.</p>
     } @else { <p role="status">Chargement…</p> }
     <hydra-panel title="Dates de réception" kind="window" [(open)]="open">
