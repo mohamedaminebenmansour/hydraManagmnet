@@ -107,7 +107,7 @@ describe('The menu in six places (T18, FRONT-V2.md §3)', () => {
   it('sorts the pages of « Chantiers » in three groups; who sees five or fewer keeps one line (T138)', () => {
     const all = owner.find(p => p.code === 'chantiers')!;
     expect(Object.fromEntries(groupsOf(all).map(g => [g.label, g.pages.map(p => p.tab.label)]))).toEqual({
-      'Chaque jour': ['Liste', 'À écouter', 'Demandes', 'La semaine', 'Réunion', 'Fiches du jour', 'Pointage', 'Saisies', 'Engins', 'Signalements'],
+      'Chaque jour': ['Liste', 'Ce soir', 'Avancement', 'À écouter', 'Demandes', 'La semaine', 'Réunion', 'Fiches du jour', 'Pointage', 'Saisies', 'Engins', 'Signalements'],
       'Contrôler': ['Coûts', 'Heures par métier', 'Essais du chantier', 'PV d\'essais', 'Arrêts', 'Papiers à renouveler'],
       'Client': ['Marchés clients', 'Travaux en plus', 'Courriers', 'À réclamer'],
     });

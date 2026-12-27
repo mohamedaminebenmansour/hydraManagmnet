@@ -153,6 +153,8 @@ contract_value = Montant du marché | money | @CLIENT_PRICE_READ
 amendment_alert_rate = Alerte avenant à partir de | percent
 phase = Phase | FEASIBILITY:Faisabilité, DESIGN:Études, TENDER:Appel d'offres, AWARD:Attribution, EXECUTION:Exécution, RECEPTION:Réception, GUARANTEE:Garantie, CLOSEOUT:Clôture
 kind = Nature | CHANTIER:Chantier, SIEGE:Siège
+lat = Latitude | number
+lng = Longitude | number
 
 [project_member] Équipe (title = user_id)
 project_id = -
@@ -868,6 +870,63 @@ ticket_id = -
 done_at = Fait le | time
 done_by = Dit fait par | ref:app_user
 
+[lin_line] Ligne de travaux (title = name)
+name = Nom
+archived_at = Retirée le | time
+
+[lin_point] Point d'une ligne (title = label)
+line_id = Ligne | ref:lin_line
+position = -
+label = Point
+pk = Distance depuis le début (m) | number
+lat = -
+lng = -
+
+[lin_measure] Métrage sur une ligne (title = step)
+entry_id = -
+line_id = Ligne | ref:lin_line
+step = Étape
+from_pk = Depuis (m) | number
+to_pk = Jusqu'à (m) | number
+
+[lin_seen] Avancement vu, environ (title = step)
+line_id = Ligne | ref:lin_line
+step = Étape
+from_pk = Depuis (m) | number
+to_pk = Jusqu'à (m) | number
+seen_on = Jour | date
+entry_id = -
+lat = -
+lng = -
+accuracy_m = -
+cancelled_by = Retiré par | ref:app_user
+cancelled_at = Retiré le | time
+
+[pce_plan] Ouvrage en morceaux (title = shape)
+ouvrage_id = Ouvrage | ref:ouvrage
+shape = Forme | ROUND:Rond, SQUARE:Rectangulaire, FREE:Libre
+
+[pce_piece] Morceau (title = label)
+plan_id = -
+position = -
+label = Nom
+kind = Partie | BASE:Radier, WALL:Voile, ROOF:Couverture, OTHER:Autre
+level = Niveau | number
+steel_kg = Acier (kg) | number
+form_m2 = Coffrage (m²) | number
+concrete_m3 = Béton (m³) | number
+
+[ticket_spot] Lieu sur la carte
+ticket_id = -
+lat = Latitude | number
+lng = Longitude | number
+
+[place_setting] Carte et compte rendu du jour
+background = Fond de carte OpenStreetMap | bool
+stock_days = Prévenir quand il reste moins de (jours) | number
+changed_by = Changé par | ref:app_user
+changed_at = Changé le | time
+
 [site_week_task] Travail de la semaine (title = what)
 week = Semaine du | date
 what = Travail
@@ -1195,7 +1254,7 @@ can_approve = Approuver | bool
 can_delete = Supprimer | bool
 
 [company_list_item] Liste de l'entreprise (title = label)
-list = Liste | TEST:Essais, CLAUSE:Clauses des contrats, LOSS_CAUSE:Causes de perte de matériel, EXTRA_CAUSE:Causes de travail en plus, WEEK_CAUSE:Causes d'un travail pas fait, BRAND_REASON:Raisons d'une marque imposée
+list = Liste | TEST:Essais, CLAUSE:Clauses des contrats, LOSS_CAUSE:Causes de perte de matériel, EXTRA_CAUSE:Causes de travail en plus, WEEK_CAUSE:Causes d'un travail pas fait, LINE_STEP:Étapes d'une ligne, BRAND_REASON:Raisons d'une marque imposée
 label = Nom
 words = Mots reconnus
 sort_order = -

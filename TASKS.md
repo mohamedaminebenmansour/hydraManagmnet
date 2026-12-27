@@ -6,7 +6,7 @@ Update this file **in the same branch** as the work. Newest handoff note first.
 
 **Current phase (24/12/2026): the building before the trial is finished** (T106 step 1, T108 to T123 are merged, PR #233 to #243). Now: check that all works together, then real data.
 **Next**, in this order: 1. the full story played on `main` (T125, `docs/core/FULL-STORY.md`); 2. the owner protects the real data (O6, O9, O12); 3. the trial site and the accountant's answers (O13 U-01, `52` K-19 to K-24); 4. one finished month beside the Excel, never in GitHub; 5. one real month (T12). No new module before the month.
-**The order of work: `docs/product/ROAD-2.md` (steps 21 to 40, T196; the prompt for an account is its §8). Steps 1 to 20 are `ROAD.md`, merged.** **Read first: `docs/product/planning-2026-12-22/12-STATE-2026-12-23.md`** (what was merged, what was checked, the order, the rules for two accounts). Next free on 26/12/2026: task **T249** (T198 to T248 are taken), decision **D329**, migration **V190**, question **Y-19** (then the last handoff note says it). The road steps 1 to 20 are merged (PR 282). Older notes: (V146 is T146, PR 266; V147 is T148) (never V113, V117, V118; V141 to V143 are T140 to T142; V139 and V140 were reserved by account2: once V141 is merged they need a new number, Flyway refuses an older one), (D268 is T148), next task **T174** (T146 and T147 are PR 266 and 267) (T148 to T152 are kept for the money plan).
+**The order of work: `docs/product/ROAD-2.md` (steps 21 to 40, T196; the prompt for an account is its §8). Steps 1 to 20 are `ROAD.md`, merged.** **Read first: `docs/product/planning-2026-12-22/12-STATE-2026-12-23.md`** (what was merged, what was checked, the order, the rules for two accounts). Next free on 27/12/2026: task **T265** (T198 to T264 are taken), decision **D335**, migration **V193**, question **Y-19** (then the last handoff note says it). The road steps 1 to 20 are merged (PR 282). Older notes: (V146 is T146, PR 266; V147 is T148) (never V113, V117, V118; V141 to V143 are T140 to T142; V139 and V140 were reserved by account2: once V141 is merged they need a new number, Flyway refuses an older one), (D268 is T148), next task **T174** (T146 and T147 are PR 266 and 267) (T148 to T152 are kept for the money plan).
 The order is a proposal of account2, **not approved**. Steps and gates: documents 9 and 11 of the same folder.
 
 ## Road (what we build, and when; the detail is in each task)
@@ -190,6 +190,22 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T246 | **Road 5, step 7.** The paper joined to « Agréments » and « Papiers à renouveler » (`docs/product/ROAD-5.md`) | claude | review | `feature/route-5` | T238 |
 | T247 | **Road 5, step 8.** « Nos fournisseurs »: on time, refused, prices (`docs/product/ROAD-5.md`) | claude | review | `feature/route-5` | — |
 | T248 | **Road 5, step 9.** Arabic, the rest of the site (`docs/product/ROAD-5.md`) | claude | review | `feature/route-5` | T230 |
+| T249 | **Road 6, step 1.** « Ce soir »: the report of the day that nobody writes (`docs/product/ROAD-6.md`) | claude | review | `feature/route-6` | — |
+| T250 | **Road 6, step 2.** « Carte »: photos, chantier and lines at their place (`docs/product/ROAD-6.md`) | claude | review | `feature/route-6` | — |
+| T251 | **Road 6, step 3.** A message left on a place of the map (`docs/product/ROAD-6.md`) | claude | review | `feature/route-6` | — |
+| T252 | **Road 6, step 4.** « Lignes »: the points of the plan, a strip for each step (`docs/product/ROAD-6.md`) | claude | review | `feature/route-6` | — |
+| T253 | **Road 6, step 5.** « Jusqu'où ? »: how far a step came, « environ » (`docs/product/ROAD-6.md`) | claude | review | `feature/route-6` | — |
+| T254 | **Road 6, step 6.** « Mesurer »: the real measure, to check, never twice (`docs/product/ROAD-6.md`) | claude | review | `feature/route-6` | — |
+| T255 | **Road 6, step 7.** A structure in its pieces (`docs/product/ROAD-6.md`) | claude | review | `feature/route-6` | — |
+| T256 | **Road 6, step 8.** Steel, form, concrete, with the photo of the steel (`docs/product/ROAD-6.md`) | claude | review | `feature/route-6` | — |
+| T257 | **Road 6, step 9.** Days of stock left on the chantier (`docs/product/ROAD-6.md`) | claude | review | `feature/route-6` | — |
+| T258 | **Road 6, step 10.** Three alerts at most, and « Qui attend quoi » (`docs/product/ROAD-6.md`) | claude | review | `feature/route-6` | — |
+| T259 | **Road 6, step 11.** « Jusqu'où ? » and the pieces in the phone app, without network (`docs/product/ROAD-6.md`) | — | todo | — | T253, T256 |
+| T260 | **Road 6, step 14.** « Ce soir » sent as a notice at an hour chosen (`docs/product/ROAD-6.md`) | — | todo | — | T232 |
+| T261 | **Road 6, step 15.** Trucks counted with one touch (`docs/product/ROAD-6.md`) | — | todo | — | asked by one site |
+| T262 | **Road 6, step 16.** Concrete delivered against the plan of the piece (`docs/product/ROAD-6.md`) | — | todo | — | T256 used |
+| T263 | **Road 6, step 17.** The attachement with its coloured line (`docs/product/ROAD-6.md`) | — | todo | — | T254 used |
+| T264 | The idea of the owner on one page (`docs/product/SITE-TO-MONEY.md`); it was called T242 on the branch `docs/site-to-money-idea`, which is no longer needed | claude | review | `feature/route-6` | — |
 | T42 | **Road step 34.** What is missing: before the work of a subcontractor (G0), before the month closes (G7) | claude | done | `feature/what-is-missing-before` | T200 |
 | T66 | **New « Prévision »**: picture of the 13 weeks, minimum and lowest week, a line tried in another week by drag or buttons, nothing stored (`docs/modules/cash/prevision-13-semaines.md` PV11, D186). No migration | claude | done (PR #176) | `claude/project-thread-b5p9kp` | T31, T45 |
 | T67 | **Design study, step 1**: menu that can be narrowed, « Bon de caisse » button on site, right main button for finance, header number (`docs/product/design-study-2026-12/README.md`). Front only. Left: the five pages of the site manager | account2 | done (PR #191) | `feature/design-step-1` | T56, T58, T60 |
@@ -388,6 +404,8 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 
 ## Handoff notes
 
+- **Road 6 (claude account2, 27/12/2026): T249 to T258, asked by the owner.** Plan `docs/product/ROAD-6.md`, start page `docs/modules/place/README.md`, branch `feature/route-6`, migrations V190 to V192, decisions D329 to D334. Tried in a browser with the demo company, not on a real phone.
+  Left: the phone app (T259); three people and a real month (T231, T232) come before any new page. T89 and T90 stay for the full specification: a light version exists (D331).
 - **Road 5 (claude, 27/12/2026): T242, T243, T244, T145, T239, T245, T246, T247, T248, T240, asked by the owner.** Plan `docs/product/ROAD-5.md`. One branch for the ten, `feature/route-5`, one commit per step, one pull request, as the owner wants.
 - **T248: branch `feature/route-5`.** Arabic words for the kinds of problem, the week, « Ma caisse », the stops (docs/core/arabe.md, D328)
 - **T240: branch `feature/route-5`.** « Ce prix ailleurs » on the page of an article: sold and paid on the other chantiers, same words and same unit (docs/modules/project/prix-ailleurs.md, D327)

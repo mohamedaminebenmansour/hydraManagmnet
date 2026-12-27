@@ -48,4 +48,7 @@ export const ARABIC_WORDS: Readonly<Record<string, string>> = {
   'Pour quelle caisse ?': 'لأي صندوق؟', 'Je n\'en ai plus besoin': 'لم أعد أحتاجه', 'C\'est fait': 'تمّ', 'C\'est prévu': 'مبرمج', 'Refuser': 'رفض', 'Donner': 'تسليم',
   // Why the work was not done (the words HYDRA starts with; a word written by the company stays in French)
   'Matériel pas livré': 'السلعة لم تصل', 'Travail d\'avant pas fini': 'العمل السابق لم ينته', 'Personnes absentes': 'عمّال غائبون', 'Accès ou autorisation': 'المدخل أو الرخصة', 'Plan ou réponse attendue': 'في انتظار مخطط أو جواب', 'Trop prévu': 'برمجة أكثر من اللازم',
+  // Where the work is (ROAD-6)
+  'Ce soir': 'هذا المساء', 'Avancement': 'تقدّم الأشغال', 'Jusqu\'où ?': 'إلى أين؟', 'Mesurer': 'قيس', 'Où je suis': 'مكاني', 'Tranchée': 'الحفر', 'Pose': 'التركيب', 'Remblai': 'الردم', 'Lignes': 'الخطوط', 'Ouvrages': 'المنشآت', 'Carte': 'الخريطة',
+  'Ferraillage fini': 'الحديد جاهز', 'Coffrage fini': 'القالب جاهز', 'Béton coulé': 'الخرسانة مصبوبة', 'Morceau fini': 'الجزء جاهز', 'Laisser un message ici': 'ترك رسالة هنا', 'Qui attend quoi': 'من ينتظر ماذا',
 };

@@ -501,6 +501,18 @@ The days late on our side are proposed with the sheets of these days, and a pers
 
 **D328 (27/12/2026, T248)**: a word the company wrote itself is never translated: only the words HYDRA brings have an Arabic one.
 
+**D329 (27/12/2026, T249)**: the evening report stores nothing and shows no amount; a chantier without news is said. HYDRA sends nothing: a person copies the text.
+
+**D330 (27/12/2026, T250, T251)**: the map is our own component, without a library. The streets of OpenStreetMap are off until the gérant switches them on. A message on the map is a ticket.
+
+**D331 (27/12/2026, asked by the owner: « 20 m is fine, exact when we make the paper », T252, T253)**: T89 and T90 are no longer waited for; a light version of the lines is built. **What is « environ » is never read by an amount, an attachement, a décompte, the stock or a cost.**
+
+**D332 (27/12/2026, T254)**: a real measure is a normal entry of the site, to check. The same part of the same step is never measured twice.
+
+**D333 (27/12/2026, T255)**: the pieces of a structure are calculated once from its dimensions, then the plan is right: everything stays editable.
+
+**D334 (27/12/2026, T256, T257, T258)**: before the concrete, the photo of the steel or a reason; the level under poured or a reason. Days of stock only after exits on three days. Three alerts at most for one chantier.
+
 **D254 (24/12/2026, owner's yes to small fixes before the trial, recommended option taken, T127)**: on the phone of the site, the act done most is first and wide, everything else stays one press away; every form of the site has the same panel, photo button,
 save button over the whole width and sentences in French; a form says what is missing when it is pressed, instead of a grey button. « Recevoir » is one press and proposes what is left of the order. In the browser nothing is promised without network: the application of the
 phone will do it. `docs/modules/purchase/receptions.md` RC5 to RC8, `docs/modules/field/README.md`.

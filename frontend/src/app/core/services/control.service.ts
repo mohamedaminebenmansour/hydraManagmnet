@@ -14,13 +14,13 @@ export interface ControlSetting {
   warnOnly?: boolean;
 }
 
-export type ListKind = 'TEST' | 'CLAUSE' | 'LOSS_CAUSE' | 'EXTRA_CAUSE' | 'BRAND_REASON' | 'WEEK_CAUSE';
+export type ListKind = 'TEST' | 'CLAUSE' | 'LOSS_CAUSE' | 'EXTRA_CAUSE' | 'BRAND_REASON' | 'WEEK_CAUSE' | 'LINE_STEP';
 
 export interface ListItem { id: string; label: string; words: string | null; stopped: boolean }
 
 export interface NumberLook { pattern: string; example: string; choices: string[] }
 
-export interface ControlPage { controls: ControlSetting[]; tests: ListItem[]; clauses: ListItem[]; lossCauses?: ListItem[]; extraCauses?: ListItem[]; brandReasons?: ListItem[]; weekCauses?: ListItem[]; orderNumber: NumberLook }
+export interface ControlPage { controls: ControlSetting[]; tests: ListItem[]; clauses: ListItem[]; lossCauses?: ListItem[]; extraCauses?: ListItem[]; brandReasons?: ListItem[]; weekCauses?: ListItem[]; lineSteps?: ListItem[]; orderNumber: NumberLook }
 
 export interface ControlPass { id: string; code: string | null; label: string; message: string; reason: string | null; by: string; at: string; project: string | null }
 

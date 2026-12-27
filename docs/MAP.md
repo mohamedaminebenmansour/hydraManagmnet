@@ -256,6 +256,8 @@ R5 T242, T243 search everywhere (D320, no migration: back `find/`, `/api/find`; 
 R5 T244 what the chantier leaves at the end, forecast (D321, TB13; `ClientMargin.atEnd`; test `ForecastAtEndTest`)
 R5 T145 material not laid on 31/12 (D322, no migration: back `purchase/unlaid/`, page `/stock/non-pose`; document `docs/modules/stock/non-pose.md`; test `UnlaidTest`)
 R5 T246 the paper joined to agreements and dated papers (D323, V189 `material_approval.document_id`, `dated_paper.document_id`; front `hydra-paper`; test `PaperOfALineTest`)
+R6 `place` (T249 to T258, D329 to D334, ROAD-6): V190 `place_setting`, `ticket_spot`, `project.lat/lng`; V191 `lin_line`, `lin_point`, `lin_seen`, `lin_measure`, list `LINE_STEP`; V192 `pce_plan`, `pce_piece`, `pce_step`; back `place/`, `/api/places`, `ticket/TicketPlaces`;
+front `features/place/`, pages `/ce-soir`, `/avancement`, cards on « Accueil »; documents `docs/modules/place/`, `docs/product/ROAD-6.md`, `docs/product/SITE-TO-MONEY.md`; tests `PlaceTest`, `PlaceMathTest`, `place-words.spec.ts`
 R5 T239 file of the works for the client (D324, no migration: `market/ClientFile`, `/api/markets/{id}/client-file`; document `docs/modules/market/dossier-client.md`; test `ClientFileTest`)
 R5 T245 report of the month of a chantier (D325, no migration: `field/SiteMonth`, `GET /api/site-days/month`, page `/rapport/<chantier>/<mois>`; document `docs/modules/field/rapport-du-mois.md`; test `SiteMonthTest`)
 R5 T247 what our suppliers really do (D326, no migration: back `purchase/supplier/`, page `/stock/fournisseurs`; document `docs/modules/purchase/fournisseurs.md`; test `SupplierTest`)

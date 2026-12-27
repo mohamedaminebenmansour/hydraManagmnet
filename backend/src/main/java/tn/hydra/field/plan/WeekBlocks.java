@@ -25,7 +25,7 @@ public class WeekBlocks {
         this.jdbc = jdbc;
     }
 
-    List<Block> of(AppUser me, UUID site, LocalDate from, LocalDate to) {
+    public List<Block> of(AppUser me, UUID site, LocalDate from, LocalDate to) {
         LocalDate today = LocalDate.now(WeekPlan.TUNIS);
         if (to.isBefore(today)) return List.of();                                     // a week that is over: its causes are said on its tasks
         UUID org = me.getOrgId(), who = me.getId();

@@ -61,6 +61,12 @@ class DemoTerrainScenarioTest {
         assertThat(count("machine_breakdown where repaired_on is null and")).isEqualTo(1);
         assertThat(count("site_request where")).isEqualTo(2);
         assertThat(count("extra_work where")).isEqualTo(1);
+        assertThat(count("lin_line where")).isEqualTo(1);                                          // ROAD-6: a line half laid, a reservoir in 14 pieces, a message on the map
+        assertThat(count("lin_seen where")).isEqualTo(6);
+        assertThat(count("lin_measure where")).isEqualTo(1);
+        assertThat(count("pce_piece where")).isEqualTo(14);
+        assertThat(count("pce_step where")).isEqualTo(12);
+        assertThat(count("ticket_spot where")).isEqualTo(1);
     }
 
     private int count(String fromWhere) { return jdbc.queryForObject("select count(*) from " + fromWhere + " org_id = ?", Integer.class, ORG); }

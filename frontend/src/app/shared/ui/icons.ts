@@ -4,7 +4,7 @@
  */
 export const ICONS = {
   // places
-  home: 'pi-home', site: 'pi-building', buy: 'pi-shopping-cart', stock: 'pi-box', money: 'pi-wallet', settings: 'pi-cog',
+  home: 'pi-home', site: 'pi-building', map: 'pi-map', here: 'pi-map-marker', line: 'pi-arrows-h', evening: 'pi-moon', pieces: 'pi-th-large', buy: 'pi-shopping-cart', stock: 'pi-box', money: 'pi-wallet', settings: 'pi-cog',
   // money
   pay: 'pi-arrow-circle-up', receive: 'pi-arrow-circle-down', transfer: 'pi-arrow-right-arrow-left', bank: 'pi-credit-card',
   // states

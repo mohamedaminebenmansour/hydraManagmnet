@@ -24,7 +24,7 @@ final class SupportPlaces {
             entry("system", SILENT), entry("mobile", "Application du téléphone"), entry("phones", "Application du téléphone"), entry("parties", "Fournisseurs et tiers"), entry("party-ribs", "Fournisseurs et tiers"),
             entry("price-requests", "Demandes de prix"), entry("quotes", "Demandes de prix"), entry("process", "Validations et circuits"), entry("processes", "Validations et circuits"), entry("projects", "Chantiers"),
             entry("sites", "Chantiers"), entry("purchase-orders", "Bons de commande"), entry("quality", "Essais"), entry("site-tests", "Essais"), entry("roles", "Personnes et droits"), entry("users", "Personnes et droits"),
-            entry("site-days", "Fiches du jour"), entry("site-teams", "Équipes"), entry("workforce", "Équipes"), entry("crew", "Pointage"), entry("site-week", "La semaine"), entry("site-meetings", "Réunion de chantier"), entry("stock", "Stock"), entry("subcontracts", "Sous-traitants"), entry("tickets", "Tickets"),
+            entry("site-days", "Fiches du jour"), entry("site-teams", "Équipes"), entry("workforce", "Équipes"), entry("crew", "Pointage"), entry("site-week", "La semaine"), entry("places", "Avancement"), entry("site-meetings", "Réunion de chantier"), entry("stock", "Stock"), entry("subcontracts", "Sous-traitants"), entry("tickets", "Tickets"),
             entry("troubles", "Soucis signalés"), entry("voices", "Messages vocaux"), entry("withholdings", "Retenues à la source"));
 
     private SupportPlaces() { }
