@@ -12,8 +12,6 @@ import tn.hydra.place.LineWork;
 import tn.hydra.place.PieceModel;
 import tn.hydra.place.Pieces;
 import tn.hydra.place.SiteMap;
-import tn.hydra.place.SpecialPlaces;
-import tn.hydra.place.SiteProblems;
 import tn.hydra.project.OuvrageService;
 import tn.hydra.subcontract.SubcontractAccess;
 import tn.hydra.ticket.TicketPlaces;
@@ -50,21 +48,17 @@ class DemoPlaces {
     private final Pieces pieces;
     private final SiteMap map;
     private final TicketPlaces tickets;
-    private final SiteProblems problems;
-    private final SpecialPlaces specials;
     private final OuvrageService structures;
     private final SiteEntryIntake entries;
     private final SiteEntryFiles files;
 
-    DemoPlaces(JdbcTemplate jdbc, SubcontractAccess people, LineWork lines, Pieces pieces, SiteMap map, TicketPlaces tickets, SiteProblems problems, SpecialPlaces specials, OuvrageService structures, SiteEntryIntake entries, SiteEntryFiles files) {
+    DemoPlaces(JdbcTemplate jdbc, SubcontractAccess people, LineWork lines, Pieces pieces, SiteMap map, TicketPlaces tickets, OuvrageService structures, SiteEntryIntake entries, SiteEntryFiles files) {
         this.jdbc = jdbc;
         this.people = people;
         this.lines = lines;
         this.pieces = pieces;
         this.map = map;
         this.tickets = tickets;
-        this.problems = problems;
-        this.specials = specials;
         this.structures = structures;
         this.entries = entries;
         this.files = files;
@@ -83,32 +77,10 @@ class DemoPlaces {
         for (String[] s : seen) {
             as(ctx, CHIEF, a -> lines.seen(a, people.me(a), line, new LineWork.Seen(UUID.randomUUID(), s[0], n(s[2]), n(s[3]), ctx.today().minusDays(Long.parseLong(s[1])), null, null, null, null, true, null), photo(s[0])));
         }
-        as(ctx, CHIEF, a -> lines.seen(a, people.me(a), line, new LineWork.Seen(UUID.randomUUID(), "Tranchée", n("720"), n("780"), ctx.today(), null, null, null, null, true, "Traversée à préparer"), photo("Tranchée")));
-        problems(ctx, line);
         as(ctx, CHIEF, a -> lines.measure(a, people.me(a), line, new LineWork.Measure(UUID.randomUUID(), "Pose", n("0"), n("240"), article, n("238.5"), "Mesuré au ruban, avec le chef d'équipe")));
         for (int[] p : new int[][] {{2, 9}, {5, 4}, {8, 1}, {8, 0}}) taken(ctx, p[0], p[1]);
         as(ctx, BOSS, a -> tickets.leave(a, people.me(a), new TicketPlaces.NewSpot(UUID.randomUUID(), ctx.projectId(), at(LAT, 6.4 * NORTH), at(LNG, 6.4 * EAST), "Reprendre la clôture avant la route", ctx.userId(CHIEF), true, false)));
         reservoir(ctx);
-    }
-
-    /** T267 to T271: problems solved and open at their place, and two difficult places that come. */
-    private void problems(DemoContext ctx, UUID line) {
-        Instant now = Instant.now();
-        Object[][] said = {{"Eau dans la tranchée", "Le fond est plein d'eau le matin", "300", "340", 9, 20, "Pompe la nuit et lit de gravier avant la pose", "18", "420"}, {"Eau dans la tranchée", "Encore de l'eau après la pluie", "360", "380", 5, 6, "Pompe mise la veille", "6", "90"},
-                {"Rocher", "Le godet ne passe plus", "440", "470", 4, 30, "Brise-roche loué une journée, lit de sable plus épais", "24", "980"}, {"Eau dans la tranchée", "Infiltration sur un côté", "120", "130", 12, 5, "Rigole au fond et pompe", "4", null},
-                {"Panne d'engin", "Pelle arrêtée, flexible percé", "500", "500", 3, 26, "Flexible changé par le mécanicien", "16", "260"}};
-        for (Object[] p : said) {
-            UUID id = UUID.randomUUID();
-            Instant when = now.minus(Duration.ofDays((int) p[4]));
-            as(ctx, CHIEF, a -> problems.say(a, people.me(a), new SiteProblems.Say(id, ctx.projectId(), (String) p[0], (String) p[1], line, "Tranchée", n((String) p[2]), n((String) p[3]), null, null, null, when, null, false)));
-            as(ctx, CHIEF, a -> { problems.solve(a, people.me(a), id, new SiteProblems.Solve((String) p[6], when.plus(Duration.ofHours((int) p[5])), n((String) p[7]), p[8] == null ? null : n((String) p[8]))); return null; });
-        }
-        as(ctx, CHIEF, a -> problems.say(a, people.me(a), new SiteProblems.Say(UUID.randomUUID(), ctx.projectId(), "Réseau existant trouvé", "Un câble que le plan ne montre pas", line, "Tranchée", n("655"), n("660"), null, null, null, now.minus(Duration.ofHours(5)), null, true)));
-        as(ctx, BOSS, a -> {
-            specials.plan(people.me(a), line, new SpecialPlaces.Write(UUID.randomUUID(), "Traversée de route", n("670"), n("710"), "Route de la zone, passage de camions", List.of("Autorisation", "Signalisation", "Plaques de passage")));
-            specials.plan(people.me(a), line, new SpecialPlaces.Write(UUID.randomUUID(), "Raccordement", n("960"), null, null, List.of("Niveaux relevés aux deux bouts", "Pièces de raccord")));
-            return null;
-        });
     }
 
     /** A photo that came from a phone, with its position, some days ago. */
