@@ -97,8 +97,8 @@ class WeekPlanTest extends WebCompany {
     @Test
     void today_saysOnlyTheDaysChosen() {
         int bit = 1 << (LocalDate.now(ZoneId.of("Africa/Tunis")).getDayOfWeek().getValue() - 1);
-        ok(put(gerant, "/api/site-week/tasks", task(UUID.randomUUID(), monday, "Aujourd'hui", "").replace("127", "" + bit)));
-        ok(put(gerant, "/api/site-week/tasks", task(UUID.randomUUID(), monday, "Un autre jour", "").replace("127", "" + (127 - bit))));
+        ok(put(gerant, "/api/site-week/tasks", task(UUID.randomUUID(), monday, "Aujourd'hui", "").replace("\"days\":127", "\"days\":" + bit)));
+        ok(put(gerant, "/api/site-week/tasks", task(UUID.randomUUID(), monday, "Un autre jour", "").replace("\"days\":127", "\"days\":" + (127 - bit))));
         assertThat(JsonPath.<List<String>>read(ok(get(gerant, "/api/site-week/today")), "$.tasks[*].what")).containsExactly("Aujourd'hui");
         assertThat(JsonPath.<List<Object>>read(ok(get(stranger(), "/api/site-week/today")), "$.tasks")).isEmpty();
     }

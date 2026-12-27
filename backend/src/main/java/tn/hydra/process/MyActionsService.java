@@ -3,6 +3,7 @@ package tn.hydra.process;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
+import tn.hydra.common.ExcelTable;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
@@ -12,11 +13,17 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 /**
  * F7 (doc 36 NOT-B, FRONT-FOUNDATION « Mes actions »): what waits for me, as a server-side list.
@@ -38,10 +45,26 @@ public class MyActionsService {
                          String templateName, String stepName, String stepStatus, String assigneeRole,
                          Instant startedAt, Instant completedAt, boolean late) {}
 
-    public record ActionPage(List<Action> items, long total, int page, int size, long todo, long late, long done) {}
+    public record ActionPage(List<Action> items, long total, int page, int size, long todo, long late, long done, List<Family> families) {}
+
+    /** T289: one word above the list, « Problèmes », « Voix », « Argent »: how many wait in this tab, and how many are late. */
+    public record Family(String code, long count, long late) {}
+
+    /** Every kind has one family; what is not named here is money. */
+    private static final Map<String, List<String>> FAMILIES = new LinkedHashMap<>();
+    static final String MONEY = "MONEY";
+    static {
+        FAMILIES.put("PROBLEM", List.of("PROBLEM", "TICKET"));
+        FAMILIES.put("VOICE", List.of("VOICE", "VOICE_REPLY"));
+        FAMILIES.put("NEED", List.of("SITE_REQUEST", "SITE_NEED", "NEED_WHY"));
+        FAMILIES.put("ENTRY", List.of("SITE_ENTRY"));
+        FAMILIES.put("ORDER", List.of("PURCHASE_ORDER", "ORDER_TO_FIX"));
+    }
 
     static final Set<String> TYPES = Set.of("PURCHASE_ORDER", "CASH_MOVEMENT", "TICKET", "CASH_TRANSIT", "BANK_LINE", "BANK_REVIEW", "BANK_APPROVAL",
-            "MONEY_CHECK", "MONEY_REQUEST", "CASH_COUNT", "CASH_SIGN", "CASH_GAP", "PARTY_RIB", "SITE_ENTRY", "SITE_REQUEST", "SITE_NEED", "NEED_WHY", "VOICE", "VOICE_REPLY", "CASH_TO_FIX", "ORDER_TO_FIX");
+            "MONEY_CHECK", "MONEY_REQUEST", "CASH_COUNT", "CASH_SIGN", "CASH_GAP", "PARTY_RIB", "SITE_ENTRY", "SITE_REQUEST", "SITE_NEED", "NEED_WHY", "VOICE", "VOICE_REPLY", "CASH_TO_FIX", "ORDER_TO_FIX", "PROBLEM");
+
+    private static final ZoneId TUNIS = ZoneId.of("Africa/Tunis");
 
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
@@ -57,30 +80,22 @@ public class MyActionsService {
 
     /** others (T69): without the approvals shown with their buttons above the list ({@link DecisionQuery}). */
     public ActionPage list(Authentication auth, String tab, String q, String type, boolean others, int page, int size) {
+        return list(auth, new Filter(tab, q, type, null, others), page, size);
+    }
+
+    /** family: one word of {@link Family}; others: see above. */
+    public record Filter(String tab, String q, String type, String family, boolean others) {}
+
+    public ActionPage list(Authentication auth, Filter f, int page, int size) {
         AppUser me = me(auth);
-        Tab t = tab(tab);
+        Tab t = tab(f.tab());
         if (page < 0) page = 0;
         if (size <= 0 || size > 200) size = 50;
 
         List<Object> args = new ArrayList<>();
         String base = MyActionsSql.mine(me, args);
-        StringBuilder filter = new StringBuilder(" where true");
         List<Object> fargs = new ArrayList<>();
-        if (type != null && !type.isBlank()) {
-            String ty = type.trim().toUpperCase(Locale.ROOT);
-            if (!TYPES.contains(ty)) throw new BadRequestException("TYPE_UNKNOWN", "Type inconnu : " + type);
-            filter.append(" and subject_type = ?");
-            fargs.add(ty);
-        }
-        if (others) {
-            filter.append(" and not (bucket = 'TODO' and subject_type = any (?))");
-            fargs.add(DecisionQuery.TYPES.toArray(String[]::new));
-        }
-        if (q != null && !q.isBlank()) {
-            filter.append(" and lower(coalesce(subject_label, '') || ' ' || project_name || ' ' || step_name) like ?");
-            fargs.add("%" + q.trim().toLowerCase(Locale.ROOT)
-                    .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%");
-        }
+        String filter = where(f, fargs);
 
         List<Object> countArgs = new ArrayList<>(args);
         countArgs.addAll(fargs);
@@ -92,16 +107,10 @@ public class MyActionsService {
                 (rs, i) -> new long[] {rs.getLong(1), rs.getLong(2), rs.getLong(3)}, countArgs.toArray());
         if (counts == null) counts = new long[3];
 
-        String tabCond = switch (t) {
-            case TODO -> " and bucket = 'TODO'";
-            case LATE -> " and bucket = 'TODO' and late";
-            case DONE -> " and bucket = 'DONE'";
-        };
-        String order = t == Tab.DONE ? " order by completed_at desc nulls last" : " order by started_at asc nulls last";
         List<Object> pageArgs = new ArrayList<>(countArgs);
         pageArgs.add(size);
         pageArgs.add((long) page * size);
-        List<Action> items = jdbc.query(base + " select * from mine" + filter + tabCond + order + ", step_instance_id"
+        List<Action> items = jdbc.query(base + " select * from mine" + filter + in(t) + order(t)
                         + " limit ? offset ?",
                 MyActionsService::action,
                 pageArgs.toArray());
@@ -111,7 +120,74 @@ public class MyActionsService {
             case LATE -> counts[1];
             case DONE -> counts[2];
         };
-        return new ActionPage(items, total, page, size, counts[0], counts[1], counts[2]);
+        return new ActionPage(items, total, page, size, counts[0], counts[1], counts[2], families(me, f, t));
+    }
+
+    /** T289: the lines of the filter, the payments and the orders included. */
+    public byte[] export(Authentication auth, Filter f) {
+        Tab t = tab(f.tab());
+        List<Object> args = new ArrayList<>();
+        String base = MyActionsSql.mine(me(auth), args), filter = where(new Filter(f.tab(), f.q(), f.type(), f.family(), false), args);
+        List<Object[]> rows = jdbc.query(base + " select * from mine" + filter + in(t) + order(t) + " limit 20000", MyActionsService::action, args.toArray()).stream()
+                .map(a -> new Object[] {a.templateName(), a.stepName(), a.subjectLabel(), a.projectName(), a.subjectAmount(), day(a.startedAt()), day(a.completedAt()), a.late() ? "Oui" : ""}).toList();
+        return ExcelTable.write("Mes actions", new String[] {"Type", "À faire", "Document", "Chantier", "Montant (TND)", "Depuis le", "Fait le", "En retard"}, rows);
+    }
+
+    private static String in(Tab t) {
+        return switch (t) {
+            case TODO -> " and bucket = 'TODO'";
+            case LATE -> " and bucket = 'TODO' and late";
+            case DONE -> " and bucket = 'DONE'";
+        };
+    }
+
+    private static String order(Tab t) {
+        return (t == Tab.DONE ? " order by completed_at desc nulls last" : " order by started_at asc nulls last") + ", step_instance_id";
+    }
+
+    private static String where(Filter f, List<Object> args) {
+        StringBuilder w = new StringBuilder(" where true");
+        if (f.type() != null && !f.type().isBlank()) {
+            String type = f.type().trim().toUpperCase(Locale.ROOT);
+            if (!TYPES.contains(type)) throw new BadRequestException("TYPE_UNKNOWN", "Type inconnu : " + f.type());
+            w.append(" and subject_type = ?");
+            args.add(type);
+        }
+        if (f.family() != null && !f.family().isBlank()) {
+            String family = f.family().trim().toUpperCase(Locale.ROOT);
+            if (!MONEY.equals(family) && !FAMILIES.containsKey(family)) throw new BadRequestException("FAMILY_UNKNOWN", "Famille inconnue : " + f.family());
+            List<String> kinds = MONEY.equals(family) ? FAMILIES.values().stream().flatMap(List::stream).toList() : FAMILIES.get(family);
+            w.append(MONEY.equals(family) ? " and not (subject_type = any (?))" : " and subject_type = any (?)");
+            args.add(kinds.toArray(String[]::new));
+        }
+        if (f.others()) {
+            w.append(" and not (bucket = 'TODO' and subject_type = any (?))");
+            args.add(DecisionQuery.TYPES.toArray(String[]::new));
+        }
+        if (f.q() != null && !f.q().isBlank()) {
+            w.append(" and lower(coalesce(subject_label, '') || ' ' || project_name || ' ' || step_name) like ?");
+            args.add("%" + f.q().trim().toLowerCase(Locale.ROOT).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%");
+        }
+        return w.toString();
+    }
+
+    /** The families of the tab and the search, whatever family or kind is chosen: the numbers do not move when one is pressed. Only those that have a line. */
+    private List<Family> families(AppUser me, Filter f, Tab t) {
+        List<Object> args = new ArrayList<>();
+        Map<String, long[]> found = new HashMap<>();
+        jdbc.query(MyActionsSql.mine(me, args) + " select subject_type, count(*), count(*) filter (where bucket = 'TODO' and late) from mine" + where(new Filter(null, f.q(), null, null, false), args) + in(t)
+                + " group by subject_type", rs -> {
+            String type = rs.getString(1);
+            String family = FAMILIES.entrySet().stream().filter(e -> e.getValue().contains(type)).map(Map.Entry::getKey).findFirst().orElse(MONEY);
+            long[] n = found.computeIfAbsent(family, k -> new long[2]);
+            n[0] += rs.getLong(2);
+            n[1] += rs.getLong(3);
+        }, args.toArray());
+        return Stream.concat(FAMILIES.keySet().stream(), Stream.of(MONEY)).filter(found::containsKey).map(k -> new Family(k, found.get(k)[0], found.get(k)[1])).toList();
+    }
+
+    private static LocalDate day(Instant at) {
+        return at == null ? null : LocalDate.ofInstant(at, TUNIS);
     }
 
     /** The bell: number of actions waiting for me (TODO). */

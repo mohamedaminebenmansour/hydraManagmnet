@@ -57,6 +57,7 @@ export const KINDS: Record<string, Kind> = {
   VOICE: { icon: 'voice', one: 'Message du chantier à écouter', many: 'Messages du chantier à écouter' },
   VOICE_REPLY: { icon: 'voice', one: 'Question du bureau sur votre message', many: 'Questions du bureau sur vos messages' },
   NEED_WHY: { icon: 'info', one: 'Demande urgente à expliquer', many: 'Demandes urgentes à expliquer' },
+  PROBLEM: { icon: 'problem', one: 'Problème ou tâche qui vous attend', many: 'Problèmes et tâches qui vous attendent' },
   TICKET: { icon: 'problem', one: 'Signalement à valider', many: 'Signalements à valider' },
   INVOICE_LATE: { icon: 'pay', one: 'Facture en retard de paiement', many: 'Factures en retard de paiement',
     date: 'Échéance la plus ancienne :', opens: () => ['/tresorerie/a-payer', { due: 'LATE' }] },

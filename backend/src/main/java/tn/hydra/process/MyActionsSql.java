@@ -292,6 +292,20 @@ final class MyActionsSql {
                                        where i.org_id = oo.org_id and i.subject_type = 'PURCHASE_ORDER' and i.subject_id = oo.id
                                        order by i.created_at desc limit 1) op
                  where oo.org_id = me.org_id and oo.status = 'DRAFT' and op.status = 'REJECTED' and (me.sees_all or op.created_by = me.id)
+                union all
+                -- T289: a problem or a task waits for who has it; done, for who reported it; without anybody, for who may give it
+                select tq.id, null::uuid, tq.project_id, coalesce(tj.name, 'Bureau'), 'PROBLEM', tq.id, 'Problème',
+                       case when tq.status = 'RESOLVED' then 'Réparé, à vérifier' when tq.assigned_to is null then 'À confier à quelqu''un' else 'À traiter' end, 'PENDING', null::text,
+                       tq.created_at, null::timestamptz, coalesce(tq.due_at < current_date, false), tq.title, null::numeric, 'TODO'
+                  from ticket tq left join project tj on tj.id = tq.project_id
+                 where tq.org_id = me.org_id and tq.status not in ('CLOSED', 'CANCELLED', 'AS_BUILT')
+                   and not exists (select 1 from process_instance ti where ti.subject_type = 'TICKET' and ti.subject_id = tq.id and ti.status = 'RUNNING')
+                   and case when tq.status = 'RESOLVED' then me.sees_all or tq.created_by = me.id
+                            when tq.assigned_to is not null then me.sees_all or tq.assigned_to = me.id
+                            else tq.type in ('PROBLEME', 'RESERVE', 'DEMANDE') and (me.sees_all or me.is_owner or hydra_has_permission(me.id, 'TICKET_ASSIGN') and coalesce(tq.project_id, me.org_id) in (
+                                 select t.place from (select distinct o.project_id, coalesce(o.project_id, me.org_id) as place from ticket o where o.org_id = me.org_id and o.assigned_to is null offset 0) t
+                                  where t.project_id is null or hydra_sees_project(t.project_id, me.id, 'TICKET_ASSIGN'))) end
+                   and (me.sees_all or me.is_owner or hydra_has_permission(me.id, 'TICKET_READ'))
               ) x
             )
             """;

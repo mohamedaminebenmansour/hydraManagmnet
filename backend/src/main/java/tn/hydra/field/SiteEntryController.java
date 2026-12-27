@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
+import tn.hydra.proof.ProofSheet;
 import tn.hydra.answer.AnswerVoice;
 import tn.hydra.answer.Refusal;
 import tn.hydra.guard.ControlGate;
@@ -34,6 +35,7 @@ import java.util.UUID;
  *   POST /api/field-entries/{id}/paper-kind                             T148: the paper is something else; FIELD_CHECK
  *   GET  /api/field-entries/of-invoice/{factureId}                      T148: the papers an invoice comes from; INVOICE_READ
  *   GET  /api/field-entries/{id}, /{id}/media/{mediaId}, /{id}/options  options: choices of the decision form
+ *   GET  /api/field-entries/{id}/papers                                 T287: the attachement and the décompte that hold it
  *   POST /api/field-entries/{id}/accept | /refuse                       FIELD_CHECK, once
  */
 @RestController
@@ -47,8 +49,10 @@ public class SiteEntryController {
     private final SiteEntryService service;
     private final AnswerVoice voices;
     private final PaperBecomes papers;
+    private final ProofSheet proofs;
 
-    public SiteEntryController(SiteEntryQuery query, SiteEntryService service, AnswerVoice voices, PaperBecomes papers) {
+    public SiteEntryController(SiteEntryQuery query, SiteEntryService service, AnswerVoice voices, PaperBecomes papers, ProofSheet proofs) {
+        this.proofs = proofs;
         this.voices = voices;
         this.papers = papers;
         this.query = query;
@@ -97,6 +101,14 @@ public class SiteEntryController {
     @PreAuthorize(READ)
     public SiteEntryQuery.Detail detail(@PathVariable UUID id, Authentication auth) {
         return query.detail(query.me(auth), id);
+    }
+
+    @GetMapping("/{id}/papers")
+    @PreAuthorize(READ)
+    public List<ProofSheet.In> heldBy(@PathVariable UUID id, Authentication auth) {
+        AppUser me = query.me(auth);
+        query.requireVisible(me, id);
+        return proofs.papersOf(me, id);
     }
 
     @GetMapping("/{id}/media/{mediaId}")

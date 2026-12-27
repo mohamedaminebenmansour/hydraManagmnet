@@ -39,6 +39,7 @@ the signed attachement; the server calculates the cumul, the lines A to J down t
 - Rounding: each line to the millime (HALF_UP), then sums. The spec example MK2 is the test (`DecompteTest`, `MarketTest`).
 - Same words in the screens (`market-words.ts`) and in Excel (`MarketWords.java`).
 
+- (T286, V195, D344) An issued décompte keeps the entries behind it, `docs/modules/proof/README.md`: `DecompteService.issue` calls `PaperProofs.fix`, `takeBack` frees them.
 - The checks are said, never blocking, and never in the Excel sent to the client (MK10). « Nothing entered on site » is never « in order ».
 - The site and the market share the same article id: no comparison of words.
 

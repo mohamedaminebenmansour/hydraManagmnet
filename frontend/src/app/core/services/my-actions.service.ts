@@ -30,7 +30,11 @@ export interface MyActionPage {
   todo: number;
   late: number;
   done: number;
+  /** T289: « Problèmes », « Voix », « Argent »: how many in this tab; only those that have a line. */
+  families?: ActionFamily[];
 }
+
+export interface ActionFamily { code: string; count: number; late: number }
 
 export type MyActionTab = 'TODO' | 'LATE' | 'DONE';
 
@@ -56,6 +60,7 @@ export const ACTION_TYPE_LABELS: Record<string, string> = {
   VOICE_REPLY: 'Question du bureau sur votre message',
   CASH_TO_FIX: 'Paiement refusé, à corriger',
   ORDER_TO_FIX: 'Commande refusée, à corriger',
+  PROBLEM: 'Problème ou tâche',
 };
 
 /** T164: a request of the chantier, to decide, to serve or to explain: always its own panel. */
@@ -78,6 +83,7 @@ export function actionLink(a: Pick<MyAction, 'subjectType' | 'stepInstanceId' | 
   if (a.subjectType === 'SITE_ENTRY') return ['/terrain', a.subjectId ?? ''];                    // V1.8
   if (a.subjectType === 'CASH_TO_FIX') return ['/tresorerie/operations', a.subjectId ?? ''];     // T19: my refused request
   if (a.subjectType === 'ORDER_TO_FIX') return ['/stock/commandes', a.subjectId ?? ''];
+  if (a.subjectType === 'PROBLEM') return ['/tickets', a.subjectId ?? ''];                       // T289
   if (VOICES.includes(a.subjectType)) return ['/a-ecouter'];
   if (NEEDS.includes(a.subjectType)) return ['/besoins'];                                         // T164
   return a.subjectType === 'CASH_MOVEMENT'
@@ -116,6 +122,8 @@ export class MyActionsService {
   list(params: Record<string, string | string[]>): Observable<MyActionPage> {
     return this.http.get<MyActionPage>('/api/my-actions', { params });
   }
+
+  export(params: Record<string, string | string[]>): Observable<Blob> { return this.http.get('/api/my-actions/export', { params, responseType: 'blob' }); }
 
   /** The bell: actions waiting for me. */
   count(): Observable<number> {

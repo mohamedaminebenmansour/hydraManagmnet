@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 import tn.hydra.document.service.DownloadFile;
 import tn.hydra.dossier.DossierLinks.Kind;
 import tn.hydra.exception.BadRequestException;
+import tn.hydra.proof.ProofSheet;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -24,6 +25,7 @@ import java.util.UUID;
 /**
  * T159 « Le dossier » (docs/modules/cash/dossier.md).
  *   GET /api/dossiers/{KIND}/{id}, /files/{documentId}, /pdf    any person who may open the first record (checked in DossierQuery, else 404)
+ *   GET /api/dossiers/{ATTACHMENT|BILL}/{id}/proofs             the entries of the site behind a paper (T285)
  *   GET /api/dossiers/month?month=, /month/export               AUDIT_VIEW, and only the money and the chantiers this person sees
  */
 @RestController
@@ -43,6 +45,10 @@ public class DossierController {
     @GetMapping("/{kind}/{id}")
     @PreAuthorize("isAuthenticated()")
     public DossierQuery.Page page(@PathVariable Kind kind, @PathVariable UUID id, Authentication auth) { return query.page(auth, kind, id); }
+
+    @GetMapping("/{kind}/{id}/proofs")
+    @PreAuthorize("isAuthenticated()")
+    public ProofSheet.Sheet proofs(@PathVariable Kind kind, @PathVariable UUID id, Authentication auth) { return query.proofs(auth, kind, id); }
 
     @GetMapping("/{kind}/{id}/files/{documentId}")
     @PreAuthorize("isAuthenticated()")

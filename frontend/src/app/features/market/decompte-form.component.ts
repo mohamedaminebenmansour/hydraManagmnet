@@ -10,6 +10,7 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { moneyText } from '@app/shared/ui/money.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
+import { proofText } from '@app/shared/proof/proof.api';
 import { DecompteRow, Detail, MarketApi, Preview, Qty } from './market.api';
 import { figureLines, qtyText, readNumber, typedQty } from './market-words';
 
@@ -35,6 +36,9 @@ import { figureLines, qtyText, readNumber, typedQty } from './market-words';
         <p class="hint">Saisissez la quantité <strong>de la période</strong>, comme sur l'attachement signé. Le cumul est calculé. Une erreur se corrige par une quantité négative.</p>
         @if (signed().length) { <div><hydra-button icon="document" label="Prendre les quantités du papier signé" (press)="takeSigned()" /></div> }
         @if (site().length) { <div><hydra-button icon="work" label="Prendre les quantités du chantier" (press)="takeSite()" /></div> }
+        @if (preview()?.changes?.length) {
+          <div class="changes"><strong>Changé depuis le papier précédent</strong><ul>@for (c of preview()!.changes; track $index) { <li>{{ c }}</li> }</ul></div>
+        }
         <ol class="lines">
           @for (l of lines(); track l.key) {
             <li [class.over]="l.over">
@@ -44,7 +48,8 @@ import { figureLines, qtyText, readNumber, typedQty } from './market-words';
                 <input class="hy-input num" inputmode="decimal" [value]="typed()[l.key] ?? ''" placeholder="0" (input)="type(l.key, $any($event.target).value)" />
                 <span class="unit">{{ l.unit }}</span>
               </label>
-              <span class="cumul">Avant {{ qty(l.before) }} → <strong>{{ qty(l.after) }}</strong> {{ l.gone ? '(plus dans le bordereau)' : 'sur ' + qty(l.marketQuantity) }}@if (l.onSite != null) { · accepté sur le chantier {{ qty(l.onSite) }} }</span>
+              <span class="cumul">Avant {{ qty(l.before) }} → <strong>{{ qty(l.after) }}</strong> {{ l.gone ? '(plus dans le bordereau)' : 'sur ' + qty(l.marketQuantity) }}@if (l.onSite != null) { · accepté sur le chantier {{ qty(l.onSite) }} }
+                @if (proofs(l); as t) { <br />{{ t }} }</span>
               <span class="amount">{{ money(l.periodAmount) }}</span>
             </li>
           }
@@ -74,6 +79,8 @@ import { figureLines, qtyText, readNumber, typedQty } from './market-words';
     .form { display: grid; gap: var(--hy-4); }
     .two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--hy-3); align-items: start; }
     .hint { margin: 0; color: var(--hy-ink-2); font-size: var(--hy-text-s); }
+    .changes { padding: var(--hy-3); border-radius: var(--hy-r); background: var(--hy-info-soft); }
+    .changes ul { margin: var(--hy-1) 0 0; padding-inline-start: 20px; }
     .lines { display: grid; gap: var(--hy-2); margin: 0; padding: 0; list-style: none; }
     .lines li { display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: var(--hy-1) var(--hy-3); padding: var(--hy-2) var(--hy-3);
       border: 1px solid var(--hy-line); border-radius: var(--hy-r); }
@@ -117,6 +124,7 @@ export class DecompteFormComponent {
   protected readonly tried = signal(false);
   protected readonly money = (v: number | null | undefined) => moneyText(v ?? 0) + ' TND';
   protected readonly qty = qtyText;
+  protected readonly proofs = proofText;
 
   protected readonly title = computed(() => {
     const d = this.detail(), n = this.draft()?.number ?? (Math.max(0, ...(d?.decomptes ?? []).filter(x => x.status === 'ISSUED').map(x => x.number)) + 1);
@@ -132,7 +140,7 @@ export class DecompteFormComponent {
   /** The server's lines, or the market lines before its first answer. */
   protected readonly lines = computed(() => this.preview()?.lines ?? (this.detail()?.lines ?? []).map(l => ({
     key: l.key, articleNo: l.articleNo, designation: l.designation, unit: l.unit, unitPrice: l.unitPrice, marketQuantity: l.quantity, before: l.done, period: 0,
-    after: l.done, periodAmount: 0, afterAmount: l.doneAmount, over: false, gone: l.gone, onSite: null as number | null })));
+    after: l.done, periodAmount: 0, afterAmount: l.doneAmount, over: false, gone: l.gone, onSite: null as number | null, proofs: 0, proved: 0 })));
   private readonly request = computed<Qty[]>(() => Object.entries(this.typed()).map(([key, t]) => ({ key, quantity: readNumber(t ?? '') ?? 0 }))
     .filter(q => q.quantity !== 0 && !Number.isNaN(q.quantity)));
 

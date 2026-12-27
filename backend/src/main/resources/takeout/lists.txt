@@ -135,6 +135,7 @@ sub_amendment = Avenants
 sub_amendment_line = Lignes des avenants
 sub_attachment = Attachements
 sub_attachment_line = Lignes des attachements
+paper_proof = Preuves du chantier
 sub_charge = Déductions
 sub_supply_term = Fournitures
 sub_guarantee = Garanties

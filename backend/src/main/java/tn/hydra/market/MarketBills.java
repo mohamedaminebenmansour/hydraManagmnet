@@ -12,6 +12,7 @@ import tn.hydra.user.AppUser;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -111,6 +112,28 @@ public class MarketBills {
         List<String> held = Stream.of(perm, FOLLOW).filter(p -> access.has(me, p)).toList();
         Map<UUID, Boolean> known = new HashMap<>();
         return h -> known.computeIfAbsent(h.projectId(), project -> held.stream().anyMatch(p -> access.sees(me, project, p)));
+    }
+
+    /** T288: the money of the client that paid these bills, the oldest first, with the same placing as the page of the market. Nothing for a market that this person may not read. */
+    @Transactional(readOnly = true)
+    public List<UUID> receiptsOf(AppUser me, Collection<UUID> bills) {
+        return placesOf(me, "m.id in (select d.market_id from mkt_decompte d where d.id = any (?))", bills).stream().filter(p -> p.debt() != null && bills.contains(p.debt())).map(BillLife.Place::receipt).distinct().toList();
+    }
+
+    /** T288: the bills that this money of the client paid. */
+    @Transactional(readOnly = true)
+    public List<UUID> billsPaidBy(AppUser me, UUID movement) {
+        return placesOf(me, "m.project_id in (select c.project_id from cash_movement c where c.id = any (?) and c.movement_type = 'IN')", List.of(movement)).stream()
+                .filter(p -> movement.equals(p.receipt()) && p.debt() != null).map(BillLife.Place::debt).distinct().toList();
+    }
+
+    private List<BillLife.Place> placesOf(AppUser me, String which, Collection<UUID> ids) {
+        if (ids.isEmpty() || !access.has(me, MarketAccess.READ)) return List.of();
+        List<BillLife.Place> out = new ArrayList<>();
+        for (UUID market : jdbc.queryForList("select m.id from mkt_market m where m.org_id = ? and " + which, UUID.class, me.getOrgId(), ids.toArray(UUID[]::new))) {
+            access.headers(me, MarketAccess.READ).stream().filter(h -> h.id().equals(market)).forEach(h -> placed(me, h, receipts(me, h)).places().stream().filter(p -> p.credit() == null && p.receipt() != null).forEach(out::add));
+        }
+        return out;
     }
 
     /** The money that counts (not what the starting position already holds). */

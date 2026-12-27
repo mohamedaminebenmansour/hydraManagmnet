@@ -1,5 +1,6 @@
 package tn.hydra.process;
 
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -7,6 +8,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import tn.hydra.common.ExcelTable;
 
 import java.util.Map;
 
@@ -48,10 +50,19 @@ public class MyActionsController {
                                             @RequestParam(defaultValue = "TODO") String tab,
                                             @RequestParam(required = false) String q,
                                             @RequestParam(required = false) String type,
+                                            @RequestParam(required = false) String family,
                                             @RequestParam(defaultValue = "false") boolean others,
                                             @RequestParam(defaultValue = "0") int page,
                                             @RequestParam(defaultValue = "50") int size) {
-        return svc.list(auth, tab, q, type, others, page, size);
+        return svc.list(auth, new MyActionsService.Filter(tab, q, type, family, others), page, size);
+    }
+
+    /** T289: the same list in Excel, for the person who reads it. */
+    @PreAuthorize("isAuthenticated()")
+    @GetMapping("/api/my-actions/export")
+    public ResponseEntity<byte[]> export(Authentication auth, @RequestParam(defaultValue = "TODO") String tab, @RequestParam(required = false) String q,
+                                         @RequestParam(required = false) String type, @RequestParam(required = false) String family) {
+        return ExcelTable.file("mes-actions.xlsx", svc.export(auth, new MyActionsService.Filter(tab, q, type, family, false)));
     }
 
     @PreAuthorize("isAuthenticated()")

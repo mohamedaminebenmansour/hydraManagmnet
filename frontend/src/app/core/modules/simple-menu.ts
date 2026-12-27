@@ -2,11 +2,12 @@ import type { Place } from './places';
 
 /**
  * T207 (D312, docs/core/FRONT-V2.md §3): the simple menu. The pages a company opens in its first weeks: the money, what waits for a decision, the voices of the
- * chantier. They stay tabs; the other pages of a place wait under « Plus ». Nothing is removed: addresses, rights and « Ctrl K » do not change.
+ * chantier. T289: the voices, the requests and the problems that wait are in « Mes actions », so on « Chantiers » their registers wait under « Plus » and the day of the site comes first.
+ * They stay tabs; the other pages of a place wait under « Plus ». Nothing is removed: addresses, rights and « Ctrl K » do not change.
  */
 export const FIRST_PAGES: readonly string[] = [
   '/', '/ma-caisse', '/mes-actions', '/tableau-de-bord',
-  '/projects', '/a-ecouter', '/besoins', '/terrain', '/tickets',
+  '/projects', '/ce-soir', '/avancement', '/terrain', '/fiches',
   '/stock/commandes', '/stock/receptions', '/stock/factures', '/sous-traitants',
   '/stock', '/stock/stocks', '/stock/sorties',
   '/tresorerie/a-payer', '/tresorerie/caisses', '/tresorerie/a-expliquer', '/tresorerie/bons', '/tresorerie/ou-va-argent',
