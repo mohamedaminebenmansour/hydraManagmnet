@@ -3,6 +3,7 @@ package tn.hydra.process.run;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
+import tn.hydra.process.ApprovalRuleService;
 import tn.hydra.process.ProcessService.RoleAssigneeResponse;
 import tn.hydra.process.ProcessService.RoleCandidate;
 import tn.hydra.process.ProcessService.RoleNeeded;
@@ -24,17 +25,18 @@ public class RolesNeeded {
     private final JdbcTemplate jdbc;
     private final ProcessAccess processAccess;
     private final RoleAssignees roleAssignees;
+    private final ApprovalRuleService engine;
 
-    public RolesNeeded(JdbcTemplate jdbc, ProcessAccess processAccess, RoleAssignees roleAssignees) {
+    public RolesNeeded(JdbcTemplate jdbc, ProcessAccess processAccess, RoleAssignees roleAssignees, ApprovalRuleService engine) {
+        this.engine = engine;
         this.jdbc = jdbc;
         this.processAccess = processAccess;
         this.roleAssignees = roleAssignees;
     }
 
     /**
-     * GET — composite view: distinct assignee_role from steps of templates
-     * enabled on this project (or all active org/system templates when no
-     * project_process_template rows exist), each carrying the current assignee
+     * GET — composite view: distinct assignee_role from steps of the templates
+     * in use on this project (the answer of the engine), each carrying the current assignee
      * (if any) + the candidate users the owner can pick from.
      *
      * Designed for the UI: a single round-trip returns the whole "Qui valide
@@ -45,36 +47,10 @@ public class RolesNeeded {
         UUID orgId = me.getOrgId();
         processAccess.requireProjectAccess(me, projectId);
 
-        // ── (1) distinct assignee_role from steps of enabled templates ──
-        // If project_process_template has rows for this project, restrict to
-        // those that are enabled=true; otherwise all active org/system templates.
-        Integer pptCount = jdbc.queryForObject(
-                "select count(*) from project_process_template where project_id = ?",
-                Integer.class, projectId);
-        boolean hasProjectConfig = pptCount != null && pptCount > 0;
-
-        String roleSql = hasProjectConfig
-                ? """
-                  select distinct pts.assignee_role
-                  from process_template_step pts
-                  join process_template pt on pt.id = pts.template_id
-                  join project_process_template ppt
-                       on ppt.template_id = pt.id and ppt.project_id = ?
-                  where pt.active = true and ppt.enabled = true
-                     and (pt.org_id = ? or pt.org_id is null)
-                  order by pts.assignee_role asc
-                  """
-                : """
-                  select distinct pts.assignee_role
-                  from process_template_step pts
-                  join process_template pt on pt.id = pts.template_id
-                  where pt.active = true
-                     and (pt.org_id = ? or pt.org_id is null)
-                  order by pts.assignee_role asc
-                  """;
-        List<String> roleCodes = hasProjectConfig
-                ? jdbc.queryForList(roleSql, String.class, projectId, orgId)
-                : jdbc.queryForList(roleSql, String.class, orgId);
+        // ── (1) distinct assignee_role from the steps of the circuits the engine uses here (T301) ──
+        List<String> roleCodes = jdbc.queryForList(
+                "select distinct assignee_role from process_template_step where template_id = any(?::uuid[]) order by assignee_role",
+                String.class, engine.usedOn(orgId, projectId));
 
         if (roleCodes.isEmpty()) {
             return List.of();

@@ -398,9 +398,14 @@ export interface ProjectTemplateConfig {
   templateId: string;
   templateKey: string;
   templateName: string;
+  /** What the engine does on this chantier (T301). */
   enabled: boolean;
   defaultForSubjectType?: string | null;
   amountThresholdOverride?: number | null;
+  /** Somebody chose it for this chantier; false: it follows the company. */
+  chosenHere?: boolean;
+  /** The circuit of the company that is used instead of this one. */
+  replacedBy?: string | null;
 }
 
 /** One pending approval on a chantier (GET /api/projects/{id}/pending-approvals). */
