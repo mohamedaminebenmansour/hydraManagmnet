@@ -41,6 +41,7 @@ Purchase order (BC) → delivery (BL) → supplier invoice (facture), and their 
 - The total HT is typed from the paper, never filled by HYDRA.
 - A tax rate of a purchase is never written in the code: read `PurchaseTaxes.on(org, day)`. The invoice keeps its copy, and its TVA and TTC are the sums made by `InvoiceTaxes` (T93, D225).
 - Same supplier + same invoice number + same year is refused (D143).
+- One truck enters once (D349): `DeliveryRules.hold` locks the reception, then `holdOrder` the order, always in this order. An order with a living reception is neither corrected nor cancelled. Test: `OneTruckOnceTest`.
 - A withholding rule is a line of the same list (kind `WITHHOLDING`, T100). « Retenue de garantie » on the invoice is another thing: `docs/modules/cash/retenue-a-la-source.md`.
 
 ## 4. Read next, in this order

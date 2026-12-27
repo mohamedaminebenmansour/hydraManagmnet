@@ -19,6 +19,7 @@ Files, revisions, folders and file storage (disk or S3).
 ## 3. Rules not to break
 - Find or create a folder only through `FolderFilingService.folderFor(projectId, code)`.
 - Who opens a folder: `FolderAccessService` only; the choice of the company is in `FolderDefaults` (AD1–AD8, `acces-dossiers.md`, D247).
+- A paper follows its chantier (D348): a door asks `mayOpen` or `assertAccess`, never `canAccessFolder` alone. Test: `DocumentOfTheChantierTest`.
 - To change a document needs the same rights as to add one in its folder; a visa needs « approuver », and to archive needs « supprimer »
   (`DocumentService.assertMayChange`). A reader who cannot open the folder gets 404, like everywhere.
 - Kinds of file: `FileTypes` only, for a new file and for a revision. The server decides the kind from the name, never from what the sender says.

@@ -4,10 +4,11 @@ Shared by the owner, Claude account1, Claude account2, GitHub Copilot and GLM.
 How to use it: `AGENTS.md` §1. Status: `todo`, `doing`, `done`, `blocked`.
 Update this file **in the same branch** as the work. Newest handoff note first.
 
-**Current phase (24/12/2026): the building before the trial is finished** (T106 step 1, T108 to T123 are merged, PR #233 to #243). Now: check that all works together, then real data.
-**Next**, in this order: 1. the full story played on `main` (T125, `docs/core/FULL-STORY.md`); 2. the owner protects the real data (O6, O9, O12); 3. the trial site and the accountant's answers (O13 U-01, `52` K-19 to K-24); 4. one finished month beside the Excel, never in GitHub; 5. one real month (T12). No new module before the month.
-**The order of work: `docs/product/ROAD-2.md` (steps 21 to 40, T196; the prompt for an account is its §8). Steps 1 to 20 are `ROAD.md`, merged.** **Read first: `docs/product/planning-2026-12-22/12-STATE-2026-12-23.md`** (what was merged, what was checked, the order, the rules for two accounts). Next free on 27/12/2026: task **T265** (T198 to T264 are taken), decision **D335**, migration **V193**, question **Y-19** (then the last handoff note says it). The road steps 1 to 20 are merged (PR 282). Older notes: (V146 is T146, PR 266; V147 is T148) (never V113, V117, V118; V141 to V143 are T140 to T142; V139 and V140 were reserved by account2: once V141 is merged they need a new number, Flyway refuses an older one), (D268 is T148), next task **T174** (T146 and T147 are PR 266 and 267) (T148 to T152 are kept for the money plan).
-The order is a proposal of account2, **not approved**. Steps and gates: documents 9 and 11 of the same folder.
+**Current phase (27/12/2026): repair, then one real month.** Five reviews on one day say the same: stop adding.
+**The order of work is `docs/product/ROAD-9.md`**: waves, lanes that can run together, the gate. ROAD.md to ROAD-7.md are history. Take the first `todo` of the lowest wave.
+**Next**, in this order: 1. finish wave 1 (T291b, T323, T297); 2. wave 2; 3. three people (T231) and the real data protected (O6, O9 to O12); 4. one real month beside the Excel (T12). No new module before.
+Next free on 27/12/2026: task **T332**, decision **D351**, migration **V196** (the session « Chantiers » may take V198).
+The order is a proposal of account2; the owner may change it at any time.
 
 ## Road (what we build, and when; the detail is in each task)
 
@@ -226,11 +227,53 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T282 | **Road 7, step 22.** The papers of a difficult place (`docs/product/ROAD-7.md`) | — | todo | — | T231 |
 | T283 | **Road 7, step 23.** Points read from KML, GPX or DXF (`docs/product/ROAD-7.md`) | — | todo | — | T231 |
 | T284 | **Road 7, step 24.** The streets without network (`docs/product/ROAD-7.md`) | — | todo | — | T231 |
-| T285 | **Traceability.** Each line of an attachement keeps its accepted entries (`docs/modules/proof/README.md` PV1, PV2) | claude account2 | review | `feature/road-8-proof` | |
-| T286 | **Traceability.** The same for the client's décompte (PV2, PV3) | claude account2 | review | `feature/road-8-proof` | |
-| T287 | **Traceability.** A late correction goes in the next paper, in words (PV4, PV5) | claude account2 | review | `feature/road-8-proof` | |
-| T288 | **Traceability.** « Le dossier » from the photo to the client's money (PV7, PV8) | claude account2 | review | `feature/road-8-proof` | |
-| T289 | **Traceability.** « Mes actions » is the one inbox (`docs/modules/process/une-seule-boite.md`) | claude account2 | review | `feature/road-8-proof` | |
+| T285 | **Traceability.** Each line of an attachement keeps its accepted entries (`docs/modules/proof/README.md` PV1, PV2) | claude account2 | done (PR #319) | `feature/road-8-proof` | |
+| T286 | **Traceability.** The same for the client's décompte (PV2, PV3) | claude account2 | done (PR #319) | `feature/road-8-proof` | |
+| T287 | **Traceability.** A late correction goes in the next paper, in words (PV4, PV5) | claude account2 | done (PR #319) | `feature/road-8-proof` | |
+| T288 | **Traceability.** « Le dossier » from the photo to the client's money (PV7, PV8) | claude account2 | done (PR #319) | `feature/road-8-proof` | |
+| T289 | **Traceability.** « Mes actions » is the one inbox (`docs/modules/process/une-seule-boite.md`) | claude account2 | done (PR #319) | `feature/road-8-proof` | |
+| T290 | **One truck enters once.** Reception, order cap and stock exits wait for their turn (`docs/product/ROAD-9.md`) | claude account2 | review | `fix/documents-of-the-chantier` |  |
+| T291 | **A payment stays a payment.** a. done; b. left: one single door to pay, the two old addresses keep no withholding (`docs/product/ROAD-9.md`) | claude account2 | doing | `fix/documents-of-the-chantier` |  |
+| T292 | « Annuler cette quantité » on an accepted site entry (`docs/product/ROAD-9.md`) | — | todo | — |  |
+| T293 | A payment keeps photos and PDF, never a voice; a cancelled receipt frees its entry (`docs/product/ROAD-9.md`) | — | todo | — | T290 |
+| T294 | Received order not cancelled; a reception takes only the lines of its order; supplier of the invoice = supplier of the order (`docs/product/ROAD-9.md`) | claude account2 | review | `fix/documents-of-the-chantier` |  |
+| T295 | Money given back is counted, client and subcontractor (`docs/product/ROAD-9.md`) | — | todo | — | T291 |
+| T296 | Repayment of the advance on the cumulated work (`docs/product/ROAD-9.md`) | — | todo | — | accountant |
+| T297 | Unit of the article; no payment dated years ahead (`docs/product/ROAD-9.md`) | — | todo | — | T290 |
+| T298 | Dead code of the second opinion (`docs/product/ROAD-9.md`) | — | todo | — | T12 |
+| T299 | Duplicates of the second opinion (`docs/product/ROAD-9.md`) | — | todo | — | T12 |
+| T300 | **The folder page can be read.** Titles visible at 390 px, no button over another text, same list as the register; the same for the cards of « Ouvrages » (`docs/modules/project/REVUE-2026-12-27.md` §3.1) | claude (session « Screens ») | doing | `fix/screens-quantities-words` |  |
+| T301 | **« Règles » tells the truth.** The screen and the engine read a missing line the same way (`docs/modules/project/REVUE-2026-12-27.md` §3.2) | claude (session « Chantiers ») | doing | `fix/project-rules-revisions` |  |
+| T302 | **Revisions never block.** Next free name, two people at once, an approved document goes back to draft (`docs/modules/project/REVUE-2026-12-27.md` §3.3) | claude (session « Chantiers ») | doing | `fix/project-rules-revisions` |  |
+| T303 | **Default rights that match the work.** Plans for the chef de chantier, delivery notes for the magasinier, Finance for finance, « Peut déposer » on by default. The gérant accepts the change for a company already there (`docs/modules/project/REVUE-2026-12-27.md` §3.4) | — | todo | — |  |
+| T304 | **One place for « who does what ».** Job and place in the chantier; the four old roles leave the screen, « Admin » is removed and not repaired. After three people tried it (`docs/modules/project/REVUE-2026-12-27.md` §3.5) | — | todo | — | T231 |
+| T305 | **Creating a chantier refuses mistakes.** Double click, same code, dates, typed date, amount, text lost by « Fermer » (`docs/modules/project/REVUE-2026-12-27.md` §3.6) | claude (session « Chantiers ») | doing | `fix/project-rules-revisions` |  |
+| T306 | **Delete an empty chantier, really close a finished one** (`docs/modules/project/REVUE-2026-12-27.md` §3.7) | — | todo | — |  |
+| T307 | **Adding a document in one step.** File first, title and type filled, French messages, the file is never lost (`docs/modules/project/REVUE-2026-12-27.md` §3.8) | — | todo | — |  |
+| T308 | **A person who left can be removed; phone and « Fonction » are kept** (`docs/modules/project/REVUE-2026-12-27.md` §3.9) | — | todo | — |  |
+| T309 | **A document can be renamed, approved and found** (Ctrl K, link to the register, delete that says what it does) (`docs/modules/project/REVUE-2026-12-27.md` §3.10) | — | todo | — | T302 |
+| T310 | **The company manages its folders.** Add, rename, hide; no codes on screen. After three people tried it (`docs/modules/project/REVUE-2026-12-27.md` §4) | — | todo | — | T231 |
+| T311 | **Remove the services nobody uses.** Check the phone app first (`docs/modules/project/REVUE-2026-12-27.md` §5) | — | todo | — |  |
+| T312 | **One decimal box for every quantity** (`docs/product/ROAD-9.md`) | claude (session « Screens ») | doing | `fix/screens-quantities-words` |  |
+| T313 | Wrong words: cost message, code on « Saisies de terrain » (`docs/product/ROAD-9.md`) | claude (session « Screens ») | doing | `fix/screens-quantities-words` |  |
+| T314 | Second decision seen; décompte to issue or hand in on the home page (`docs/product/ROAD-9.md`) | — | todo | — |  |
+| T315 | One named checker for site work; one count everywhere (`docs/product/ROAD-9.md`) | — | todo | — | T292 |
+| T316 | Delivery above the order: recorded, the buyer decides (`docs/product/ROAD-9.md`) | — | todo | — | T290 |
+| T317 | A phone form asks before it loses text (`docs/product/ROAD-9.md`) | — | todo | — | T312 |
+| T318 | One question before closing a month or confirming an order (`docs/product/ROAD-9.md`) | — | todo | — |  |
+| T319 | Page of a cash box: one balance, one list (`docs/product/ROAD-9.md`) | — | todo | — |  |
+| T320 | « Cette page n'est pas dans vos droits » (`docs/product/ROAD-9.md`) | — | todo | — |  |
+| T321 | Words: English text, numbers, amounts in messages (`docs/product/ROAD-9.md`) | — | todo | — |  |
+| T322 | Fewer choices per job (`docs/product/ROAD-9.md`) | — | todo | — | T231 |
+| T323 | **Import of a real price list reads its quantities** (`docs/product/ROAD-9.md`) | — | todo | — | T305 |
+| T324 | Same bon number on two sites: warn (`docs/product/ROAD-9.md`) | — | todo | — |  |
+| T325 | Box below zero: « Une entrée manque ? » (`docs/product/ROAD-9.md`) | — | todo | — |  |
+| T326 | Base of the taxes kept by the client (`docs/product/ROAD-9.md`) | — | todo | — | accountant |
+| T327 | Account with a main contractor (`docs/product/ROAD-9.md`) | — | todo | — | owner |
+| T328 | Invoice to the client (`docs/product/ROAD-9.md`) | — | todo | — | accountant |
+| T329 | Invoice shared by two sites or issued for another company (`docs/product/ROAD-9.md`) | — | todo | — | accountant |
+| T330 | **A document follows its chantier** (`docs/product/ROAD-9.md`) | claude account2 | review | `fix/documents-of-the-chantier` |  |
+| T331 | Small gaps of the real workflow (`docs/product/ROAD-9.md`) | — | todo | — | T12 |
 | T42 | **Road step 34.** What is missing: before the work of a subcontractor (G0), before the month closes (G7) | claude | done | `feature/what-is-missing-before` | T200 |
 | T66 | **New « Prévision »**: picture of the 13 weeks, minimum and lowest week, a line tried in another week by drag or buttons, nothing stored (`docs/modules/cash/prevision-13-semaines.md` PV11, D186). No migration | claude | done (PR #176) | `claude/project-thread-b5p9kp` | T31, T45 |
 | T67 | **Design study, step 1**: menu that can be narrowed, « Bon de caisse » button on site, right main button for finance, header number (`docs/product/design-study-2026-12/README.md`). Front only. Left: the five pages of the site manager | account2 | done (PR #191) | `feature/design-step-1` | T56, T58, T60 |
@@ -428,6 +471,9 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 | 10 | The old sentence that quoted the decree beside the agreement of the public buyer is now a question | `contract-proofs.component.ts` |
 
 ## Handoff notes
+- **ROAD-9 and the first repairs (claude account2, 27/12/2026), asked by the owner.** Branch `fix/documents-of-the-chantier`, no migration, no screen. Done: T330, T290, T294, T291a, D348 to D350, each with a test that failed before.
+  The four review documents of PR 320 to 323 are in this branch, and the `TASKS.md` conflict of 322 is solved here. Two sessions run beside it: `fix/screens-quantities-words` (T300, T312, T313) and `fix/project-rules-revisions` (T301, T302, T305). Left: T291b.
+- **Review of the base: chantier, folders, people (claude account2, 27/12/2026).** `docs/modules/project/REVUE-2026-12-27.md`, T300 to T311. Not tried: a real phone, a real bordereau, an order with its visa.
 - **T285 to T289 (claude account2, 27/12/2026), asked by the owner: traceability and one inbox.** Branch `feature/road-8-proof` (V195, D344 to D347). Start with `docs/modules/proof/README.md`. Done: the entries behind each attachement and décompte,
   corrections in the next paper, « Le dossier » to the client's money, « Mes actions » with the problems. The phone app is not touched. **After this, no new feature before the test with three people (T231).**
   A test that looks for a figure in an answer reads it through `TestCompany.withoutMarks`: a random id can hold the same digits (`MobilePlacesTest`, `SiteProblemTest`, `WeekPlanTest` repaired).
