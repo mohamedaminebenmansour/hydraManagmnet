@@ -11,6 +11,7 @@
 | DP5 | « À faire » says only the papers written here that this person can renew |
 | DP6 | A paper is never deleted: « Ne plus suivre » |
 | DP7 | Rights of « Courriers »: `LETTER_READ` reads, `LETTER_WRITE` writes. A paper of a chantier is seen by who sees this chantier; a paper without a chantier by everybody with the right |
+| DP8 | T246: the paper itself is joined to its line (photo or PDF, 10 Mo) and read with the right of the line. The last one only; the old one stays in the documents. A paper of the whole company is kept with the head office |
 
 Not here: the photo of the paper (it goes in the documents of the chantier), and the end of a contract of a person.
 

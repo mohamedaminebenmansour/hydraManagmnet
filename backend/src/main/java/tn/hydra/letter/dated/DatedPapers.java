@@ -5,9 +5,13 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 import tn.hydra.audit.EventLogService;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.common.ExcelTable;
+import tn.hydra.document.domain.DocType;
+import tn.hydra.document.service.DownloadFile;
+import tn.hydra.document.service.PaperFiles;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.exception.ResourceNotFoundException;
 import tn.hydra.user.AppUser;
@@ -28,7 +32,7 @@ public class DatedPapers {
 
     /** source OWN: written here. CAUTION, GUARANTEE: read from the market or the contract, targetId opens it. days: before the end, negative = ended. state ENDED, SOON or FINE. */
     public record Row(UUID id, String source, UUID targetId, UUID projectId, String project, String kind, String who, String reference, LocalDate endsOn, int remindDays, String note, long days, String state,
-                      boolean canWrite, int version) {}
+                      boolean canWrite, int version, boolean hasPaper) {}
 
     public record Choice(UUID id, String name) {}
 
@@ -55,14 +59,14 @@ public class DatedPapers {
                                         me.owner or hydra_has_permission(me.id, 'SUBCONTRACT_READ') as subs from me),
             papers as (
               select d.id, 'OWN' as source, null::uuid as target, d.project_id, d.kind, d.who, d.reference, d.ends_on, d.remind_days::int as remind_days, d.note, d.version,
-                     may.writes and (d.project_id is null or may.owner or hydra_sees_project(d.project_id, may.id, 'LETTER_WRITE')) as can_write
+                     may.writes and (d.project_id is null or may.owner or hydra_sees_project(d.project_id, may.id, 'LETTER_WRITE')) as can_write, d.document_id is not null as has_paper
                 from dated_paper d cross join may where d.org_id = may.org and d.closed_at is null and (d.project_id is null or may.owner or hydra_sees_project(d.project_id, may.id, 'LETTER_READ'))
               union all
-              select c.id, 'CAUTION', m.id, m.project_id, 'CAUTION', coalesce(c.bank, 'Banque non saisie'), c.reference, c.expected_on, 30, 'Mainlevée attendue ce jour', c.version, false
+              select c.id, 'CAUTION', m.id, m.project_id, 'CAUTION', coalesce(c.bank, 'Banque non saisie'), c.reference, c.expected_on, 30, 'Mainlevée attendue ce jour', c.version, false, false
                 from mkt_caution c join mkt_market m on m.id = c.market_id cross join may
                where may.markets and c.org_id = may.org and c.released_on is null and c.expected_on is not null and (may.owner or hydra_sees_project(m.project_id, may.id, 'MARKET_READ'))
               union all
-              select g.id, 'GUARANTEE', s.id, s.project_id, 'GUARANTEE', y.name, s.reference, g.until, 30, null, g.version, false
+              select g.id, 'GUARANTEE', s.id, s.project_id, 'GUARANTEE', y.name, s.reference, g.until, 30, null, g.version, false, false
                 from sub_guarantee g join sub_contract s on s.id = g.contract_id join party y on y.id = s.party_id cross join may
                where may.subs and g.org_id = may.org and g.answer = 'GIVEN' and g.until is not null and s.archived_at is null and (may.owner or hydra_sees_project(s.project_id, may.id, 'SUBCONTRACT_READ'))
             ), seen as (
@@ -78,11 +82,13 @@ public class DatedPapers {
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
     private final EventLogService audit;
+    private final PaperFiles files;
 
-    public DatedPapers(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit) {
+    public DatedPapers(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit, PaperFiles files) {
         this.jdbc = jdbc;
         this.users = users;
         this.audit = audit;
+        this.files = files;
     }
 
     public AppUser me(Authentication auth) {
@@ -147,6 +153,28 @@ public class DatedPapers {
         audit.log(w.endsOn().isAfter(old.endsOn()) ? "DATED_PAPER_RENEWED" : "DATED_PAPER_CHANGED", "dated_paper", id, "{\"until\":\"" + w.endsOn() + "\"}");
     }
 
+    /** T246 (DP8): the paper itself. A paper of the whole company is kept with the documents of the head office. */
+    @Transactional
+    public void keepPaper(Authentication auth, UUID id, MultipartFile file) {
+        AppUser me = me(auth);
+        Row r = mine(me, id);
+        UUID project = r.projectId() != null ? r.projectId() : jdbc.queryForList("select id from project where org_id = ? and kind = 'SIEGE' limit 1", UUID.class, me.getOrgId()).stream().findFirst()
+                .orElseThrow(() -> new BusinessRuleException("PAPER_NO_PLACE", "Votre entreprise n'a pas de siège où ranger ce papier : choisissez un chantier."));
+        String title = KINDS.get(r.kind()) + " : " + r.who();
+        UUID doc = files.keep(auth, project, "INSURANCE".equals(r.kind()) ? "01_ADMIN.ASSURANCES" : "01_ADMIN.COURRIER", title, DocType.AUTRE, file);
+        jdbc.update("update dated_paper set document_id = ?, updated_by = ?, updated_at = now() where id = ? and org_id = ?", doc, me.getId(), id, me.getOrgId());
+        audit.log("DATED_PAPER_PAPER", "dated_paper", id, "{}");
+    }
+
+    /** Read with the right of the line, not of the folder. */
+    @Transactional(readOnly = true)
+    public DownloadFile paper(Authentication auth, UUID id) {
+        AppUser me = me(auth);
+        Row r = one(me, id);
+        if (r == null || !r.hasPaper()) throw new ResourceNotFoundException("PAPER_NOT_FOUND", "Ce papier n'existe plus : rechargez la page.");
+        return files.open(me.getOrgId(), jdbc.queryForObject("select document_id from dated_paper where id = ? and org_id = ?", UUID.class, id, me.getOrgId()));
+    }
+
     /** Not followed any more: a machine is sold, a chantier is over. The line is kept. */
     @Transactional
     public void close(AppUser me, UUID id, int version) {
@@ -185,7 +213,7 @@ public class DatedPapers {
 
     private static Row row(java.sql.ResultSet rs) throws java.sql.SQLException {
         return new Row(rs.getObject("id", UUID.class), rs.getString("source"), rs.getObject("target", UUID.class), rs.getObject("project_id", UUID.class), rs.getString("project"), rs.getString("kind"), rs.getString("who"),
-                rs.getString("reference"), rs.getObject("ends_on", LocalDate.class), rs.getInt("remind_days"), rs.getString("note"), rs.getLong("days"), rs.getString("state"), rs.getBoolean("can_write"), rs.getInt("version"));
+                rs.getString("reference"), rs.getObject("ends_on", LocalDate.class), rs.getInt("remind_days"), rs.getString("note"), rs.getLong("days"), rs.getString("state"), rs.getBoolean("can_write"), rs.getInt("version"), rs.getBoolean("has_paper"));
     }
 
     private static List<Object> who(AppUser me) {

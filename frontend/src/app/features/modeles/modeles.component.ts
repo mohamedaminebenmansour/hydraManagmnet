@@ -4,6 +4,7 @@ import { ControlPointsComponent } from '@app/shared/control-points.component';
 import { DateInputComponent } from '@app/shared/forms/date-input.component';
 import { FieldComponent } from '@app/shared/forms/field.component';
 import { FileInputComponent } from '@app/shared/forms/file-input.component';
+import { PaperComponent } from '@app/shared/forms/paper.component';
 import { PhotosComponent } from '@app/shared/forms/photos.component';
 import { MoneyInputComponent } from '@app/shared/forms/money-input.component';
 import { PickComponent } from '@app/shared/forms/pick.component';
@@ -35,7 +36,7 @@ import { ArabicComponent } from '@app/shared/ui/arabic.component';
  */
 @Component({
   selector: 'app-modeles',
-  imports: [ArabicComponent, AlertComponent, BarComponent, LoadingComponent, PeekComponent, PhotosComponent, ButtonComponent, ChoiceComponent, ControlPointsComponent, DateInputComponent, EmptyComponent, ErrorComponent, FieldComponent, FileInputComponent, IconComponent, ListRowComponent,
+  imports: [ArabicComponent, AlertComponent, BarComponent, LoadingComponent, PeekComponent, PhotosComponent, ButtonComponent, ChoiceComponent, ControlPointsComponent, DateInputComponent, EmptyComponent, ErrorComponent, FieldComponent, FileInputComponent, PaperComponent, IconComponent, ListRowComponent,
     MoneyComponent, MoneyInputComponent, NextComponent, PageComponent, PanelComponent, PickComponent, StatusComponent, TabGroupsComponent, TabsComponent, TreeGridComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -115,6 +116,7 @@ import { ArabicComponent } from '@app/shared/ui/arabic.component';
         <hydra-field label="Échéance" for="m-g"><hydra-date-input inputId="m-g" quick="due" /></hydra-field>
         <hydra-field label="Désignation" for="m-d" [optional]="true" help="Ce qui sera écrit sur le bon."><input id="m-d" class="hy-input" /></hydra-field>
         <hydra-field label="Justificatif" for="m-f" [optional]="true"><hydra-file-input inputId="m-f" /></hydra-field>
+        <hydra-paper inputId="m-paper" [canWrite]="true" />
         <hydra-photos hint="facultatives" />
         <hydra-control-points [points]="points" />
         <hydra-next [lines]="next" /><hydra-next [lines]="[]" />

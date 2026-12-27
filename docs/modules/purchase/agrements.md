@@ -9,6 +9,7 @@
 | AG3 | A refused file stays. Another material for the same article is another line |
 | AG4 | Before an order: an article that has lines on this chantier and none accepted is said (control `ORDER_NOT_AGREED`, « Prévenir » on the first day, « Demander un motif » for a structured company). An article never listed is not said: HYDRA cannot know that it had to be shown |
 | AG5 | An answer is corrected, never removed. A line without an answer can be removed |
+| AG7 | T246: the paper of the client, or the file sent, is joined to its line and read with the right of the line. A new paper replaces it; the old one stays in « Fiches techniques et agréments » of the chantier |
 | AG6 | Reading: `PURCHASE_READ`. Writing: `PURCHASE_WRITE` on the chantier |
 
 API: `/api/material-approvals` (GET, `/export`, POST, PUT and DELETE `/{id}`). Table `material_approval` (V187). Code: `purchase/agreement/`, `features/stock/agreement/`. Tests: `OrderCheckTest`, `agreement.spec.ts`.

@@ -9,7 +9,7 @@ export type AgreementState = 'WAITING' | 'TO_SEND' | 'ACCEPTED' | 'NOTED' | 'REF
 export type Answer = 'ACCEPTED' | 'NOTED' | 'REFUSED';
 export interface Agreement {
   id: string; projectId: string; project: string; itemId: string; item: string; brand: string | null; reference: string | null; sentOn: string | null; state: AgreementState; answeredOn: string | null;
-  note: string | null; days: number | null; canWrite: boolean; version: number;
+  note: string | null; days: number | null; canWrite: boolean; version: number; hasPaper?: boolean;
 }
 export interface Site { id: string; name: string }
 export interface AgreementPage { items: Agreement[]; total: number; sites: Site[]; writes: Site[] }

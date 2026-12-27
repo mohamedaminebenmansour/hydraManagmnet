@@ -41,6 +41,7 @@ All are standalone, `OnPush`, with `input()` / `output()`. States to show on the
 | `hydra-control-points` | What the company's checks say before an action, with the reason when one is asked; `mayGoOn(points, reason)` tells if the button may be pressed (`docs/modules/platform/controles.md`) |
 | `hydra-reason-button` | An action that takes something back and needs a written reason |
 | `hydra-photos` (T127) | Several photos: the camera first and wide on a phone, each one shown small, « Retirer »; `max`, `hint`, `pdf`. Every form of the site uses it |
+| `hydra-paper` (T246) | The one paper of a record: « Voir le papier », give it, replace it. The page sends it after its record with `sendPaper` |
 | `hydra-file-input` | Photo on a phone, drop on a PC; reduces photos; 50 Mo |
 | `leaveGuard` | A page with typing not sent asks before leaving |
 | Native `date`, `select`, text with class `hy-input` (`styles/_forms.scss`) | The phone shows its own calendar, list and keyboard |
