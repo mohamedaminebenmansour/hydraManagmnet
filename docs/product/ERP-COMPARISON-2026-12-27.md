@@ -1,7 +1,7 @@
 # HYDRA compared with the products that exist
 
 > 27/12/2026, claude (account2). Research and reading only: no code changed, no product tried, HYDRA not run.
-> HYDRA was read on `main` at `421945d1`; PR 319 (proofs behind each paper) was open and is named where it matters.
+> HYDRA was read on `main` at `421945d1`; PR 319 (`feature/road-8-proof`: proofs behind each paper, one inbox) is **counted here as built**, from its documents; it was not merged on that day.
 > It updates [`08`](../plan-metier/08-BENCHMARK-LOGICIELS.md), [`13`](../plan-metier/13-BENCHMARK-PAR-MODULE.md) and [the comparison of 22/12](planning-2026-12-22/4-MARKET-COMPARISON.md). **It corrects one sentence of `13`**: « nobody covers this company from end to end » can no longer be written without a proof. Products from Tunisia and Algeria now cover large parts of it.
 > The opinions are Claude's and are not approved. Task lines are proposals (§8).
 
@@ -14,7 +14,7 @@ The rival to watch is not Procore. It is a cheap product from the region, in Ara
 **Where HYDRA is better** (on paper and in tests, not yet in real life)
 1. **The cash of the site.** Boxes, tickets, blind count, refill, bank matching. Only iMOZ and MAB (Morocco) mention cash among the regional products, without detail.
 2. **What a subcontractor is owed, and why.** Work, retention, advance, material given, his answer to the statement. Almawarid is close; the others say much less.
-3. **The proof.** From a payment back to the photo. No page we read describes this whole path.
+3. **The proof.** Each paid or billed quantity keeps its days, places and photos, and one metre is paid once. From a payment one goes back to the photo, and on to the client's money. No page we read describes this whole path (PR 319).
 4. **Fair to both sides.** The subcontractor can contest a line, and what he waits for is written with its hour. We did not find this elsewhere.
 
 **Where HYDRA is worse**
@@ -144,7 +144,8 @@ Judged on code and documents, not on use. « Keep » means: finish and prove, no
 | `project` Chantiers | **Keep** | « What is still missing » is better than the long form of Procore |
 | `document` Documents | **Keep, freeze** | Folders by role are enough. No marks on plans: not our fight |
 | `ticket` Signalements | **Keep** | Problem, voice and place in one record |
-| `process` Circuits de visa | **Simplify** | Three ready sizes are right. The free editor should be ours, not the customer's |
+| `proof` Preuves du chantier (PR 319) | **Keep: show it when selling** | One metre in one paper of the subcontractor and one of the client, refused twice by the database. It is worth nothing if the site enters nothing: « 10 ml sans preuve » will be the normal sentence of the first months |
+| `process` Circuits de visa, Mes actions | **Keep the inbox, simplify the rest** | One page for all that waits (PR 319) is what a gérant needs. Three ready sizes are right. The free editor should be ours, not the customer's |
 | `check` Deux preuves, and the 48 controls | **Simplify** | Rich and honest. But a person warned at each step stops reading. Keep those that find money |
 | `cost` Coûts par lot | **Merge later** | One page « margin of the chantier » is the question of the gérant (Graneet's strong point) |
 | `letter` Courriers | **Keep, freeze** | Protects in a dispute; not a reason to buy |
@@ -165,7 +166,9 @@ Judged on code and documents, not on use. « Keep » means: finish and prove, no
 | Cash box with ticket, blind count and refill | Nearly (iMOZ and MAB name cash; Onsite names expenses) | **Yes.** Abroad it is rare because sites pay by card or transfer. In Tunisia cash is daily: absent for a reason that is not ours |
 | Statement that the subcontractor can contest | Not found | **Yes, indirectly.** The gérant pays, for fewer quarrels. The subcontractor will not pay |
 | « Who waits for whom », fair to both sides | Not found | **Maybe.** A gérant may dislike a tool that proves he was late. Ask before promising it |
-| From the payment to the photo | Not found as one path | **Yes, for a tax control or a dispute.** Rarely opened. A reason to trust, not a daily use. **Until PR 319 is merged, a validated attachement does not keep the list of its site entries**; the dossier finds them |
+| From the payment to the photo | Not found as one path | **Yes, for a tax control or a dispute.** Rarely opened. A reason to trust, not a daily use. Limits: papers validated before have no list, and an entry without « fait par » proves nothing for a subcontractor |
+| One metre is never in two papers of the same side | Not found. Almawarid and others refuse too much **quantity**, which is another check | **Yes**: work paid twice is money lost, and Excel cannot see it |
+| A late correction is said in the next paper | Not found | Not alone. It avoids a quarrel |
 | Three quantities side by side: done, due, billed | Partly (Procore, Graneet by budget) | **Yes**: « you owe 1,000 m and billed 900 » is found money |
 | What is seen never pays | A rule, not a feature | Nobody pays for it; it avoids a disaster |
 | Memory of problems, pieces of a reservoir, voice on the map | Not found together | **Not proven.** Perhaps absent because sites do not fill it |
