@@ -68,6 +68,13 @@ export class SiteDashboardComponent {
       + (m.costAfter ? ` · coûts depuis, pas encore décomptés : ${this.money(m.costAfter)}` : '');
   });
 
+  /** T244 (TB13): the rule of three in words, so that nobody reads it as a promise. */
+  protected readonly endNote = computed(() => {
+    const e = this.board()!.account!.atEnd;
+    if (!e) return 'Il faut le montant du marché, des coûts, et entre 10 % et 100 % des travaux décomptés';
+    return `Si le reste coûte comme le début : ${this.money(e.works)} de travaux − ${this.money(e.cost)} de coûts. Calculé sur ${e.done} % des travaux`;
+  });
+
   constructor() { this.load(); }
 
   protected load(): void {

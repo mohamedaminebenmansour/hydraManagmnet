@@ -123,4 +123,13 @@ public final class DashboardWords {
         long n = ChronoUnit.DAYS.between(d, today);
         return n <= 0 ? "aujourd'hui" : n == 1 ? "hier" : "il y a " + n + " jours";
     }
+
+    /** T244: said to the gérante while the works can still change; the worst first. Null when no chantier goes that way. */
+    static String losses(java.util.Map<String, BigDecimal> byName) {
+        var worst = byName.entrySet().stream().min(java.util.Map.Entry.comparingByValue());
+        if (worst.isEmpty()) return null;
+        int others = byName.size() - 1;
+        return "À ce rythme, " + worst.get().getKey() + " finira en perte : " + signed(worst.get().getValue()) + " TND HT"
+                + (others == 0 ? "" : others == 1 ? ", et 1 autre chantier aussi" : ", et " + others + " autres chantiers aussi") + " (prévision).";
+    }
 }

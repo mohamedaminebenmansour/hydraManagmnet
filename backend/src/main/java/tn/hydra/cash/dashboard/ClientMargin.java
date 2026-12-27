@@ -31,8 +31,17 @@ public class ClientMargin {
      */
     public record Margin(BigDecimal amount, Integer percent, BigDecimal cost, BigDecimal costAfter, LocalDate asOf, LocalDate since) {}
 
-    /** margin is null without COST_READ on this chantier, or before the first décompte issued in HYDRA. */
-    public record Client(Position position, Margin margin) {}
+    /** margin is null without COST_READ on this chantier, or before the first décompte issued in HYDRA; atEnd then too. */
+    public record Client(Position position, Margin margin, Forecast atEnd) {}
+
+    /**
+     * T244 (TB13): what the chantier leaves if the rest of the works costs what the billed works cost. A rule of three, never a promise: the screen says « prévision ».
+     * works: the works it is about, those before a starting position are not known. done: their part already billed, in percent.
+     */
+    public record Forecast(BigDecimal amount, Integer percent, BigDecimal works, BigDecimal cost, int done) {}
+
+    /** Under this part of the works, the first pipes bought would say a loss that is not there. */
+    static final int ENOUGH = 10;
 
     /** T39: a part of the cost of the margin, not rounded. key: the article, null when nobody said it. */
     public record Spent(String place, String lot, String key, String label, boolean subcontract, BigDecimal cost) {}
@@ -53,7 +62,10 @@ public class ClientMargin {
         boolean costs = CompanyDashboardQuery.can(auth, "COST_READ");
         Map<UUID, Position> positions = markets.byProject(me);
         Map<UUID, Map<LocalDate, BigDecimal>> spent = costs && positions.values().stream().anyMatch(p -> p.decomptes() > 0) ? costs(me) : Map.of();
-        positions.forEach((project, p) -> out.put(project, new Client(p, costs && p.decomptes() > 0 ? margin(me, p, spent.getOrDefault(project, Map.of())) : null)));
+        positions.forEach((project, p) -> {
+            Margin m = costs && p.decomptes() > 0 ? margin(me, p, spent.getOrDefault(project, Map.of())) : null;
+            out.put(project, new Client(p, m, m == null ? null : atEnd(p, m.cost())));
+        });
         return out;
     }
 
@@ -93,6 +105,17 @@ public class ClientMargin {
     static BigDecimal worth(BigDecimal typed, Client client) {
         if (typed != null && typed.signum() > 0 || client == null || client.position().marketHt() == null || client.position().marketHt().signum() <= 0) return typed;
         return client.position().marketHt();
+    }
+
+    /** Null when it would say nothing true: no amount of the market, no cost, less than a tenth billed, or everything billed already. */
+    static Forecast atEnd(Position p, BigDecimal cost) {
+        if (p.marketHt() == null || cost.signum() <= 0) return null;
+        BigDecimal before = p.openedHt() == null ? BigDecimal.ZERO : p.openedHt(), works = p.marketHt().subtract(before), billed = p.worksHt().subtract(before);
+        if (works.signum() <= 0 || billed.signum() <= 0 || billed.compareTo(works) >= 0) return null;
+        int done = billed.multiply(BigDecimal.valueOf(100)).divide(works, 0, RoundingMode.DOWN).intValue();
+        if (done < ENOUGH) return null;
+        BigDecimal total = cost.multiply(works).divide(billed, 3, RoundingMode.HALF_UP), left = works.subtract(total).setScale(3, RoundingMode.HALF_UP);
+        return new Forecast(left, left.multiply(BigDecimal.valueOf(100)).divide(works, 0, RoundingMode.HALF_UP).intValue(), works.setScale(3, RoundingMode.HALF_UP), total, done);
     }
 
     static Margin of(BigDecimal worksHt, BigDecimal cost, BigDecimal costAfter, LocalDate asOf, LocalDate since) {

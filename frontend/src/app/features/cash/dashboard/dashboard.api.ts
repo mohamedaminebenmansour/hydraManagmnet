@@ -32,6 +32,8 @@ export interface DashSite {
 export interface ClientAccount {
   position: { marketId: string; projectId: string; marketHt: number; worksHt: number; due: number; received: number; left: number; asOf: string | null; decomptes: number; openedOn?: string | null };
   margin: { amount: number; percent: number | null; cost: number; costAfter: number; asOf: string; since?: string | null } | null;
+  /** T244: a forecast, null when it is too early or finished. */
+  atEnd?: { amount: number; percent: number; works: number; cost: number; done: number } | null;
 }
 
 export interface CompanyBoard {
