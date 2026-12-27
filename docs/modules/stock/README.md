@@ -4,7 +4,7 @@
 
 ## 1. What it does
 Articles, stock locations, moves (in, out, transfer), quantities.
-Where the material is and who answers for it (T143 built, rules in `../purchase/receptions.md` RC9 to RC14; T144 « Chez qui ? » built, `entre-ses-mains.md`; T41 « Posé » opened, tolerance per family, and the fuel, `donne-et-pose.md`; T145, T41 are plans): `suivi-materiel.md`, its screens `suivi-ecrans.md`, why `suivi-scenarios.md`.
+Not laid on 31/12 for the accountant (T145): `non-pose.md`. Where the material is and who answers for it (T143 built, rules in `../purchase/receptions.md` RC9 to RC14; T144 « Chez qui ? » built, `entre-ses-mains.md`; T41 « Posé » opened, tolerance per family, and the fuel, `donne-et-pose.md`; T145, T41 are plans): `suivi-materiel.md`, its screens `suivi-ecrans.md`, why `suivi-scenarios.md`.
 
 ## 2. Where the code is
 | What | Where |

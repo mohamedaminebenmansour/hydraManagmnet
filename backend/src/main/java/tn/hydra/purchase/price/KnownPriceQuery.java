@@ -28,7 +28,7 @@ public class KnownPriceQuery {
     static final int MAX_ITEMS = 100;
 
     /** Every price a supplier gave, one row per line (D183: the only place that says it). order_id: an invoice of an order repeats its prices. */
-    static final String PRICES = """
+    public static final String PRICES = """
             (select h.org_id, h.supplier_party_id as supplier_id, h.id as order_id, h.project_id, o.item_id, o.uom, o.unit_price as price,
                     coalesce(h.number, h.reference) as doc, h.ordered_at as day, h.created_at
                from purchase_order_line o join purchase_order h on h.id = o.purchase_order_id
@@ -40,7 +40,7 @@ public class KnownPriceQuery {
             """;
 
     /** Two values: the person is the gérant, and who they are. */
-    static final String SEEN = " and (? or hydra_sees_project(k.project_id, ?, 'PURCHASE_READ'))";
+    public static final String SEEN = " and (? or hydra_sees_project(k.project_id, ?, 'PURCHASE_READ'))";
 
     /** The order that puts the price in force on a day first; the day is written twice. */
     static final String IN_FORCE = "(k.day <= %1$s) desc, abs(k.day - %1$s), k.created_at desc";

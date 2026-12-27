@@ -36,5 +36,7 @@ export const STOCK_MANIFEST: ModuleManifest = {
       tab: { place: 'stock', label: 'Articles', order: 6 } },
     { label: 'Emplacements', icon: 'pi-map-marker', path: '/stock/emplacements', perm: PERM.STOCK_VIEW, color: 'var(--hy-brand)', order: 84,
       tab: { place: 'stock', label: 'Emplacements', order: 7 } },
+    { label: 'Matériel non posé', icon: 'pi-box', path: '/stock/non-pose', perm: PERM.STOCK_VIEW, color: 'var(--hy-brand)', order: 85,
+      tab: { place: 'stock', label: 'Non posé', order: 8, more: true } },
   ]
 };

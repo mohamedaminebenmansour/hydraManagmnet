@@ -247,6 +247,8 @@ export const PAGES: Routes = [
     loadComponent: () => import('./features/stock/exit/exits.component').then(m => m.ExitsComponent) },
   { path: 'stock/sorties/new', canActivate: [permGuard(PERM.STOCK_MOVE)], data: { form: true },
     loadComponent: () => import('./features/stock/exit/exits.component').then(m => m.ExitsComponent) },
+  { path: 'stock/non-pose', canActivate: [permGuard(PERM.STOCK_VIEW)],
+    loadComponent: () => import('./features/stock/unlaid/unlaid.component').then(m => m.UnlaidComponent) },
   { path: 'stock/chez-qui', canActivate: [permGuard(PERM.STOCK_VIEW)],
     loadComponent: () => import('./features/stock/holder/hands-list.component').then(m => m.HandsListComponent) },
   { path: 'stock/chez-qui/:id', canActivate: [permGuard(PERM.STOCK_VIEW)],

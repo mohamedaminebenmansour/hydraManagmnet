@@ -93,7 +93,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T41 | **Road step 37.** Given against laid, tolerance per family, the fuel against the hours (`docs/modules/stock/donne-et-pose.md`) | claude | done | `feature/given-against-laid` | T179 |
 | T143 | **Material, step M1: true delivery**: written, counted, refused; who signed; straight to a subcontractor; one truck divided (`docs/modules/stock/suivi-materiel.md`, screens `suivi-ecrans.md`, D265) | account2 | done, PR 282 | `feature/true-delivery` | T168 |
 | T144 | **Material, step M2**: give, lend, return, bon de sortie, on the road, states of the reusable material | account2 | done, PR 282 | `feature/in-his-hands` | T143 |
-| T145 | **Material, step M4**: register for the accountant, material not laid on 31/12, count at the closing (step M3 is T41) | — | todo | — | T41 |
+| T145 | **Material, step M4**: register for the accountant, material not laid on 31/12, count at the closing (step M3 is T41) | claude | review | `feature/route-5` | T41 |
 | T172 | **Design plan**: five levels, 56 menu pages become 32, one winner where two design rules disagree, words, settings that show their effect (`docs/core/DESIGN-PLAN.md`, model `docs/core/maquette/plan-design.html`). Step 0 first: the « Sous-traitant » role can read the names and quantities of other subcontractors on the page of an article (read in the code, not tested) | account2 | approved (D266), old documents corrected; step 0 on `fix/subcontractor-sees-only-his`; step 2 is next | `docs/design-plan` | — |
 | T173 | **Money plan**: five books, a paper becomes something, one list of what is due, the part of each role (`docs/core/MONEY-PLAN.md`, model `plan-argent.html`). Steps T148 to T152 | account2 | approved (D267); step 1 = T148 is next | `docs/design-plan` | T172 |
 | T153 | **Twenty steps to a HYDRA that a company really uses** (`docs/product/ROAD.md`): order, what finished means, two lanes, target 24/02/2027. The order of the first ten is approved (D269); the ten added steps wait for the owner's yes | account2 | review | `docs/design-plan` | T173 |
@@ -389,6 +389,7 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 ## Handoff notes
 
 - **Road 5 (claude, 27/12/2026): T242, T243, T244, T145, T239, T245, T246, T247, T248, T240, asked by the owner.** Plan `docs/product/ROAD-5.md`. One branch for the ten, `feature/route-5`, one commit per step, one pull request, as the owner wants.
+- **T145: branch `feature/route-5`.** « Matériel non posé » at any day, per chantier, with value and Excel (docs/modules/stock/non-pose.md, D322). Left of M4: the numbered register, the count at the closing
 - **T244: branch `feature/route-5`.** « À la fin (prévision) » on the chantier dashboard and one sentence for the gérante when a chantier goes to a loss (TB13, D321)
 - **T242, T243: branch `feature/route-5`.** « Chercher… »: a number, a name or an exact amount finds the record; the last pages before a word (docs/modules/platform/chercher-partout.md, D320)
 - **Road 4 (claude, 26/12/2026): T228, T234, T235, T229, T227, T226, T236, T237, T238, T230, asked by the owner: « twenty new steps, make the first ten ».** Plan `docs/product/ROAD-4.md`. Each branch is cut from the one before, after T223.
