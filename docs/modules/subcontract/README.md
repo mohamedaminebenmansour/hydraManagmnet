@@ -57,4 +57,6 @@ T26 (account with the main contractor) and T27 (client décompte) reuse `Account
 
 **Quantities of the site (T114, D240).** `SiteWorkQuery`: what was accepted on site for this contract, proposed in the attachement (`PreviewLine.onSite`); `unnamed` = accepted without saying who did it, shown, never proposed. Rules QT2, QT3: `docs/modules/field/feuille-du-jour.md`.
 
+**The entries behind an attachement (T285, T287, V195, D344).** `docs/modules/proof/README.md`: fixed at « Valider », a correction goes in the next one. `AttachmentService.validate` calls `PaperProofs.fix` while the paper is still a draft.
+
 **Far above the contract or the site (T200, D305).** `SUB_OVER`, `SUB_ABOVE_SITE`: more than 20 % above asks a reason (`AttachmentService.tooMuch`). What a control asks is not said a second time as a warning (`ControlGate.withoutSaid`).

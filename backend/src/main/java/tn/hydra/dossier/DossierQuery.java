@@ -4,6 +4,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tn.hydra.market.MarketBills;
+import tn.hydra.proof.PaperProofs;
+import tn.hydra.proof.ProofSheet;
 import tn.hydra.document.service.DownloadFile;
 import tn.hydra.document.service.PaperFiles;
 import tn.hydra.dossier.DossierLinks.Found;
@@ -40,9 +43,9 @@ public class DossierQuery {
 
     public record Paper(UUID id, String name, String type) {}
 
-    /** state: DONE, WAIT, REFUSED. sounds: of a message of the site, played on its own address (/api/voices). waited: days between its first act and its last one, or until today while it waits. after: days since the step before. */
+    /** state: DONE, WAIT, REFUSED. sounds: of a message of the site, played on its own address (/api/voices). proofs: how many entries of the site are behind this paper, null when it has no list. waited: days between its first act and its last one, or until today while it waits. after: days since the step before. */
     public record Step(Kind kind, UUID id, String title, String ref, String party, LocalDate date, BigDecimal amount, String state, List<Act> acts, List<Paper> papers, List<UUID> sounds,
-                       Integer waited, Integer after) {}
+                       Integer proofs, Integer waited, Integer after) {}
 
     /** hidden: true when at least one step is not for this person. */
     public record Page(Kind kind, UUID id, String title, String project, String party, BigDecimal amount, List<Step> steps, boolean hidden) {}
@@ -63,7 +66,7 @@ public class DossierQuery {
             Kind.ENTRY, """
                     select x.id, case x.kind when 'PAPER' then case x.paper_kind when 'INVOICE' then 'Facture photographiée' when 'DELIVERY' then 'Bon de livraison photographié' else 'Papier déposé' end
                                  when 'CASH' then 'Ticket du chantier' when 'RECEPTION' then 'Réception vue sur le chantier' else 'Travail du chantier' end as title,
-                           x.paper_ref as ref, x.party_name as party, x.project_id, (x.captured_at at time zone 'Africa/Tunis')::date as day, x.amount,
+                           case when x.kind = 'WORK' then concat_ws(' ', trim(to_char(coalesce(x.done_quantity, x.quantity), 'FM999999990.999'), '.'), coalesce(x.done_uom, x.uom), nullif(x.article_label, '')) else x.paper_ref end as ref, x.party_name as party, x.project_id, (x.captured_at at time zone 'Africa/Tunis')::date as day, x.amount,
                            case x.status when 'PENDING' then 'WAIT' when 'REFUSED' then 'REFUSED' else 'DONE' end as state,
                            x.author_id = ? or %7$s or (hydra_sees_project(x.project_id, ?, 'FIELD_CHECK') and %1$s and (x.paper_kind is distinct from 'INVOICE' or %5$s)) as seen
                       from site_entry x"""), Map.entry(
@@ -83,6 +86,10 @@ public class DossierQuery {
                     select x.id, 'Attachement' as title, 'n° ' || x.number as ref, t.name as party, c.project_id, x.period_end as day, null::numeric as amount,
                            case x.status when 'VALIDATED' then 'DONE' else 'WAIT' end as state, hydra_sees_project(c.project_id, ?, 'SUBCONTRACT_READ') and %4$s as seen
                       from sub_attachment x join sub_contract c on c.id = x.contract_id left join party t on t.id = c.party_id"""), Map.entry(
+            Kind.BILL, """
+                    select x.id, 'Décompte du client' as title, 'n° ' || x.number as ref, t.name as party, m.project_id, x.period_end as day, x.net as amount,
+                           case when x.cancel_reason is not null then 'REFUSED' when x.status = 'ISSUED' then 'DONE' else 'WAIT' end as state, hydra_sees_project(m.project_id, ?, 'MARKET_READ') and %9$s as seen
+                      from mkt_decompte x join mkt_market m on m.id = x.market_id left join party t on t.id = m.party_id"""), Map.entry(
             Kind.INVOICE, """
                     select x.id, 'Facture' as title, x.reference as ref, t.name as party, x.project_id, x.invoice_date as day, x.amount_ttc as amount,
                            case x.status when 'DRAFT' then 'WAIT' when 'CANCELLED' then 'REFUSED' else 'DONE' end as state, hydra_sees_project(x.project_id, ?, 'INVOICE_READ') and %5$s as seen
@@ -121,6 +128,11 @@ public class DossierQuery {
               union all select id, 'Créé', created_by, null, created_at, null from sub_contract
               union all select id, 'Préparé', created_by, null, created_at, null from sub_attachment
               union all select id, 'Validé', validated_by, null, validated_at, null from sub_attachment where validated_at is not null
+              union all select id, 'Préparé', created_by, null, created_at, null from mkt_decompte
+              union all select id, 'Émis', issued_by, null, issued_at, null from mkt_decompte where issued_at is not null
+              union all select id, 'Repris en brouillon', updated_by, null, archived_at, cancel_reason from mkt_decompte where cancel_reason is not null
+              union all select decompte_id, case kind when 'FILED' then 'Déposé chez le client' when 'RETURNED' then 'Rendu par le client' when 'ACCEPTED' then 'Accepté par le client' else 'Envoyé au paiement' end,
+                               created_by, null, on_date::timestamp at time zone 'Africa/Tunis', note from mkt_bill_step where cancelled_at is null
               union all select id, 'Saisie', created_by, null, created_at, null from facture
               union all select f.id, 'Validée', l.user_id, null, l.occurred_at, null from facture f join change_log l on l.org_id = f.org_id and l.table_name = 'facture' and l.row_id = f.id::text and l.op = 'UPDATE'
                          where l.after ->> 'status' = 'VALIDATED'
@@ -145,6 +157,7 @@ public class DossierQuery {
               union all select message_id, document_id, 1 from site_message_part where document_id is not null union all select request_id, document_id, 1 from site_request_photo
               union all select id, document_id, 1 from purchase_order union all select id, document_id, 1 from bon_livraison union all select id, document_id, 1 from facture
               union all select contract_id, contract_document_id, 1 from sub_contract_check union all select contract_id, approval_document_id, 2 from sub_contract_check
+              union all select decompte_id, document_id, 1 from mkt_signed where cancelled_at is null
               union all select id, document_id, 1 from cash_movement union all select movement_id, document_id, 2 from cash_movement_document
               union all select letter_id, document_id, 1 from let_file where kind = 'SENT' and removed_at is null
               union all select movement_id, proof_document_id, 3 from payment_voucher union all select movement_id, document_id, 4 from payment_voucher
@@ -159,21 +172,31 @@ public class DossierQuery {
     private final AppUserRepository users;
     private final DossierLinks links;
     private final PaperFiles files;
+    private final MarketBills bills;
+    private final ProofSheet proofs;
 
-    public DossierQuery(JdbcTemplate jdbc, AppUserRepository users, DossierLinks links, PaperFiles files) {
+    public DossierQuery(JdbcTemplate jdbc, AppUserRepository users, DossierLinks links, PaperFiles files, MarketBills bills, ProofSheet proofs) {
         this.jdbc = jdbc;
         this.users = users;
         this.links = links;
         this.files = files;
+        this.bills = bills;
+        this.proofs = proofs;
     }
 
     public AppUser me(Authentication auth) { return users.findByEmail(auth.getName()).orElseThrow(() -> new IllegalStateException("Unknown user")); }
+
+    private void paidByTheClient(AppUser me, Found f, UUID movement) {
+        List<UUID> paid = bills.billsPaidBy(me, movement);
+        if (!paid.isEmpty()) links.ofBills(me.getOrgId(), f, paid);
+    }
 
     @Transactional(readOnly = true)
     public Page page(Authentication auth, Kind kind, UUID id) {
         AppUser me = me(auth);
         Row self = rows(auth, me, kind, List.of(id)).stream().filter(Row::seen).findFirst().orElseThrow(DossierQuery::notFound);
         Found f = links.of(me.getOrgId(), kind, id);
+        if (kind == Kind.PAYMENT) paidByTheClient(me, f, id);
         List<Row> all = new ArrayList<>();
         all.addAll(rows(auth, me, Kind.MESSAGE, f.messages));
         all.addAll(rows(auth, me, Kind.NEED, f.needs));
@@ -187,6 +210,8 @@ public class DossierQuery {
         all.addAll(entries.stream().filter(e -> e.title().startsWith("Facture")).toList());
         all.addAll(rows(auth, me, Kind.INVOICE, f.invoices));
         all.addAll(rows(auth, me, Kind.PAYMENT, f.payments));
+        all.addAll(rows(auth, me, Kind.BILL, f.bills));
+        all.addAll(rows(auth, me, Kind.PAYMENT, bills.receiptsOf(me, f.bills).stream().filter(x -> !f.payments.contains(x)).toList()));
         List<Row> seen = all.stream().filter(Row::seen).toList();
         UUID[] ids = seen.stream().map(Row::id).toArray(UUID[]::new);
         Map<UUID, List<Act>> acts = new HashMap<>();
@@ -199,6 +224,8 @@ public class DossierQuery {
         }, me.getOrgId(), ids);
         Map<UUID, List<UUID>> sounds = new HashMap<>();
         jdbc.query(SOUNDS, rs -> { sounds.computeIfAbsent(rs.getObject(1, UUID.class), k -> new ArrayList<>()).add(rs.getObject(2, UUID.class)); }, (Object) ids);
+        Map<UUID, Integer> behind = new HashMap<>();
+        jdbc.query("select coalesce(attachment_id, decompte_id), count(*) from paper_proof where coalesce(attachment_id, decompte_id) = any (?) and not taken_back group by 1", rs -> { behind.put(rs.getObject(1, UUID.class), rs.getInt(2)); }, (Object) ids);
         List<Step> steps = new ArrayList<>();
         LocalDateTime before = null;
         for (Row r : seen) {
@@ -206,10 +233,19 @@ public class DossierQuery {
             LocalDateTime first = his.isEmpty() ? null : his.getFirst().at(), last = his.isEmpty() ? null : his.getLast().at();
             Integer waited = first == null ? null : days(first, "WAIT".equals(r.state()) ? LocalDateTime.now(TUNIS) : last), after = before == null || first == null ? null : days(before, first);
             steps.add(new Step(r.kind(), r.id(), r.title(), r.ref(), r.party(), r.date(), r.amount(), r.state(), his, papers.getOrDefault(r.id(), List.of()),
-                    sounds.getOrDefault(r.id(), List.of()), waited, after));
+                    sounds.getOrDefault(r.id(), List.of()), behind.get(r.id()), waited, after));
             if (last != null) before = last;
         }
         return new Page(kind, id, self.title() + (self.ref() == null ? "" : " " + self.ref()), self.project(), self.party(), self.amount(), steps, seen.size() < all.size());
+    }
+
+    /** T285, T288: « Les preuves » of an attachement or of a bill, for who may see this paper. */
+    @Transactional(readOnly = true)
+    public ProofSheet.Sheet proofs(Authentication auth, Kind kind, UUID id) {
+        if (kind != Kind.ATTACHMENT && kind != Kind.BILL) throw notFound();
+        AppUser me = me(auth);
+        if (rows(auth, me, kind, List.of(id)).stream().noneMatch(Row::seen)) throw notFound();
+        return proofs.of(me, kind == Kind.BILL ? PaperProofs.Side.CLIENT : PaperProofs.Side.SUB, id);
     }
 
     /** DO4: a paper is sent only when it belongs to a step this person sees. */
@@ -231,7 +267,7 @@ public class DossierQuery {
     private List<Row> rows(Authentication auth, AppUser me, Kind kind, Collection<UUID> ids) {
         if (ids.isEmpty()) return List.of();
         String sql = ROWS.get(kind).formatted(can(auth, "FIELD_CHECK"), can(auth, "PURCHASE_READ"), can(auth, "STOCK_VIEW"), can(auth, "SUBCONTRACT_READ"), can(auth, "INVOICE_READ"), can(auth, "CASH_READ"), Boolean.TRUE.equals(me.getIsOwner()) ? "true" : "false",
-                Stream.of("FIELD_CREATE", "VOICE_LISTEN", "STOCK_MOVE", "PURCHASE_WRITE").anyMatch(p -> "true".equals(can(auth, p))) ? "true" : "false");
+                Stream.of("FIELD_CREATE", "VOICE_LISTEN", "STOCK_MOVE", "PURCHASE_WRITE").anyMatch(p -> "true".equals(can(auth, p))) ? "true" : "false", can(auth, "MARKET_READ"));
         List<Object> args = new ArrayList<>(java.util.Collections.nCopies((int) sql.chars().filter(c -> c == '?').count(), me.getId()));
         args.add(me.getOrgId());
         args.add(ids.toArray(UUID[]::new));

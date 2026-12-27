@@ -531,6 +531,14 @@ The days late on our side are proposed with the sheets of these days, and a pers
 
 **D343 (27/12/2026, T277)**: a problem or a difficult place is on one line or on one piece. For a piece the warning looks at the level under, because a reservoir has no metres a day.
 
+**D344 (27/12/2026, T285, T286)**: a validated attachement and an issued décompte keep the list of the accepted entries behind them, fixed that day. The quantity stays the one a person typed. An entry is in one paper of the subcontractor and in one of the client.
+
+**D345 (27/12/2026, T287)**: a correction accepted after a paper is signed goes in the next paper, in words, and the old one does not change. What no entry proves is said and blocks nothing new.
+
+**D346 (27/12/2026, T288)**: « Le dossier » joins the subcontractor and the client by the entries of the site that both papers hold, never by comparing amounts.
+
+**D347 (27/12/2026, T289)**: no new page « À traiter »: « Mes actions » is the one inbox and receives the problems. The registers of voices, requests and problems go under « Plus » in the simple menu.
+
 **D254 (24/12/2026, owner's yes to small fixes before the trial, recommended option taken, T127)**: on the phone of the site, the act done most is first and wide, everything else stays one press away; every form of the site has the same panel, photo button,
 save button over the whole width and sentences in French; a form says what is missing when it is pressed, instead of a grey button. « Recevoir » is one press and proposes what is left of the order. In the browser nothing is promised without network: the application of the
 phone will do it. `docs/modules/purchase/receptions.md` RC5 to RC8, `docs/modules/field/README.md`.

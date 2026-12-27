@@ -23,6 +23,7 @@ final class NoticeWords {
             word("PURCHASE_ORDER", "Commande à valider", "Commandes à valider"),
             word("SITE_REQUEST", "Demande du chantier à décider", "Demandes du chantier à décider"),
             word("SITE_NEED", "Demande du chantier à servir", "Demandes du chantier à servir"),
+            word("PROBLEM", "Problème ou tâche qui vous attend", "Problèmes et tâches qui vous attendent"),
             word("NEED_WHY", "Demande urgente à expliquer", "Demandes urgentes à expliquer"),
             word("VOICE", "Message du chantier à écouter", "Messages du chantier à écouter"),
             word("VOICE_REPLY", "Question du bureau sur votre message", "Questions du bureau sur vos messages"),

@@ -11,6 +11,7 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { moneyText } from '@app/shared/ui/money.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
+import { proofText } from '@app/shared/proof/proof.api';
 import { Attachment, Detail, Preview, Qty, SubcontractApi } from './subcontract.api';
 import { qtyText, readNumber, typedQty } from './subcontract-words';
 
@@ -37,6 +38,9 @@ import { qtyText, readNumber, typedQty } from './subcontract-words';
         </div>
         <p class="hint">Saisissez la quantité <strong>de la période</strong>. Le cumul est calculé. Une erreur se corrige par une quantité négative.</p>
         @if (site().length) { <div><hydra-button icon="work" label="Prendre les quantités du chantier" (press)="takeSite()" /></div> }
+        @if (preview()?.changes?.length) {
+          <div class="changes"><strong>Changé depuis le papier précédent</strong><ul>@for (c of preview()!.changes; track $index) { <li>{{ c }}</li> }</ul></div>
+        }
         <ol class="lines">
           @for (l of lines(); track l.contractLineId; let i = $index) {
             <li [class.over]="l.over">
@@ -48,7 +52,8 @@ import { qtyText, readNumber, typedQty } from './subcontract-words';
                 <span class="unit">{{ l.unit }}</span>
               </label>
               <span class="cumul">Avant {{ qty(l.before) }} → <strong>{{ qty(l.after) }}</strong> sur {{ qty(l.contractQuantity) }}@if (l.onSite != null) { · accepté sur le chantier {{ qty(l.onSite) }} }
-                @if (l.unnamed) { <br />{{ qty(l.unnamed) }} {{ l.unit }} acceptés sans dire qui les a faits : à vérifier. }</span>
+                @if (l.unnamed) { <br />{{ qty(l.unnamed) }} {{ l.unit }} acceptés sans dire qui les a faits : à vérifier. }
+                @if (proofs(l); as t) { <br />{{ t }} }</span>
               <span class="amount">{{ money(l.periodAmount) }}</span>
             </li>
           }
@@ -72,6 +77,8 @@ import { qtyText, readNumber, typedQty } from './subcontract-words';
     .period span, .period small { color: var(--hy-ink-2); font-size: var(--hy-text-s); }
     .period strong { font-size: var(--hy-text-l); font-variant-numeric: tabular-nums; }
     .hint { margin: 0; color: var(--hy-ink-2); font-size: var(--hy-text-s); }
+    .changes { padding: var(--hy-3); border-radius: var(--hy-r); background: var(--hy-info-soft); }
+    .changes ul { margin: var(--hy-1) 0 0; padding-inline-start: 20px; }
     .lines { display: grid; gap: var(--hy-2); margin: 0; padding: 0; list-style: none; }
     .lines li { display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: var(--hy-1) var(--hy-3); padding: var(--hy-2) var(--hy-3);
       border: 1px solid var(--hy-line); border-radius: var(--hy-r); }
@@ -108,6 +115,7 @@ export class AttachmentFormComponent {
   protected readonly tried = signal(false);
   protected readonly money = (v: number | null | undefined) => moneyText(v ?? 0) + ' TND';
   protected readonly qty = qtyText;
+  protected readonly proofs = proofText;
 
   protected readonly title = computed(() => {
     const d = this.detail(), n = this.draft()?.number ?? ((d?.lastNumber ?? d?.attachments.filter(a => a.status === 'VALIDATED').length ?? 0) + 1);
@@ -120,7 +128,7 @@ export class AttachmentFormComponent {
   /** The server's lines, or the contract lines before its first answer. */
   protected readonly lines = computed(() => this.preview()?.lines ?? (this.detail()?.lines ?? []).map(l => ({
     contractLineId: l.id, designation: l.designation, unit: l.unit, unitPrice: l.unitPrice, contractQuantity: l.quantity, before: l.done, period: 0, after: l.done,
-    periodAmount: 0, afterAmount: l.doneAmount, over: false, onSite: null as number | null, unnamed: null as number | null })));
+    periodAmount: 0, afterAmount: l.doneAmount, over: false, onSite: null as number | null, unnamed: null as number | null, proofs: 0, proved: 0 })));
   private readonly request = computed<Qty[]>(() => Object.entries(this.typed()).map(([id, t]) => ({ contractLineId: id, quantity: readNumber(t ?? '') ?? 0 }))
     .filter(q => q.quantity !== 0));
 

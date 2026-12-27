@@ -8,8 +8,11 @@ import { DecisionsComponent } from '@app/shared/approval/decisions.component';
 import { GridColumn, GridComponent, StatusLook } from '@app/shared/list/grid.component';
 import { ListQuery, emptyQuery, fromParams, toApiParams, toParams } from '@app/shared/list/list-query';
 import {
-  ACTION_TYPE_LABELS, MyAction, MyActionTab, MyActionsService, actionTarget,
+  ACTION_TYPE_LABELS, ActionFamily, MyAction, MyActionTab, MyActionsService, actionTarget,
 } from '@app/core/services/my-actions.service';
+import { triggerBrowserDownload } from '@app/core/services/document.service';
+import { IconComponent } from '@app/shared/ui/icon.component';
+import type { IconName } from '@app/shared/ui/icons';
 import { PageComponent } from '@app/shared/ui/page.component';
 
 const TABS: { key: MyActionTab; label: string; icon: string }[] = [
@@ -19,7 +22,7 @@ const TABS: { key: MyActionTab; label: string; icon: string }[] = [
 ];
 
 const STATE_LOOK: Record<string, StatusLook> = {
-  TODO: { label: 'À viser', icon: 'pi-hourglass', color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)' },
+  TODO: { label: 'À faire', icon: 'pi-hourglass', color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)' },
   LATE: { label: 'En retard', icon: 'pi-clock', color: 'var(--hy-bad)', soft: 'var(--hy-bad-soft)' },
   DONE: { label: 'Visé', icon: 'pi-check-circle', color: 'var(--hy-ok)', soft: 'var(--hy-ok-soft)' },
   REJECTED: { label: 'Refusé', icon: 'pi-times-circle', color: 'var(--hy-bad)', soft: 'var(--hy-bad-soft)' },
@@ -36,6 +39,15 @@ export function tabFrom(raw: string | null): MyActionTab {
   return raw === 'LATE' || raw === 'DONE' ? raw : 'TODO';
 }
 
+/** T289: the words above the list; the numbers come from the server. */
+const FAMILIES: Record<string, { label: string; icon: IconName }> = {
+  PROBLEM: { label: 'Problèmes', icon: 'problem' }, VOICE: { label: 'Voix', icon: 'voice' }, NEED: { label: 'Demandes', icon: 'stock' }, ENTRY: { label: 'Saisies', icon: 'photo' },
+  ORDER: { label: 'Commandes', icon: 'buy' }, MONEY: { label: 'Argent', icon: 'money' },
+};
+
+/** The approvals decided above the list, by family. */
+const DECIDED_IN: Record<string, string> = { MONEY: 'CASH_MOVEMENT', ORDER: 'PURCHASE_ORDER' };
+
 const DECIDED = ['CASH_MOVEMENT', 'PURCHASE_ORDER'];
 
 const AMOUNT = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
@@ -48,9 +60,9 @@ const AMOUNT = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 3, maximu
 @Component({
     selector: 'app-my-actions',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [PageComponent, DecisionsComponent, FilterBarComponent, GridComponent],
+    imports: [PageComponent, DecisionsComponent, FilterBarComponent, GridComponent, IconComponent],
     template: `
-    <hydra-page class="my-actions" title="Mes actions" sub="Les visas qui vous attendent. Une action disparaît dès qu'une personne autorisée l'a faite.">
+    <hydra-page class="my-actions" title="Mes actions" sub="Tout ce qui vous attend, au même endroit : problèmes, voix, demandes, saisies, commandes et argent. Une action disparaît dès qu'une personne autorisée l'a faite.">
 
       <div class="tabs" role="tablist" aria-label="Onglets de Mes actions">
         @for (t of tabs; track t.key) {
@@ -62,13 +74,25 @@ const AMOUNT = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 3, maximu
         }
       </div>
 
-      <hydra-filter-bar listKey="my-actions" [query]="query()" [filters]="filters" [total]="total() + above().total"
-                        searchPlaceholder="Document, chantier ou étape…" (queryChange)="go($event)" />
+      @if (families().length > 1 || family()) {
+        <div class="tabs" role="group" aria-label="Montrer seulement">
+          <button type="button" class="tab" [class.on]="!family()" [attr.aria-pressed]="!family()" (click)="toFamily('')">Tout</button>
+          @for (f of families(); track f.code) {
+            <button type="button" class="tab" [class.on]="family() === f.code" [attr.aria-pressed]="family() === f.code" (click)="toFamily(f.code)">
+              <hydra-icon [name]="f.icon" /> {{ f.label }} <span class="n" [class.warn]="f.late > 0">{{ f.count }}</span>&ngsp;
+              @if (f.late) { <span class="late">dont {{ f.late }} en retard</span> }
+            </button>
+          }
+        </div>
+      }
 
-      @if (decides()) { <app-decisions [type]="kind()" (waiting)="decided.set($event)" /> }
+      <hydra-filter-bar listKey="my-actions" [query]="query()" [filters]="filters" [total]="total() + above().total"
+                        searchPlaceholder="Document, chantier ou étape…" [exporting]="exporting()" (exportClick)="exportExcel()" (queryChange)="go($event)" />
+
+      @if (decides()) { <app-decisions [type]="decisionType()" (waiting)="decided.set($event)" /> }
 
       @if (lists()) {
-        @if (decided()?.total) { <h2>Le reste</h2> }
+        @if (above().total) { <h2>Le reste</h2> }
         <hydra-grid [columns]="columns" [rows]="rows()" [total]="total()" [page]="query().page"
                     [size]="query().size" [loading]="loading()" [error]="error()" [statusVisual]="look"
                     [emptyText]="emptyText()" (rowClick)="open($event)" (pageChange)="toPage($event)"
@@ -87,6 +111,7 @@ const AMOUNT = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 3, maximu
     .tab:focus-visible { outline: 2px solid var(--hy-brand); outline-offset: 2px; }
     .n { min-width: 22px; padding: 0 6px; border-radius: 999px; background: var(--hy-line); color: var(--hy-ink); font-size: var(--hy-text-s); text-align: center; }
     .tab.on .n { background: var(--hy-surface); }
+    .late { font-size: var(--hy-text-s); font-weight: 400; }
     .n.warn { background: var(--hy-bad); color: var(--hy-on-brand); }
   `]
 })
@@ -101,8 +126,8 @@ export class MyActionsComponent {
   readonly look = (s: string): StatusLook => STATE_LOOK[s] ?? STATE_LOOK['TODO'];
   readonly columns: GridColumn[] = [
     { key: 'state', label: 'État', kind: 'status' },
+    { key: 'subjectLabel', label: 'De quoi' },
     { key: 'typeLabel', label: 'Type' },
-    { key: 'subjectLabel', label: 'Document' },
     { key: 'amountText', label: 'Montant (TND)', kind: 'mono' },
     { key: 'projectName', label: 'Chantier' },
     { key: 'stepName', label: 'Étape' },
@@ -121,7 +146,14 @@ export class MyActionsComponent {
   /** T69: payments and orders are decided above the list. With a search, or on another tab, the list shows everything as before. */
   readonly decided = signal<{ total: number; late: number } | null>(null);
   readonly kind = computed(() => this.query().f['type']?.[0] ?? '');
-  readonly decides = computed(() => this.tab() === 'TODO' && !this.query().q && (!this.kind() || DECIDED.includes(this.kind())));
+  readonly family = computed(() => this.query().f['family']?.[0] ?? '');
+  readonly decisionType = computed(() => this.kind() || DECIDED_IN[this.family()] || '');
+  readonly decides = computed(() => this.tab() === 'TODO' && !this.query().q && (!this.kind() || DECIDED.includes(this.kind())) && (!this.family() || !!DECIDED_IN[this.family()]));
+  private readonly found = signal<ActionFamily[]>([]);
+  /** The families that have a line, and the one that is open even when it is empty now. */
+  readonly families = computed(() => Object.entries(FAMILIES).map(([code, w]) => ({ ...w, ...(this.found().find(f => f.code === code) ?? { code, count: 0, late: 0 }) }))
+    .filter(f => f.count > 0 || f.code === this.family()));
+  readonly exporting = signal(false);
   readonly above = computed(() => (this.decides() ? this.decided() : null) ?? { total: 0, late: 0 });
   readonly shown = computed(() => {
     const c = this.counts(), d = this.above();
@@ -136,7 +168,7 @@ export class MyActionsComponent {
 
   constructor() {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(p => {
-      const q = fromParams(p, ['type']);
+      const q = fromParams(p, ['type', 'family']);
       const t = tabFrom(p.get('tab'));
       this.query.set(q);
       this.tab.set(t);
@@ -156,6 +188,27 @@ export class MyActionsComponent {
 
   toTab(tab: MyActionTab): void {
     this.go({ ...this.query(), page: 0 }, tab);
+  }
+
+  /** One family at a time; the kind chosen before would leave the list empty. */
+  toFamily(code: string): void {
+    const f = { ...this.query().f };
+    delete f['type'];
+    delete f['family'];
+    this.go({ ...this.query(), page: 0, f: code ? { ...f, family: [code] } : f });
+  }
+
+  exportExcel(): void {
+    this.exporting.set(true);
+    this.svc.export({ ...toApiParams(this.query(), false), tab: this.tab() }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: blob => {
+        const url = URL.createObjectURL(blob);
+        triggerBrowserDownload(url, 'mes-actions.xlsx');
+        setTimeout(() => URL.revokeObjectURL(url), 10_000);
+        this.exporting.set(false);
+      },
+      error: () => this.exporting.set(false),
+    });
   }
 
   toPage(page: number): void {
@@ -179,6 +232,7 @@ export class MyActionsComponent {
           amountText: a.subjectAmount == null ? '—' : AMOUNT.format(a.subjectAmount),
           since: tab === 'DONE' ? a.completedAt : a.startedAt,
         }) as unknown as Record<string, unknown>));
+        this.found.set(page.families ?? []);
         this.total.set(page.total);
         this.counts.set({ TODO: page.todo, LATE: page.late, DONE: page.done });
         this.loading.set(false);

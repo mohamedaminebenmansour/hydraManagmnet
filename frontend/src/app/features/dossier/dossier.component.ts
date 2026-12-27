@@ -8,6 +8,8 @@ import { PERM } from '@app/core/permissions';
 import { VoiceSoundComponent } from '@app/features/voice/voice-sound.component';
 import { DossierKind, dossierKind } from '@app/shared/chain/dossier-link.component';
 import { dateText } from '@app/shared/forms/date-text';
+import { ProofSheetComponent } from '@app/shared/proof/proof-sheet.component';
+import { ProofPaper } from '@app/shared/proof/proof.api';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
@@ -19,7 +21,7 @@ import { DossierApi, DossierPage, DossierPaper, DossierStep, afterText, hourText
 const PAGES: Record<DossierKind, { path: string; param?: string; perms: string[] }> = {
   PAYMENT: { path: '/tresorerie/operations/', perms: [PERM.CASH_READ, PERM.CASH_DRAFT] }, INVOICE: { path: '/stock/factures/', perms: [PERM.INVOICE_READ] },
   ORDER: { path: '/stock/commandes/', perms: [PERM.PURCHASE_READ] }, DELIVERY: { path: '/stock/receptions/', perms: [PERM.STOCK_VIEW] },
-  CONTRACT: { path: '/sous-traitants/', perms: [PERM.SUBCONTRACT_READ] }, ATTACHMENT: { path: '', perms: [] }, ENTRY: { path: '/terrain/', perms: [PERM.FIELD_CREATE, PERM.PAPER_SEND] },
+  CONTRACT: { path: '/sous-traitants/', perms: [PERM.SUBCONTRACT_READ] }, ATTACHMENT: { path: '', perms: [] }, BILL: { path: '', perms: [] }, ENTRY: { path: '/terrain/', perms: [PERM.FIELD_CREATE, PERM.PAPER_SEND] },
   NEED: { path: '/besoins', param: 'demande', perms: [PERM.FIELD_CREATE, PERM.STOCK_MOVE, PERM.PURCHASE_WRITE] }, MESSAGE: { path: '/a-ecouter', param: 'message', perms: [PERM.FIELD_CREATE, PERM.VOICE_LISTEN] },
   LETTER: { path: '/courriers', param: 'courrier', perms: [PERM.LETTER_READ] },
 };
@@ -27,7 +29,7 @@ const PAGES: Record<DossierKind, { path: string; param?: string; perms: string[]
 /** T159 « Le dossier »: the whole story of one payment, invoice, order, delivery, contract or site paper: who, when, which paper, how long. It only reads. */
 @Component({
   selector: 'app-dossier',
-  imports: [ButtonComponent, ErrorComponent, IconComponent, PageComponent, RouterLink, StatusComponent, VoiceSoundComponent],
+  imports: [ButtonComponent, ErrorComponent, IconComponent, PageComponent, ProofSheetComponent, RouterLink, StatusComponent, VoiceSoundComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page [title]="page() ? 'Le dossier : ' + page()!.title : 'Le dossier'" [sub]="sub()">
@@ -46,10 +48,11 @@ const PAGES: Record<DossierKind, { path: string; param?: string; perms: string[]
                 @for (x of s.papers; track x.id) {
                   <a [href]="file(x)" target="_blank" rel="noopener" [attr.aria-label]="'Ouvrir ' + x.name">
                     @if (x.type.startsWith('image/')) { <img [src]="file(x)" alt="" loading="lazy" /> } @else { <span><hydra-icon name="pdf" /> {{ x.name }}</span> }</a>
-                } @empty { @if (!s.sounds.length) { <p class="none"><hydra-icon name="info" /> Pas de papier</p> } }
+                } @empty { @if (!s.sounds.length && !s.proofs) { <p class="none"><hydra-icon name="info" /> Pas de papier</p> } }
               </div>
               @for (x of s.sounds; track x) { <app-voice-sound [message]="s.id" [part]="x" [label]="'Voix de ' + (s.party ?? 'la personne')" /> }
               <ul>@for (a of s.acts; track $index) { <li><span>{{ hour(a.at) }}</span> <strong>{{ a.what }}</strong>{{ a.who ? ' : ' + a.who : '' }}@if (a.note) { <em>{{ a.note }}</em> }</li> }</ul>
+              @if (paper(s); as k) { <app-proof-sheet [kind]="k" [paper]="s.id" /> }
             </li>
           }
         </ol>
@@ -115,6 +118,7 @@ export class DossierComponent {
     const to = PAGES[s.kind];
     return to.path && to.perms.some(x => this.auth.can(x)) ? { path: to.param ? to.path : to.path + s.id, params: to.param ? { [to.param]: s.id } : {} } : null;
   }
+  protected paper(s: DossierStep): ProofPaper | null { return s.kind === 'ATTACHMENT' || s.kind === 'BILL' ? s.kind : null; }
   protected file(x: DossierPaper): string { return `/api/dossiers/${this.kind}/${this.id}/files/${x.id}`; }
 
   protected pdf(): void {

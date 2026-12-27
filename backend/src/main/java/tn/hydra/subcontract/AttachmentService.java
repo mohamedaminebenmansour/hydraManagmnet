@@ -13,6 +13,7 @@ import tn.hydra.guard.ControlGate.Found;
 import tn.hydra.guard.ControlRules;
 import tn.hydra.subcontract.AccountQuery.Line;
 import tn.hydra.subcontract.SubcontractAccess.Header;
+import tn.hydra.proof.PaperProofs;
 import tn.hydra.user.AppUser;
 
 import java.math.BigDecimal;
@@ -43,14 +44,15 @@ public class AttachmentService {
 
     /**
      * One line of the preview: before, period, after, its amount; over = cumul above the contract quantity.
+     * proofs, proved: the entries of the site that this paper would hold, and their quantity (T285).
      * onSite: the cumul accepted on site for this subcontractor until the end of the period; unnamed: accepted without saying who did it (T114).
      */
     public record PreviewLine(UUID contractLineId, String designation, String unit, BigDecimal unitPrice, BigDecimal contractQuantity,
                               BigDecimal before, BigDecimal period, BigDecimal after, BigDecimal periodAmount, BigDecimal afterAmount, boolean over,
-                              BigDecimal onSite, BigDecimal unnamed) {}
+                              BigDecimal onSite, BigDecimal unnamed, int proofs, BigDecimal proved) {}
 
-    /** points: what the contract still lacks, with what the company does about it (T97). */
-    public record Preview(List<PreviewLine> lines, BigDecimal periodAmount, BigDecimal afterAmount, List<String> warnings, List<String> errors, List<ControlGate.Point> points) {}
+    /** points: what the contract still lacks, with what the company does about it (T97). changes: what was corrected under the papers already validated (T287). */
+    public record Preview(List<PreviewLine> lines, BigDecimal periodAmount, BigDecimal afterAmount, List<String> warnings, List<String> errors, List<ControlGate.Point> points, List<String> changes) {}
 
     private static final BigDecimal MAX = new BigDecimal("1000000000");
 
@@ -64,9 +66,11 @@ public class AttachmentService {
     private final ControlGate gate;
     private final ControlRules rules;
     private final ContractReady ready;
+    private final PaperProofs papers;
 
     public AttachmentService(JdbcTemplate jdbc, SubcontractAccess access, AccountQuery query, EventLogService audit, ContractProofs proofs, ControlGate gate,
-                             SiteWorkQuery site, ControlRules rules, ContractReady ready) {
+                             SiteWorkQuery site, ControlRules rules, ContractReady ready, PaperProofs papers) {
+        this.papers = papers;
         this.ready = ready;
         this.rules = rules;
         this.site = site;
@@ -102,7 +106,9 @@ public class AttachmentService {
         List<String> warnings = new ArrayList<>(), errors = new ArrayList<>();
         BigDecimal periodAmount = BigDecimal.ZERO.setScale(3), afterAmount = BigDecimal.ZERO.setScale(3);
         Map<UUID, SiteWorkQuery.Site> onSite = site.of(me, h, lines, end);
+        List<PaperProofs.Item> behind = papers.next(me, owner(h), wanted(lines), end);
         for (Line l : lines) {
+            List<PaperProofs.Item> his = behind.stream().filter(i -> l.id().equals(i.line().id())).toList();
             SiteWorkQuery.Site s = onSite.getOrDefault(l.id(), SiteWorkQuery.NOTHING);
             BigDecimal p = period.getOrDefault(l.id(), BigDecimal.ZERO), after = l.done().add(p);
             BigDecimal pa = Account.money(after.multiply(l.unitPrice())).subtract(l.doneAmount());
@@ -113,13 +119,21 @@ public class AttachmentService {
                         + qty(after) + " sur " + qty(l.quantity()) + "). Vérifiez le métré.");
             }
             out.add(new PreviewLine(l.id(), l.designation(), l.unit(), l.unitPrice(), l.quantity(), l.done(), p, after, pa,
-                    Account.money(after.multiply(l.unitPrice())), over, s.done(), s.unnamed()));
+                    Account.money(after.multiply(l.unitPrice())), over, s.done(), s.unnamed(), his.size(), his.stream().map(PaperProofs.Item::quantity).reduce(BigDecimal.ZERO, BigDecimal::add)));
             periodAmount = periodAmount.add(pa);
             afterAmount = afterAmount.add(Account.money(after.multiply(l.unitPrice())));
         }
         if (period.values().stream().allMatch(v -> v.signum() == 0)) errors.add("Saisissez au moins une quantité.");
         List<ControlGate.Point> points = gate.points(me.getOrgId(), found(me, h, out, periodAmount, Set.of(me.getId())));
-        return new Preview(out, periodAmount, afterAmount, ControlGate.withoutSaid(warnings, points, Control.SUB_OVER), errors, points);
+        return new Preview(out, periodAmount, afterAmount, ControlGate.withoutSaid(warnings, points, Control.SUB_OVER), errors, points, PaperProofs.changes(PaperProofs.Side.SUB, behind));
+    }
+
+    private static PaperProofs.Owner owner(Header h) { return new PaperProofs.Owner(PaperProofs.Side.SUB, h.id(), h.projectId()); }
+
+    /** QT3: a line alone on its article, in the same unit; two lines on one article cannot be told apart. */
+    private static List<PaperProofs.Wanted> wanted(List<Line> lines) {
+        return lines.stream().filter(l -> l.articleId() != null && lines.stream().filter(x -> l.articleId().equals(x.articleId())).count() == 1)
+                .map(l -> new PaperProofs.Wanted(l.id(), l.articleId().toString(), l.designation(), l.unit(), u -> SiteWorkQuery.unit(l.unit()).equals(SiteWorkQuery.unit(u)))).toList();
     }
 
     private List<Found> found(AppUser me, Header h, List<PreviewLine> lines, BigDecimal amount, Set<UUID> certifiers) {
@@ -187,6 +201,7 @@ public class AttachmentService {
     @Transactional
     public List<String> validate(AppUser me, UUID id, Integer version, String reason) {
         Header h = access.headerOf(me, "sub_attachment", id, SubcontractAccess.VALIDATE);
+        jdbc.queryForObject("select id from sub_contract where id = ? for update", UUID.class, h.id());
         draft(me, id, version);
         List<Qty> stored = jdbc.query("select contract_line_id, quantity from sub_attachment_line where attachment_id = ?",
                 (rs, n) -> new Qty(rs.getObject(1, UUID.class), rs.getBigDecimal(2)), id);
@@ -196,8 +211,9 @@ public class AttachmentService {
         if (!p.errors().isEmpty()) throw new BusinessRuleException("SUB_ATTACHMENT_INVALID", String.join(" ", p.errors()));
         dateAfterLast(h.id(), end);
         gate.pass(me, "sub_attachment", id, h.projectId(), found(me, h, p.lines(), p.periodAmount(), hands(me, id)), reason);
+        papers.fix(me, owner(h), id, papers.next(me, owner(h), wanted(query.lines(me, h.id())), end));
         jdbc.update("""
-                update sub_attachment set status = 'VALIDATED', validated_by = ?, validated_at = now(), version = version + 1, updated_by = ?, updated_at = now()
+                update sub_attachment set status = 'VALIDATED', validated_by = ?, validated_at = now(), proofs_at = now(), version = version + 1, updated_by = ?, updated_at = now()
                  where id = ?
                 """, me.getId(), me.getId(), id);
         audit.log("SUB_ATTACHMENT_VALIDATED", "sub_attachment", id, "{}");

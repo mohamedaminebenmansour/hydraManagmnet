@@ -20,6 +20,8 @@ Who: whoever may open the record: finance, gérant, buyer, conducteur, the outsi
 
 - **DO10 — The voice that started it** (T182, D294): the story begins with « Message du chantier », its sound to listen to, then « Demande du chantier ». Found from the payment, and from the message itself. Only for who may hear it
   (VO-11) or see the request; for the others the step is absent and the page says so (DO3). In the PDF: « Message vocal : à écouter dans HYDRA ».
+- **DO11 — From one end to the other** (T288, D346): the story also holds « Décompte du client » and the client's money, found by the entries of the site that both papers hold. Under each attachement and décompte, « Preuves du chantier »
+  (`docs/modules/proof/README.md`). A whole contract does not list the bills: its own page says it.
 
 ## 3. Where
 Back `dossier/`: `DossierLinks` (what belongs together), `DossierQuery` (steps), `DossierPdf`, `MonthToSee`, `DossierController`:
@@ -27,4 +29,4 @@ Back `dossier/`: `DossierLinks` (what belongs together), `DossierQuery` (steps),
 Front `features/dossier/`: `/dossier/:kind/:id`, `/a-regarder`. No table, no new right, no setting. Tests: `dossier/DossierTest`, `dossier.spec.ts`.
 
 ## 4. Not now
-A signed or sealed file (legal value: the lawyer's answer first) · sending the dossier by e-mail · the client's money received.
+A signed or sealed file (legal value: the lawyer's answer first) · sending the dossier by e-mail.

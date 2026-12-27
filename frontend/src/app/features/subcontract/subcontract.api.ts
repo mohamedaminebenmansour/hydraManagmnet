@@ -135,9 +135,11 @@ export interface PreviewLine {
   periodAmount: number; afterAmount: number; over: boolean;
   /** T114: the cumul accepted on site for this subcontractor; unnamed: accepted for the article, nobody said who did it. */
   onSite?: number | null; unnamed?: number | null;
+  /** T285: the entries of the site that this paper would hold, and their quantity. */
+  proofs?: number; proved?: number;
 }
 
-export interface Preview { lines: PreviewLine[]; periodAmount: number; afterAmount: number; warnings: string[]; errors: string[]; points?: ControlPoint[] }
+export interface Preview { lines: PreviewLine[]; periodAmount: number; afterAmount: number; warnings: string[]; errors: string[]; points?: ControlPoint[]; /** T287: what was corrected under the papers already validated. */ changes?: string[] }
 
 /** T97 (docs/modules/subcontract/contrat-signe.md): the papers of the contract. Prices without tax; max: what the rule or the client's price allows. */
 export interface Proofs {

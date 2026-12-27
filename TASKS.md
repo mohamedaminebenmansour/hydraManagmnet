@@ -226,6 +226,11 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T282 | **Road 7, step 22.** The papers of a difficult place (`docs/product/ROAD-7.md`) | — | todo | — | T231 |
 | T283 | **Road 7, step 23.** Points read from KML, GPX or DXF (`docs/product/ROAD-7.md`) | — | todo | — | T231 |
 | T284 | **Road 7, step 24.** The streets without network (`docs/product/ROAD-7.md`) | — | todo | — | T231 |
+| T285 | **Traceability.** Each line of an attachement keeps its accepted entries (`docs/modules/proof/README.md` PV1, PV2) | claude account2 | review | `feature/road-8-proof` | |
+| T286 | **Traceability.** The same for the client's décompte (PV2, PV3) | claude account2 | review | `feature/road-8-proof` | |
+| T287 | **Traceability.** A late correction goes in the next paper, in words (PV4, PV5) | claude account2 | review | `feature/road-8-proof` | |
+| T288 | **Traceability.** « Le dossier » from the photo to the client's money (PV7, PV8) | claude account2 | review | `feature/road-8-proof` | |
+| T289 | **Traceability.** « Mes actions » is the one inbox (`docs/modules/process/une-seule-boite.md`) | claude account2 | review | `feature/road-8-proof` | |
 | T42 | **Road step 34.** What is missing: before the work of a subcontractor (G0), before the month closes (G7) | claude | done | `feature/what-is-missing-before` | T200 |
 | T66 | **New « Prévision »**: picture of the 13 weeks, minimum and lowest week, a line tried in another week by drag or buttons, nothing stored (`docs/modules/cash/prevision-13-semaines.md` PV11, D186). No migration | claude | done (PR #176) | `claude/project-thread-b5p9kp` | T31, T45 |
 | T67 | **Design study, step 1**: menu that can be narrowed, « Bon de caisse » button on site, right main button for finance, header number (`docs/product/design-study-2026-12/README.md`). Front only. Left: the five pages of the site manager | account2 | done (PR #191) | `feature/design-step-1` | T56, T58, T60 |
@@ -423,6 +428,9 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 | 10 | The old sentence that quoted the decree beside the agreement of the public buyer is now a question | `contract-proofs.component.ts` |
 
 ## Handoff notes
+- **T285 to T289 (claude account2, 27/12/2026), asked by the owner: traceability and one inbox.** Branch `feature/road-8-proof` (V195, D344 to D347). Start with `docs/modules/proof/README.md`. Done: the entries behind each attachement and décompte,
+  corrections in the next paper, « Le dossier » to the client's money, « Mes actions » with the problems. The phone app is not touched. **After this, no new feature before the test with three people (T231).**
+  Seen on the way, not fixed: `SiteProblemTest` (looks for « 350 ») and `WeekPlanTest` (replaces « 127 ») can fail by chance when a random id contains these digits; run them again.
 
 - **T259, T276, T277 (claude account2, 27/12/2026), asked by the owner.** Branch `feature/road-7-site` here (V194, D341 to D343) and `feature/site-place` in `hydra_v0`: **merge the one here first**, the phone works with both servers. Documents `docs/modules/place/voix-carte.md`, `hors-ligne.md`, `pieces.md` PC7 to PC9. Not tried on a real phone.
   Left: small pictures offline, a notice for a new voice, the Arabic words read by a person. Next useful step: three people (T231).

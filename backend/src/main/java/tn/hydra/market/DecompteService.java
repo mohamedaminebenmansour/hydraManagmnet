@@ -13,6 +13,7 @@ import tn.hydra.market.MarketAccess.Header;
 import tn.hydra.market.MarketQuery.DecompteRow;
 import tn.hydra.market.MarketQuery.Line;
 import tn.hydra.tax.TaxRates;
+import tn.hydra.proof.PaperProofs;
 import tn.hydra.user.AppUser;
 
 import java.math.BigDecimal;
@@ -36,13 +37,13 @@ public class DecompteService {
     public record DecompteRequest(LocalDate periodEnd, String clientRef, String note, List<Qty> lines, Integer version) {}
 
     /** One line of the preview; over = cumul above the market quantity (W-05). */
-    /** onSite: the cumul accepted on site until the end of the period, null when the site said nothing (T114). */
+    /** onSite: the cumul accepted on site until the end of the period, null when the site said nothing (T114). proofs, proved: the entries of the site that this bill would hold, and their quantity (T286). */
     public record PreviewLine(String key, String articleNo, String designation, String unit, BigDecimal unitPrice, BigDecimal marketQuantity,
                               BigDecimal before, BigDecimal period, BigDecimal after, BigDecimal periodAmount, BigDecimal afterAmount, boolean over,
-                              boolean gone, BigDecimal onSite) {}
+                              boolean gone, BigDecimal onSite, int proofs, BigDecimal proved) {}
 
-    /** points: what is not proved yet, with what the company does about it (T96). */
-    public record Preview(List<PreviewLine> lines, Decompte.Figures figures, List<String> warnings, List<String> errors, List<ControlGate.Point> points) {}
+    /** points: what is not proved yet, with what the company does about it (T96). changes: what was corrected under the bills already issued (T287). */
+    public record Preview(List<PreviewLine> lines, Decompte.Figures figures, List<String> warnings, List<String> errors, List<ControlGate.Point> points, List<String> changes) {}
 
     private static final BigDecimal MAX = new BigDecimal("1000000000");
 
@@ -53,8 +54,10 @@ public class DecompteService {
     private final TaxRates rates;
     private final BillingProofs proofs;
     private final ControlGate gate;
+    private final PaperProofs papers;
 
-    public DecompteService(JdbcTemplate jdbc, MarketAccess access, MarketQuery query, EventLogService audit, TaxRates rates, BillingProofs proofs, ControlGate gate) {
+    public DecompteService(JdbcTemplate jdbc, MarketAccess access, MarketQuery query, EventLogService audit, TaxRates rates, BillingProofs proofs, ControlGate gate, PaperProofs papers) {
+        this.papers = papers;
         this.proofs = proofs;
         this.gate = gate;
         this.rates = rates;
@@ -89,7 +92,9 @@ public class DecompteService {
         List<Line> touched = new ArrayList<>();
         List<String> errors = new ArrayList<>();
         Map<String, BigDecimal> onSite = query.site(me, h, end);
+        List<PaperProofs.Item> behind = papers.next(me, owner(h), wanted(lines), end);
         for (Line l : lines) {
+            List<PaperProofs.Item> his = behind.stream().filter(i -> l.key().equals(i.line().key())).toList();
             BigDecimal p = period.getOrDefault(l.key(), BigDecimal.ZERO), after = l.done().add(p);
             List<WorkDone.Part> parts = WorkDone.add(l.parts(), l.bordereauLineId(), l.unitPrice(), p);   // MK11: old work keeps its price
             BigDecimal afterAmount = WorkDone.amount(parts);
@@ -98,7 +103,8 @@ public class DecompteService {
             if (p.signum() != 0 || l.gone()) touched.add(l);
             if (p.signum() > 0 && !l.gone()) moved.add(new MarketChecks.Cumul(l.key(), l.designation(), l.unit(), l.quantity(), after));
             out.add(new PreviewLine(l.key(), l.articleNo(), l.designation(), l.unit(), l.unitPrice(), l.quantity(), l.done(), p, after,
-                    afterAmount.subtract(l.doneAmount()), afterAmount, over, l.gone(), onSite.get(l.key())));
+                    afterAmount.subtract(l.doneAmount()), afterAmount, over, l.gone(), onSite.get(l.key()),
+                    his.size(), his.stream().map(PaperProofs.Item::quantity).reduce(BigDecimal.ZERO, BigDecimal::add)));
             parts.forEach(x -> works.add(new Decompte.Work(x.quantity(), x.price())));
         }
         if (period.values().stream().allMatch(v -> v.signum() == 0)) errors.add("Saisissez au moins une quantité.");
@@ -114,7 +120,14 @@ public class DecompteService {
             warnings.addAll("SITE".equals(c.code()) ? ControlGate.withoutSaid(List.of(c.text()), points, Control.BILL_ABOVE_SITE) : List.of(c.text()));
         }
         warnings.addAll(rateWarnings(h, changes, issued, end, period.values().stream().anyMatch(v -> v.signum() < 0)));
-        return new Preview(out, figures, warnings, errors, points);
+        return new Preview(out, figures, warnings, errors, points, PaperProofs.changes(PaperProofs.Side.CLIENT, behind));
+    }
+
+    private static PaperProofs.Owner owner(Header h) { return new PaperProofs.Owner(PaperProofs.Side.CLIENT, h.id(), h.projectId()); }
+
+    /** The site and the market name the work by the article (MK9), whatever the unit written. */
+    private static List<PaperProofs.Wanted> wanted(List<Line> lines) {
+        return lines.stream().map(l -> new PaperProofs.Wanted(null, l.key(), l.designation(), l.unit(), u -> true)).toList();
     }
 
     /** TX5: a rate that starts inside the period, and works taken back that were billed at another rate. */
@@ -179,9 +192,10 @@ public class DecompteService {
         gate.pass(me, "mkt_decompte", id, h.projectId(), proofs.of(me, h, query.lines(me, h), query.quantities(id), query.site(me, h, end), f.net()), reason);
         // MK11: the bordereau may have changed since the draft; the lines point to the prices just used, before they are frozen.
         writeLines(me, h, id, stored);
+        papers.fix(me, owner(h), id, papers.next(me, owner(h), wanted(query.lines(me, h)), end));
         jdbc.update("""
                 update mkt_decompte set status = 'ISSUED', works_ht = ?, previous_ht = ?, period_ht = ?, vat = ?, retention = ?, advance_repaid = ?, rs = ?,
-                       vat_withheld = ?, net = ?, issued_by = ?, issued_at = now(), version = version + 1, updated_by = ?, updated_at = now()
+                       vat_withheld = ?, net = ?, issued_by = ?, issued_at = now(), proofs_at = now(), version = version + 1, updated_by = ?, updated_at = now()
                  where id = ?
                 """, f.worksHt(), f.previousHt(), f.periodHt(), f.vat(), f.retention(), f.advanceRepaid(), f.rs(), f.vatWithheld(), f.net(), me.getId(),
                 me.getId(), id);
@@ -207,6 +221,7 @@ public class DecompteService {
                 update mkt_decompte set status = 'DRAFT', issued_by = null, issued_at = null, archived_at = now(), cancel_reason = ?, version = version + 1, updated_by = ?, updated_at = now()
                  where id = ?
                 """, why, me.getId(), id);
+        papers.release(me, id);
         UUID draft = jdbc.queryForObject("""
                 insert into mkt_decompte (org_id, market_id, number, client_ref, period_end, note, created_by)
                 select org_id, market_id, number, client_ref, period_end, note, ? from mkt_decompte where id = ? returning id

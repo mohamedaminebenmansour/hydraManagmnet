@@ -5,6 +5,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.Collection;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -12,14 +13,19 @@ import java.util.UUID;
 @Component
 class DossierLinks {
 
-    enum Kind { PAYMENT, INVOICE, ORDER, DELIVERY, CONTRACT, ATTACHMENT, ENTRY, NEED, MESSAGE, LETTER }
+    enum Kind { PAYMENT, INVOICE, ORDER, DELIVERY, CONTRACT, ATTACHMENT, BILL, ENTRY, NEED, MESSAGE, LETTER }
 
     static final class Found {
         final Set<UUID> payments = new LinkedHashSet<>(), invoices = new LinkedHashSet<>(), orders = new LinkedHashSet<>(), deliveries = new LinkedHashSet<>(),
-                contracts = new LinkedHashSet<>(), attachments = new LinkedHashSet<>(), entries = new LinkedHashSet<>(), needs = new LinkedHashSet<>(), messages = new LinkedHashSet<>(), letters = new LinkedHashSet<>();
+                contracts = new LinkedHashSet<>(), attachments = new LinkedHashSet<>(), bills = new LinkedHashSet<>(), entries = new LinkedHashSet<>(), needs = new LinkedHashSet<>(), messages = new LinkedHashSet<>(), letters = new LinkedHashSet<>();
     }
 
     private static final String ALIVE = " and m.status <> 'VOID' and m.reverses_id is null and not exists (select 1 from cash_movement r where r.reverses_id = m.id and r.status = 'POSTED')";
+
+    private static final String SITUATION = "select s.facture_id from facture_situation s join facture i on i.id = s.facture_id and i.status <> 'CANCELLED' where s.org_id = ? and s.attachment_id = any (?)";
+    /** T288: the paper of the subcontractor and the bill of the client that hold the same work of the site. */
+    private static final String BY_THE_SAME_WORK = "select %s from paper_proof s join paper_proof c on c.entry_id = s.entry_id and c.decompte_id is not null and not c.taken_back and c.released_at is null"
+            + " where s.org_id = ? and %s = any (?) and s.attachment_id is not null and not s.taken_back group by 1 order by min(s.created_at)";
 
     private final JdbcTemplate jdbc;
 
@@ -47,7 +53,7 @@ class DossierLinks {
             case ATTACHMENT -> {
                 f.attachments.add(id);
                 add(f.contracts, "select contract_id from sub_attachment where org_id = ? and id = any (?)", org, f.attachments);
-                add(f.invoices, "select s.facture_id from facture_situation s join facture i on i.id = s.facture_id and i.status <> 'CANCELLED' where s.org_id = ? and s.attachment_id = any (?)", org, f.attachments);
+                add(f.invoices, SITUATION, org, f.attachments);
             }
             case ENTRY -> {
                 f.entries.add(id);
@@ -55,7 +61,11 @@ class DossierLinks {
                 add(f.deliveries, "select bl_id from site_entry where org_id = ? and id = any (?)", org, f.entries);
                 add(f.payments, "select movement_id from site_entry where org_id = ? and id = any (?)", org, f.entries);
                 add(f.orders, "select bc_id from bon_livraison where org_id = ? and id = any (?)", org, f.deliveries);
+                add(f.attachments, "select attachment_id from paper_proof where org_id = ? and entry_id = any (?) and not taken_back and released_at is null order by created_at", org, f.entries);
+                add(f.invoices, SITUATION, org, f.attachments);
+                add(f.bills, "select decompte_id from paper_proof where org_id = ? and entry_id = any (?) and not taken_back and released_at is null order by created_at", org, f.entries);
             }
+            case BILL -> { ofBills(org, f, List.of(id)); return f; }
             case LETTER -> f.letters.add(id);
             case NEED -> { f.needs.add(id); needs(org, f); }
             case MESSAGE -> {
@@ -74,6 +84,8 @@ class DossierLinks {
         add(f.entries, "select id from site_entry where org_id = ? and facture_id = any (?)", org, f.invoices);
         add(f.entries, "select id from site_entry where org_id = ? and bl_id = any (?)", org, f.deliveries);
         add(f.entries, "select id from site_entry where org_id = ? and movement_id = any (?)", org, f.payments);
+        // T288: what the client is asked for the same work. A whole contract is on every bill: its own page says it.
+        if (kind != Kind.CONTRACT) add(f.bills, BY_THE_SAME_WORK.formatted("c.decompte_id", "s.attachment_id"), org, f.attachments);
         // DO10: what the site asked, and the voice it was asked with.
         add(f.needs, "select request_id from site_request_act where org_id = ? and order_id = any (?)", org, f.orders);
         add(f.messages, "select message_id from site_message_link where org_id = ? and target_id = any (?)", org, f.needs);
@@ -81,6 +93,13 @@ class DossierLinks {
         add(f.letters, "select id from let_letter where org_id = ? and about_kind = 'SUPPLIER_ORDER' and about_id = any (?)", org, f.orders);
         add(f.letters, "select id from let_letter where org_id = ? and about_kind = 'SUB_CONTRACT' and about_id = any (?)", org, f.contracts);
         return f;
+    }
+
+    /** The bills, and the papers of the subcontractors for the same work. From a bill, or from the money of the client. */
+    void ofBills(UUID org, Found f, List<UUID> bills) {
+        f.bills.addAll(bills);
+        add(f.attachments, BY_THE_SAME_WORK.formatted("s.attachment_id", "c.decompte_id"), org, f.bills);
+        add(f.contracts, "select contract_id from sub_attachment where org_id = ? and id = any (?)", org, f.attachments);
     }
 
     private void needs(UUID org, Found f) {

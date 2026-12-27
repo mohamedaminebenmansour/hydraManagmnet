@@ -31,6 +31,7 @@ One approval engine for every document: rules, steps, who approves, absences. «
 1. `docs/core/FOUNDATION-STEPS.md` F7 — D135
 2. `docs/core/ROLES-ROUTINES.md`
 3. `docs/modules/process/reprendre-une-demande.md` — take back a request, one lock for every decision: rules RD1–RD8
+3. `docs/modules/process/une-seule-boite.md` — the one inbox, families, problems: rules BX1–BX5, D347
 3. `docs/modules/process/qui-bloque.md` — « Qui bloque quoi », rules QB1–QB8, D196
 4. `docs/modules/process/decider-dans-la-ligne.md` — deciding in the line, several at once, rules DL1–DL8, D199
 5. `docs/modules/process/circuits-configurables.md` — T106. Built: a request keeps the circuit it started with (§2, V128). Proposal: blocks, strategy, person

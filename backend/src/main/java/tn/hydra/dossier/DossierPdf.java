@@ -92,7 +92,8 @@ final class DossierPdf {
             right.addElement(text(a.at().format(HOUR) + " — " + a.what() + (a.who() == null ? "" : " : " + a.who()), 9, INK, false, 0));
             if (a.note() != null) right.addElement(text(a.note(), 8.5f, GREY, false, 0));
         }
-        right.addElement(text(!s.sounds().isEmpty() && s.papers().isEmpty() ? "Message vocal : à écouter dans HYDRA" : s.papers().isEmpty() ? "Pas de papier" : "Papier " + String.join(", ", s.papers().stream().map(x -> "" + numbers.get(x.id())).toList()), 8.5f, GREY, true, 0));
+        right.addElement(text(!s.sounds().isEmpty() && s.papers().isEmpty() ? "Message vocal : à écouter dans HYDRA" : s.papers().isEmpty() ? s.proofs() == null ? "Pas de papier" : "Pas de scan" : "Papier " + String.join(", ", s.papers().stream().map(x -> "" + numbers.get(x.id())).toList()), 8.5f, GREY, true, 0));
+        if (s.proofs() != null) right.addElement(text("Preuves du chantier : " + s.proofs() + (s.proofs() > 1 ? " saisies acceptées, à ouvrir dans HYDRA" : " saisie acceptée, à ouvrir dans HYDRA"), 8.5f, GREY, false, 0));
         t.addCell(left);
         t.addCell(right);
         return t;

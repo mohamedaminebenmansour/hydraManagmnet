@@ -9,6 +9,7 @@ import { EntryMediaComponent } from '@app/shared/entry-media.component';
 import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
 import { DossierLinkComponent } from '@app/shared/chain/dossier-link.component';
+import { HeldByComponent } from '@app/shared/proof/held-by.component';
 import { LoadErrorComponent } from '@app/shared/load-error.component';
 import { FieldDecisionComponent } from './field-decision.component';
 import { FieldEntryDialogComponent } from './field-entry-dialog.component';
@@ -19,7 +20,7 @@ import { PageComponent } from '@app/shared/ui/page.component';
 @Component({
     selector: 'app-field-detail',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [PageComponent, ButtonComponent, EntryMediaComponent, HistoryComponent, RouterLink, LoadErrorComponent, FieldDecisionComponent, FieldEntryDialogComponent, DossierLinkComponent],
+    imports: [PageComponent, ButtonComponent, EntryMediaComponent, HistoryComponent, RouterLink, LoadErrorComponent, FieldDecisionComponent, FieldEntryDialogComponent, DossierLinkComponent, HeldByComponent],
     template: `
         @if (data(); as d) {
       @let e = d.entry;
@@ -29,11 +30,12 @@ import { PageComponent } from '@app/shared/ui/page.component';
       </hydra-page>
       <div class="state">
         <span class="chip" [style.--c]="k.color" [style.--s]="k.soft"><i class="pi" [class]="k.icon" aria-hidden="true"></i> {{ k.label }}</span>
-        @if (e.kind === 'PAPER' || e.kind === 'CASH' || e.kind === 'RECEPTION') { <app-dossier-link kind="ENTRY" [id]="e.id" /> }
+        @if (e.kind === 'PAPER' || e.kind === 'CASH' || e.kind === 'RECEPTION' || (e.kind === 'WORK' && e.status === 'ACCEPTED')) { <app-dossier-link kind="ENTRY" [id]="e.id" /> }
       </div>
       @if (e.warnings.length) {
         <p class="warn"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> À regarder : {{ words(e.warnings) }}</p>
       }
+      @if (e.kind === 'WORK' && !onlyPapers) { <app-held-by [entry]="e.id" [mark]="e" /> }
       <div class="two">
         <section class="card">
           <app-entry-media [media]="d.media" />

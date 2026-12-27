@@ -50,6 +50,7 @@ A menu entry is a **place**; its pages are **tabs** inside it. Nothing disappear
 **Built in T18 (`core/modules/places.ts`, one `tab` per page in each `*.manifest.ts`):**
 - Addresses did not change: the new menu opens the existing pages. An address moves when its place is redone (S6 to S9), with a redirect.
 - « Opérations » does not exist as a list yet: the tab is « Vue d'ensemble » (the old « Trésorerie » page) until S6.
+- The simple menu (D312) puts on « Chantiers » the list, « Ce soir », « Avancement », « Saisies », « Fiches du jour ». Voices, requests and problems that wait are in « Mes actions » (T289, D347); their registers are under « Plus ».
 - Rare pages of a place without groups can wait under « Plus » at the end of the tabs (`more`).
 - **« Argent » has three groups by moment (T58, D197)**, shown above its tabs; nothing is under « Plus » any more:
   **Chaque jour** (À payer, Caisses, Banque, Bons pour paiement, Relevés de caisse, Avances ouvertes, Vue d'ensemble) · **Contrôler** (État des comptes, Fin de mois,

@@ -360,6 +360,7 @@ contract_line_id = Ligne | ref:sub_contract_line
 quantity_delta = Quantité en plus ou en moins | number
 
 [sub_attachment] Attachement (title = number)
+proofs_at = -
 contract_id = -
 period_end = Arrêté au | date
 status = Statut | DRAFT:Brouillon, VALIDATED:Validé
@@ -403,6 +404,7 @@ retention_on = Retenue de garantie attendue le | date
 pay_days = Délai de paiement du client (jours) | number
 
 [mkt_decompte] Décompte (title = number)
+proofs_at = -
 market_id = -
 client_ref = Référence du client
 period_end = Arrêté au | date

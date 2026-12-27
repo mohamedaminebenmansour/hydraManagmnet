@@ -109,11 +109,11 @@ export interface Check { code: 'MARKET_ARTICLE' | 'MARKET_TOTAL' | 'SITE' | 'SIT
 
 export interface PreviewLine {
   key: string; articleNo: string | null; designation: string; unit: string; unitPrice: number; marketQuantity: number; before: number; period: number;
-  after: number; periodAmount: number; afterAmount: number; over: boolean; gone?: boolean; /** The cumul accepted on site, null when the site said nothing (T114). */ onSite?: number | null;
+  after: number; periodAmount: number; afterAmount: number; over: boolean; gone?: boolean; /** T286: the entries of the site that this bill would hold, and their quantity. */ proofs?: number; proved?: number; /** The cumul accepted on site, null when the site said nothing (T114). */ onSite?: number | null;
 }
 
 /** points: what the company's checks say before « Émettre » (docs/modules/platform/controles.md). */
-export interface Preview { lines: PreviewLine[]; figures: Figures; warnings: string[]; errors: string[]; points?: ControlPoint[] }
+export interface Preview { lines: PreviewLine[]; figures: Figures; warnings: string[]; errors: string[]; points?: ControlPoint[]; /** T287: what was corrected under the bills already issued. */ changes?: string[] }
 
 export interface Option { id: string; label: string }
 
