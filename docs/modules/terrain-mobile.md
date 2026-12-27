@@ -38,6 +38,7 @@
 | SV13 | What became of an entry without French words: `step` of the transfer of a `MONEY`, `reasonCode`, `reasonNote`, `reasonVoice`, `reasonVoiceErased` (the sound was deleted after the delay, T197); the voice at `GET /api/mobile/answers/{id}/voice`, only for its author | `answer/`, `docs/modules/field/refus.md` |
 | SV14 | Sign-in with `phoneCode`, the text of the image or the 8 digits; `WRONG_PHONE_CODE` (401) for any code that is not good | `auth/phone/PhoneCodes`, `docs/modules/user/connexion-telephone.md` |
 | SV15 | A message (« Dire », a WhatsApp voice shared, the answer to a question): kind `MESSAGE` of `entries`, its sounds by `media` (2 MB, M4A, OGG, WebM), `message` in what became, `sites[].speakers` in `start` (T183) | `voice/VoicePhone`, `voice/VoiceMine`, `docs/modules/field/dire-telephone.md` |
+| SV16 | Places (T259, T276): `GET /api/mobile/places`, field `place` of a `WORK` or a `PROBLEM`, `POST /api/mobile/places/heard`; a voice of the map is read at `GET /api/mobile/answers/{id}/voice` | `place/PhonePlaces`, `place/PhoneWork`, `docs/modules/place/hors-ligne.md` |
 
 Settings of the company (« Entreprise », « Connexion », « Téléphones de chantier »): days signed in 30, voice 60 s, photos at once or on Wi-Fi, hour of the reminder 18 h.
 

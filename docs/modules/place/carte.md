@@ -10,5 +10,6 @@
 | **CA6** A line is drawn once | The plan in grey, what is seen of the step chosen in blue, measured in green, hole in orange dots, difficult place as a sign |
 | **CA7** The control tower | « Ce soir », « Carte »: one sign for each chantier. Red = something stops or waits, grey = no news today, blue = news. A touch opens its card; from there, the message on its map |
 | **CA8** Nobody is followed | A sign is a chantier, a photo, a problem. Never a person |
+| **CA9** A message may be a voice | [`voix-carte.md`](voix-carte.md). The list says « voix écoutée » or « pas encore écoutée » |
 
 **What we did not take**: heat maps (they hide the number), animation, 3D, a library of maps. 200 points need none of them. If one day a chantier has more than 2,000 points in one window, the choice is made again (MapLibre, licence BSD, to check).

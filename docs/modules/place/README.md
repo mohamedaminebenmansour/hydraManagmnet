@@ -1,6 +1,6 @@
 # Avancement — start page
 
-Where the work is, seen every day; exact only when a person measures. Built on 27/12/2026 (T249 to T258, `docs/product/ROAD-6.md`), D329 to D334; road 7 (T265 to T275, `docs/product/ROAD-7.md`, D335 to D340) the same day. **Tried with invented data only: no real site and no real phone has used it.**
+Where the work is, seen every day; exact only when a person measures. Built on 27/12/2026 (T249 to T258, `docs/product/ROAD-6.md`), D329 to D334; road 7 (T265 to T275, `docs/product/ROAD-7.md`, D335 to D340) the same day, then the phone, the voice on the map and the problems of a reservoir (T259, T276, T277, D341 to D343). **Tried with invented data only: no real site and no real phone has used it.**
 
 | Page | What | Document |
 |---|---|---|
@@ -11,7 +11,8 @@ Where the work is, seen every day; exact only when a person measures. Built on 2
 | `/avancement?vue=problemes` | Each problem with its place, its times, its solution, and what comes back | [`problemes.md`](problemes.md) |
 | « Lignes », in the same page | The order of the steps, holes, difficult places, before covering | [`suite.md`](suite.md) |
 | `/ce-soir?vue=carte` | The control tower: one sign for each chantier | [`carte.md`](carte.md) CA8 |
-| Without network | Rules only, **nothing is built** | [`hors-ligne.md`](hors-ligne.md) |
+| A voice on the map | Touch a place, speak; « écouté par » | [`voix-carte.md`](voix-carte.md) |
+| Without network | The phone app: « Jusqu'où ? », pieces, problems, voices of the map | [`hors-ligne.md`](hors-ligne.md) |
 
 ## The rule above the others
 **What is seen never pays.** « Environ » is in `lin_seen` and `pce_step`. No amount, attachement, décompte, stock or cost reads these two tables. The only door to a quantity is « Mesurer », which writes a normal entry of the site « à vérifier » (`site_entry`).
@@ -32,7 +33,8 @@ Read: `SITE_DAY_READ`. Say (« Jusqu'où ? », « Mesurer », a step): `FIELD_CR
 ## Code
 Back `backend/src/main/java/tn/hydra/place/` (`PlaceController` `/api/places`; `Evening`, `StockDays`, `SiteMap`, `Lines` reads, `LineWork` writes, `LineMath` and `PieceModel` pure, `Pieces`, `PointsText`), `ticket/TicketPlaces`. Road 7: `StepOrder` and `SpecialPlaces.arrival` (pure), `LineAlerts`, `PlaceStory`, `SiteProblems`, `LinePlaceController`, `SiteProblemController` (`/api/places/problems`), `ticket/TicketProblems` (reads and counts). Front `frontend/src/app/features/place/` (`place-words.ts` and `mercator.ts` pure; `site-map.component.ts` draws the map without a library; `map-layers.ts` and `problem-words.ts` pure; `where`, `story`, `specials`, `problem-*`, `place-settings`, `evening-map` components).
 Tables: V190 `place_setting`, `ticket_spot`, `project.lat/lng`; V191 `lin_line`, `lin_point`, `lin_seen`, `lin_measure`; V192 `pce_plan`, `pce_piece`, `pce_step`; V193 `lin_special`, `lin_special_need`, `plc_problem`, `lin_seen.implied_by`/`why`, `company_list_item.nature`, rules in `place_setting`. Tests: `PlaceMathTest`, `PlaceTest`, `LineOrderTest`, `SiteProblemTest`, `place-words.spec.ts`, `map-layers.spec.ts`.
+V194 (T259, T276, T277): `plc_problem.piece_id`, `lin_special.piece_id`, `pce_step.entry_id`, `ticket_heard`. Phone: `PhonePlaces` (read), `PhoneWork` (write), `mobile/MobilePlacesController`; voices: `ticket/TicketVoices`. Tests: `PieceProblemTest`, `MobilePlacesTest`.
 Lists that the company edits (« Étapes d'une ligne » with order and nature, « Raisons de sauter un morceau », « Sortes de problème », « Endroits difficiles ») are in « Entreprise », « Contrôles ».
 
 ## Not done
-The phone app does not have these pages: today they are used in the browser of the phone, **with network**. It is step 11 of ROAD-6. `docs/modules/line/spec.md` (sections, nodes, articles for each metre) stays the target; this is its light first version.
+The phone app says the work and the problems, it does not draw the map and has no « Mesurer »: these pages stay in the browser, **with network**. `docs/modules/line/spec.md` (sections, nodes, articles for each metre) stays the target; this is its light first version.
