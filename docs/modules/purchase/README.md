@@ -10,7 +10,7 @@ Purchase order (BC) → delivery (BL) → supplier invoice (facture), and their 
 |---|---|
 | Backend | `backend/src/main/java/tn/hydra/purchase/` |
 | Screens | `frontend/src/app/features/stock/` |
-| Pages | `/stock/commandes`, `/stock/receptions`, `/stock/factures`, `/stock/rapprochement`, `/stock/a-valoriser`, `/stock/devis`, `/stock/a-comparer` |
+| Pages | `/stock/commandes`, `/stock/receptions`, `/stock/factures`, `/stock/rapprochement`, `/stock/a-valoriser`, `/stock/devis`, `/stock/a-comparer`, `/stock/fournisseurs` (T247, `fournisseurs.md`) |
 | API | `/api/bons-livraison`, `/api/factures`, `/api/purchase-orders`; comparison: `GET /api/factures/{id}/match`, `/to-invoice?bcId=`, `/month-check?projectId=&date=&ttc=` (T124), `GET|PUT /match-rule`, `GET /api/purchase-orders/match` and `/match/export` |
 | Known prices (T37 A9) | `GET /api/purchase-orders/known-prices`; back `purchase/price/KnownPriceQuery`; front `features/stock/order/`; spec `prix-fournisseur.md` |
 | Comparison (T23) | back `purchase/match/`: `Gaps` (pure rules), `InvoiceMatch` (asks and accepts), `InvoiceMonth` (date in a closed month, T124), `LineStateQuery` (list, Excel), `MatchRule` (rule of the company), `MatchAccess` (who may see an invoice or an order, out of the controller, BE-03). Front `features/stock/invoice/`. An invoice without order gets the gap `NO_ORDER` and follows the company rule (warn, reason, block); an excess is said once, on its line |

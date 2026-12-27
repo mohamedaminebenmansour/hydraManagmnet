@@ -271,6 +271,8 @@ export const PAGES: Routes = [
   { path: 'stock/emplacements', canActivate: [permGuard(PERM.STOCK_VIEW)],
     loadComponent: () => import('./features/stock/locations-admin.component').then(m => m.LocationsAdminComponent) },
   // Part 2.4 — BC / BL / Match UI
+  { path: 'stock/fournisseurs', canActivate: [permGuard(PERM.PURCHASE_READ)],
+    loadComponent: () => import('./features/stock/suppliers/suppliers.component').then(m => m.SuppliersComponent) },
   { path: 'stock/commandes', canActivate: [permGuard(PERM.PURCHASE_READ)],
     loadComponent: () => import('./features/stock/bc-list.component').then(m => m.BcListComponent) },
   { path: 'stock/commandes/new', canActivate: [permGuard(PERM.PURCHASE_WRITE)], canDeactivate: [leaveGuard],
