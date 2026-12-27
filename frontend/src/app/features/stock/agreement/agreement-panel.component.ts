@@ -1,12 +1,14 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, output, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MessageService } from 'primeng/api';
-import { Observable } from 'rxjs';
+import { Observable, switchMap } from 'rxjs';
 import { serverMessage } from '@app/core/services/bank.service';
 import { todayInTunis } from '@app/features/field/site-day-words';
 import { DateInputComponent } from '@app/shared/forms/date-input.component';
 import { dateText } from '@app/shared/forms/date-text';
 import { FieldComponent } from '@app/shared/forms/field.component';
+import { PAPER_LOST, PaperComponent, sendPaper } from '@app/shared/forms/paper.component';
 import { PickComponent, PickOption } from '@app/shared/forms/pick.component';
 import { AskService } from '@app/shared/ui/ask.service';
 import { ButtonComponent } from '@app/shared/ui/button.component';
@@ -19,7 +21,7 @@ const ANSWERS: { value: Answer | ''; label: string }[] = [
 /** One material shown to the client: what, when it left, what the client said. A new line asks the chantier and the article only. */
 @Component({
   selector: 'app-agreement-panel',
-  imports: [ButtonComponent, DateInputComponent, FieldComponent, PanelComponent, PickComponent],
+  imports: [ButtonComponent, DateInputComponent, FieldComponent, PanelComponent, PaperComponent, PickComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-panel [title]="row() ? row()!.item : 'Matériel à faire accepter'" [(open)]="open" [dirty]="dirty()">
@@ -49,6 +51,7 @@ const ANSWERS: { value: Answer | ''; label: string }[] = [
           <hydra-field [label]="answer() === 'REFUSED' || answer() === 'NOTED' ? 'Ce que le client a dit' : 'Remarque'" for="ag-note" [optional]="answer() !== 'REFUSED' && answer() !== 'NOTED'">
             <textarea #t id="ag-note" class="hy-input" rows="3" maxlength="500" [value]="note()" (input)="note.set(t.value)"></textarea></hydra-field>
         }
+        <hydra-paper inputId="ag-file" [url]="'/api/material-approvals/' + row()?.id + '/paper'" [has]="!!row()?.hasPaper" [canWrite]="!reads()" [(file)]="file" (fileChange)="dirty.set(true)" />
         @if (problem()) { <p class="bad" role="alert">{{ problem() }}</p> }
       </div>
       <ng-container ngProjectAs="[foot]">
@@ -95,6 +98,8 @@ export class AgreementPanelComponent {
   protected readonly answer = signal<Answer | ''>('');
   protected readonly answered = signal('');
   protected readonly note = signal('');
+  protected readonly file = signal<File | null>(null);
+  private readonly http = inject(HttpClient);
   private id = '';
 
   show(r: Agreement): void {
@@ -116,9 +121,11 @@ export class AgreementPanelComponent {
 
   private start(r: Agreement | null): void {
     this.row.set(r);
+    this.id = r?.id ?? '';
     for (const s of [this.brand, this.reference, this.sent, this.answered, this.note, this.problem]) s.set('');
     this.answer.set('');
     this.item.set(null);
+    this.file.set(null);
     this.dirty.set(false);
     this.open.set(true);
   }
@@ -145,14 +152,14 @@ export class AgreementPanelComponent {
 
   protected async remove(): Promise<void> {
     const r = this.row()!;
-    if (await this.ask.ask({ title: 'Retirer ce matériel ?', text: `${r.item} ne sera plus suivi sur ${r.project}.`, yes: 'Retirer', danger: true })) this.send(this.api.remove(r.id, r.version), 'Retiré');
+    if (await this.ask.ask({ title: 'Retirer ce matériel ?', text: `${r.item} ne sera plus suivi sur ${r.project}.`, yes: 'Retirer', danger: true })) this.send(this.api.remove(r.id, r.version), 'Retiré', false);
   }
 
-  private send(call: Observable<void>, done: string): void {
+  private send(call: Observable<void>, done: string, withFile = true): void {
     this.busy.set(true);
     this.problem.set('');
-    call.pipe(takeUntilDestroyed(this.gone)).subscribe({
-      next: () => { this.busy.set(false); this.dirty.set(false); this.open.set(false); this.msgs.add({ severity: 'success', summary: done }); this.saved.emit(); },
+    call.pipe(switchMap(() => sendPaper(this.http, `/api/material-approvals/${this.id}/paper`, withFile ? this.file() : null)), takeUntilDestroyed(this.gone)).subscribe({
+      next: kept => { this.busy.set(false); this.dirty.set(false); this.open.set(false); this.msgs.add(kept ? { severity: 'success', summary: done } : PAPER_LOST); this.saved.emit(); },
       error: e => { this.busy.set(false); this.problem.set(serverMessage(e, 'Rien n\'est enregistré. Réessayez.')); },
     });
   }

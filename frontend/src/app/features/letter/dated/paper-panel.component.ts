@@ -1,11 +1,13 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, output, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MessageService } from 'primeng/api';
-import { Observable } from 'rxjs';
+import { Observable, switchMap } from 'rxjs';
 import { serverMessage } from '@app/core/services/bank.service';
 import { DateInputComponent } from '@app/shared/forms/date-input.component';
 import { dateText } from '@app/shared/forms/date-text';
 import { FieldComponent } from '@app/shared/forms/field.component';
+import { PAPER_LOST, PaperComponent, sendPaper } from '@app/shared/forms/paper.component';
 import { HistoryComponent } from '@app/shared/history/history.component';
 import { AskService } from '@app/shared/ui/ask.service';
 import { ButtonComponent } from '@app/shared/ui/button.component';
@@ -15,7 +17,7 @@ import { ALL_KINDS, DatedPaper, KINDS, PaperApi, Site, leftText } from './papers
 /** One paper: which, of whom, until when. Renewed = its new day. A caution or a guarantee is only read here: a button opens its page. */
 @Component({
   selector: 'app-paper-panel',
-  imports: [ButtonComponent, DateInputComponent, FieldComponent, HistoryComponent, PanelComponent],
+  imports: [ButtonComponent, DateInputComponent, FieldComponent, HistoryComponent, PanelComponent, PaperComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-panel [title]="row() ? names[row()!.kind] : 'Nouveau papier à renouveler'" [(open)]="open" [dirty]="dirty()">
@@ -38,6 +40,7 @@ import { ALL_KINDS, DatedPaper, KINDS, PaperApi, Site, leftText } from './papers
           <hydra-field label="Numéro" for="dp-ref" [optional]="true"><input #n id="dp-ref" class="hy-input" maxlength="60" [value]="reference()" (input)="reference.set(n.value)" /></hydra-field>
           <hydra-field label="Note" for="dp-note" [optional]="true"><input #t id="dp-note" class="hy-input" maxlength="300" [value]="note()" (input)="note.set(t.value)" /></hydra-field>
         }
+        <hydra-paper inputId="dp-file" [url]="'/api/dated-papers/' + row()?.id + '/paper'" [has]="!!row()?.hasPaper" [canWrite]="!reads()" [(file)]="file" (fileChange)="dirty.set(true)" />
         @if (problem()) { <p class="bad" role="alert">{{ problem() }}</p> }
         @if (row()?.source === 'OWN') { <hydra-history kind="DATED_PAPER" [id]="row()!.id" [mark]="row()" /> }
       </div>
@@ -81,6 +84,8 @@ export class PaperPanelComponent {
   protected readonly remind = signal('30');
   protected readonly reference = signal('');
   protected readonly note = signal('');
+  protected readonly file = signal<File | null>(null);
+  private readonly http = inject(HttpClient);
   private id = '';
 
   show(r: DatedPaper | null, sites: Site[]): void {
@@ -95,6 +100,7 @@ export class PaperPanelComponent {
     this.reference.set(r?.reference ?? '');
     this.note.set(r?.note ?? '');
     this.problem.set('');
+    this.file.set(null);
     this.dirty.set(false);
     this.open.set(true);
   }
@@ -110,14 +116,14 @@ export class PaperPanelComponent {
 
   protected async stop(): Promise<void> {
     const r = this.row()!;
-    if (await this.ask.ask({ title: 'Ne plus suivre ce papier ?', text: `${this.names[r.kind]}, ${r.who} : HYDRA ne préviendra plus.`, yes: 'Ne plus suivre', danger: true })) this.send(this.api.close(r), 'Papier plus suivi');
+    if (await this.ask.ask({ title: 'Ne plus suivre ce papier ?', text: `${this.names[r.kind]}, ${r.who} : HYDRA ne préviendra plus.`, yes: 'Ne plus suivre', danger: true })) this.send(this.api.close(r), 'Papier plus suivi', false);
   }
 
-  private send(call: Observable<void>, done: string): void {
+  private send(call: Observable<void>, done: string, withFile = true): void {
     this.busy.set(true);
     this.problem.set('');
-    call.pipe(takeUntilDestroyed(this.gone)).subscribe({
-      next: () => { this.busy.set(false); this.dirty.set(false); this.open.set(false); this.msgs.add({ severity: 'success', summary: done }); this.saved.emit(); },
+    call.pipe(switchMap(() => sendPaper(this.http, `/api/dated-papers/${this.id}/paper`, withFile ? this.file() : null)), takeUntilDestroyed(this.gone)).subscribe({
+      next: kept => { this.busy.set(false); this.dirty.set(false); this.open.set(false); this.msgs.add(kept ? { severity: 'success', summary: done } : PAPER_LOST); this.saved.emit(); },
       error: e => { this.busy.set(false); this.problem.set(serverMessage(e, 'Rien n\'est enregistré. Réessayez.')); },
     });
   }

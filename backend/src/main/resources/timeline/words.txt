@@ -590,6 +590,7 @@ cancelled_at = Retiré le | time
 cancelled_by = Retiré par | ref:app_user
 
 [dated_paper] Papier à renouveler (title = who)
+document_id = Papier joint | file
 kind = Papier | INSURANCE:Assurance, TAX:Attestation fiscale, SOCIAL:Attestation CNSS, APPROVAL:Agrément de l'entreprise, MACHINE:Visite d'un engin, PERMIT:Autorisation, OTHER:Autre papier
 who = De qui
 reference = Numéro
@@ -1261,6 +1262,7 @@ sort_order = -
 stopped_at = Retirée le | time
 
 [material_approval] Agrément de matériel (title = item_id)
+document_id = Papier joint | file
 item_id = Matériel | ref:stock_item
 brand = Marque ou fournisseur
 reference = Dossier

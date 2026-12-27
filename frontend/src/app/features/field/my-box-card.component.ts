@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, injec
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { CountDialogComponent } from '@app/features/cash/count/count-dialog.component';
+import { ArabicComponent } from '@app/shared/ui/arabic.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
@@ -21,7 +22,7 @@ export function lineWords(l: MyBoxLine): { title: string; detail: string } {
 /** One box I hold: what waits for me, the count, and the lines, twenty at a time. */
 @Component({
   selector: 'app-my-box-card',
-  imports: [DatePipe, RouterLink, ButtonComponent, CountDialogComponent, ErrorComponent, IconComponent, MoneyComponent, MyBoxTodoComponent, StatusComponent],
+  imports: [DatePipe, RouterLink, ArabicComponent, ButtonComponent, CountDialogComponent, ErrorComponent, IconComponent, MoneyComponent, MyBoxTodoComponent, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section [attr.aria-label]="box().name">
@@ -47,7 +48,7 @@ export function lineWords(l: MyBoxLine): { title: string; detail: string } {
       </div>
       <app-my-box-todo [box]="box()" (changed)="changed.emit()" />
       @if (!box().countFirst) {
-        <h3>Entrées et sorties</h3>
+        <h3>Entrées et sorties<hydra-ar of="Entrées et sorties" /></h3>
         @if (error()) { <hydra-error text="Impossible de charger les lignes." (retry)="load(page())" /> }
         @if (lines(); as p) {
           <ul [attr.aria-busy]="loading()">

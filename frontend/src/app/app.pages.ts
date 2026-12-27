@@ -190,6 +190,8 @@ export const PAGES: Routes = [
     loadComponent: () => import('./features/field/days.component').then(m => m.DaysComponent) },
   { path: 'fiches/:projectId/:day', canActivate: [permGuard(PERM.SITE_DAY_READ)],
     loadComponent: () => import('./features/field/day-page.component').then(m => m.DayPageComponent) },
+  { path: 'rapport/:projectId/:month', canActivate: [permGuard(PERM.SITE_DAY_READ)],
+    loadComponent: () => import('./features/field/month-report.component').then(m => m.MonthReportComponent) },
   // T164: « J'ai besoin de… »
   { path: 'besoins', canActivate: [permGuard(PERM.FIELD_CREATE, PERM.FIELD_CHECK, PERM.STOCK_MOVE, PERM.PURCHASE_WRITE, PERM.SITE_DAY_READ)],
     loadComponent: () => import('./features/need/needs.component').then(m => m.NeedsComponent) },
@@ -247,6 +249,8 @@ export const PAGES: Routes = [
     loadComponent: () => import('./features/stock/exit/exits.component').then(m => m.ExitsComponent) },
   { path: 'stock/sorties/new', canActivate: [permGuard(PERM.STOCK_MOVE)], data: { form: true },
     loadComponent: () => import('./features/stock/exit/exits.component').then(m => m.ExitsComponent) },
+  { path: 'stock/non-pose', canActivate: [permGuard(PERM.STOCK_VIEW)],
+    loadComponent: () => import('./features/stock/unlaid/unlaid.component').then(m => m.UnlaidComponent) },
   { path: 'stock/chez-qui', canActivate: [permGuard(PERM.STOCK_VIEW)],
     loadComponent: () => import('./features/stock/holder/hands-list.component').then(m => m.HandsListComponent) },
   { path: 'stock/chez-qui/:id', canActivate: [permGuard(PERM.STOCK_VIEW)],
@@ -267,6 +271,8 @@ export const PAGES: Routes = [
   { path: 'stock/emplacements', canActivate: [permGuard(PERM.STOCK_VIEW)],
     loadComponent: () => import('./features/stock/locations-admin.component').then(m => m.LocationsAdminComponent) },
   // Part 2.4 — BC / BL / Match UI
+  { path: 'stock/fournisseurs', canActivate: [permGuard(PERM.PURCHASE_READ)],
+    loadComponent: () => import('./features/stock/suppliers/suppliers.component').then(m => m.SuppliersComponent) },
   { path: 'stock/commandes', canActivate: [permGuard(PERM.PURCHASE_READ)],
     loadComponent: () => import('./features/stock/bc-list.component').then(m => m.BcListComponent) },
   { path: 'stock/commandes/new', canActivate: [permGuard(PERM.PURCHASE_WRITE)], canDeactivate: [leaveGuard],

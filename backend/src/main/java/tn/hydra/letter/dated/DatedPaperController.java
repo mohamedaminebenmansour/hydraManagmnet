@@ -1,6 +1,9 @@
 package tn.hydra.letter.dated;
 
+import org.springframework.core.io.Resource;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -13,7 +16,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 import tn.hydra.common.ExcelTable;
+import tn.hydra.document.service.DownloadFile;
 
 import java.util.UUID;
 
@@ -62,5 +67,18 @@ public class DatedPaperController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void close(@PathVariable UUID id, @RequestParam int version, Authentication auth) {
         papers.close(papers.me(auth), id, version);
+    }
+
+    @PostMapping(value = "/{id}/paper", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize(WRITE)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void keepPaper(@PathVariable UUID id, @RequestParam MultipartFile file, Authentication auth) {
+        papers.keepPaper(auth, id, file);
+    }
+
+    @GetMapping("/{id}/paper")
+    public ResponseEntity<Resource> paper(@PathVariable UUID id, Authentication auth) {
+        DownloadFile f = papers.paper(auth, id);
+        return ResponseEntity.ok().contentType(MediaType.parseMediaType(f.contentType())).cacheControl(CacheControl.noStore()).header("Content-Disposition", "inline").body(f.resource());
     }
 }

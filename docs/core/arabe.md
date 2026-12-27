@@ -19,5 +19,5 @@ Code: `core/arabic.service.ts` (the choice; the list is loaded only when asked),
 a panel, buttons, tabs, the menus, states, labels of fields, photos, the home tiles, « Nos gens », people and machines of « Fiche du jour », « J'ai besoin de… ».
 Tests: `core/arabic.spec.ts` (every word a site role presses is in the list).
 
-Open: question P-03 of `docs/plan-metier/52` proposed Arabic *first* for the site. Here French stays first; the owner may still choose. The phone app is not changed. The kinds of problem come
-from the server and stay in French.
+Open: question P-03 of `docs/plan-metier/52` proposed Arabic *first* for the site. Here French stays first; the owner may still choose. The phone app is not changed. T248: the kinds of problem, the week, « Ma caisse » and the stops
+are in the list too. A word written by the company (its own causes, its own trades) stays in French, and so do the choices inside a drop-down list.

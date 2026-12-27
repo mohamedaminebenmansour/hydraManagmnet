@@ -8,7 +8,7 @@ import { ListParams } from '@app/shared/list/list-state';
 export type PaperState = 'ENDED' | 'SOON' | 'FINE';
 export interface DatedPaper {
   id: string; source: 'OWN' | 'CAUTION' | 'GUARANTEE'; targetId: string | null; projectId: string | null; project: string | null; kind: string; who: string; reference: string | null; endsOn: string;
-  remindDays: number; note: string | null; days: number; state: PaperState; canWrite: boolean; version: number;
+  remindDays: number; note: string | null; days: number; state: PaperState; canWrite: boolean; version: number; hasPaper?: boolean;
 }
 export interface Site { id: string; name: string }
 export interface PaperPage { items: DatedPaper[]; total: number; ended: number; soon: number; sites: Site[]; writes: Site[]; canAdd: boolean }

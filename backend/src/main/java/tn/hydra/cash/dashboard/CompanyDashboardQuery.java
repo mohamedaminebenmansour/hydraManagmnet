@@ -32,6 +32,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import java.util.function.Function;
 
 /**
@@ -146,6 +147,12 @@ public class CompanyDashboardQuery {
         if (owed != null && owed.amount().signum() > 0) {
             sentence = new ArrayList<>(sentence);
             sentence.add(DashboardWords.owed(owed.amount(), owed.markets()));
+        }
+        String loss = DashboardWords.losses(sites.stream().filter(s -> markets.get(s.id()) != null && markets.get(s.id()).atEnd() != null && markets.get(s.id()).atEnd().amount().signum() < 0)
+                .collect(Collectors.toMap(Site::name, s -> markets.get(s.id()).atEnd().amount(), BigDecimal::min)));
+        if (loss != null) {
+            sentence = new ArrayList<>(sentence);
+            sentence.add(loss);
         }
         return new Company(today, sentence, !flows.seesAll(me), m, month, toPay, watch, decisions, waiting.size(), sites, rules.siteLimit(me.getOrgId()), seesCost,
                 plan.low(), plan.weeks(), owed, sources);

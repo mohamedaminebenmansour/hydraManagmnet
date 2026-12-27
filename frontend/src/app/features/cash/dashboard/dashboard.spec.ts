@@ -124,6 +124,14 @@ describe('Chantier dashboard: the client and the margin (T43)', () => {
     expect(el.querySelector('[data-figure="Reste à encaisser"] a')!.getAttribute('href')).toBe('/marches/m1');
   });
 
+  it('says what stays at the end as a forecast, with its rule of three, and stays silent when it is too early (T244)', () => {
+    const end = flat(show({ account: { ...account, atEnd: { amount: -2000, percent: -10, works: 20000, cost: 22000, done: 45 } } }).querySelector('[data-figure="À la fin (prévision)"]')!.textContent!);
+    expect(end).toContain('2 000,000');
+    expect(end).toContain('Si le reste coûte comme le début : 20 000,000 TND de travaux − 22 000,000 TND de coûts. Calculé sur 45 % des travaux');
+    TestBed.resetTestingModule();
+    expect(flat(show({ account }).querySelector('[data-figure="À la fin (prévision)"]')!.textContent!)).toContain('Pas encore');
+  });
+
   it('no margin without the right to the costs, and a word before the first décompte', () => {
     expect(show({ account: { ...account, margin: null }, seesCost: false }).querySelector('[data-figure="Marge HT"]')).toBeNull();
     TestBed.resetTestingModule();

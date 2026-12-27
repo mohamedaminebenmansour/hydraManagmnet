@@ -4,9 +4,13 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 import tn.hydra.audit.EventLogService;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.common.ExcelTable;
+import tn.hydra.document.domain.DocType;
+import tn.hydra.document.service.DownloadFile;
+import tn.hydra.document.service.PaperFiles;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.exception.ResourceNotFoundException;
 import tn.hydra.user.AppUser;
@@ -29,7 +33,7 @@ import java.util.UUID;
 public class MaterialApprovals {
 
     /** state TO_SEND, WAITING, or the answer. days: how long the client has had it, null = nothing waits. */
-    public record Row(UUID id, UUID projectId, String project, UUID itemId, String item, String brand, String reference, LocalDate sentOn, String state, LocalDate answeredOn, String note, Long days, boolean canWrite, int version) {}
+    public record Row(UUID id, UUID projectId, String project, UUID itemId, String item, String brand, String reference, LocalDate sentOn, String state, LocalDate answeredOn, String note, Long days, boolean canWrite, int version, boolean hasPaper) {}
 
     public record Choice(UUID id, String name) {}
 
@@ -57,11 +61,13 @@ public class MaterialApprovals {
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
     private final EventLogService audit;
+    private final PaperFiles papers;
 
-    public MaterialApprovals(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit) {
+    public MaterialApprovals(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit, PaperFiles papers) {
         this.jdbc = jdbc;
         this.users = users;
         this.audit = audit;
+        this.papers = papers;
     }
 
     public AppUser me(Authentication auth) {
@@ -118,6 +124,26 @@ public class MaterialApprovals {
         audit.log("MATERIAL_APPROVAL_CHANGED", "material_approval", id, "{\"answer\":" + (c.answer() == null ? "null" : "\"" + c.answer() + "\"") + "}");
     }
 
+    /** T246 (AG7): the paper of the line. A new one takes its place; the old one stays in the documents of the chantier. */
+    @Transactional
+    public void keepPaper(Authentication auth, UUID id, MultipartFile file) {
+        AppUser me = me(auth);
+        UUID project = project(me, id);
+        writer(me, project);
+        String item = jdbc.queryForObject("select i.name from material_approval a join stock_item i on i.id = a.item_id where a.id = ? and a.org_id = ? for no key update of a", String.class, id, me.getOrgId());
+        UUID doc = papers.keep(auth, project, "02_TECH.FICHES", "Agrément : " + (item.length() > 180 ? item.substring(0, 180) : item), DocType.AUTRE, file);
+        jdbc.update("update material_approval set document_id = ?, updated_by = ?, updated_at = now() where id = ? and org_id = ?", doc, me.getId(), id, me.getOrgId());
+        audit.log("MATERIAL_APPROVAL_PAPER", "material_approval", id, "{}");
+    }
+
+    /** Read with the right of the line. */
+    @Transactional(readOnly = true)
+    public DownloadFile paper(Authentication auth, UUID id) {
+        AppUser me = me(auth);
+        return papers.open(me.getOrgId(), jdbc.queryForList("select document_id from material_approval where id = ? and org_id = ? and document_id is not null and (? or hydra_sees_project(project_id, ?, 'PURCHASE_READ'))",
+                UUID.class, id, me.getOrgId(), Boolean.TRUE.equals(me.getIsOwner()), me.getId()).stream().findFirst().orElseThrow(MaterialApprovals::notFound));
+    }
+
     /** An answer of the client is a fact: it is corrected, never removed. */
     @Transactional
     public void remove(AppUser me, UUID id, int version) {
@@ -148,12 +174,12 @@ public class MaterialApprovals {
         all.add(from);
         LocalDate today = LocalDate.now(TUNIS);
         return jdbc.query("select a.id, a.project_id, p.name, a.item_id, i.name, a.brand, a.reference, a.sent_on, " + STATE + ", a.answered_on, a.note, "
-                + "(? or hydra_sees_project(a.project_id, ?, 'PURCHASE_WRITE') and hydra_has_permission(?, 'PURCHASE_WRITE')), a.version" + where
+                + "(? or hydra_sees_project(a.project_id, ?, 'PURCHASE_WRITE') and hydra_has_permission(?, 'PURCHASE_WRITE')), a.version, a.document_id is not null" + where
                 + " order by array_position(array['WAITING','TO_SEND','REFUSED','NOTED','ACCEPTED'], " + STATE + "), a.sent_on nulls last, i.name, a.id limit ? offset ?", (rs, n) -> {
             LocalDate sent = rs.getObject(8, LocalDate.class);
             String state = rs.getString(9);
             return new Row(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getObject(4, UUID.class), rs.getString(5), rs.getString(6), rs.getString(7), sent, state,
-                    rs.getObject(10, LocalDate.class), rs.getString(11), "WAITING".equals(state) ? ChronoUnit.DAYS.between(sent, today) : null, rs.getBoolean(12), rs.getInt(13));
+                    rs.getObject(10, LocalDate.class), rs.getString(11), "WAITING".equals(state) ? ChronoUnit.DAYS.between(sent, today) : null, rs.getBoolean(12), rs.getInt(13), rs.getBoolean(14));
         }, all.toArray());
     }
 

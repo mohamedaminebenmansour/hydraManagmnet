@@ -1,14 +1,24 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, DestroyRef, computed, inject, input, signal, viewChild } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
+import { Subject, catchError, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
+import { AuthService } from '@app/core/auth.service';
 import { Found, Place, searchPages } from '@app/core/modules/places';
+import { recentPages } from '@app/core/recent-pages';
 import { ProjectService } from '@app/core/services/project.service';
 import { IconComponent } from '@app/shared/ui/icon.component';
 
 const MAX = 9;
+/** The rest is for the server: one letter says nothing. */
+const LEAST = 2;
+/** What the server found: a record, with the address of its page. */
+interface Hit { kind: string; label: string; detail: string | null; path: string }
 
 /**
  * « Ctrl K »: go to a page or a chantier by typing a few letters. The old names work too (« Trésorerie » → Argent),
  * and only what the person may open is listed.
+ * T242: a number, a name or an amount finds the record itself. T243: before a word is typed, the last pages opened here.
  */
 @Component({
   selector: 'app-page-finder',
@@ -16,15 +26,16 @@ const MAX = 9;
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown)': 'shortcut($event)' },
   template: `
-    <button type="button" class="seek" (click)="show()"><hydra-icon name="search" /><span>Aller à…</span><kbd>Ctrl K</kbd></button>
-    <dialog #box aria-label="Aller à une page" (click)="beside($event)" (close)="open.set(false)">
+    <button type="button" class="seek" (click)="show()"><hydra-icon name="search" /><span>Chercher…</span><kbd>Ctrl K</kbd></button>
+    <dialog #box aria-label="Chercher" (click)="beside($event)" (close)="open.set(false)">
       @if (open()) {
         <div class="field">
           <hydra-icon name="search" />
-          <input #field type="text" role="combobox" aria-label="Page ou chantier" aria-expanded="true" aria-controls="finder-list" autocomplete="off"
+          <input #field type="text" role="combobox" aria-label="Page, chantier, numéro, nom ou montant" aria-expanded="true" aria-controls="finder-list" autocomplete="off"
                  [attr.aria-activedescendant]="results().length ? 'finder-' + at() : null"
-                 placeholder="Page ou chantier" [value]="query()" (input)="type(field.value)" (keydown)="keys($event)" />
+                 placeholder="Page, numéro, nom, montant…" [value]="query()" (input)="type(field.value)" (keydown)="keys($event)" />
         </div>
+        @if (!query().trim() && recents().length) { <h2>Dernières pages ouvertes</h2> }
         <div id="finder-list" role="listbox" aria-label="Résultats">
           @for (r of results(); track r.path; let i = $index) {
             <div role="option" [id]="'finder-' + i" [class.on]="i === at()" [attr.aria-selected]="i === at()" (click)="go(r)">
@@ -32,7 +43,9 @@ const MAX = 9;
             </div>
           }
         </div>
-        @if (!results().length) { <p role="status">Aucune page ni chantier de ce nom.</p> }
+        @if (searching()) { <p role="status">Recherche…</p> }
+        @else if (failed()) { <p role="alert">La recherche des fiches ne répond pas. Les pages restent trouvées.</p> }
+        @else if (!results().length) { <p role="status">Rien ne porte ce nom, ce numéro ni ce montant, ou vous n'y avez pas accès.</p> }
       }
     </dialog>
   `,
@@ -57,6 +70,7 @@ const MAX = 9;
     [role=option]:hover { background: var(--hy-ground); }
     .on, .on:hover { background: var(--hy-brand-soft); }
     em { font-style: normal; font-size: var(--hy-text-s); color: var(--hy-ink-2); }
+    h2 { margin: 0; padding: var(--hy-3) var(--hy-4) 0; color: var(--hy-ink-2); font-size: var(--hy-text-s); font-weight: 600; }
     p { margin: 0; padding: var(--hy-4); color: var(--hy-ink-2); }
     @media (max-width: 860px) { kbd { display: none; } }
   `,
@@ -74,16 +88,42 @@ export class PageFinderComponent {
   private readonly router = inject(Router);
   private readonly projectService = inject(ProjectService);
 
+  protected readonly recents = signal<Found[]>([]);
+  private readonly records = signal<Found[]>([]);
+  protected readonly searching = signal(false);
+  protected readonly failed = signal(false);
+  private readonly asked = new Subject<string>();
+  private readonly http = inject(HttpClient);
+  private readonly auth = inject(AuthService);
+
+  constructor() {
+    this.asked.pipe(debounceTime(250), distinctUntilChanged(), switchMap(q => q.length < LEAST ? of<Hit[]>([]) : this.http.get<Hit[]>('/api/find', { params: { q } }).pipe(catchError(() => of(null)))),
+      takeUntilDestroyed(inject(DestroyRef))).subscribe(list => {
+      this.searching.set(false);
+      this.failed.set(list === null);
+      this.records.set((list ?? []).map(h => ({ label: h.label, detail: [h.kind, h.detail].filter(Boolean).join(', '), path: h.path })));
+    });
+  }
+
   protected readonly results = computed<Found[]>(() => {
     const q = this.query();
+    if (!q.trim() && this.recents().length) return this.recents();
+    const pages = this.found(q);
+    // A number matches no page, so the record is first; a common word keeps its pages on top.
+    return this.records().length ? [...pages.slice(0, 4), ...this.records()] : pages;
+  });
+
+  private found(q: string): Found[] {
     const pages = searchPages(this.places(), q);
     const wanted = q.trim().toLowerCase();
     const sites = wanted ? (this.projects() ?? []).filter(p => p.label.toLowerCase().includes(wanted)) : [];
     return [...pages.slice(0, sites.length ? MAX - 3 : MAX), ...sites].slice(0, MAX);
-  });
+  }
 
   show(): void {
     this.query.set('');
+    this.records.set([]);
+    this.recents.set(recentPages(this.auth.me()?.id));
     this.at.set(0);
     this.open.set(true);
     const box = this.box().nativeElement;
@@ -105,8 +145,13 @@ export class PageFinderComponent {
   }
 
   protected type(text: string): void {
+    const q = text.trim();
     this.query.set(text);
     this.at.set(0);
+    this.records.set([]);
+    this.failed.set(false);
+    this.searching.set(q.length >= LEAST);
+    this.asked.next(q);
   }
 
   protected keys(e: KeyboardEvent): void {
@@ -123,7 +168,7 @@ export class PageFinderComponent {
 
   protected go(r: Found): void {
     this.box().nativeElement.close();
-    void this.router.navigate([r.path], { queryParams: r.params });
+    void (r.params ? this.router.navigate([r.path], { queryParams: r.params }) : this.router.navigateByUrl(r.path));
   }
 
   protected beside(e: MouseEvent): void {

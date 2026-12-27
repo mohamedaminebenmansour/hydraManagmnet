@@ -13,6 +13,7 @@ import { ArticleDoc, ArticlePage, ArticlePageApi, docLink, share } from './artic
 import { ArticleGapsComponent, QuantitiesApi, QuantityRow } from './article-gaps.component';
 import { ArticlePictureComponent } from './article-picture.component';
 import { qtyText } from './article-hand.api';
+import { PriceElsewhereComponent } from './price-elsewhere.component';
 
 /**
  * T115 « Page d'un article » (docs/modules/project/page-article.md): planned, laid, billed, spent, hours, material and payments of one article of the bordereau.
@@ -20,7 +21,7 @@ import { qtyText } from './article-hand.api';
  */
 @Component({
   selector: 'app-article-page',
-  imports: [ArticleGapsComponent, ArticlePictureComponent, ButtonComponent, ErrorComponent, IconComponent, MoneyComponent, PageComponent, RouterLink],
+  imports: [ArticleGapsComponent, ArticlePictureComponent, ButtonComponent, ErrorComponent, IconComponent, MoneyComponent, PageComponent, RouterLink, PriceElsewhereComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (failed()) { <hydra-page title="Article"><hydra-error text="Impossible de lire cet article." (retry)="load()" /></hydra-page> }
@@ -126,6 +127,7 @@ import { qtyText } from './article-hand.api';
               </tbody></table></div>
             </section>
           }
+          <app-price-elsewhere [projectId]="p.head.projectId" [articleId]="p.head.articleId" />
           <app-article-picture [projectId]="p.head.projectId" [articleId]="p.head.articleId" />
         </div>
       </hydra-page>

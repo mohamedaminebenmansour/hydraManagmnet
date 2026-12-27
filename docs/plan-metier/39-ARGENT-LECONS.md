@@ -483,6 +483,24 @@ The days late on our side are proposed with the sheets of these days, and a pers
 
 **D319 (26/12/2026, T230)**: Arabic is a second word under the French one, by choice and by device, never a second version of a page: one button has one name for everybody. A word nobody translated stays in French.
 
+**D320 (27/12/2026, T242, T243)**: one box searches everything, and each kind of record asks the right of its own list: the search never opens wider than the pages. No amount is written in a result.
+
+**D321 (27/12/2026, T244)**: « À la fin » is a rule of three on the margin of today, always called a forecast, silent when less than a tenth is billed. HYDRA does not guess; the conducteur knows if the hard part is before or behind.
+
+**D322 (27/12/2026, T145)**: the material not laid on a day is stores + hands − laid, at the last known price, with what is not known said on the line. The accountant keeps the choice of the method (Y-16).
+
+**D323 (27/12/2026, T246)**: a line that speaks of a paper holds the paper: one file, the last one, read with the right of the line and not of the folder. No second place where papers live: it is a document of the chantier.
+
+**D324 (27/12/2026, T239)**: the file for the client is read before it is downloaded, and HYDRA never sends it. It holds what is good and accepted; what is missing is said, never hidden.
+
+**D325 (27/12/2026, T245)**: the report of the month counts only accepted quantities and says how many wait; it holds no amount and no name of a worker. A test not conform stays in it.
+
+**D326 (27/12/2026, T247)**: suppliers are shown by facts (late, refused, dearer) and never by a mark; an order without a promised day is not judged, and it is said.
+
+**D327 (27/12/2026, T240)**: a price elsewhere is shown only for the same words and the same unit, with its quantity and its day; no calculation uses it.
+
+**D328 (27/12/2026, T248)**: a word the company wrote itself is never translated: only the words HYDRA brings have an Arabic one.
+
 **D254 (24/12/2026, owner's yes to small fixes before the trial, recommended option taken, T127)**: on the phone of the site, the act done most is first and wide, everything else stays one press away; every form of the site has the same panel, photo button,
 save button over the whole width and sentences in French; a form says what is missing when it is pressed, instead of a grey button. « Recevoir » is one press and proposes what is left of the order. In the browser nothing is promised without network: the application of the
 phone will do it. `docs/modules/purchase/receptions.md` RC5 to RC8, `docs/modules/field/README.md`.

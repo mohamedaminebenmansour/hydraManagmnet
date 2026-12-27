@@ -18,6 +18,7 @@ One page per article of the bordereau: planned, done, billed, spent, hours, who 
 - **PA8 — Material** = the recipe of the article for 1 unit × planned quantity. « Reçu » is for the whole chantier and says so: a stock exit has no article yet.
 - **PA9 — No planned cost** yet: the estimate per article is a later step (`docs/plan-metier/40`).
 - **PA10 — « Image sur le téléphone »** (T140): the only thing changed here, with the right to change the chantier (`docs/modules/field/images-telephone.md`).
+- **PA11 — « Ce prix ailleurs »** (T240): the same work on the other chantiers, rules in `prix-ailleurs.md`.
 
 ## 3. Where
 Back `article/ArticlePageQuery`, `GET /api/projects/{id}/articles/{articleId}`. Front `features/projects/article-page.component.ts`, `/projects/:id/articles/:articleId`. No table, no new right.

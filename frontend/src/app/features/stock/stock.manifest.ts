@@ -24,6 +24,8 @@ export const STOCK_MANIFEST: ModuleManifest = {
       tab: { place: 'achats', label: 'À comparer', order: 7 } },
     { label: 'Agréments', icon: 'pi-verified', path: '/stock/agrements', perm: PERM.PURCHASE_READ, color: 'var(--hy-brand)', order: 97,
       tab: { place: 'achats', label: 'Agréments', order: 8 } },
+    { label: 'Nos fournisseurs', icon: 'pi-truck', path: '/stock/fournisseurs', perm: PERM.PURCHASE_READ, color: 'var(--hy-brand)', order: 98,
+      tab: { place: 'achats', label: 'Nos fournisseurs', order: 9, more: true } },
     { label: 'Stock par emplacement', icon: 'pi-box', path: '/stock/stocks', perm: PERM.STOCK_VIEW, color: 'var(--hy-brand)', order: 81,
       tab: { place: 'stock', label: 'En stock', order: 2 } },
     { label: 'Mouvements de stock', icon: 'pi-history', path: '/stock/mouvements', perm: PERM.STOCK_VIEW, color: 'var(--hy-brand)', order: 82,
@@ -36,5 +38,7 @@ export const STOCK_MANIFEST: ModuleManifest = {
       tab: { place: 'stock', label: 'Articles', order: 6 } },
     { label: 'Emplacements', icon: 'pi-map-marker', path: '/stock/emplacements', perm: PERM.STOCK_VIEW, color: 'var(--hy-brand)', order: 84,
       tab: { place: 'stock', label: 'Emplacements', order: 7 } },
+    { label: 'Non posé (inventaire)', icon: 'pi-box', path: '/stock/non-pose', perm: PERM.STOCK_VIEW, color: 'var(--hy-brand)', order: 85,
+      tab: { place: 'stock', label: 'Non posé', order: 8, more: true } },
   ]
 };

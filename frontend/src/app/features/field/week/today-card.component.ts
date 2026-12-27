@@ -1,17 +1,18 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ArabicComponent } from '@app/shared/ui/arabic.component';
 import { ListRowComponent } from '@app/shared/ui/list-row.component';
 import { WeekApi, WeekToday } from './week.api';
 
 /** T228 « Prévu aujourd'hui »: the work of my team, or of my chantiers, that the week promised. What misses something is first. Nothing to say = no card. */
 @Component({
   selector: 'app-week-today',
-  imports: [ListRowComponent],
+  imports: [ArabicComponent, ListRowComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class.none]': '!lines().length && !empty().length' },
   template: `
     @if (lines().length || empty().length) {
-      <h2>Prévu aujourd'hui</h2>
+      <h2>Prévu aujourd'hui<hydra-ar of="Prévu aujourd'hui" /></h2>
       @for (l of lines(); track $index) { <hydra-list-row icon="work" [title]="l.what" [detail]="l.detail" [late]="l.late" link="/semaine" [params]="l.params" /> }
       @for (e of empty(); track e.id) { <hydra-list-row icon="month" [title]="e.name" detail="La semaine n'est pas encore écrite" link="/semaine" [params]="{ chantier: e.id }" /> }
       @if (more(); as n) { <hydra-list-row icon="month" title="Toute la semaine" [count]="n" link="/semaine" /> }
