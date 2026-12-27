@@ -23,6 +23,7 @@ Files, revisions, folders and file storage (disk or S3).
   (`DocumentService.assertMayChange`). A reader who cannot open the folder gets 404, like everywhere.
 - Kinds of file: `FileTypes` only, for a new file and for a revision. The server decides the kind from the name, never from what the sender says.
 - What a person types (revision, code of the chantier) goes into a file name only through `FilenameBuilder`.
+- The documents of a folder are a `hydra-grid`, like the register; what changes a document (revision, delete) is on the page of the document only (T300).
 - Red banner « Stockage temporaire » = files are lost at each deployment: configure S3 first.
 
 ## 4. Read next, in this order
@@ -37,4 +38,3 @@ Files over 400 lines (18/12/2026). Do not make them longer: put new logic in a n
 | File | Lines |
 |---|---|
 | `DocumentService.java` | 486 |
-| `documents.component.ts` | 427 |

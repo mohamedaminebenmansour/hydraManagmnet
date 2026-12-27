@@ -40,72 +40,9 @@
         }
       </ul>
     }
-    <div class="panel">
-      @if (documentsError()) {
-        <app-load-error message="Impossible de charger les documents de ce dossier." (retry)="loadDocuments()" />
-      } @else if (documents().length) {
-        <div class="dtable">
-          <div class="dthead drow">
-            <span class="c-ref">Référence</span>
-            <span class="c-name">Titre</span>
-            <span class="c-type">Type</span>
-            <span class="c-rev">Rév.</span>
-            <span class="c-status">Statut</span>
-            <span class="c-tags">Tags</span>
-            <span class="c-date">Date</span>
-            <span class="c-actions"></span>
-          </div>
-          @for (d of documents(); track d.id) {
-            <div class="drow">
-              <span class="c-ref"><span class="ref">{{ d.reference }}</span></span>
-              <span class="c-name">
-                <span class="doc-disc" [style.background]="dv(d.docType).soft" [style.color]="dv(d.docType).color">
-                  <i class="pi" [class]="dv(d.docType).icon"></i>
-                </span>
-                <span class="dname" (click)="view(d)">{{ d.title }}</span>
-              </span>
-              <span class="c-type">
-                <span class="type-tag" [style.background]="dv(d.docType).soft" [style.color]="dv(d.docType).color">
-                  {{ typeLabel(d.docType) }}
-                </span>
-              </span>
-              <span class="c-rev">
-                @if (d.currentRev) {
-                  <span class="ver-pill" title="Dernière version">
-                    <i class="pi pi-check-circle"></i> {{ d.currentRev }}
-                  </span>
-                } @else { <span class="muted">—</span> }
-                @if (d.revisionCount > 1) { <span class="count">×{{ d.revisionCount }}</span> }
-              </span>
-              <span class="c-status">
-                <span class="st-pill" [style.background]="dsv(d.status).soft" [style.color]="dsv(d.status).color">
-                  <i class="pi" [class]="dsv(d.status).icon"></i> {{ statusLabel(d.status) }}
-                </span>
-              </span>
-              <span class="c-tags">
-                @for (t of d.tags.slice(0, 2); track t) { <p-chip [label]="t" /> }
-                @if (d.tags.length > 2) { <span class="muted">+{{ d.tags.length - 2}}</span> }
-              </span>
-              <span class="c-date">{{ fmtDate(d.createdAt) }}</span>
-              <span class="c-actions">
-                <!-- PHASE-B-DOC-ACTIONS-UX: compact variant for the table row -->
-                <hydra-button [label]="'Voir ' + d.reference" icon="read" kind="quiet" (press)="view(d)" />
-                <app-document-file-actions [documentId]="d.id" [autoLoadLatest]="true"
-                                           variant="compact" />
-                @if (canUpload()) {
-                  <hydra-button [label]="'Nouvelle révision ' + d.reference" icon="retry" kind="quiet" (press)="openRev(d)" />
-                }
-                @if (canDelete()) {
-                  <hydra-button [label]="'Supprimer ' + d.reference" icon="remove" kind="quiet" (press)="confirmRemove(d)" />
-                }
-              </span>
-            </div>
-          }
-        </div>
-      } @else {
-        <app-empty-state icon="pi pi-file" message="Aucun document dans ce dossier."></app-empty-state>
-      }
-    </div>
+    <!-- The same list as « Registre des documents »: a row opens the document, where its file, its revisions and « Supprimer » are (T300). -->
+    <hydra-grid [columns]="columns" [rows]="rows()" [total]="total()" [page]="page()" [size]="size" [error]="documentsError()" [statusVisual]="dsv"
+                emptyText="Aucun document dans ce dossier." (rowClick)="view($event)" (pageChange)="toPage($event)" (retry)="loadDocuments()" />
   }
 }
 
@@ -173,46 +110,5 @@
   </div>
   <ng-template pTemplate="footer">
     <hydra-button label="Fermer" kind="quiet" [disabled]="uploading()" (press)="showUploadDialog = false" />
-  </ng-template>
-</p-dialog>
-
-<!-- New revision -->
-<p-dialog [(visible)]="showRevDialog" [modal]="true" [style]="{ width: '480px' }"
-          [header]="'Nouvelle révision — ' + (revTarget?.reference ?? '')" [draggable]="false">
-  <div class="dlg-form">
-    <div class="field">
-      <label>Révision (optionnel)</label>
-      <input pInputText class="inp" placeholder="auto : bump suivant" [(ngModel)]="revLabel" [disabled]="uploading()" />
-    </div>
-    <div class="field">
-      <label>Note de changement (optionnel)</label>
-      <textarea pTextarea rows="2" [(ngModel)]="revNote" [disabled]="uploading()"></textarea>
-    </div>
-    <div class="field">
-      <label>Fichier *</label>
-      <p-fileUpload #revFileUpload mode="advanced" customUpload="true" [auto]="false" [multiple]="false"
-                    accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.rtf,.png,.jpg,.jpeg,.gif,.webp,.heic,.heif,.dwg,.dxf,.ifc,.zip,.txt,.csv,.msg,.eml"
-                    [maxFileSize]="52428800" chooseLabel="Choisir un fichier"
-                    uploadLabel="Téleverser" cancelLabel="Annuler"
-                    (uploadHandler)="onRevFile($event)"
-                    [showUploadButton]="!uploading()" [showCancelButton]="!uploading()"></p-fileUpload>
-      @if (uploading()) {
-        <p-progressBar [value]="uploadProgress()" [showValue]="true"></p-progressBar>
-      }
-      <small class="hint">PDF, Word, Excel, PowerPoint, photos (y compris HEIC), plans (DWG/DXF/IFC), ZIP, e-mails (.msg/.eml) — 50 Mo max.</small>
-    </div>
-  </div>
-  <ng-template pTemplate="footer">
-    <hydra-button label="Fermer" kind="quiet" [disabled]="uploading()" (press)="showRevDialog = false" />
-  </ng-template>
-</p-dialog>
-
-<!-- Delete -->
-<p-dialog [(visible)]="showRemoveDialog" [modal]="true" [style]="{ width: '440px' }"
-          header="Supprimer le document">
-  <p>Supprimer <strong>{{ removeTarget?.reference }}</strong> — {{ removeTarget?.title }} ?</p>
-  <ng-template pTemplate="footer">
-    <hydra-button label="Annuler" kind="quiet" (press)="showRemoveDialog = false" />
-    <hydra-button label="Supprimer" icon="remove" kind="danger" (press)="doRemove()" />
   </ng-template>
 </p-dialog>

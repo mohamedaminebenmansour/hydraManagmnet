@@ -17,6 +17,9 @@
     @if (canLink()) {
       <hydra-button label="Lier à un signalement" icon="link" (press)="openLink()" />
     }
+    @if (canDelete()) {
+      <hydra-button label="Supprimer" icon="remove" kind="quiet" [busy]="removing()" (press)="remove(d)" />
+    }
   </div>
 
   <div class="grid2">

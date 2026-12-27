@@ -5,9 +5,6 @@ import { InputTextModule } from 'primeng/inputtext';
 import { TextareaModule } from 'primeng/textarea';
 import { SelectModule } from 'primeng/select';
 import { DialogModule } from 'primeng/dialog';
-import { TagModule } from 'primeng/tag';
-import { ChipModule } from 'primeng/chip';
-import { TooltipModule } from 'primeng/tooltip'; // PHASE-B-DOC-ACTIONS-UX
 import { MultiSelectModule } from 'primeng/multiselect';
 import { FileUpload, FileUploadModule } from 'primeng/fileupload';
 import { ProgressBarModule } from 'primeng/progressbar';
@@ -19,25 +16,21 @@ import { FolderService } from '@app/core/services/folder.service';
 import { ProjectService } from '@app/core/services/project.service';
 import { TicketService } from '@app/core/services/ticket.service';
 import {
-  DocType, DOC_TYPE_OPTS, DOC_TYPE_LABELS,
-  DOC_STATUS_LABELS, DOC_STATUS_SEVERITY, Document, Revision
+  DocType, DOC_TYPE_OPTS, DOC_TYPE_LABELS, Document
 } from '@app/core/models/document.model';
-import { OpenOutcome, isPreviewable } from '@app/core/services/document.service';
 import { Ticket } from '@app/core/models/ticket.model';
 import { Folder, childFolders, folderTotalCount, folderTreeOptions } from '@app/core/models/folder.model';
 import { EmptyStateComponent } from '@app/shared/empty-state.component';
 import { LoadErrorComponent } from '@app/shared/load-error.component';
-import { DocumentFileActionsComponent } from '@app/shared/document-file-actions.component'; // PHASE-B-DOC-ACTIONS
-import { docTypeVisual, docStatusVisual } from '@app/shared/chantier-visual';
+import { GridColumn, GridComponent } from '@app/shared/list/grid.component';
+import { docStatusVisual } from '@app/shared/chantier-visual';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 
 @Component({
     selector: 'app-documents',
     imports: [ButtonComponent, FormsModule, InputTextModule, TextareaModule, SelectModule,
-        DialogModule, TagModule, ChipModule, MultiSelectModule, FileUploadModule,
-        TooltipModule,
-        ProgressBarModule, EmptyStateComponent, LoadErrorComponent,
-        DocumentFileActionsComponent // PHASE-B-DOC-ACTIONS
+        DialogModule, MultiSelectModule, FileUploadModule,
+        ProgressBarModule, EmptyStateComponent, LoadErrorComponent, GridComponent
     ],
     templateUrl: './documents.component.html',
     styleUrl: './documents.component.scss'
@@ -67,6 +60,15 @@ export class DocumentsComponent implements OnInit {
   folderOptions = computed(() => folderTreeOptions(this.allFolders()));
   uploadFolderId: string | null = null;
   documents = signal<Document[]>([]);
+  total = signal(0);
+  page = signal(0);
+  readonly size = 50;
+  readonly columns: GridColumn[] = [
+    { key: 'title', label: 'Titre', sub: 'reference', card: 'title' }, { key: 'typeWord', label: 'Type' }, { key: 'currentRev', label: 'Révision' },
+    { key: 'status', label: 'État', kind: 'status' }, { key: 'words', label: 'Mots clés' }, { key: 'day', label: 'Date', kind: 'date' },
+  ];
+  readonly rows = computed(() => this.documents().map(d => ({ id: d.id, title: d.title, reference: d.reference, typeWord: DOC_TYPE_LABELS[d.docType ?? ''] ?? '—',
+    currentRev: d.currentRev ?? '—', status: d.status, words: d.tags.join(', ') || '—', day: d.createdAt }) as Record<string, unknown>));
   loading = signal(true);
   notFound = signal(false);
   foldersError = signal(false);
@@ -83,18 +85,9 @@ export class DocumentsComponent implements OnInit {
   ticketOptions = signal<Ticket[]>([]);
   docTypeOpts = DOC_TYPE_OPTS;
 
-  showRevDialog = false;
-  revTarget: Document | null = null;
-  revLabel = '';
-  revNote = '';
-
   uploadProgress = signal(0);
   uploading = signal(false);
   @ViewChild('fileUpload') fileUpload?: FileUpload;
-  @ViewChild('revFileUpload') revFileUpload?: FileUpload;
-
-  showRemoveDialog = false;
-  removeTarget: Document | null = null;
 
   projectId: string | null = null;
   folderId: string | null = null;
@@ -104,7 +97,6 @@ export class DocumentsComponent implements OnInit {
   projectCanUpload = signal(true);
 
   canUpload = computed(() => this.auth.can(PERM.DOCUMENT_UPLOAD) && this.projectCanUpload());
-  canDelete = computed(() => this.auth.can(PERM.DOCUMENT_DELETE));
 
   ngOnInit(): void {
     // paramMap (not snapshot): opening a sub-folder reuses this component.
@@ -116,6 +108,7 @@ export class DocumentsComponent implements OnInit {
         this.notFound.set(true); this.loading.set(false); return;
       }
       this.notFound.set(false);
+      this.page.set(0);
       this.loadFolders();
       this.loadDocuments();
       if (projectChanged) {
@@ -158,8 +151,8 @@ export class DocumentsComponent implements OnInit {
     if (!this.projectId) { return; }
     this.loading.set(true);
     this.documentsError.set(false);
-    this.documentService.search(this.projectId, { folderId: this.folderId, size: 200 }).subscribe({
-      next: page => { this.documents.set(page.items ?? []); this.loading.set(false); },
+    this.documentService.search(this.projectId, { folderId: this.folderId, page: this.page(), size: this.size }).subscribe({
+      next: page => { this.documents.set(page.items ?? []); this.total.set(page.total ?? 0); this.loading.set(false); },
       error: err => {
         // List failure (incl. 500): shown as an error with retry, never as "no document".
         this.documents.set([]);
@@ -194,85 +187,16 @@ export class DocumentsComponent implements OnInit {
     }
   }
 
-  typeLabel(t: string | null | undefined): string {
-    return t ? (DOC_TYPE_LABELS[t] ?? t) : '—';
-  }
+  readonly dsv = docStatusVisual;
 
-  statusLabel(s: string | null | undefined): string {
-    return s ? (DOC_STATUS_LABELS[s] ?? s) : '—';
-  }
-
-  statusSeverity(s: string | null | undefined): 'success'|'info'|'warn'|'danger'|'secondary'|'contrast' {
-    return (s && DOC_STATUS_SEVERITY[s]) || 'secondary';
-  }
-
-  // Aides visuelles (langage icône + couleur)
-  dv = docTypeVisual;
-  dsv = docStatusVisual;
-
-  fmtDate(iso: string | null | undefined): string {
-    if (!iso) { return '—'; }
-    const d = new Date(iso);
-    if (isNaN(d.getTime())) { return iso; }
-    return d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
-  }
+  toPage(page: number): void { this.page.set(page); this.loadDocuments(); }
 
   back(): void {
     this.router.navigate(this.projectId ? ['/projects', this.projectId] : ['/projects']);
   }
 
-  view(d: Document): void {
-    this.router.navigate(['/documents', d.id]);
-  }
-
-  download(d: Document): void {
-    this.documentService.revisions(d.id).subscribe({
-      next: revs => {
-        const latest = revs && revs.length ? revs[revs.length - 1] : null;
-        if (!latest) { this.msgs.add({ severity: 'warn', summary: 'Aucune révision' }); return; }
-        this.doDownload(d, latest.id, latest.fileName);
-      },
-      error: () => this.msgs.add({ severity: 'error', summary: 'Erreur', detail: 'Téléchargement impossible' })
-    });
-  }
-
-  // PHASE-B-DOC-VIEW — Ouvrir (preview pdf/image in new tab) with French toasts.
-  latestRevByDoc = signal<Record<string, Revision>>({});
-  openDoc(d: Document): void {
-    this.documentService.revisions(d.id).subscribe({
-      next: revs => {
-        const latest = revs && revs.length ? revs[revs.length - 1] : null;
-        if (!latest) { this.msgs.add({ severity: 'warn', summary: 'Aucune révision' }); return; }
-        this.latestRevByDoc.update(m => ({ ...m, [d.id]: latest }));
-        this.documentService.openRevision(d.id, latest.id, latest.fileName ?? d.reference).subscribe(o => this.onOpenOutcome(o));
-      },
-      error: () => this.msgs.add({ severity: 'error', summary: 'Erreur', detail: 'Ouverture impossible' })
-    });
-  }
-  canPreview(d: Document): boolean {
-    const r = this.latestRevByDoc()[d.id];
-    return !!r && isPreviewable(r.mimeType);
-  }
-  onOpenOutcome(o: OpenOutcome): void {
-    if (o.kind === 'error') {
-      this.msgs.add({ severity: 'error', summary: 'Ouverture impossible', detail: o.message });
-    } else if (o.kind === 'downloaded' && o.reason === 'popup-blocked') {
-      this.msgs.add({ severity: 'info', summary: 'Fenêtre bloquée', detail: 'Le fichier a été téléchargé à la place.' });
-    }
-  }
-
-  private doDownload(d: Document, revId: string, name?: string | null): void {
-    this.documentService.downloadRevision(d.id, revId).subscribe({
-      next: blob => {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = name || d.reference || 'document';
-        a.click();
-        URL.revokeObjectURL(url);
-      },
-      error: () => this.msgs.add({ severity: 'error', summary: 'Erreur', detail: 'Téléchargement impossible' })
-    });
+  view(row: Record<string, unknown>): void {
+    this.router.navigate(['/documents', row['id']]);
   }
 
   // ── upload (document + first revision) ─────────────────────────────
@@ -352,74 +276,4 @@ export class DocumentsComponent implements OnInit {
       }
     });
   }
-
-  // ── new revision ──────────────────────────────────────────────────
-  openRev(d: Document): void {
-    this.revTarget = d;
-    this.revLabel = '';
-    this.revNote = '';
-    this.showRevDialog = true;
-  }
-
-  onRevFile(event: { files: File[] }): void {
-    const file = event?.files?.[0];
-    if (!file || !this.revTarget) { return; }
-
-    const validationErr = this.validateFile(file);
-    if (validationErr) {
-      this.msgs.add({ severity: 'error', summary: 'Fichier invalide', detail: validationErr });
-      this.revFileUpload?.clear();
-      return;
-    }
-
-    this.uploading.set(true);
-    this.uploadProgress.set(0);
-
-    const form = new FormData();
-    form.append('file', file, file.name);
-    if (this.revLabel.trim()) { form.append('revision', this.revLabel.trim()); }
-    if (this.revNote.trim()) { form.append('changeNote', this.revNote.trim()); }
-
-    this.documentService.uploadRevision(this.revTarget.id, form).subscribe({
-      next: ev => {
-        if (ev.type === 'progress') { this.uploadProgress.set(ev.percent); }
-        else if (ev.type === 'done') {
-          this.uploadProgress.set(100);
-          this.msgs.add({ severity: 'success', summary: 'Révision téléversée', detail: ev.result.revLabel });
-          this.uploading.set(false);
-          this.revFileUpload?.clear();
-          this.showRevDialog = false;
-          this.loadDocuments();
-        }
-      },
-      error: err => {
-        this.uploading.set(false);
-        this.revFileUpload?.clear();
-        this.msgs.add({ severity: 'error', summary: 'Erreur',
-          detail: this.apiErrMsg(err, err.status === 413
-            ? 'Fichier trop volumineux (max 50 Mo)'
-            : 'Révision impossible') });
-      }
-    });
-  }
-
-  // ── delete ────────────────────────────────────────────────────────
-  confirmRemove(d: Document): void {
-    this.removeTarget = d;
-    this.showRemoveDialog = true;
-  }
-
-  doRemove(): void {
-    if (!this.removeTarget) { return; }
-    this.documentService.remove(this.removeTarget.id).subscribe({
-      next: () => {
-        this.msgs.add({ severity: 'success', summary: 'Document supprimé' });
-        this.showRemoveDialog = false;
-        this.loadDocuments();
-      },
-      error: err => this.msgs.add({ severity: 'error', summary: 'Erreur',
-        detail: this.apiErrMsg(err, 'Suppression impossible') })
-    });
-  }
 }
-

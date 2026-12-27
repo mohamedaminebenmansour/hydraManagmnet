@@ -19,6 +19,8 @@ import { Ticket, TICKET_STATUS_LABELS, TICKET_STATUS_SEVERITY } from '@app/core/
 import { HistoryComponent } from '@app/shared/history/history.component';
 import { EmptyStateComponent } from '@app/shared/empty-state.component';
 import { LoadErrorComponent } from '@app/shared/load-error.component';
+import { serverMessage } from '@app/core/services/bank.service';
+import { AskService } from '@app/shared/ui/ask.service';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { DocumentFileActionsComponent } from '@app/shared/document-file-actions.component'; // PHASE-B-DOC-ACTIONS
 
@@ -38,6 +40,7 @@ export class DocumentDetailComponent implements OnInit {
   private router = inject(Router);
   private auth = inject(AuthService);
   private msgs = inject(MessageService);
+  private asker = inject(AskService);
 
   doc = signal<Document | null>(null);
   revisions = signal<Revision[]>([]);
@@ -55,6 +58,8 @@ export class DocumentDetailComponent implements OnInit {
 
   docId: string | null = null;
   canUpload = computed(() => this.auth.can(PERM.DOCUMENT_UPLOAD));
+  canDelete = computed(() => this.auth.can(PERM.DOCUMENT_DELETE));
+  removing = signal(false);
   canLink = computed(() => this.auth.can(PERM.DOCUMENT_UPLOAD) || this.auth.can(PERM.TICKET_WRITE));
 
   // ── link / unlink ticket ──────────────────────────────────────────
@@ -117,6 +122,16 @@ export class DocumentDetailComponent implements OnInit {
     if (d?.projectId && d?.folderId) { this.router.navigate(['/projects', d.projectId, 'folders', d.folderId]); }
     else if (d?.projectId) { this.router.navigate(['/projects', d.projectId]); }
     else { this.router.navigate(['/projects']); }
+  }
+
+  async remove(d: Document): Promise<void> {
+    if (!await this.asker.ask({ title: `Supprimer ${d.reference} ?`, yes: 'Oui, supprimer', danger: true,
+      text: `« ${d.title} » et toutes ses révisions quittent le dossier. Aucun écran ne permet de les remettre.` })) return;
+    this.removing.set(true);
+    this.documentService.remove(d.id).subscribe({
+      next: () => { this.msgs.add({ severity: 'success', summary: 'Document supprimé', detail: d.reference }); this.back(); },
+      error: err => { this.removing.set(false); this.msgs.add({ severity: 'error', summary: 'Suppression impossible', detail: serverMessage(err, 'Réessayez dans un instant.') }); },
+    });
   }
 
   download(r: Revision): void {

@@ -36,18 +36,20 @@
   border-radius: var(--hy-r);
   background: var(--hy-surface);
   padding: var(--hy-3) 14px;
+  display: flex; flex-direction: column; min-width: 0;
 }
 .oc-head { display: flex; align-items: center; gap: 10px; }
 .oc-disc {
+  flex: none;
   width: 36px; height: 36px; border-radius: var(--hy-r-s);
   background: var(--s, var(--hy-ground)); color: var(--c, var(--hy-ink-2));
   display: inline-grid; place-items: center;
   i { font-size: var(--hy-text-l); }
 }
-.oc-info { flex: 1; min-width: 0; }
+.oc-info { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .oc-name { font-size: var(--hy-text); font-weight: 700; color: var(--hy-ink); }
 .oc-type { font-size: var(--hy-text-s); color: var(--hy-ink-2); }
-.oc-actions { display: flex; gap: 2px; }
+.oc-actions { display: flex; flex-wrap: wrap; gap: var(--hy-2); margin-top: auto; padding-top: var(--hy-2); }
 .oc-chips {
   display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px;
 }
