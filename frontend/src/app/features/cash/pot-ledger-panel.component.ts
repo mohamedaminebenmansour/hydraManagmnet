@@ -4,7 +4,6 @@ import { RouterLink } from '@angular/router';
 import { DialogModule } from 'primeng/dialog';
 import { serverMessage } from '@app/core/services/bank.service';
 import { SelectModule } from 'primeng/select';
-import { ButtonModule } from 'primeng/button';
 import { MessageService } from 'primeng/api';
 import { CashService } from '@app/core/services/cash.service';
 import { UserService } from '@app/core/services/user.service';
@@ -12,6 +11,7 @@ import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
 import { UserOptionDto } from '@app/core/models/user.model';
 import { BalanceResponse, CashPot, formatAmount, isBox } from '@app/core/models/cash.model';
+import { ButtonComponent } from '@app/shared/ui/button.component';
 
 /**
  * V1.1 — under the pot hero: the four balance cards (Écrit · dont non réel · Réel · En transit, R2 + R3)
@@ -20,7 +20,7 @@ import { BalanceResponse, CashPot, formatAmount, isBox } from '@app/core/models/
  */
 @Component({
     selector: 'app-pot-ledger-panel',
-    imports: [FormsModule, RouterLink, SelectModule, ButtonModule, DialogModule],
+    imports: [ButtonComponent, FormsModule, RouterLink, SelectModule, DialogModule],
     template: `
     @if (b()?.hidden) {
       <p class="plp-hidden"><i class="pi pi-calculator" aria-hidden="true"></i> <strong>Comptez d'abord.</strong>
@@ -64,8 +64,7 @@ import { BalanceResponse, CashPot, formatAmount, isBox } from '@app/core/models/
         <p-select inputId="plp-holder-select" [options]="users()" optionLabel="fullName" optionValue="id"
                   [(ngModel)]="holderId" placeholder="Personne" [showClear]="true" [filter]="true"
                   styleClass="plp-select" />
-        <button pButton label="Enregistrer" icon="pi pi-save" [outlined]="true" size="small"
-                [disabled]="holderId === (pot().holderId ?? null)" (click)="saveHolder()"></button>
+        <hydra-button label="Enregistrer" icon="save" [disabled]="holderId === (pot().holderId ?? null)" (press)="saveHolder()" />
         <small>Il confirme « Reçu » quand de l'argent arrive dans cette caisse.</small>
       </div>
       <p-dialog header="Changer le détenteur sans comptage ?" [(visible)]="forceVisible" [modal]="true"
@@ -74,26 +73,25 @@ import { BalanceResponse, CashPot, formatAmount, isBox } from '@app/core/models/
         <label for="plp-force">Motif (obligatoire, enregistré)</label>
         <textarea id="plp-force" rows="2" class="plp-reason" [(ngModel)]="forceReason" maxlength="300"></textarea>
         <div class="plp-holder">
-          <button pButton label="Retour" [text]="true" (click)="forceVisible.set(false)"></button>
-          <button pButton label="Changer quand même" icon="pi pi-user-edit" severity="warn" [disabled]="!forceReason.trim()"
-                  (click)="saveHolder(forceReason.trim())"></button>
+          <hydra-button label="Retour" kind="quiet" (press)="forceVisible.set(false)" />
+          <hydra-button label="Changer quand même" icon="sign" kind="main" [disabled]="!forceReason.trim()" (press)="saveHolder(forceReason.trim())" />
         </div>
       </p-dialog>
     }
   `,
     styles: [`
-    .plp-hidden { margin: 0 0 12px; padding: 12px 14px; border: 1px solid #fcd34d; background: #fffbeb; border-radius: 10px; }
-    .plp-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin: 12px 0; }
-    .plp-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; }
-    .plp-card.strong { border-color: #16a34a; background: #f0fdf4; }
-    .plp-card.transit { border-color: #fde68a; background: #fffbeb; color: #92400e; }
-    .plp-label { font-size: 12px; color: #64748b; }
-    .plp-value { font-size: 18px; font-weight: 700; display: flex; flex-direction: column; }
-    .plp-value.muted { color: #64748b; }
-    .plp-value.neg { color: #b91c1c; }
-    .plp-card small, .plp-holder small { color: #64748b; font-size: 11px; }
-    .plp-reason { width: 100%; font: inherit; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px; }
-    .plp-holder { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 12px; }
+    .plp-hidden { margin: 0 0 var(--hy-3); padding: var(--hy-3) 14px; border: 1px solid var(--hy-wait); background: var(--hy-wait-soft); border-radius: var(--hy-r); }
+    .plp-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin: var(--hy-3) 0; }
+    .plp-card { background: var(--hy-surface); border: 1px solid var(--hy-line); border-radius: var(--hy-r); padding: 10px var(--hy-3); }
+    .plp-card.strong { border-color: var(--hy-ok); background: var(--hy-ok-soft); }
+    .plp-card.transit { border-color: var(--hy-wait); background: var(--hy-wait-soft); color: var(--hy-wait); }
+    .plp-label { font-size: var(--hy-text-s); color: var(--hy-ink-2); }
+    .plp-value { font-size: var(--hy-text-l); font-weight: 700; display: flex; flex-direction: column; }
+    .plp-value.muted { color: var(--hy-ink-2); }
+    .plp-value.neg { color: var(--hy-bad); }
+    .plp-card small, .plp-holder small { color: var(--hy-ink-2); font-size: var(--hy-text-s); }
+    .plp-reason { width: 100%; font: inherit; border: 1px solid var(--hy-line); border-radius: var(--hy-r-s); padding: var(--hy-2); }
+    .plp-holder { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hy-2); margin: var(--hy-2) 0 var(--hy-3); }
   `]
 })
 export class PotLedgerPanelComponent implements OnChanges {

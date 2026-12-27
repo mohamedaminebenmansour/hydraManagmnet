@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, afterRenderEffect, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IconComponent } from './icon.component';
+import { ArabicComponent } from './arabic.component';
 
 export interface Tab {
   label: string;
@@ -13,14 +14,14 @@ export interface Tab {
 /** Pages of one place. The rare ones wait under « Plus ». Links, so the address, « retour » and a new tab work. */
 @Component({
   selector: 'hydra-tabs',
-  imports: [RouterLink, IconComponent],
+  imports: [ArabicComponent, RouterLink, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(document:click)': 'closeOutside($event)', '(keydown.escape)': 'close(true)' },
+  host: { '(window:resize)': 'edges()', '(document:click)': 'closeOutside($event)', '(keydown.escape)': 'close(true)' },
   template: `
     <nav [attr.aria-label]="label()">
-      <div class="line">
+      <div class="line" [class.right]="right()" (scroll)="edges()">
         @for (t of tabs(); track t.key ?? t.link) {
-          <a [routerLink]="t.link" [queryParams]="t.params" [class.on]="(t.key ?? t.link) === current()" [attr.aria-current]="(t.key ?? t.link) === current() ? 'page' : null">{{ t.label }}</a>
+          <a [routerLink]="t.link" [queryParams]="t.params" [class.on]="(t.key ?? t.link) === current()" [attr.aria-current]="(t.key ?? t.link) === current() ? 'page' : null"><span>{{ t.label }}<hydra-ar [of]="t.label" /></span></a>
         }
       </div>
       @if (more().length) {
@@ -29,7 +30,7 @@ export interface Tab {
           <div class="list">
             @for (t of more(); track t.key ?? t.link) {
               <a [routerLink]="t.link" [queryParams]="t.params" [class.on]="(t.key ?? t.link) === current()" [attr.aria-current]="(t.key ?? t.link) === current() ? 'page' : null"
-                 (click)="close()">{{ t.label }}</a>
+                 (click)="close()"><span>{{ t.label }}<hydra-ar [of]="t.label" /></span></a>
             }
           </div>
         </details>
@@ -40,6 +41,8 @@ export interface Tab {
     :host { display: block; }
     nav { display: flex; border-bottom: 1px solid var(--hy-line); }
     .line { display: flex; gap: var(--hy-1); min-width: 0; overflow-x: auto; scrollbar-width: none; }
+    /* More tabs on the right: the last one fades, instead of a word cut in the middle. */
+    .right { mask-image: linear-gradient(to right, black calc(100% - 40px), transparent); }
     a, summary { display: flex; flex: none; align-items: center; gap: 6px; min-height: var(--hy-touch); padding: 0 var(--hy-3);
       color: var(--hy-ink-2); font-weight: 600; text-decoration: none; cursor: pointer; border-bottom: 3px solid transparent; }
     a:hover, summary:hover { color: var(--hy-ink); }
@@ -63,7 +66,24 @@ export class TabsComponent {
   readonly current = input('');
   /** « Plus » is marked when the open page is inside it. */
   protected readonly inMore = computed(() => this.more().some(t => (t.key ?? t.link) === this.current()));
+  protected readonly right = signal(false);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  constructor() {
+    // Phone: the line is wider than the screen; the open tab is brought into view (only this line moves, never the page).
+    afterRenderEffect(() => {
+      this.current();
+      this.tabs();
+      const line = this.host.nativeElement.querySelector<HTMLElement>('.line'), on = line?.querySelector<HTMLElement>('.on');
+      if (line && on && on.offsetLeft + on.offsetWidth > line.offsetLeft + line.clientWidth) line.scrollLeft = on.offsetLeft + on.offsetWidth - line.offsetLeft - line.clientWidth;
+      this.edges();
+    });
+  }
+
+  protected edges(): void {
+    const line = this.host.nativeElement.querySelector<HTMLElement>('.line');
+    this.right.set(!!line && line.scrollWidth - line.scrollLeft - line.clientWidth > 4);
+  }
 
   protected close(focus = false): void {
     const list = this.host.nativeElement.querySelector('details');

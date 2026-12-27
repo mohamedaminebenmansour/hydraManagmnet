@@ -131,9 +131,9 @@ export const STATUS_FILTER: { value: string; label: string }[] = [
 ];
 
 const LOOKS: Record<EntryStatus, StatusLook> = {
-  PENDING: { label: 'À vérifier', icon: 'pi-hourglass', color: '#b45309', soft: '#fffbeb' },
-  ACCEPTED: { label: 'Acceptée', icon: 'pi-check-circle', color: '#15803d', soft: '#f0fdf4' },
-  REFUSED: { label: 'Refusée', icon: 'pi-times-circle', color: '#b91c1c', soft: '#fef2f2' },
+  PENDING: { label: 'À vérifier', icon: 'pi-hourglass', color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)' },
+  ACCEPTED: { label: 'Acceptée', icon: 'pi-check-circle', color: 'var(--hy-ok)', soft: 'var(--hy-ok-soft)' },
+  REFUSED: { label: 'Refusée', icon: 'pi-times-circle', color: 'var(--hy-bad)', soft: 'var(--hy-bad-soft)' },
 };
 
 export function entryLook(status: string): StatusLook {

@@ -93,6 +93,16 @@ export class TicketService {
 
   /** GET /api/tickets/search — paginated search with filters + photoCount. */
   search(params: TicketSearchParams): Observable<TicketSearchPage> {
+    const p = this.searchParams(params).set('page', String(params.page ?? 0)).set('size', String(params.size ?? 20));
+    return this.http.get<any>('/api/tickets/search', { params: p }).pipe(map(mapTicketSearchPage));
+  }
+
+  /** GET /api/tickets/search/export — the same list, every page, in Excel. */
+  export(params: TicketSearchParams): Observable<Blob> {
+    return this.http.get('/api/tickets/search/export', { params: this.searchParams(params), responseType: 'blob' });
+  }
+
+  private searchParams(params: TicketSearchParams): HttpParams {
     let p = new HttpParams();
     if (params.projectId) { p = p.set('projectId', params.projectId); }
     if (params.type) { p = p.set('type', params.type); }
@@ -100,9 +110,7 @@ export class TicketService {
     if (params.mine) { p = p.set('mine', 'true'); }
     if (params.overdue) { p = p.set('overdue', 'true'); }
     if (params.q) { p = p.set('q', params.q); }
-    p = p.set('page', String(params.page ?? 0));
-    p = p.set('size', String(params.size ?? 20));
-    return this.http.get<any>('/api/tickets/search', { params: p }).pipe(map(mapTicketSearchPage));
+    return p;
   }
 
   /** GET /api/tickets/summary — counts (mine, overdue, toVerify, open, byType). */

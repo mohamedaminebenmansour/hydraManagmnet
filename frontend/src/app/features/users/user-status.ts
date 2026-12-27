@@ -13,14 +13,14 @@ export interface UserStatusVisual {
 }
 
 const STATUS_VISUAL: Record<string, UserStatusVisual> = {
-  ACTIVE:           { label: 'Actif',              color: '#16a34a', soft: '#f0fdf4', icon: 'pi-check-circle' },
-  PENDING:          { label: 'En attente 1re co.', color: '#ea580c', soft: '#fff7ed', icon: 'pi-clock' },
-  NO_PROJECT:       { label: 'Sans chantier',      color: '#64748b', soft: '#f8fafc', icon: 'pi-exclamation-circle' },
-  INACTIVE:         { label: 'Inactif',            color: '#dc2626', soft: '#fef2f2', icon: 'pi-ban' },
-  OWNER:            { label: 'Gérant',             color: '#b45309', soft: '#fffbeb', icon: 'pi-crown' },
+  ACTIVE:           { label: 'Actif',              color: 'var(--hy-ok)', soft: 'var(--hy-ok-soft)', icon: 'pi-check-circle' },
+  PENDING:          { label: 'En attente 1re co.', color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)', icon: 'pi-clock' },
+  NO_PROJECT:       { label: 'Sans chantier',      color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)', icon: 'pi-exclamation-circle' },
+  INACTIVE:         { label: 'Inactif',            color: 'var(--hy-bad)', soft: 'var(--hy-bad-soft)', icon: 'pi-ban' },
+  OWNER:            { label: 'Gérant',             color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)', icon: 'pi-crown' },
 };
 
 export function userStatusVisual(status: string | null | undefined): UserStatusVisual {
-  if (!status) return { label: '—', color: '#64748b', soft: '#f8fafc', icon: 'pi-user' };
-  return STATUS_VISUAL[status] ?? { label: status, color: '#64748b', soft: '#f8fafc', icon: 'pi-user' };
+  if (!status) return { label: '—', color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)', icon: 'pi-user' };
+  return STATUS_VISUAL[status] ?? { label: status, color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)', icon: 'pi-user' };
 }

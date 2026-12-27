@@ -1,5 +1,7 @@
 package tn.hydra.ticket;
 
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -31,8 +33,10 @@ public class TicketController {
 
     private final TicketService service;
     private final TicketPhotoService photoService;
+    private final TicketExport export;
 
-    public TicketController(TicketService service, TicketPhotoService photoService) {
+    public TicketController(TicketService service, TicketPhotoService photoService, TicketExport export) {
+        this.export = export;
         this.service = service;
         this.photoService = photoService;
     }
@@ -207,6 +211,15 @@ public class TicketController {
                                                  @RequestParam(required = false, defaultValue = "0") int page,
                                                  @RequestParam(required = false, defaultValue = "20") int size) {
         return service.search(auth, projectId, type, status, mine, overdue, q, page, size);
+    }
+
+    /** T203: the filtered list, every page of it. */
+    @GetMapping("/search/export")
+    @PreAuthorize("hasAuthority('PERM_TICKET_READ')")
+    public ResponseEntity<byte[]> export(Authentication auth, @RequestParam(required = false) UUID projectId, @RequestParam(required = false) String type, @RequestParam(required = false) String status,
+                                         @RequestParam(required = false) Boolean mine, @RequestParam(required = false) Boolean overdue, @RequestParam(required = false) String q) {
+        return ResponseEntity.ok().header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"signalements.xlsx\"")
+                .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")).body(export.write(auth, projectId, type, status, mine, overdue, q));
     }
 
     @GetMapping("/summary")

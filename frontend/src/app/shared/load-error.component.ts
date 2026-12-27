@@ -9,7 +9,7 @@ import { ErrorComponent } from './ui/error.component';
     selector: 'app-load-error',
     imports: [ErrorComponent],
     template: `<hydra-error [text]="message" (retry)="retry.emit()" />`,
-    styles: `:host { display: block; margin: 8px 0; }`
+    styles: `:host { display: block; margin: var(--hy-2) 0; }`
 })
 export class LoadErrorComponent {
   @Input() message = 'Impossible de charger les données.';

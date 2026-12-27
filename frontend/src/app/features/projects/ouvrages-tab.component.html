@@ -27,7 +27,7 @@
     <div class="load-error" role="alert">
       <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
       <span>Impossible de charger les ouvrages</span>
-      <p-button label="Réessayer" icon="pi pi-refresh" [outlined]="true" size="small" (onClick)="load()" />
+      <hydra-button label="Réessayer" icon="retry" (press)="load()" />
     </div>
   } @else if (!ouvrages().length) {
     <app-empty-state icon="pi pi-database" message="Aucun ouvrage pour le moment."></app-empty-state>
@@ -44,13 +44,9 @@
             </div>
             <div class="oc-actions">
               @if (canWrite()) {
-                <p-button icon="pi pi-pencil" [text]="true" size="small"
-                          (onClick)="openEdit(o)"
-                          [attr.aria-label]="'Modifier ' + o.name" />
+                <hydra-button [label]="'Modifier ' + o.name" icon="sign" kind="quiet" (press)="openEdit(o)" />
                 @if (canDelete(o)) {
-                  <p-button icon="pi pi-trash" [text]="true" size="small" severity="danger"
-                            (onClick)="confirmDelete(o)"
-                            [attr.aria-label]="'Supprimer ' + o.name" />
+                  <hydra-button [label]="'Supprimer ' + o.name" icon="remove" kind="quiet" (press)="confirmDelete(o)" />
                 }
               }
             </div>
@@ -166,10 +162,8 @@
     }
   </div>
   <ng-template pTemplate="footer">
-    <p-button label="Annuler" [text]="true" (onClick)="showDialog = false" [disabled]="saving()" />
-    <p-button [label]="editMode ? 'Enregistrer' : 'Créer l\'ouvrage'"
-              icon="pi pi-check" (onClick)="save()"
-              [loading]="saving()" [disabled]="!formName.trim()" />
+    <hydra-button label="Annuler" kind="quiet" [disabled]="saving()" (press)="showDialog = false" />
+    <hydra-button [label]="editMode ? 'Enregistrer' : 'Créer l\'ouvrage'" icon="approve" kind="main" [busy]="saving()" [disabled]="!formName.trim()" (press)="save()" />
   </ng-template>
 </p-dialog>
 
@@ -181,9 +175,7 @@
     <p class="muted">L'ouvrage « Commun » est obligatoire et ne peut pas être supprimé.</p>
   }
   <ng-template pTemplate="footer">
-    <p-button label="Annuler" [text]="true" (onClick)="showDeleteDialog = false" />
-    <p-button label="Supprimer" icon="pi pi-trash" severity="danger"
-              (onClick)="doDelete()"
-              [disabled]="!deleteTarget || !canDelete(deleteTarget)" />
+    <hydra-button label="Annuler" kind="quiet" (press)="showDeleteDialog = false" />
+    <hydra-button label="Supprimer" icon="remove" kind="danger" [disabled]="!deleteTarget || !canDelete(deleteTarget)" (press)="doDelete()" />
   </ng-template>
 </p-dialog>

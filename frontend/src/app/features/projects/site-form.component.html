@@ -235,17 +235,15 @@
   <ng-template pTemplate="footer">
     <div class="wizard-footer">
       @if (step() > 1) {
-        <p-button label="Retour" icon="pi pi-arrow-left" [text]="true" (onClick)="wBack()" />
+        <hydra-button label="Retour" icon="back" kind="quiet" (press)="wBack()" />
       } @else {
         <span></span>
       }
       <div class="wf-right">
         @if (step() < 4) {
-          <p-button label="Suivant" icon="pi pi-arrow-right" iconPos="right"
-                    (onClick)="wNext()" [disabled]="!formName.trim()" />
+          <hydra-button label="Suivant" icon="open" kind="main" [disabled]="!formName.trim()" (press)="wNext()" />
         } @else {
-          <p-button [label]="mode === 'edit' ? 'Enregistrer' : 'Créer le chantier'"
-                    icon="pi pi-check" (onClick)="submit()" [disabled]="!formName.trim()" />
+          <hydra-button [label]="mode === 'edit' ? 'Enregistrer' : 'Créer le chantier'" icon="approve" kind="main" [disabled]="!formName.trim()" (press)="submit()" />
         }
       </div>
     </div>

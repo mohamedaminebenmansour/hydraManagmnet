@@ -108,6 +108,15 @@ public class DocumentController {
         return documents.search(auth, query, pageable);
     }
 
+    /** T222: the documents found by the same filters, in Excel. */
+    @GetMapping("/api/projects/{projectId}/documents/export")
+    @PreAuthorize("hasAuthority('PERM_DOCUMENT_READ')")
+    public ResponseEntity<byte[]> export(@PathVariable UUID projectId, @RequestParam(required = false) DocType type, @RequestParam(required = false) DocStatus status,
+                                         @RequestParam(required = false) String q, Authentication auth) {
+        return tn.hydra.common.ExcelTable.file("registre-documents.xlsx", tn.hydra.document.service.RegisterExcel.of(documents, auth,
+                new DocumentSearchQuery(null, projectId, type, status, null, q, null, null, null, null)));
+    }
+
     @GetMapping("/api/projects/{projectId}/documents/register")
     @PreAuthorize("hasAuthority('PERM_DOCUMENT_READ')")
     public PageResponse<DocumentResponse> register(@PathVariable UUID projectId,

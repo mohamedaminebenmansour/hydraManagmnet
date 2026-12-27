@@ -1,9 +1,8 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
 import { Subscription } from 'rxjs';
 import { AuthService } from '@app/core/auth.service';
@@ -15,6 +14,8 @@ import { localDay } from '@app/core/models/payable.model';
 import { COST_NATURES, CostSummary, LotRow, costStateLook, marketLook, placeLabel } from '@app/core/models/cost.model';
 import { LoadErrorComponent } from '@app/shared/load-error.component';
 import { moneyCell } from '@app/shared/list/grid.component';
+import { ButtonComponent } from '@app/shared/ui/button.component';
+import { PageComponent } from '@app/shared/ui/page.component';
 
 const LAST_PROJECT = 'hydra.costs.lastProject';
 
@@ -25,21 +26,16 @@ const LAST_PROJECT = 'hydra.costs.lastProject';
 @Component({
     selector: 'app-costs',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [FormsModule, RouterLink, ButtonModule, SelectModule, LoadErrorComponent],
+    imports: [PageComponent, ButtonComponent, FormsModule, SelectModule, LoadErrorComponent],
     template: `
-    <section class="costs">
-      <header>
-        <h1><i class="pi pi-chart-bar" aria-hidden="true"></i> Coûts par lot</h1>
-        <p>Ce que chaque lot a déjà coûté. Cliquez sur une ligne pour voir ses dépenses.</p>
-      </header>
+    <hydra-page class="costs" title="Coûts par lot" sub="Ce que chaque lot a déjà coûté. Cliquez sur une ligne pour voir ses dépenses.">
       <div class="bar">
         <p-select [options]="projects()" optionLabel="name" optionValue="id" [ngModel]="projectId()" (ngModelChange)="go($event, nature())"
                   ariaLabel="Chantier" placeholder="Choisir un chantier" [filter]="true" styleClass="flt" />
         <p-select [options]="natures" optionLabel="label" optionValue="value" [ngModel]="nature()" (ngModelChange)="go(projectId(), $event)"
                   ariaLabel="Nature" placeholder="Toutes les natures" [showClear]="true" styleClass="flt" />
-        @if (mayMargin && projectId()) { <a pButton routerLink="/couts/marge" [queryParams]="{ projectId: projectId() }" class="p-button-outlined"><i class="pi pi-percentage" aria-hidden="true"></i>&nbsp;Marge par prix</a> }
-        <button pButton type="button" label="Exporter Excel" icon="pi pi-file-excel" [outlined]="true" [loading]="exporting()"
-                [disabled]="!summary()" (click)="exportExcel()"></button>
+        @if (mayMargin && projectId()) { <hydra-button label="Marge par prix" icon="taxes" [params]="{ projectId: projectId() }" link="/couts/marge" /> }
+        <hydra-button label="Exporter Excel" icon="export" [busy]="exporting()" [disabled]="!summary()" (press)="exportExcel()" />
       </div>
 
       @if (error()) {
@@ -52,8 +48,7 @@ const LAST_PROJECT = 'hydra.costs.lastProject';
           <div class="todo">
             <span><i class="pi pi-exclamation-circle" aria-hidden="true"></i>
               <strong>{{ s.toAssign }} dépense{{ s.toAssign > 1 ? 's' : '' }} à imputer</strong> ({{ money(s.toAssignAmount) }} TND)</span>
-            <a pButton [routerLink]="'/couts/depenses'" [queryParams]="{ projectId: s.projectId, place: 'TODO' }" size="small">
-              <i class="pi pi-pencil" aria-hidden="true"></i>&nbsp;Imputer maintenant</a>
+            <hydra-button label="Imputer maintenant" icon="sign" kind="main" [params]="{ projectId: s.projectId, place: 'TODO' }" link="/couts/depenses" />
           </div>
         }
         <dl class="kpis">
@@ -71,7 +66,7 @@ const LAST_PROJECT = 'hydra.costs.lastProject';
             se classent par nature. Les lots apparaissent dès qu'un bordereau est activé.</p>
         }
         @if (s.unpricedOrders > 0) {
-          <p class="note"><i class="pi pi-info-circle" aria-hidden="true"></i> {{ s.unpricedOrders }} bon(s) de commande sans prix :
+          <p class="note"><i class="pi pi-info-circle" aria-hidden="true"></i> {{ s.unpricedOrders }} {{ s.unpricedOrders > 1 ? 'bons' : 'bon' }} de commande sans prix :
             l'engagé est plus bas que la réalité.</p>
         }
         <div class="wrap" [class.busy]="loading()">
@@ -89,63 +84,75 @@ const LAST_PROJECT = 'hydra.costs.lastProject';
                       <span class="chip" [style.--c]="todo.color" [style.--s]="todo.soft"><i class="pi" [class]="todo.icon" aria-hidden="true"></i> {{ todo.label }}</span>
                     } @else { {{ label(r) }} @if (r.place === 'LOT' && r.market == null) { <small>(absent du bordereau actif)</small> } }
                   </td>
-                  @if (market()) { <td class="num">{{ money(r.market) }}</td> }
-                  <td class="num">{{ money(r.committed) }}</td><td class="num">{{ money(r.cost) }}</td><td class="num">{{ money(r.paid) }}</td>
+                  @if (market()) { <td class="num" data-label="Marché HT">{{ money(r.market) }}</td> }
+                  <td class="num" data-label="Engagé">{{ money(r.committed) }}</td><td class="num" data-label="Réalisé">{{ money(r.cost) }}</td><td class="num" data-label="Payé">{{ money(r.paid) }}</td>
                   @if (market()) {
-                    <td class="num">{{ money(r.marketLeft) }}</td>
+                    <td class="num" data-label="Marché − engagé">{{ money(r.marketLeft) }}</td>
                     <td>
                       @if (look(r.committedPercent); as k) {
                         <span class="chip" [style.--c]="k.color" [style.--s]="k.soft"><i class="pi" [class]="k.icon" aria-hidden="true"></i> {{ r.committedPercent }} % · {{ k.label }}</span>
                       }
                     </td>
                   }
-                  <td class="num">{{ r.documents }}</td>
+                  <td class="num" data-label="Documents">{{ r.documents }}</td>
                 </tr>
               } @empty { <tr><td colspan="8" class="empty">Aucune dépense pour ce choix.</td></tr> }
             </tbody>
             @if (s.rows.length) {
               <tfoot><tr><td>Total</td>
-                @if (market()) { <td class="num">{{ money(s.total.market) }}</td> }
-                <td class="num">{{ money(s.total.committed) }}</td><td class="num">{{ money(s.total.cost) }}</td><td class="num">{{ money(s.total.paid) }}</td>
-                @if (market()) { <td class="num">{{ money(s.total.marketLeft) }}</td><td></td> }
-                <td class="num">{{ s.total.documents }}</td></tr></tfoot>
+                @if (market()) { <td class="num" data-label="Marché HT">{{ money(s.total.market) }}</td> }
+                <td class="num" data-label="Engagé">{{ money(s.total.committed) }}</td><td class="num" data-label="Réalisé">{{ money(s.total.cost) }}</td><td class="num" data-label="Payé">{{ money(s.total.paid) }}</td>
+                @if (market()) { <td class="num" data-label="Marché − engagé">{{ money(s.total.marketLeft) }}</td><td></td> }
+                <td class="num" data-label="Documents">{{ s.total.documents }}</td></tr></tfoot>
             }
           </table>
         </div>
         <p class="legend">Montants hors TVA. Un paiement sans facture compte pour son montant entier : sa TVA n'est pas connue.</p>
       } @else if (loading()) { <p class="empty"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i> Chargement…</p> }
       }
-    </section>
+    </hydra-page>
   `,
     styles: [`
     .costs { display: flex; flex-direction: column; gap: 14px; }
-    h1 { margin: 0 0 4px; font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
-    header p, .legend { margin: 0; color: #64748b; font-size: 14px; }
-    .legend { font-size: 13px; }
+    header p, .legend { margin: 0; color: var(--hy-ink-2); font-size: var(--hy-text); }
+    .legend { font-size: var(--hy-text-s); }
     .bar { display: flex; gap: 10px; flex-wrap: wrap; }
     .bar button { margin-inline-start: auto; }
     :host ::ng-deep .flt { min-width: 220px; }
-    .todo { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 14px;
-            background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; color: #92400e; }
+    .todo { display: flex; justify-content: space-between; align-items: center; gap: var(--hy-3); flex-wrap: wrap; padding: var(--hy-3) 14px;
+            background: var(--hy-wait-soft); border: 1px solid var(--hy-wait); border-radius: var(--hy-r); color: var(--hy-wait); }
     .todo a { text-decoration: none; }
-    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(170px, 42%), 1fr)); gap: 12px; margin: 0; }
-    .kpis div { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 14px; }
-    .kpis dt { color: #64748b; font-size: 13px; }
-    .kpis dd { margin: 2px 0; font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
-    .kpis small, td small { color: #64748b; }
-    .note { margin: 0; color: #475569; font-size: 14px; }
-    .wrap { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: auto; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(170px, 42%), 1fr)); gap: var(--hy-3); margin: 0; }
+    .kpis div { background: var(--hy-surface); border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); padding: var(--hy-3) 14px; }
+    .kpis dt { color: var(--hy-ink-2); font-size: var(--hy-text-s); }
+    .kpis dd { margin: 2px 0; font-size: var(--hy-title); font-weight: 800; font-variant-numeric: tabular-nums; }
+    .kpis small, td small { color: var(--hy-ink-2); }
+    .note { margin: 0; color: var(--hy-ink-2); font-size: var(--hy-text); }
+    .wrap { background: var(--hy-surface); border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); overflow: auto; }
     .wrap.busy { opacity: .6; }
-    table { width: 100%; border-collapse: collapse; font-size: 14px; }
-    th { background: #f8fafc; color: #64748b; font-size: 12px; text-transform: uppercase; text-align: start; padding: 10px 14px; white-space: nowrap; }
-    td { padding: 11px 14px; border-top: 1px solid #f1f5f9; }
+    table { width: 100%; border-collapse: collapse; font-size: var(--hy-text); }
+    th { background: var(--hy-ground); color: var(--hy-ink-2); font-size: var(--hy-text-s); text-transform: uppercase; text-align: start; padding: 10px 14px; white-space: nowrap; }
+    td { padding: 11px 14px; border-top: 1px solid var(--hy-line); }
     .num { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
     tbody tr { cursor: pointer; }
-    tbody tr:hover td, tbody tr:focus td { background: #f8fafc; }
-    tfoot td { font-weight: 800; border-top: 2px solid #cbd5e1; }
-    .chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: 12px;
+    tbody tr:hover td, tbody tr:focus td { background: var(--hy-ground); }
+    tfoot td { font-weight: 800; border-top: 2px solid var(--hy-line); }
+    .chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: var(--hy-text-s);
             font-weight: 700; background: var(--s); color: var(--c); white-space: nowrap; }
-    .empty { text-align: center; color: #64748b; padding: 32px 16px; margin: 0; }
+    @media (max-width: 700px) { /* a lot is a card: nothing slides sideways */
+      .kpis dd { font-size: var(--hy-text-l); }
+      .wrap { overflow: visible; }
+      thead { display: none; }
+      table, tbody, tfoot, tr, td { display: block; }
+      tr { padding: var(--hy-3) var(--hy-4); border-top: 1px solid var(--hy-line); }
+      tbody tr:first-child { border-top: 0; }
+      td { padding: 0; border: 0; }
+      td:first-child { padding-bottom: var(--hy-1); font-weight: 700; }
+      td[data-label] { display: flex; justify-content: space-between; gap: var(--hy-3); padding: 2px 0; }
+      td[data-label]::before { content: attr(data-label); color: var(--hy-ink-2); font-weight: 400; }
+      tfoot td { border: 0; }
+    }
+    .empty { text-align: center; color: var(--hy-ink-2); padding: 32px var(--hy-4); margin: 0; }
   `]
 })
 export class CostsComponent {

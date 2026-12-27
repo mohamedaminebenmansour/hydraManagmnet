@@ -128,14 +128,14 @@ export function countState(c: Pick<CountRow, 'status' | 'signature' | 'handoverT
 }
 
 const LOOKS: Record<string, StatusLook> = {
-  REQUESTED: { label: 'Surprise à faire', icon: 'pi-eye', color: '#7c3aed', soft: '#f5f3ff' },
-  CANCELLED: { label: 'Demande annulée', icon: 'pi-ban', color: '#64748b', soft: '#f1f5f9' },
-  TO_SIGN: { label: 'À signer', icon: 'pi-pencil', color: '#d97706', soft: '#fffbeb' },
-  DISPUTED: { label: 'Pas d\'accord', icon: 'pi-exclamation-triangle', color: '#dc2626', soft: '#fef2f2' },
-  DONE: { label: 'Compté', icon: 'pi-check-circle', color: '#16a34a', soft: '#f0fdf4' },
-  OPEN: { label: 'À décider', icon: 'pi-hourglass', color: '#d97706', soft: '#fffbeb' },
-  DECIDED: { label: 'Décidé', icon: 'pi-check-circle', color: '#16a34a', soft: '#f0fdf4' },
-  REPLACED: { label: 'Remplacé', icon: 'pi-refresh', color: '#64748b', soft: '#f1f5f9' },
+  REQUESTED: { label: 'Surprise à faire', icon: 'pi-eye', color: 'var(--hy-info)', soft: 'var(--hy-info-soft)' },
+  CANCELLED: { label: 'Demande annulée', icon: 'pi-ban', color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)' },
+  TO_SIGN: { label: 'À signer', icon: 'pi-pencil', color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)' },
+  DISPUTED: { label: 'Pas d\'accord', icon: 'pi-exclamation-triangle', color: 'var(--hy-bad)', soft: 'var(--hy-bad-soft)' },
+  DONE: { label: 'Compté', icon: 'pi-check-circle', color: 'var(--hy-ok)', soft: 'var(--hy-ok-soft)' },
+  OPEN: { label: 'À décider', icon: 'pi-hourglass', color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)' },
+  DECIDED: { label: 'Décidé', icon: 'pi-check-circle', color: 'var(--hy-ok)', soft: 'var(--hy-ok-soft)' },
+  REPLACED: { label: 'Remplacé', icon: 'pi-refresh', color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)' },
 };
 
 export const countLook = (s: string): StatusLook => LOOKS[s] ?? LOOKS['DONE'];

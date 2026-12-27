@@ -87,37 +87,37 @@ interface PartyRow { name: string; amount: number; }
     }
   `,
     styles: [`
-    h1 { font-size: 22px; margin: 0 0 4px; color: var(--ctl-ink, #16212b); letter-spacing: -.015em; }
-    .lead { color: var(--ctl-muted, #58656f); max-width: 80ch; font-size: 14px; margin: 0; }
-    .crumb { font-size: 13px; color: var(--ctl-muted, #58656f); margin: 0; }
-    .crumb a { color: var(--ctl-accent, #0d5c6e); text-decoration: none; }
-    .muted { color: var(--ctl-muted, #58656f); }
+    h1 { font-size: var(--hy-title); margin: 0 0 var(--hy-1); color: var(--ctl-ink); letter-spacing: -.015em; }
+    .lead { color: var(--ctl-muted); max-width: 80ch; font-size: var(--hy-text); margin: 0; }
+    .crumb { font-size: var(--hy-text-s); color: var(--ctl-muted); margin: 0; }
+    .crumb a { color: var(--ctl-accent); text-decoration: none; }
+    .muted { color: var(--ctl-muted); }
     .num { font-family: var(--ctl-font-num); font-variant-numeric: tabular-nums; }
-    .pos { color: var(--ctl-ok, #1d7348); }
-    .neg { color: var(--ctl-bad, #b42318); }
-    .kpis { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
-    .kpi { background: var(--ctl-panel, #fff); border: 1px solid var(--ctl-line, #dbe1df);
-      border-radius: var(--ctl-radius, 10px); padding: 14px 16px; }
-    .kpi span { display: block; font-size: 12px; color: var(--ctl-muted, #58656f); }
-    .kpi b { display: block; font-family: var(--ctl-font-num); font-weight: 500; font-size: 21px;
-      margin-top: 4px; font-variant-numeric: tabular-nums; }
-    .kpi small { color: var(--ctl-muted, #58656f); font-size: 12px; }
-    .card { background: var(--ctl-panel, #fff); border: 1px solid var(--ctl-line, #dbe1df);
-      border-radius: var(--ctl-radius, 10px); padding: 16px; display: flex; flex-direction: column;
-      gap: 12px; min-width: 0; }
-    h2 { font-size: 15px; margin: 0; }
-    .split { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
-    .ctl-tw { overflow-x: auto; border: 1px solid var(--ctl-line, #dbe1df);
-      border-radius: var(--ctl-radius, 10px); background: var(--ctl-panel, #fff); }
-    table { border-collapse: collapse; width: 100%; font-size: 13px; }
-    td { padding: 8px 10px; border-bottom: 1px solid var(--ctl-line, #dbe1df); }
+    .pos { color: var(--ctl-ok); }
+    .neg { color: var(--ctl-bad); }
+    .kpis { display: grid; gap: var(--hy-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
+    .kpi { background: var(--ctl-panel); border: 1px solid var(--ctl-line);
+      border-radius: var(--ctl-radius, 10px); padding: 14px var(--hy-4); }
+    .kpi span { display: block; font-size: var(--hy-text-s); color: var(--ctl-muted); }
+    .kpi b { display: block; font-family: var(--ctl-font-num); font-weight: 500; font-size: var(--hy-title);
+      margin-top: var(--hy-1); font-variant-numeric: tabular-nums; }
+    .kpi small { color: var(--ctl-muted); font-size: var(--hy-text-s); }
+    .card { background: var(--ctl-panel); border: 1px solid var(--ctl-line);
+      border-radius: var(--ctl-radius, 10px); padding: var(--hy-4); display: flex; flex-direction: column;
+      gap: var(--hy-3); min-width: 0; }
+    h2 { font-size: var(--hy-text); margin: 0; }
+    .split { display: grid; gap: var(--hy-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
+    .ctl-tw { overflow-x: auto; border: 1px solid var(--ctl-line);
+      border-radius: var(--ctl-radius, 10px); background: var(--ctl-panel); }
+    table { border-collapse: collapse; width: 100%; font-size: var(--hy-text-s); }
+    td { padding: var(--hy-2) 10px; border-bottom: 1px solid var(--ctl-line); }
     tr:last-child td { border-bottom: 0; }
     td.num { font-family: var(--ctl-font-num); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
     tbody tr.click { cursor: pointer; }
-    tbody tr.click:hover td { background: var(--ctl-accent-soft, #e1eff2); }
+    tbody tr.click:hover td { background: var(--ctl-accent-soft); }
     .lines-anchor { scroll-margin-top: 80px; }
     @media (max-width: 400px) {
-      .kpi b { font-size: 18px; } h1 { font-size: 19px; } .split { grid-template-columns: 1fr; }
+      .kpi b { font-size: var(--hy-text-l); } h1 { font-size: var(--hy-text-l); } .split { grid-template-columns: 1fr; }
     }
   `]
 })

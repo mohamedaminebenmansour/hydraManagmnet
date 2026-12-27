@@ -1,107 +1,60 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { FormsModule } from '@angular/forms';
-import { ButtonModule } from 'primeng/button';
-import { InputTextModule } from 'primeng/inputtext';
-import { SelectModule } from 'primeng/select';
-import { TagModule } from 'primeng/tag';
-import { ChipModule } from 'primeng/chip';
-import { MessageService } from 'primeng/api';
+import { map } from 'rxjs';
+import { DOC_TYPE_LABELS, DOC_TYPE_OPTS, DocStatus, DocType, Document } from '@app/core/models/document.model';
 import { DocumentService } from '@app/core/services/document.service';
-import {
-  DocStatus, DocType, DOC_TYPE_OPTS, DOC_TYPE_LABELS,
-  DOC_STATUS_LABELS, DOC_STATUS_SEVERITY, Document
-} from '@app/core/models/document.model';
-import { EmptyStateComponent } from '@app/shared/empty-state.component';
+import { docStatusVisual } from '@app/shared/chantier-visual';
+import { FilterBarComponent, FilterDef } from '@app/shared/list/filter-bar.component';
+import { GridColumn, GridComponent } from '@app/shared/list/grid.component';
+import { ListParams, listState } from '@app/shared/list/list-state';
+import { ButtonComponent } from '@app/shared/ui/button.component';
+import { PageComponent } from '@app/shared/ui/page.component';
 
+const STATUSES: DocStatus[] = ['DRAFT', 'IN_REVIEW', 'APPROVED', 'REJECTED', 'SUPERSEDED', 'ARCHIVED'];
+
+/** /projects/:id/register: every document of the chantier in one list, whatever its folder. A row opens the document. */
 @Component({
-    selector: 'app-register',
-    imports: [
-        FormsModule, ButtonModule, InputTextModule, SelectModule, TagModule,
-        ChipModule, EmptyStateComponent
-    ],
-    templateUrl: './register.component.html',
-    styleUrl: './register.component.scss'
+  selector: 'app-register',
+  imports: [ButtonComponent, FilterBarComponent, GridComponent, PageComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <hydra-page title="Registre des documents" sub="Tous les documents du chantier, dans tous ses dossiers.">
+      <hydra-button action label="Chantier" icon="back" kind="quiet" [link]="'/projects/' + projectId" [params]="{ onglet: 'dossiers' }" />
+      <section class="stack">
+        <hydra-filter-bar listKey="register" [query]="list.query()" [filters]="filters" [total]="list.total()" searchPlaceholder="Référence ou titre…" [exporting]="list.exporting()"
+                          (queryChange)="list.go($event)" (exportClick)="list.excel()" />
+        <hydra-grid [columns]="columns" [rows]="rows()" [total]="list.total()" [page]="list.query().page" [size]="list.query().size" [loading]="list.loading()" [error]="list.error()" [statusVisual]="look"
+                    [filtered]="list.filtered()" [outside]="list.outside()" (clearFilters)="list.clear()" emptyText="Aucun document dans ce chantier." (rowClick)="open($event)" (pageChange)="list.toPage($event)" (retry)="list.load()" />
+      </section>
+    </hydra-page>
+  `,
+  styles: `.stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hy-3); }`,
 })
-export class RegisterComponent implements OnInit {
-  private documentService = inject(DocumentService);
-  private route = inject(ActivatedRoute);
-  private router = inject(Router);
-  private msgs = inject(MessageService);
+export class RegisterComponent {
+  private readonly documents = inject(DocumentService);
+  private readonly http = inject(HttpClient);
+  private readonly router = inject(Router);
+  protected readonly projectId = inject(ActivatedRoute).snapshot.paramMap.get('id')!;
+  protected readonly list = listState<Document>(['type', 'status'], p => this.read(p),
+    { read: params => this.http.get(`/api/projects/${this.projectId}/documents/export`, { params, responseType: 'blob' }), name: 'registre' });
 
-  documents = signal<Document[]>([]);
-  loading = signal(true);
-  total = signal(0);
-  page = signal(0);
-  size = 50;
-  projectId: string | null = null;
-
-  q = '';
-  type: DocType | null = null;
-  status: DocStatus | null = null;
-  typeOpts = [{ label: 'Tous les types', value: null as any }, ...DOC_TYPE_OPTS];
-  statusOpts = [
-    { label: 'Tous les statuts', value: null as any },
-    { label: 'Brouillon', value: 'DRAFT' as DocStatus },
-    { label: 'En revue', value: 'IN_REVIEW' as DocStatus },
-    { label: 'Approuvé', value: 'APPROVED' as DocStatus },
-    { label: 'Rejeté', value: 'REJECTED' as DocStatus },
-    { label: 'Obsolète', value: 'SUPERSEDED' as DocStatus },
-    { label: 'Archivé', value: 'ARCHIVED' as DocStatus }
+  protected readonly look = docStatusVisual;
+  protected readonly filters: FilterDef[] = [
+    { key: 'type', label: 'Type', icon: 'pi-file', kind: 'select', options: DOC_TYPE_OPTS }, { key: 'status', label: 'État', icon: 'pi-tag', kind: 'select', options: STATUSES.map(value => ({ value, label: docStatusVisual(value).label })) },
   ];
+  protected readonly columns: GridColumn[] = [
+    { key: 'title', label: 'Titre', sub: 'reference', card: 'title' }, { key: 'typeWord', label: 'Type' }, { key: 'currentRev', label: 'Révision' },
+    { key: 'status', label: 'État', kind: 'status' }, { key: 'words', label: 'Mots clés' }, { key: 'day', label: 'Date', kind: 'date' },
+  ];
+  protected readonly rows = computed(() => this.list.items().map(d => ({ id: d.id, title: d.title, reference: d.reference, typeWord: DOC_TYPE_LABELS[d.docType ?? ''] ?? '—', currentRev: d.currentRev ?? '—',
+    status: d.status, words: d.tags.join(', ') || '—', day: d.createdAt }) as Record<string, unknown>));
 
-  ngOnInit(): void {
-    this.projectId = this.route.snapshot.paramMap.get('id');
-    if (!this.projectId) { this.loading.set(false); return; }
-    this.load();
+  private read(p: ListParams) {
+    const one = (k: string) => { const v = p[k]; return (Array.isArray(v) ? v[0] : v) || null; };
+    return this.documents.search(this.projectId, { q: one('q'), type: one('type') as DocType | null, status: one('status') as DocStatus | null, page: Number(p['page']), size: Number(p['size']) })
+      .pipe(map(r => ({ items: r.items ?? [], total: r.total ?? 0 })));
   }
 
-  load(): void {
-    if (!this.projectId) { return; }
-    this.loading.set(true);
-    this.documentService.search(this.projectId, {
-      q: this.q.trim() || null,
-      type: this.type,
-      status: this.status,
-      page: this.page(),
-      size: this.size
-    }).subscribe({
-      next: page => {
-        this.documents.set(page.items ?? []);
-        this.total.set(page.total ?? 0);
-        this.loading.set(false);
-      },
-      error: () => {
-        this.documents.set([]);
-        this.loading.set(false);
-        this.msgs.add({ severity: 'error', summary: 'Erreur', detail: 'Chargement impossible' });
-      }
-    });
-  }
-
-  applyFilters(): void { this.page.set(0); this.load(); }
-  clearFilters(): void { this.q = ''; this.type = null; this.status = null; this.page.set(0); this.load(); }
-  prev(): void { if (this.page() > 0) { this.page.set(this.page() - 1); this.load(); } }
-  next(): void { if ((this.page() + 1) * this.size < this.total()) { this.page.set(this.page() + 1); this.load(); } }
-
-  get pageCount(): number { return Math.max(1, Math.ceil(this.total() / this.size)); }
-
-  typeLabel(t: string | null | undefined): string { return t ? (DOC_TYPE_LABELS[t] ?? t) : '—'; }
-  statusLabel(s: string | null | undefined): string { return s ? (DOC_STATUS_LABELS[s] ?? s) : '—'; }
-  statusSeverity(s: string | null | undefined): 'success'|'info'|'warn'|'danger'|'secondary'|'contrast' { return (s && DOC_STATUS_SEVERITY[s]) || 'secondary'; }
-
-  fmtDate(iso: string | null | undefined): string {
-    if (!iso) { return '—'; }
-    const d = new Date(iso);
-    if (isNaN(d.getTime())) { return iso; }
-    return d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
-  }
-
-  back(): void {
-    this.router.navigate(this.projectId ? ['/projects', this.projectId] : ['/projects']);
-  }
-
-  view(d: Document): void {
-    this.router.navigate(['/documents', d.id]);
-  }
+  protected open(r: Record<string, unknown>): void { void this.router.navigate(['/documents', r['id']]); }
 }

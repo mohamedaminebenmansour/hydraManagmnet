@@ -41,23 +41,23 @@ interface ProjCard {
     </div>
   `,
   styles: [`
-    h1 { font-size: 22px; margin: 0 0 4px; color: var(--ctl-ink, #16212b); letter-spacing: -.015em; }
-    .lead { color: var(--ctl-muted, #58656f); max-width: 80ch; font-size: 14px; margin: 0; }
-    .muted { color: var(--ctl-muted, #58656f); }
-    .small { font-size: 12px; }
+    h1 { font-size: var(--hy-title); margin: 0 0 var(--hy-1); color: var(--ctl-ink); letter-spacing: -.015em; }
+    .lead { color: var(--ctl-muted); max-width: 80ch; font-size: var(--hy-text); margin: 0; }
+    .muted { color: var(--ctl-muted); }
+    .small { font-size: var(--hy-text-s); }
     .num { font-family: var(--ctl-font-num); font-variant-numeric: tabular-nums; }
-    .pos { color: var(--ctl-ok, #1d7348); }
-    .neg { color: var(--ctl-bad, #b42318); }
-    .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
-    .card { background: var(--ctl-panel, #fff); border: 1px solid var(--ctl-line, #dbe1df);
-      border-radius: var(--ctl-radius, 10px); padding: 16px; display: flex; flex-direction: column;
-      gap: 8px; min-width: 0; }
+    .pos { color: var(--ctl-ok); }
+    .neg { color: var(--ctl-bad); }
+    .grid { display: grid; gap: var(--hy-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
+    .card { background: var(--ctl-panel); border: 1px solid var(--ctl-line);
+      border-radius: var(--ctl-radius, 10px); padding: var(--hy-4); display: flex; flex-direction: column;
+      gap: var(--hy-2); min-width: 0; }
     .acct-card { cursor: pointer; }
-    .acct-card:hover { border-color: var(--ctl-accent, #0d5c6e); }
-    h2 { font-size: 15px; margin: 0; }
-    .row { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
-    .row span { color: var(--ctl-muted, #58656f); }
-    @media (max-width: 400px) { .grid { grid-template-columns: 1fr; } h1 { font-size: 19px; } }
+    .acct-card:hover { border-color: var(--ctl-accent); }
+    h2 { font-size: var(--hy-text); margin: 0; }
+    .row { display: flex; justify-content: space-between; gap: var(--hy-2); font-size: var(--hy-text-s); }
+    .row span { color: var(--ctl-muted); }
+    @media (max-width: 400px) { .grid { grid-template-columns: 1fr; } h1 { font-size: var(--hy-text-l); } }
   `]
 })
 export class ControleProjetsComponent {

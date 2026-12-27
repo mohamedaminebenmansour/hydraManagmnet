@@ -98,7 +98,7 @@ class DossierTest {
         assertThat(co.get(buyer, "/api/dossiers/PAYMENT/" + payment).statusCode()).isEqualTo(404);
         String his = of(hse, "ENTRY", paper);
         assertThat(titles(his)).as("who sent the paper sees his paper, and no amount").containsExactly("Facture photographiée");
-        assertThat(his).doesNotContain("1000").doesNotContain("400.0");
+        assertThat(TestCompany.withoutMarks(his)).doesNotContain("1000").doesNotContain("400.0");
         assertThat(co.get(co.signIn(co.member("SOUS_TRAITANT")), "/api/dossiers/ENTRY/" + paper).statusCode()).isEqualTo(404);
         UUID other = co.id("insert into document (org_id, folder_id, title, doc_type, status, created_by) select org_id, folder_id, 'Autre', doc_type, status, created_by from document where org_id = ? limit 1 returning id", co.org);
         assertThat(co.get(gerant, "/api/dossiers/PAYMENT/" + payment + "/files/" + other).statusCode()).as("a paper of another story").isEqualTo(404);

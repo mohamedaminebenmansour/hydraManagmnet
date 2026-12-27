@@ -4,6 +4,7 @@ import { provideZoneChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, flushMicrotasks } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
+import { of } from 'rxjs';
 import { AuthService } from '@app/core/auth.service';
 import { AskService } from '@app/shared/ui/ask.service';
 import { UserCreateDialogComponent } from '@app/features/users/user-create-dialog.component';
@@ -14,7 +15,7 @@ import { needView } from './start-words';
 const size = (code: StartSize['code'], label: string, o: Partial<StartSize> = {}): StartSize => ({ code, label, help: '', orders: [{ role: 'OWNER', upTo: null }], requests: [{ role: 'CHEF_CHANTIER', upTo: 1000 }, { role: 'OWNER', upTo: null }],
   pay: [{ upTo: 1000, steps: [{ key: 'POST', name: 'Contrôler et payer', role: 'FINANCE' }] }], reasons: [], roles: [{ code: 'OWNER', label: 'Gérant', people: ['P-1'] }, { code: 'FINANCE', label: 'Finance', people: [] }], ...o });
 const line = (code: StartLineCode, o: Partial<CompanyStartLine> = {}): CompanyStartLine => ({ code, state: 'TODO', needs: [], ready: 0, maySkip: true, mark: null, ...o });
-const PAGE: StartPage = { done: 1, chosen: null, kept: [], replaced: [], rates: null, onHome: true, sizes: [size('PETITE', 'Petite'), size('MOYENNE', 'Moyenne', { reasons: ['Commande en double'] })],
+const PAGE: StartPage = { done: 1, chosen: null, kept: [], replaced: [], rates: null, onHome: true, simpleMenu: true, sizes: [size('PETITE', 'Petite'), size('MOYENNE', 'Moyenne', { reasons: ['Commande en double'] })],
   lines: [line('COMPANY', { state: 'DONE', maySkip: false }), line('PEOPLE', { maySkip: false, needs: [{ code: 'SIZE', names: [], target: null }] }), line('MONEY', { needs: [{ code: 'BANK_NONE', names: [], target: null }] }),
     line('SITE'), line('CONTRACTS', { needs: [{ code: 'CONTRACT_NONE', names: [], target: null }] }), line('SUPPLIERS')] };
 
@@ -109,5 +110,21 @@ describe('« Mise en route » (T157)', () => {
     http.expectOne('/api/roles').flush([{ code: 'MAGASIN', label: 'Magasinier' }, { code: 'OWN_1', label: 'Aide magasin' }]);
     expect(x.componentInstance.roleOptions().map(r => r.label)).toEqual(['Magasinier', 'Aide magasin']);
     expect(x.componentInstance.selectedRoles.has('MAGASIN')).toBeTrue();
+  });
+
+  it('« Montrer toutes les pages » asks once, then reads the menu again', () => {
+    const check = jasmine.createSpy('check').and.returnValue(of(true));
+    TestBed.configureTestingModule({ providers: [provideZoneChangeDetection(), provideRouter([]), provideHttpClient(), provideHttpClientTesting(), MessageService,
+      { provide: AuthService, useValue: { can: () => true, me: () => null, check } }] });
+    const page = TestBed.createComponent(StartComponent);
+    http = TestBed.inject(HttpTestingController);
+    page.detectChanges(); http.expectOne('/api/company-start').flush(PAGE); page.detectChanges();
+    const button = () => Array.from(page.nativeElement.querySelectorAll('section button') as NodeListOf<HTMLButtonElement>).at(-1)!;
+    button().click();
+    const sent = http.expectOne('/api/company-start/marks/MENU_ALL');
+    expect(sent.request.method).toBe('PUT');
+    sent.flush({ ...PAGE, simpleMenu: false }); page.detectChanges();
+    expect(check).toHaveBeenCalledTimes(1);
+    expect(button().textContent).toContain('Revenir au menu simple');
   });
 });

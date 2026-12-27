@@ -29,8 +29,10 @@ public class MarketComingController {
     private final MarketComing coming;
     private final MarketComingService service;
     private final MarketOwed owed;
+    private final MarketClosing closing;
 
-    public MarketComingController(MarketAccess access, MarketComing coming, MarketComingService service, MarketOwed owed) {
+    public MarketComingController(MarketAccess access, MarketComing coming, MarketComingService service, MarketOwed owed, MarketClosing closing) {
+        this.closing = closing;
         this.owed = owed;
         this.access = access;
         this.coming = coming;
@@ -58,6 +60,20 @@ public class MarketComingController {
     @PreAuthorize("hasAuthority('PERM_MARKET_READ')")
     public MarketComing.Coming read(@PathVariable UUID id, Authentication auth) {
         return coming.read(access.me(auth), id);
+    }
+
+    /** T236: what is missing to be paid to the end. */
+    @GetMapping("/{id}/closing")
+    @PreAuthorize("hasAuthority('PERM_MARKET_READ')")
+    public MarketClosing.Page closing(@PathVariable UUID id, Authentication auth) {
+        return closing.read(access.me(auth), id);
+    }
+
+    @PutMapping("/{id}/closing")
+    @PreAuthorize(SAY)
+    public ResponseEntity<Void> sayClosing(@PathVariable UUID id, @RequestBody MarketClosing.Dates body, Authentication auth) {
+        closing.say(access.me(auth), id, body);
+        return ResponseEntity.noContent().build();
     }
 
     @PutMapping("/{id}/expected")

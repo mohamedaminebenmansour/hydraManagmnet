@@ -107,6 +107,18 @@ describe('Fiche du jour: the form (T59)', () => {
     expect(sent.lines.map(l => [l.name, l.quantity, l.hours])).toEqual([['Poseur', 4, 8], ['Soudeur PEHD', 1, 8], ['Pelle', 1, 8]]);
   });
 
+  it('a machine of the company comes with one touch, and « En panne » says why it did not work (T227)', async () => {
+    open({ resources: [{ id: 'r1', kind: 'MACHINE', name: 'Pelle 1' }, { id: 'r2', kind: 'MACHINE', name: 'Camion 2' }] });
+    press('Pelle 1');
+    press('Camion 2');
+    expect(document.querySelector('#day-machines .known')).toBeNull();
+    Array.from(document.querySelectorAll<HTMLButtonElement>('#day-machines .touch button')).filter(b => b.textContent!.trim() === 'En panne')[1].click();
+    f.detectChanges();
+    press('Enregistrer la fiche');
+    const sent = await read(http.expectOne('/api/site-days').request.body as FormData);
+    expect(sent.lines.map(l => [l.name, l.quantity, l.hours, l.idleReason])).toEqual([['Pelle 1', 1, 8, null], ['Camion 2', 1, 0, 'BREAKDOWN']]);
+  });
+
   it('who checks the chantier chooses the team, or the whole chantier (T162)', () => {
     const crews = [{ id: 'k1', name: 'Pose A', trades: [] }, { id: 'k2', name: 'Terrassement', trades: [] }];
     open({ crew: null, crews, written: [] });

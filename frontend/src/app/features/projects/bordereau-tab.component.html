@@ -9,8 +9,7 @@
     </div>
     @if (selectedVersion(); as sv) {
       @if (sv.sourceDocumentId && sv.sourceRevisionId) {
-        <p-button [label]="'Fichier source (rév. ' + (sv.sourceRevision ?? '—') + ')'" icon="pi pi-file-excel"
-                  [link]="true" size="small" [loading]="sourceLoading()" (onClick)="downloadSource()" />
+        <hydra-button [label]="'Fichier source (rév. ' + (sv.sourceRevision ?? '—') + ')'" icon="export" kind="quiet" [busy]="sourceLoading()" (press)="downloadSource()" />
       }
     }
     @if (activeVersion(); as av) {
@@ -18,16 +17,12 @@
     }
     @if (canWrite()) {
       <div class="bt-actions">
-        <p-button label="Nouvelle version (avenant)" icon="pi pi-plus" [outlined]="true"
-                  (onClick)="openNewVersion()" [disabled]="!versions().length" />
-        <p-button label="Importer Excel" icon="pi pi-upload" [outlined]="true"
-                  (onClick)="fileInput.click()" [loading]="importLoading()" />
+        <hydra-button label="Nouvelle version (avenant)" icon="add" [disabled]="!versions().length" (press)="openNewVersion()" />
+        <hydra-button label="Importer Excel" icon="upload" [busy]="importLoading()" (press)="fileInput.click()" />
         @if (isDraft()) {
-          <p-button label="Activer cette version" icon="pi pi-check-circle"
-                    (onClick)="openActivate()" />
+          <hydra-button label="Activer cette version" icon="ok" kind="main" (press)="openActivate()" />
         }
-        <p-button label="Comparer" icon="pi pi-arrow-right-arrow-left" [text]="true"
-                  (onClick)="openCompare()" [disabled]="versions().length < 2" />
+        <hydra-button label="Comparer" icon="transfer" kind="quiet" [disabled]="versions().length < 2" (press)="openCompare()" />
       </div>
     }
   </div>
@@ -50,7 +45,7 @@
     <div class="bt-load-error" role="alert">
       <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
       <span>Impossible de charger les ouvrages</span>
-      <p-button label="Réessayer" icon="pi pi-refresh" [outlined]="true" size="small" (onClick)="loadOuvrages()" />
+      <hydra-button label="Réessayer" icon="retry" (press)="loadOuvrages()" />
     </div>
   }
 
@@ -72,13 +67,11 @@
           <i class="pi pi-sitemap" aria-hidden="true"></i> {{ linesWithoutOuvrage() }} lignes sans ouvrage
         </span>
       }
-      <p-button [label]="'Avec avertissement (' + linesWithWarnings() + ')'" icon="pi pi-filter"
-                size="small" [outlined]="!warningsOnly()" severity="warn"
-                [attr.aria-pressed]="warningsOnly()" (onClick)="warningsOnly.set(!warningsOnly())" />
+      <hydra-button [label]="'Avec avertissement (' + linesWithWarnings() + ')'" icon="late" [kind]="warningsOnly() ? 'main' : 'plain'"
+                [attr.aria-pressed]="warningsOnly()" (press)="warningsOnly.set(!warningsOnly())" />
       @if (isDraft() && canWrite()) {
         <span class="bt-selected">{{ selectedIds().size }} ligne(s) sélectionnée(s)</span>
-        <p-button label="Affecter à…" icon="pi pi-sitemap" [outlined]="true" size="small"
-                  (onClick)="openAssign()" [disabled]="!selectedIds().size" />
+        <hydra-button label="Affecter à…" icon="site" (press)="openAssign()" [disabled]="!selectedIds().size" />
       }
     </div>
     @for (group of groupedLines(); track group.section) {
@@ -249,7 +242,7 @@
               <span class="pl-qty">{{ l.quantity ?? '—' }}</span>
               @if (l.warnings?.length) {
                 <span class="pl-warn" [pTooltip]="l.warnings.join(' / ')">
-                  <i class="pi pi-exclamation-triangle" style="color: #ea580c;" aria-hidden="true"></i>
+                  <i class="pi pi-exclamation-triangle" style="color: var(--hy-wait);" aria-hidden="true"></i>
                   {{ l.warnings.join(' / ') }}
                 </span>
               }
@@ -263,7 +256,7 @@
     </div>
   }
   <ng-template pTemplate="footer">
-    <p-button label="OK" icon="pi pi-check" (onClick)="confirmImport()" />
+    <hydra-button label="OK" icon="approve" kind="main" (press)="confirmImport()" />
   </ng-template>
 </p-dialog>
 
@@ -277,8 +270,8 @@
   </ul>
   <p class="note">La version active actuelle sera archivée.</p>
   <ng-template pTemplate="footer">
-    <p-button label="Annuler" [text]="true" (onClick)="showActivateDialog = false" />
-    <p-button label="Activer quand même" icon="pi pi-check-circle" (onClick)="activateCurrent()" />
+    <hydra-button label="Annuler" kind="quiet" (press)="showActivateDialog = false" />
+    <hydra-button label="Activer quand même" icon="ok" kind="main" (press)="activateCurrent()" />
   </ng-template>
 </p-dialog>
 
@@ -291,8 +284,8 @@
               [(ngModel)]="assignOuvrageId" placeholder="Aucun" appendTo="body" styleClass="w100" />
   </div>
   <ng-template pTemplate="footer">
-    <p-button label="Annuler" [text]="true" (onClick)="showAssignDialog = false" />
-    <p-button label="Affecter" icon="pi pi-check" (onClick)="confirmAssign()" [loading]="assigning()" />
+    <hydra-button label="Annuler" kind="quiet" (press)="showAssignDialog = false" />
+    <hydra-button label="Affecter" icon="approve" kind="main" [busy]="assigning()" (press)="confirmAssign()" />
   </ng-template>
 </p-dialog>
 
@@ -311,8 +304,8 @@
     </div>
   </div>
   <ng-template pTemplate="footer">
-    <p-button label="Annuler" [text]="true" (onClick)="showNewVersionDialog = false" />
-    <p-button label="Créer" icon="pi pi-check" (onClick)="createNewVersion()" [disabled]="!newVersionLabel.trim()" />
+    <hydra-button label="Annuler" kind="quiet" (press)="showNewVersionDialog = false" />
+    <hydra-button label="Créer" icon="approve" kind="main" [disabled]="!newVersionLabel.trim()" (press)="createNewVersion()" />
   </ng-template>
 </p-dialog>
 
@@ -332,9 +325,7 @@
                   placeholder="Choisir…" styleClass="w100" />
       </div>
     </div>
-    <p-button label="Comparer" icon="pi pi-arrow-right-arrow-left" (onClick)="runCompare()"
-              [disabled]="!compareOldId || !compareNewId || compareOldId === compareNewId"
-              [loading]="compareLoading()" />
+    <hydra-button label="Comparer" icon="transfer" kind="main" [busy]="compareLoading()" [disabled]="!compareOldId || !compareNewId || compareOldId === compareNewId" (press)="runCompare()" />
     @if (diffs().length) {
       <div class="bt-diffs">
         @for (d of diffs(); track $index) {

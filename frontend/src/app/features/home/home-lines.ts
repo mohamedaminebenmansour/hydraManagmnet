@@ -118,6 +118,7 @@ export const KINDS: Record<string, Kind> = {
     detail: () => 'Le jour prévu est passé', opens: l => ['/essais-chantier', (l.target ? { essai: l.target } : { state: 'LATE' }) as Record<string, string>] },
   LETTER_ANSWER: { icon: 'send', one: 'Courrier reçu, à répondre', many: 'Courriers reçus, à répondre',
     date: 'Le plus ancien :', opens: l => ['/courriers', (l.target ? { courrier: l.target } : { state: 'TO_ANSWER' }) as Record<string, string>] },
+  PAPER_ENDS: { icon: 'document', one: 'Papier à renouveler', many: 'Papiers à renouveler', date: 'Le premier finit le', opens: () => ['/papiers'] },
   REMIND: { icon: 'send', one: 'Relance à envoyer ou à refaire', many: 'Relances à envoyer ou à refaire',
     date: 'La plus ancienne :', opens: l => { const [kind, id, market] = (l.target ?? '').split(':'); return remindPlace(kind, id, market) ?? ['/courriers']; } },
   LETTER_CHASE: { icon: 'document', one: 'Courrier envoyé, sans cachet ou sans réponse', many: 'Courriers envoyés, sans cachet ou sans réponse',

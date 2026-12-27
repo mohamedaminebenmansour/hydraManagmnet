@@ -67,7 +67,7 @@ export function compareSentence(p: MonthComparePage): string {
     }
   `,
   styles: `
-    h2 { margin: var(--hy-4) 0 0; font-size: 16px; }
+    h2 { margin: var(--hy-4) 0 0; font-size: var(--hy-text); }
     h3 { margin: 0; font-size: var(--hy-text-m); }
     p { margin: var(--hy-1) 0 var(--hy-2); }
     .hint, small { color: var(--hy-ink-2); font-size: var(--hy-text-s); }

@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signa
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
 import { Subscription } from 'rxjs';
 import { triggerBrowserDownload } from '@app/core/services/document.service';
 import { ProjectService } from '@app/core/services/project.service';
@@ -15,21 +14,19 @@ import { FilterBarComponent, FilterDef, ListView } from '@app/shared/list/filter
 import { GridColumn, GridComponent, moneyCell } from '@app/shared/list/grid.component';
 import { ListQuery, emptyQuery, fromParams, toApiParams, toParams, isFiltered, cleared, outsideParams } from '@app/shared/list/list-query';
 import { FieldEntryDialogComponent } from './field-entry-dialog.component';
+import { ButtonComponent } from '@app/shared/ui/button.component';
+import { PageComponent } from '@app/shared/ui/page.component';
 
 /** V1.8 (D148) — the inbox of what happens on site. Filters in the URL, total of the filtered rows, Excel export. */
 @Component({
     selector: 'app-field-list',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [ButtonModule, FilterBarComponent, GridComponent, FieldEntryDialogComponent],
+    imports: [PageComponent, ButtonComponent, FilterBarComponent, GridComponent, FieldEntryDialogComponent],
     template: `
-    <section class="field">
-      <header>
-        <div>
-          <h1><i class="pi pi-camera" aria-hidden="true"></i> {{ onlyPapers ? 'Mes papiers' : 'Saisies de terrain' }}</h1>
-          <p>@if (onlyPapers) { Les papiers que vous avez envoyés, et ce qu'ils sont devenus. } @else { Livraisons, travaux, dépenses et papiers du chantier. Rien n'est compté avant la vérification du bureau. }</p>
-        </div>
-        <button pButton type="button" [label]="onlyPapers ? 'Déposer un papier' : 'Nouvelle saisie'" icon="pi pi-plus" (click)="startWith.set(null); adding.set(true)"></button>
-      </header>
+    <hydra-page class="field" [title]="onlyPapers ? 'Mes papiers' : 'Saisies de terrain'" sub="@if (onlyPapers) { Les papiers que vous avez envoyés, et ce qu'ils sont devenus. } @else { Livraisons, travaux, dépenses et papiers du chantier. Rien n'est compté avant la vérification du bureau. }">
+        <ng-container ngProjectAs="[action]">
+          <hydra-button [label]="onlyPapers ? 'Déposer un papier' : 'Nouvelle saisie'" icon="add" kind="main" (press)="startWith.set(null); adding.set(true)" />
+        </ng-container>
       <hydra-filter-bar listKey="field-entries" [query]="query()" [filters]="filters()" [total]="total()" [defaultViews]="views"
                         searchPlaceholder="Tiers, n° ou note…" [exporting]="exporting()"
                         (queryChange)="go($event)" (exportClick)="exportExcel()" />
@@ -38,14 +35,12 @@ import { FieldEntryDialogComponent } from './field-entry-dialog.component';
                   [error]="error()" [statusVisual]="look" emptyText="Aucune saisie pour ces filtres."
                   (rowClick)="open($event)" (pageChange)="toPage($event)" (retry)="load(query())" />
       <app-field-entry-dialog [(visible)]="adding" [startWith]="startWith()" [projectId]="query().f['projectId']?.[0] ?? null" (saved)="created($event.entry.id)" />
-    </section>
+    </hydra-page>
   `,
     styles: [`
-    .field { display: flex; flex-direction: column; gap: 12px; }
-    header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
-    h1 { margin: 0 0 4px; font-size: 22px; font-weight: 800; }
-    header p { margin: 0; color: #64748b; font-size: 14px; }
-    .sum { margin: 0; color: #475569; }
+    .field { display: flex; flex-direction: column; gap: var(--hy-3); }
+    header { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--hy-3); flex-wrap: wrap; }
+    .sum { margin: 0; color: var(--hy-ink-2); }
   `]
 })
 export class FieldListComponent {

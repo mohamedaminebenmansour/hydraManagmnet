@@ -1,4 +1,4 @@
-# What I must try with my own hands, in order (T202, 26/12/2026)
+# What I must try with my own hands, in order (T202, T213, 26/12/2026)
 
 For the owner. One page. HYDRA played this with a computer; here is what only a person can prove.
 Do it on the test site, with **invented** names and amounts. Together about 2 hours, plus one evening of a colleague.
@@ -7,8 +7,18 @@ Write each problem in « Un souci sur cette page ? », at the bottom of the page
 ## Before
 | | |
 |---|---|
-| 1 | Say yes, and the pull requests are opened. Merge them **in this order**: `chore/everything-together`, `feature/invented-month`, `fix/invented-month-faults`, `feature/what-is-missing-before`, `feature/remind-by-letter`, `feature/contract-models`, `feature/given-against-laid`, `feature/margin-per-price`, `feature/leave-and-support`, `chore/the-proof`, then the correction of the review `fix/private-voice-in-download`. Wait for the green mark of GitHub each time. |
-| 2 | Before the first one, make a backup of the test database. Nothing is deleted by these steps, but a backup costs two minutes. |
+| 1 | Make a backup of the test database. Nothing is deleted by these steps, but a backup costs two minutes. |
+| 2 | Merge the eleven pull requests of « Ready to try » **in the order of their title**, [1/11] to [11/11] (T203 to T213). Each one stands on the one before. Wait for the green mark of GitHub each time. |
+| 3 | Put the test site up to date, sign in as gérant, and look at « Mise en route ». |
+
+## The first look: 15 minutes (T213)
+| # | Where | Do this | You must see |
+|---|---|---|---|
+| A | The menu, as gérant | Count the pages of one place, then « Réglages », « Mise en route », « Montrer toutes les pages » | First the few pages of every day; after the press, all of them. « Revenir au menu simple » puts it back |
+| B | Your phone, the same pages | Open « Stock », « En stock », touch a line | A panel with three acts: entry, exit, move. The words are big enough for your thumb |
+| C | « Stock », « Mouvements » | Write a wrong entry on purpose, open it, « Annuler ce mouvement », say why | Both lines stay, the first says « Annulé », the quantity is back |
+| D | « Entreprise » | Type a new name, do not save | The small paper at the top changes while you type |
+| E | « Personnes » | Read the roles of your people | A name everywhere, never a code in capital letters |
 
 ## With your hands
 | # | Where | Do this | You must see |
@@ -31,8 +41,11 @@ Write each problem in « Un souci sur cette page ? », at the bottom of the page
 |---|---|---|
 | 13 | Two people, two phones | Approve the same request together. One succeeds, the other reads a sentence, not an error |
 | 14 | A chef de chantier who never saw HYDRA | Give only the sheet of the role (`docs/product/roles/`). Say nothing. Count the questions |
-| 15 | Your lawyer | The four starting texts of contracts, and questions Y-07, Y-08, Y-09 and Y-13 |
+| 15 | Later, before the first real contract: a lawyer | The four starting texts of contracts, and questions Y-07, Y-08, Y-09 and Y-13. Nothing else waits for this |
 | 16 | Your accountant | Questions K-19 to K-24, and one décompte with its withholdings |
+
+## If you want another colour (T51)
+One line of `frontend/src/styles/_tokens.scss` changes the colour of the whole application, three others its corners. Tried on 26/12/2026 with a violet and square corners on twelve pages of every place: all followed. Only the logo and the drawings of « Accueil » keep their own colours, and the lists to choose from keep round corners. The build refuses a colour too light to read.
 
 ## When the real server exists
 | # | What |
@@ -40,4 +53,4 @@ Write each problem in « Un souci sur cette page ? », at the bottom of the page
 | 17 | `hydra backup`, then `hydra proof`: « proved ». Then switch the server off: the alert must arrive on your phone |
 | 18 | Read `docs/REAL-SERVER.md` §1: what still waits for the server |
 
-**The most important three, if you have only 20 minutes: 1, 3 and 10.**
+**The most important three, if you have only 20 minutes: B, 1 and 10.**

@@ -1,13 +1,13 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { AccountService } from '@app/core/services/account.service';
+import { ButtonComponent } from '@app/shared/ui/button.component';
 
 @Component({
     selector: 'app-forgot-password',
-    imports: [FormsModule, ButtonModule, InputTextModule, RouterLink],
+    imports: [ButtonComponent, FormsModule, InputTextModule, RouterLink],
     template: `
     <div class="auth-page">
       <div class="auth-card">
@@ -21,8 +21,7 @@ import { AccountService } from '@app/core/services/account.service';
             <input pInputText type="email" autocomplete="email"
                    [(ngModel)]="email" placeholder="Votre adresse email" />
           </div>
-          <p-button label="Envoyer le lien" icon="pi pi-send" [loading]="sending()"
-                    (onClick)="send()" styleClass="full-btn" />
+          <hydra-button label="Envoyer le lien" icon="send" kind="main" [busy]="sending()" (press)="send()" />
           @if (message()) {
             <div class="info-msg">
               <i class="pi pi-info-circle"></i>
@@ -43,22 +42,22 @@ import { AccountService } from '@app/core/services/account.service';
   `,
     styles: [`
     .auth-page { min-height: 100vh; display: flex; align-items: center; justify-content: center;
-      background: linear-gradient(160deg, #0f172a, #1e293b); padding: 20px; }
-    .auth-card { background: #fff; border-radius: 16px; padding: 36px; width: 420px; max-width: 100%;
-      display: flex; flex-direction: column; gap: 16px; }
-    .logo { width: 56px; height: 56px; margin: 0 auto; border-radius: 14px; background: var(--hy-brand);
-      color: #fff; display: flex; align-items: center; justify-content: center; }
-    .logo i { font-size: 1.8rem; }
-    h2 { margin: 4px 0 0; text-align: center; letter-spacing: 3px; color: #0f172a; }
-    .title { text-align: center; color: #475569; font-size: 16px; font-weight: 600; margin: 0 0 8px; }
+      background: var(--hy-ink); padding: 20px; }
+    .auth-card { background: var(--hy-surface); border-radius: var(--hy-r-l); padding: 36px; width: 420px; max-width: 100%;
+      display: flex; flex-direction: column; gap: var(--hy-4); }
+    .logo { width: 56px; height: 56px; margin: 0 auto; border-radius: var(--hy-r-l); background: var(--hy-brand);
+      color: var(--hy-on-brand); display: flex; align-items: center; justify-content: center; }
+    .logo i { font-size: var(--hy-title); }
+    h2 { margin: var(--hy-1) 0 0; text-align: center; letter-spacing: 3px; color: var(--hy-ink); }
+    .title { text-align: center; color: var(--hy-ink-2); font-size: var(--hy-text); font-weight: 600; margin: 0 0 var(--hy-2); }
     .field { display: flex; flex-direction: column; gap: 6px; }
-    .field label { font-size: 13px; font-weight: 700; color: #475569; }
+    .field label { font-size: var(--hy-text-s); font-weight: 700; color: var(--hy-ink-2); }
     :host ::ng-deep .full-btn { width: 100%; }
-    .info-msg { padding: 10px 14px; border-radius: 8px; background: #eff6ff; color: #1e40af;
-      font-size: 14px; display: flex; gap: 8px; align-items: flex-start; }
-    .note { font-size: 13px; color: #64748b; margin: 0; }
-    .disabled-msg { color: #475569; font-size: 15px; line-height: 1.5; margin: 0; }
-    .back-link { color: var(--hy-brand); font-size: 14px; text-decoration: none; text-align: center; }
+    .info-msg { padding: 10px 14px; border-radius: var(--hy-r-s); background: var(--hy-brand-soft); color: var(--hy-brand-strong);
+      font-size: var(--hy-text); display: flex; gap: var(--hy-2); align-items: flex-start; }
+    .note { font-size: var(--hy-text-s); color: var(--hy-ink-2); margin: 0; }
+    .disabled-msg { color: var(--hy-ink-2); font-size: var(--hy-text); line-height: 1.5; margin: 0; }
+    .back-link { color: var(--hy-brand); font-size: var(--hy-text); text-decoration: none; text-align: center; }
     .back-link:hover { text-decoration: underline; }
   `]
 })

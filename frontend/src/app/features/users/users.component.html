@@ -1,0 +1,182 @@
+<section class="users">
+  <hydra-page title="Utilisateurs" sub="Qui a accès à HYDRA, avec quels rôles et sur quels chantiers.">
+    <ng-container ngProjectAs="[action]">
+      <div class="view-toggle">
+        <button class="vt-btn" [class.active]="viewMode() === 'table'" (click)="setView('table')">Tableau</button>
+        <button class="vt-btn" [class.active]="viewMode() === 'cards'" (click)="setView('cards')">Cartes</button>
+      </div>
+      <hydra-button label="Exporter Excel" icon="download" [busy]="exporting()" (press)="exportExcel()" />
+      @if (canCreate()) {
+        <hydra-button label="Nouvel utilisateur" icon="add" kind="main" (press)="showCreate()" />
+      }
+    </ng-container>
+  </hydra-page>
+
+  <!-- Counter row -->
+  @if (summary()) {
+    <div class="counters">
+      <button class="counter" [class.active]="filterStatus() === null" (click)="filterStatus.set(null)">
+        <span class="c-n">{{ summary()!.active }}</span>
+        <span class="c-l"><i class="pi pi-check-circle" style="color:var(--hy-ok)"></i> Actifs</span>
+      </button>
+      <button class="counter" [class.active]="filterStatus() === 'PENDING'" (click)="filterStatus.set('PENDING')">
+        <span class="c-n">{{ summary()!.pendingFirstLogin }}</span>
+        <span class="c-l"><i class="pi pi-clock" style="color:var(--hy-wait)"></i> Jamais connectés</span>
+      </button>
+      <button class="counter" [class.danger]="summary()!.dormant30 > 0" [class.active]="filterStatus() === 'DORMANT'"
+              (click)="filterStatus.set('DORMANT')">
+        <span class="c-n">{{ summary()!.dormant30 }}</span>
+        <span class="c-l"><i class="pi pi-exclamation-triangle" [style.color]="summary()!.dormant30 > 0 ? 'var(--hy-bad)' : 'var(--hy-ink-2)'"></i> Pas venus depuis 30 jours</span>
+      </button>
+      <button class="counter" [class.active]="filterStatus() === 'INACTIVE'" (click)="filterStatus.set('INACTIVE')">
+        <span class="c-n">{{ summary()!.inactive }}</span>
+        <span class="c-l"><i class="pi pi-ban" style="color:var(--hy-bad)"></i> Inactifs</span>
+      </button>
+      @if (summary()!.signedExceptions > 0) {
+        <button class="counter" (click)="filterStatus.set('EXCEPTION')">
+          <span class="c-n">{{ summary()!.signedExceptions }}</span>
+          <span class="c-l"><i class="pi pi-flag" style="color:var(--hy-wait)"></i> Exceptions signées</span>
+        </button>
+      }
+    </div>
+  }
+
+  <!-- Filters -->
+  <div class="filters">
+    <input pInputText type="text" placeholder="Rechercher (nom, email, téléphone)"
+           [(ngModel)]="searchText" (ngModelChange)="applyFilters()" />
+    <p-select [options]="statusOptions" [(ngModel)]="filterStatusVal" (ngModelChange)="onStatusFilter($event)"
+              placeholder="Statut" optionLabel="label" optionValue="value" styleClass="filter-select" />
+    <p-select [options]="chantierOptions()" [(ngModel)]="filterChantier" (ngModelChange)="applyFilters()"
+              placeholder="Chantier" optionLabel="label" optionValue="value" styleClass="filter-select" [showClear]="true" />
+  </div>
+
+  <!-- Active filter chips -->
+  @if (activeChips().length > 0) {
+    <div class="chips">
+      @for (chip of activeChips(); track chip) {
+        <span class="chip">{{ chip.label }} <button type="button" class="chip-x" aria-label="Retirer ce filtre" (click)="chip.remove()">×</button></span>
+      }
+    </div>
+  }
+
+  <!-- Content -->
+  @if (loadError()) {
+    <app-load-error message="Impossible de charger les utilisateurs." (retry)="load()" />
+  } @else {
+    @if (filtered().length === 0) {
+      <app-empty-state icon="pi pi-users" message="Aucun utilisateur ne correspond à vos filtres."></app-empty-state>
+    } @else if (viewMode() === 'table') {
+    <p-table [value]="filtered()" [rows]="25" [paginator]="true"
+             styleClass="users-table" [tableStyle]="{'min-width': '800px'}">
+      <ng-template #header>
+        <tr>
+          <th pSortableColumn="fullName">Utilisateur <p-sortIcon field="fullName"></p-sortIcon></th>
+          <th>Rôles</th>
+          <th pSortableColumn="projectCount">Chantiers <p-sortIcon field="projectCount"></p-sortIcon></th>
+          <th pSortableColumn="status">Statut <p-sortIcon field="status"></p-sortIcon></th>
+          <th pSortableColumn="lastLoginAt">Dernière connexion <p-sortIcon field="lastLoginAt"></p-sortIcon></th>
+          <th></th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-u sortMode="multiple">
+        <tr (click)="openPanel(u)" [class.inactive-row]="!u.isActive" style="cursor: pointer">
+          <td>
+            <div class="user-cell">
+              <span class="mini-avatar" [style.background]="avatarFor(u)">{{ initialsFor(u) }}</span>
+              <div class="user-info">
+                <span class="user-name">
+                  {{ u.fullName }}
+                  @if (u.isOwner) { <i class="pi pi-crown" aria-label="Gérant" style="color:var(--hy-wait)"></i> }
+                </span>
+                <span class="user-email">{{ u.email }}</span>
+              </div>
+            </div>
+          </td>
+          <td>
+            <div class="roles-cell">
+              @for (r of firstRoles(u); track r) {
+                <span class="role-chip" [style.--rc-color]="roleVisual(r).color" [style.--rc-soft]="roleVisual(r).soft">
+                  <i class="pi {{ roleVisual(r).icon }}"></i> {{ roleVisual(r).label }}
+                </span>
+              }
+              @if (u.roleCodes.length > 2) {
+                <span class="role-more" [pTooltip]="allRolesTooltip(u)">+{{ u.roleCodes.length - 2 }}</span>
+              }
+            </div>
+          </td>
+          <td>
+            <span [pTooltip]="u.projectNames?.join(', ') ?? ''">{{ u.projectCount ?? 0 }}</span>
+          </td>
+          <td>
+            <span class="status-pill" [style.color]="statusVisual(u.status).color" [style.background]="statusVisual(u.status).soft">
+              <i class="pi {{ statusVisual(u.status).icon }}"></i> {{ statusVisual(u.status).label }}
+            </span>
+          </td>
+          <td [class.dormant]="isDormant(u)">
+            <span [pTooltip]="fullDate(u.lastLoginAt)">{{ lastLoginLabel(u) }}</span>
+          </td>
+          <td (click)="$event.stopPropagation()">
+            <button class="row-menu-btn" (click)="rowMenuUser.set(u)" aria-label="Actions">
+              <i class="pi pi-ellipsis-v"></i>
+            </button>
+            @if (rowMenuUser()?.id === u.id) {
+              <div class="row-menu" (click)="rowMenuUser.set(null)">
+                <button class="mi" (click)="openPanel(u)"><i class="pi pi-folder-open"></i> Ouvrir</button>
+                <button class="mi" (click)="resetPw(u)"><i class="pi pi-key"></i> Réinitialiser le mot de passe</button>
+                @if (mailEnabled()) {
+                  <button class="mi" (click)="sendLink(u)"><i class="pi pi-send"></i> Envoyer un lien</button>
+                  @if (u.status === 'PENDING') {
+                    <button class="mi" (click)="resendInvite(u)"><i class="pi pi-envelope"></i> Renvoyer l'invitation</button>
+                  }
+                }
+                <button class="mi" (click)="toggleActive(u)"><i class="pi {{ u.isActive ? 'pi-ban' : 'pi-check' }}"></i> {{ u.isActive ? 'Désactiver' : 'Réactiver' }}</button>
+              </div>
+            }
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  } @else {
+    <!-- Cards view -->
+    <div class="cards-view">
+      @for (u of filtered(); track u.id) {
+        <div class="user-card" (click)="openPanel(u)" [class.inactive]="!u.isActive">
+          <div class="card-top">
+            <span class="mini-avatar" [style.background]="avatarFor(u)">{{ initialsFor(u) }}</span>
+            <div class="card-info">
+              <div class="card-name">
+                {{ u.fullName }}
+                @if (u.isOwner) { <i class="pi pi-crown" style="color:var(--hy-wait)"></i> }
+              </div>
+              <div class="card-email">{{ u.email }}</div>
+            </div>
+            <span class="status-pill" [style.color]="statusVisual(u.status).color" [style.background]="statusVisual(u.status).soft">
+              <i class="pi {{ statusVisual(u.status).icon }}"></i>
+            </span>
+          </div>
+          <div class="card-roles">
+            @for (r of firstRoles(u); track r) {
+              <span class="role-chip" [style.--rc-color]="roleVisual(r).color" [style.--rc-soft]="roleVisual(r).soft">
+                {{ roleVisual(r).label }}
+              </span>
+            }
+          </div>
+          <div class="card-meta">
+            <span [class.dormant]="isDormant(u)"><i class="pi pi-clock"></i> {{ lastLoginLabel(u) }}</span>
+            <span><i class="pi pi-briefcase"></i> {{ u.projectCount ?? 0 }} chantier(s)</span>
+          </div>
+        </div>
+      }
+    </div>
+  }
+  }
+</section>
+
+<!-- Side panel -->
+<app-user-panel (userChanged)="onUserChanged($event)" (tempPasswordShown)="onTempPw($event)"></app-user-panel>
+
+<app-leave-dialog [(person)]="leaving" (left)="onUserChanged($event)" />
+
+<!-- Create dialog -->
+<app-user-create-dialog (created)="onCreated($event)"></app-user-create-dialog>

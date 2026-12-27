@@ -1,6 +1,6 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
 import { CashService } from '@app/core/services/cash.service';
 import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
@@ -8,39 +8,40 @@ import { CashPot, balanceText, formatAmount, potTypeVisual } from '@app/core/mod
 import { BankPotDialogComponent } from './bank-pot-dialog.component';
 import { CurrentAccountDialogComponent } from './current-account-dialog.component';
 import { CashSettingsCardComponent } from './cash-settings-card.component';
+import { StartMarkComponent } from '@app/features/depart/start-mark.component';
+import { PeriodExportComponent } from './period-export.component';
+import { WaitingPaymentsComponent } from './waiting-payments.component';
+import { totalText } from './total-text';
+import { ButtonComponent } from '@app/shared/ui/button.component';
+import { PageComponent } from '@app/shared/ui/page.component';
 
 /**
- * PotListComponent — /tresorerie/caisses
- * Shows every caisse (COMPANY highlighted + PROJECT ones) with balances.
+ * /tresorerie/caisses: the one page of balances (T223, it took « Vue d'ensemble » and « Espace Finance »): the total, every account, the payments that wait, the export of a period.
+ * The current account of a partner is a debt, not money of the company: it is in the list, never in the total.
  */
 @Component({
     selector: 'app-pot-list',
-    imports: [ButtonModule, RouterLink, BankPotDialogComponent, CurrentAccountDialogComponent, CashSettingsCardComponent],
+    imports: [PageComponent, ButtonComponent, RouterLink, BankPotDialogComponent, CurrentAccountDialogComponent, CashSettingsCardComponent, PeriodExportComponent, StartMarkComponent, WaitingPaymentsComponent],
     styleUrl: './pot-list.component.scss',
     template: `
-    <section class="pot-list">
-      <header class="pl-head">
-        <div>
-          <h1><i class="pi pi-building"></i> Caisses</h1>
-          <p>Caisse centrale + caisses chantier. Cliquez pour voir l'historique.</p>
-        </div>
-        <div class="pl-head-actions">
+    <hydra-page class="pot-list" title="Caisses" sub="Banques, caisse centrale et caisses des chantiers. Touchez une carte pour son historique.">
+        <ng-container ngProjectAs="[action]">
           @if (canManage) {
-            <button pButton label="Ajouter un compte courant" icon="pi pi-user" [outlined]="true" (click)="currentVisible.set(true)"></button>
-            <button pButton label="Ajouter un compte bancaire" icon="pi pi-building-columns" [outlined]="true"
-                    (click)="bankVisible.set(true)"></button>
+            <hydra-button label="Ajouter un compte courant" icon="person" (press)="currentVisible.set(true)" />
+            <hydra-button label="Ajouter un compte bancaire" icon="bank" (press)="bankVisible.set(true)" />
           }
           @if (canPost) {
-            <button pButton label="Demandes d'argent" icon="pi pi-inbox" [outlined]="true" routerLink="/tresorerie/demandes"></button>
+            <hydra-button label="Demandes d'argent" icon="todo" link="/tresorerie/demandes" />
           }
+          <hydra-button label="Exporter une période" icon="download" (press)="exportOpen.set(true)" />
           @if (canDraft) {
-            <button pButton label="Nouvelle opération" icon="pi pi-plus"
-                    routerLink="/tresorerie/operations/new"></button>
+            <hydra-button label="Nouvelle opération" icon="add" kind="main" link="/tresorerie/operations/new" />
           }
-        </div>
-      </header>
+        </ng-container>
       <app-bank-pot-dialog [(visible)]="bankVisible" (created)="reload()" />
       <app-current-account-dialog [(visible)]="currentVisible" (created)="reload()" />
+      <app-period-export [(open)]="exportOpen" />
+      <app-start-mark />
       <app-cash-settings-card />
 
       @if (loading()) {
@@ -51,19 +52,19 @@ import { CashSettingsCardComponent } from './cash-settings-card.component';
           <h3>Aucune caisse</h3>
           @if (canCreateCompany) {
             <p>Créez la caisse centrale de l'entreprise pour commencer.</p>
-            <button pButton label="Créer la caisse centrale" icon="pi pi-plus" (click)="ensureCompany()"></button>
+            <hydra-button label="Créer la caisse centrale" icon="add" kind="main" (press)="ensureCompany()" />
           } @else {
             <p>Aucune caisse de vos chantiers pour le moment.</p>
           }
         </div>
       } @else {
+        <p class="total"><span>{{ held() }}</span> <strong>{{ total() }}</strong></p>
+        @if (canCreateCompany && !hasCentral()) {
+          <p class="no-central"><span>La caisse centrale n'existe pas encore.</span> <hydra-button label="Créer la caisse centrale" icon="add" (press)="ensureCompany()" /></p>
+        }
         <div class="pl-grid">
           @for (p of pots(); track p.id) {
-            <a [routerLink]="['/tresorerie/caisses', p.id]" class="pot-card"
-               [class.company]="p.type === 'COMPANY'"
-               [style.--pot-color]="pv(p.type).color"
-               [style.--pot-soft]="pv(p.type).soft">
-              <div class="pc-band"></div>
+            <a [routerLink]="['/tresorerie/caisses', p.id]" class="pot-card">
               <div class="pc-body">
                 <div class="pc-icon"><i class="pi" [class]="pv(p.type).icon"></i></div>
                 <div class="pc-info">
@@ -87,13 +88,15 @@ import { CashSettingsCardComponent } from './cash-settings-card.component';
             </a>
           }
         </div>
+        <app-waiting-payments />
       }
-    </section>
+    </hydra-page>
   `
 })
 export class PotListComponent implements OnInit {
   private cashService = inject(CashService);
   private auth = inject(AuthService);
+  private readonly gone = inject(DestroyRef);
 
   // Route only requires CASH_READ — creating operations needs CASH_DRAFT
   canDraft = this.auth.can(PERM.CASH_DRAFT);
@@ -114,30 +117,27 @@ export class PotListComponent implements OnInit {
   pv = potTypeVisual;
   fmt = (b: number | undefined) => formatAmount(b ?? 0);
 
-  ngOnInit(): void {
-    this.cashService.loadPots().subscribe(() => {
+  /** Accounts whose balance could not be read: the total says so, never a sum without them. */
+  private readonly failed = signal<ReadonlySet<string>>(new Set());
+  protected readonly exportOpen = signal(false);
+  protected readonly hasCentral = computed(() => this.pots().some(p => p.type === 'COMPANY'));
+  /** Only what this person sees: without the banks, the words do not promise them. */
+  protected readonly held = computed(() => this.pots().some(p => p.type === 'BANK') ? 'Dans les banques et les caisses' : 'Dans les caisses');
+  protected readonly total = computed(() => totalText(this.pots().filter(p => p.type !== 'CURRENT').map(p => p.id), this.balances(), this.failed()));
+
+  ngOnInit(): void { this.read(false); }
+
+  reload(): void { this.read(true); }
+
+  ensureCompany(): void { this.cashService.ensureCompanyPot().pipe(takeUntilDestroyed(this.gone)).subscribe(() => this.read(true)); }
+
+  private read(again: boolean): void {
+    this.cashService.loadPots(again).pipe(takeUntilDestroyed(this.gone)).subscribe(() => {
       this.loading.set(false);
-      // Async-load balances for each pot (updates shared signal → UI refreshes)
+      this.failed.set(new Set());
       for (const p of this.pots()) {
-        this.cashService.getBalance(p.id).subscribe();
+        this.cashService.getBalance(p.id).pipe(takeUntilDestroyed(this.gone)).subscribe(b => { if (b === undefined) this.failed.update(f => new Set(f).add(p.id)); });
       }
-    });
-  }
-
-  reload(): void {
-    this.cashService.loadPots(true).subscribe(() => {
-      for (const p of this.pots()) this.cashService.getBalance(p.id).subscribe();
-    });
-  }
-
-  ensureCompany(): void {
-    this.cashService.ensureCompanyPot().subscribe(() => {
-      this.cashService.loadPots(true).subscribe(() => {
-        this.loading.set(false);
-        for (const p of this.pots()) {
-          this.cashService.getBalance(p.id).subscribe();
-        }
-      });
     });
   }
 }

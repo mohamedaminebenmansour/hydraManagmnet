@@ -1,0 +1,138 @@
+<p-drawer [visible]="visible()" (visibleChange)="visible.set($event)" position="right"
+          [style]="{width: '560px'}" styleClass="user-panel-drawer">
+  @if (user()) {
+    <!-- Header -->
+    <div class="panel-header">
+      <div class="big-avatar" [style.background]="avatarBg()">
+        <span>{{ avatarInitials() }}</span>
+      </div>
+      <div class="header-info">
+        <div class="header-name">{{ user()?.fullName }}</div>
+        <div class="header-status">
+          <span class="status-pill" [style.color]="statusV().color" [style.background]="statusV().soft">
+            <i class="pi {{ statusV().icon }}"></i> {{ statusV().label }}
+          </span>
+        </div>
+        <div class="header-roles">
+          @for (r of user()?.roleCodes ?? []; track r) {
+            <span class="role-chip" [style.--rc-color]="roleColor(r)" [style.--rc-soft]="roleSoft(r)">
+              <i class="pi {{ roleIcon(r) }}"></i> {{ roleLabel(r) }}
+            </span>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="tab" [class.active]="tab() === 'profil'" (click)="tab.set('profil')">Profil</button>
+      <button class="tab" [class.active]="tab() === 'roles'" (click)="tab.set('roles')">Rôles</button>
+      <button class="tab" [class.active]="tab() === 'chantiers'" (click)="tab.set('chantiers')">Chantiers</button>
+      <button class="tab" [class.active]="tab() === 'activite'" (click)="tab.set('activite')">Activité</button>
+      <button class="tab" [class.active]="tab() === 'securite'" (click)="tab.set('securite')">Sécurité</button>
+    </div>
+
+    <div class="tab-content">
+      @if (tab() === 'profil') {
+        <div class="fields">
+          <div class="field">
+            <label>Nom complet</label>
+            <input pInputText [(ngModel)]="editFullName" />
+          </div>
+          <div class="field">
+            <label>Email (non modifiable)</label>
+            <input pInputText [value]="user()?.email ?? ''" disabled />
+          </div>
+          <div class="field">
+            <label>Téléphone</label>
+            <input pInputText type="tel" [(ngModel)]="editPhone" />
+          </div>
+          <div class="field">
+            <label>Fonction</label>
+            <input pInputText [(ngModel)]="editJobTitle" />
+          </div>
+          <hydra-button label="Enregistrer" icon="approve" kind="main" [busy]="savingProfile()" (press)="saveProfile()" />
+        </div>
+      }
+
+      @if (tab() === 'roles') {
+        <div class="fields">
+          <div class="role-list">
+            @for (r of roleOptions(); track r.code) {
+              <label class="role-item" [style.--rc-color]="r.color" [style.--rc-soft]="r.soft">
+                <input type="checkbox" [checked]="editRoles.has(r.code)" (change)="toggleRole(r.code)" />
+                <i class="pi {{ r.icon }}"></i>
+                <span>{{ r.label }}</span>
+              </label>
+            }
+          </div>
+          @if (conflictMsg()) {
+            <div class="conflict">
+              <i class="pi pi-exclamation-triangle"></i> {{ conflictMsg() }}
+              <div class="conflict-actions">
+                <input pInputText [(ngModel)]="overrideReason" placeholder="Motif de l'exception signée" />
+                <hydra-button label="Forcer quand même" kind="main" (press)="saveRoles(true)" />
+              </div>
+            </div>
+          }
+          <hydra-button label="Enregistrer" icon="approve" kind="main" [busy]="savingRoles()" (press)="saveRoles(false)" />
+        </div>
+      }
+
+      @if (tab() === 'chantiers') {
+        <div class="chantiers">
+          @if ((user()?.projectNames ?? []).length === 0) {
+            <p class="empty">Aucun chantier assigné.</p>
+          } @else {
+            @for (p of user()?.projectNames ?? []; track p) {
+              <div class="chantier-row">
+                <i class="pi pi-briefcase"></i>
+                <span>{{ p }}</span>
+              </div>
+            }
+          }
+        </div>
+      }
+
+      @if (tab() === 'activite') {
+        <div class="activity">
+          @if (activityLoading()) {
+            <p class="loading">Chargement…</p>
+          } @else if (activity().length === 0) {
+            <p class="empty">Aucune activité récente.</p>
+          } @else {
+            @for (a of activity(); track a.at) {
+              <div class="activity-row">
+                <i class="pi pi-clock"></i>
+                <div class="act-info">
+                  <span class="act-action">{{ a.action }}</span>
+                  @if (a.subjectLabel) { <span class="act-subject">{{ a.subjectLabel }}</span> }
+                  <span class="act-time">{{ relativeTime(a.at) }}</span>
+                </div>
+              </div>
+            }
+          }
+        </div>
+      }
+
+      @if (tab() === 'securite') {
+        <div class="securite">
+          @if (mayConnect() && user(); as u) { <hydra-phone-code [person]="u.id" label="Connecter son téléphone" kind="plain" /> }
+          <hydra-button label="Réinitialiser le mot de passe" icon="key" (press)="resetPassword()" />
+          @if (mailEnabled()) {
+            <hydra-button label="Envoyer un lien de réinitialisation" icon="send" (press)="sendResetLink()" />
+            @if (isPending()) {
+              <hydra-button label="Renvoyer l'invitation" icon="send" (press)="resendInvitation()" />
+            }
+          }
+          @if (!isOwner()) {
+            <hydra-button label="Désactiver le compte" icon="stop" (press)="leaving.set(user())" />
+          }
+        </div>
+      }
+      @if (mayReadHistory && user(); as u) { <hydra-history kind="USER" [id]="u.id" [mark]="u" /> }
+    </div>
+  }
+</p-drawer>
+
+<app-leave-dialog [(person)]="leaving" (left)="closed($event)" />

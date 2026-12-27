@@ -152,7 +152,7 @@
   </ng-template>
 
   <ng-template pTemplate="footer">
-    <p-button label="Annuler" [text]="true" (onClick)="visible = false" [disabled]="loading()" />
-    <p-button label="Enregistrer les accès" icon="pi pi-save" (onClick)="save()" [disabled]="loading() || accessError()" severity="primary" />
+    <hydra-button label="Annuler" kind="quiet" [disabled]="loading()" (press)="visible = false" />
+    <hydra-button label="Enregistrer les accès" icon="save" kind="main" [disabled]="loading() || accessError()" (press)="save()" />
   </ng-template>
 </p-dialog>

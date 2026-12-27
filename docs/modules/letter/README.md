@@ -17,3 +17,5 @@ stamp, which wait for an answer, and which we must answer. Decision D233 (T95). 
 - The number comes only from `DocumentNumbering.take`, inside the transaction that numbers the letter. Never for a draft.
 - « Letters » reads `market/delay`; `market` never reads « letters ». A stop or a service order is moved only through `StopService.askedByLetter` and `DelayService.reservedByLetter`.
 - A new kind of letter asked by a page = one model with a `code`, and a link with `?modele=`. A new word between braces = one `v.put` in `LetterDraft`, and `PLACES` in `letter-words.ts`.
+
+- (T238, V188, D318) « Papiers à renouveler » (`/papiers`): `letter/dated/`, `features/letter/dated/`. Spec `papiers.md`.

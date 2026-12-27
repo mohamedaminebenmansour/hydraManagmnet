@@ -58,7 +58,7 @@ export function lineProblem(l: TypedLine): string {
     strong { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--hy-1) var(--hy-3); overflow-wrap: anywhere; }
     em { color: var(--hy-wait); font-size: var(--hy-text-s); font-style: normal; }
     .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--hy-3); }
-    label { display: grid; gap: 4px; min-width: 0; color: var(--hy-ink-2); font-size: var(--hy-text-s); font-weight: 600; }
+    label { display: grid; gap: var(--hy-1); min-width: 0; color: var(--hy-ink-2); font-size: var(--hy-text-s); font-weight: 600; }
     label span { display: flex; align-items: center; gap: var(--hy-1); font-weight: 500; }
     span input { min-width: 0; text-align: end; font-weight: 700; }
     .share { grid-template-columns: minmax(0, 1fr) 150px; align-items: center; }

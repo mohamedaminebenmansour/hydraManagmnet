@@ -20,7 +20,7 @@ export function newRow(): DraftRow { return { name: '', quantity: '1', hours: '8
 
 /** FJ3: the people and the machines of another day, never its quantities nor its photos. An article no longer offered goes back to the article of the day. */
 export function rowsOf(sheet: DaySheet, kind: DayKind, main: string, offered: ReadonlySet<string>, teams: ReadonlySet<string> = new Set()): DraftRow[] {
-  return sheet.lines.filter(l => l.kind === kind).map(l => ({ name: l.name, quantity: qty(l.quantity), hours: qty(l.hours), idle: l.idleReason ?? '',
+  return sheet.lines.filter(l => l.kind === kind && !l.named).map(l => ({ name: l.name, quantity: qty(l.quantity), hours: qty(l.hours), idle: l.idleReason ?? '',
     article: l.articleId && l.articleId !== main && offered.has(l.articleId) ? l.articleId : l.articleId ? '' : main ? 'NONE' : '',
     fuel: l.fuel == null ? '' : qty(l.fuel), team: l.contractId && teams.has(l.contractId) ? l.contractId : l.lentId && teams.has(l.lentId) ? LENT + l.lentId : '' }));
 }

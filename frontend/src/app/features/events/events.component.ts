@@ -2,24 +2,22 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
 import { DatePickerModule } from 'primeng/datepicker';
 import { DomainEvent, DomainEventService, DOMAIN_EVENT_TYPES } from '@app/core/services/domain-event.service';
 import { ProjectService } from '@app/core/services/project.service';
 import { EmptyStateComponent } from '@app/shared/empty-state.component';
 import { LoadErrorComponent } from '@app/shared/load-error.component';
+import { ButtonComponent } from '@app/shared/ui/button.component';
+import { PageComponent } from '@app/shared/ui/page.component';
 
 /** Owner-only "Journal des événements": business events (GET /api/events), newest first. */
 @Component({
     selector: 'app-events',
-    imports: [DatePipe, FormsModule, RouterLink, ButtonModule, SelectModule, DatePickerModule,
+    imports: [PageComponent, ButtonComponent, DatePipe, FormsModule, RouterLink, SelectModule, DatePickerModule,
         EmptyStateComponent, LoadErrorComponent],
     template: `
-    <div class="ev-head">
-      <h1><i class="pi pi-bolt" aria-hidden="true"></i> Journal des événements</h1>
-      <p class="ev-sub">Les actions métier enregistrées (paiements, réceptions, factures, bordereaux, documents…).</p>
-    </div>
+    <hydra-page title="Journal des événements" sub="Ce qui s'est passé dans l'entreprise : paiements, réceptions, factures, documents…" />
 
     <div class="ev-filters">
       <p-select [options]="typeOptions" [(ngModel)]="fType" optionLabel="label" optionValue="value"
@@ -31,8 +29,8 @@ import { LoadErrorComponent } from '@app/shared/load-error.component';
                     styleClass="ev-f" inputId="ev-from" ariaLabel="Du" />
       <p-datepicker [(ngModel)]="fTo" dateFormat="dd/mm/yy" placeholder="Au" [showIcon]="true"
                     styleClass="ev-f" inputId="ev-to" ariaLabel="Au" />
-      <p-button label="Filtrer" icon="pi pi-filter" (onClick)="load(0)" />
-      <p-button label="Réinitialiser" icon="pi pi-times" [text]="true" (onClick)="reset()" />
+      <hydra-button label="Filtrer" kind="main" (press)="load(0)" />
+      <hydra-button label="Réinitialiser" icon="close" kind="quiet" (press)="reset()" />
     </div>
 
     @if (loading()) {
@@ -67,28 +65,25 @@ import { LoadErrorComponent } from '@app/shared/load-error.component';
         }
       </div>
       <div class="ev-pager">
-        <p-button label="Précédent" icon="pi pi-angle-left" [text]="true" [disabled]="page() === 0"
-                  (onClick)="load(page() - 1)" />
+        <hydra-button label="Précédent" icon="back" kind="quiet" [disabled]="page() === 0" (press)="load(page() - 1)" />
         <span>Page {{ page() + 1 }} / {{ pageCount() }} · {{ total() }} événement(s)</span>
-        <p-button label="Suivant" icon="pi pi-angle-right" iconPos="right" [text]="true"
-                  [disabled]="page() + 1 >= pageCount()" (onClick)="load(page() + 1)" />
+        <hydra-button label="Suivant" icon="open" kind="quiet" [disabled]="page() + 1 >= pageCount()" (press)="load(page() + 1)" />
       </div>
     }
   `,
     styles: [`
-    .ev-head h1 { margin: 0 0 4px; font-size: 1.5em; display: flex; align-items: center; gap: 8px; }
-    .ev-sub { margin: 0 0 16px; color: #64748b; }
-    .ev-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 16px; }
+    .ev-filters { display: flex; flex-wrap: wrap; gap: var(--hy-2); align-items: center; margin-bottom: var(--hy-4); }
     :host ::ng-deep .ev-f { min-width: 200px; }
-    .ev-loading { color: #64748b; padding: 30px; text-align: center; }
-    .ev-table { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; }
+    .ev-loading { color: var(--hy-ink-2); padding: 30px; text-align: center; }
+    .ev-table { background: var(--hy-surface); border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); overflow: hidden; }
     .ev-row { display: grid; grid-template-columns: 140px 1.3fr 1fr 1.2fr 1fr; gap: 10px;
-      padding: 10px 14px; border-bottom: 1px solid #f1f5f9; align-items: center; font-size: 14px; }
+      padding: 10px 14px; border-bottom: 1px solid var(--hy-line); align-items: center; font-size: var(--hy-text); }
     .ev-row:last-child { border-bottom: none; }
-    .ev-th { font-size: 12px; font-weight: 700; color: #94a3b8; text-transform: uppercase; background: #f8fafc; }
-    .ev-type { font-weight: 600; color: #0f172a; }
-    .ev-date { font-variant-numeric: tabular-nums; color: #475569; }
-    .ev-pager { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 12px; color: #64748b; }
+    .ev-th { font-size: var(--hy-text-s); font-weight: 700; color: var(--hy-ink-2); text-transform: uppercase; background: var(--hy-ground); }
+    .ev-type { font-weight: 600; color: var(--hy-ink); }
+    .ev-row a { color: var(--hy-brand); font-weight: 600; }
+    .ev-date { font-variant-numeric: tabular-nums; color: var(--hy-ink-2); }
+    .ev-pager { display: flex; align-items: center; justify-content: center; gap: var(--hy-3); margin-top: var(--hy-3); color: var(--hy-ink-2); }
     @media (max-width: 760px) {
       .ev-th { display: none; }
       .ev-row { grid-template-columns: 1fr; gap: 2px; }
@@ -146,11 +141,12 @@ export class EventsComponent implements OnInit {
 
   /** Screen of the event's subject, when one exists. */
   link(e: DomainEvent): any[] | null {
-    switch (e.subjectType) {
+    switch ((e.subjectType ?? '').toLowerCase()) {
       case 'cash_movement': return ['/tresorerie/operations', e.subjectId];
       case 'purchase_order': return ['/stock/commandes', e.subjectId];
       case 'bon_livraison': return ['/stock/receptions', e.subjectId];
       case 'facture': return ['/stock/factures', e.subjectId];
+      case 'ticket': return ['/tickets', e.subjectId];
       case 'document': return ['/documents', e.subjectId];
       case 'process_step': return e.payload?.['instanceId'] ? ['/processes', e.payload['instanceId']] : null;
       case 'bordereau_version': return e.projectId ? ['/projects', e.projectId] : null;
@@ -162,9 +158,9 @@ export class EventsComponent implements OnInit {
     const labels: Record<string, string> = {
       cash_movement: 'Opération de caisse', purchase_order: 'Bon de commande', bon_livraison: 'Bon de livraison',
       facture: 'Facture', document: 'Document', process_step: 'Étape de processus',
-      bordereau_version: 'Version de bordereau',
+      bordereau_version: 'Version de bordereau', ticket: 'Signalement',
     };
-    return labels[e.subjectType] ?? e.subjectType;
+    return labels[(e.subjectType ?? '').toLowerCase()] ?? 'Autre';
   }
 
   /** Local yyyy-mm-dd (the backend reads the day in Tunisia time). */

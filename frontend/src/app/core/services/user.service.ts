@@ -16,6 +16,11 @@ export class UserService {
     return this.http.get<UserDto[]>('/api/users');
   }
 
+  /** GET /api/users/export: the Excel of the list, with the filters of the page. */
+  excel(params: Record<string, string>): Observable<Blob> {
+    return this.http.get('/api/users/export', { params, responseType: 'blob' });
+  }
+
   /** GET /api/users/options — lightweight list for pickers. */
   options(): Observable<UserOptionDto[]> {
     return this.http.get<UserOptionDto[]>('/api/users/options');

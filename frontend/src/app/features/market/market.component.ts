@@ -19,6 +19,7 @@ import { PageComponent } from '@app/shared/ui/page.component';
 import { StatusComponent } from '@app/shared/ui/status.component';
 import { BillLifeComponent } from './bill-life.component';
 import { BILL_STATES, awaited, delayText, placesText } from './bill-words';
+import { ClosingComponent } from './closing.component';
 import { ClientDelaysComponent } from './client-delays.component';
 import { DelayTabComponent } from './delay/delay-tab.component';
 import { DecompteFormComponent } from './decompte-form.component';
@@ -34,7 +35,7 @@ import { CHECK_LOOK, STATES, doneText, figureLines, missingLines, qtyText, rateT
 import { StartMarkComponent } from '@app/features/depart/start-mark.component';
 import { RemindComponent } from '@app/features/letter/remind.component';
 
-type TabKey = 'compte' | 'travaux' | 'decomptes' | 'encaissements' | 'essais' | 'attendu' | 'delai';
+type TabKey = 'compte' | 'travaux' | 'decomptes' | 'encaissements' | 'essais' | 'attendu' | 'delai' | 'fin';
 
 /** One line of « Compte » (MK3): the sign is in the words, the amount is positive. */
 interface AccountRow { label: string; amount: number; strong?: boolean; minus?: boolean; tab?: TabKey; note?: string }
@@ -56,7 +57,7 @@ const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Africa/T
  */
 @Component({
   selector: 'app-market',
-  imports: [RemindComponent, StartMarkComponent, HistoryComponent, BillLifeComponent, ButtonComponent, ClientDelaysComponent, DecompteFormComponent, DelayTabComponent, ErrorComponent, GridComponent, IconComponent, MarketFormComponent, MarketOpeningFormComponent, MoneyComponent, MoneyToComeComponent, PageComponent,
+  imports: [ClosingComponent, RemindComponent, StartMarkComponent, HistoryComponent, BillLifeComponent, ButtonComponent, ClientDelaysComponent, DecompteFormComponent, DelayTabComponent, ErrorComponent, GridComponent, IconComponent, MarketFormComponent, MarketOpeningFormComponent, MoneyComponent, MoneyToComeComponent, PageComponent,
     ReceiptPlacesComponent, RouterLink, SignedPaperComponent, StatusComponent, TestsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './market.component.html',
@@ -95,7 +96,7 @@ export class MarketComponent {
     return [
       { key: 'compte', label: 'Compte' }, { key: 'travaux', label: 'Travaux' + n(d?.lines.length ?? 0) },
       { key: 'decomptes', label: 'Décomptes' + n(d?.decomptes.length ?? 0) }, { key: 'encaissements', label: 'Encaissements' + n(d?.receipts.length ?? 0) },
-      { key: 'essais', label: 'Essais' }, { key: 'attendu', label: 'À recevoir' }, { key: 'delai', label: 'Délai et arrêts' },
+      { key: 'essais', label: 'Essais' }, { key: 'attendu', label: 'À recevoir' }, { key: 'delai', label: 'Délai et arrêts' }, { key: 'fin', label: 'Fin de chantier' },
     ];
   });
   protected readonly title = computed(() => { const m = this.data()?.market; return m ? `${m.projectName} · ${m.reference}` : 'Marché client'; });
@@ -189,7 +190,7 @@ export class MarketComponent {
 
   constructor() {
     const tab = this.route.snapshot?.queryParamMap?.get('onglet');
-    if (tab === 'delai' || tab === 'attendu' || tab === 'decomptes') this.tab.set(tab);
+    if (tab === 'delai' || tab === 'attendu' || tab === 'fin' || tab === 'decomptes') this.tab.set(tab);
     this.picked.set(this.route.snapshot?.queryParamMap?.get('voir') ?? null);
     this.route.paramMap.pipe(takeUntilDestroyed()).subscribe(p => { this.id = p.get('id') ?? ''; this.load(); });
   }

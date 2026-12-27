@@ -1,9 +1,8 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { RadioButtonModule } from 'primeng/radiobutton';
 import { SelectModule } from 'primeng/select';
@@ -22,6 +21,9 @@ import { UserService } from '@app/core/services/user.service';
 import { FilterBarComponent, FilterDef, ListView } from '@app/shared/list/filter-bar.component';
 import { GridColumn, GridComponent } from '@app/shared/list/grid.component';
 import { ListQuery, emptyQuery, fromParams, toApiParams, toParams } from '@app/shared/list/list-query';
+import { ButtonComponent } from '@app/shared/ui/button.component';
+import { PageComponent } from '@app/shared/ui/page.component';
+import { CountTabsComponent } from './count-tabs.component';
 
 /**
  * V1.4 (D144, `31` ESP-03/04) — « Écarts »: money missing or in excess, from a count or a transfer received in part.
@@ -30,17 +32,10 @@ import { ListQuery, emptyQuery, fromParams, toApiParams, toParams } from '@app/s
 @Component({
     selector: 'app-cash-gaps',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [FormsModule, RouterLink, ButtonModule, DialogModule, RadioButtonModule, SelectModule, FilterBarComponent, GridComponent],
+    imports: [CountTabsComponent, PageComponent, ButtonComponent, FormsModule, DialogModule, RadioButtonModule, SelectModule, FilterBarComponent, GridComponent],
     template: `
-    <section class="page">
-      <header class="head">
-        <h1><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> Écarts de caisse</h1>
-        <p>Le détenteur explique, le gérant décide. Un écart n'est jamais corrigé en changeant une dépense.</p>
-      </header>
-      <nav class="tabs" aria-label="Comptages et écarts">
-        <a [routerLink]="'/tresorerie/comptages'"><i class="pi pi-calculator" aria-hidden="true"></i> Comptages</a>
-        <a class="on" aria-current="page" [routerLink]="'/tresorerie/ecarts'"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> Écarts</a>
-      </nav>
+    <hydra-page class="page" title="Écarts de caisse" sub="Le détenteur explique, le gérant décide. Un écart n'est jamais corrigé en changeant une dépense.">
+      <app-count-tabs current="/tresorerie/ecarts" />
 
       <hydra-filter-bar listKey="cash-gaps" [query]="query()" [filters]="filters()" [total]="total()" [defaultViews]="views"
                         searchPlaceholder="Référence, caisse ou personne…" [exporting]="exporting()"
@@ -68,8 +63,7 @@ import { ListQuery, emptyQuery, fromParams, toApiParams, toParams } from '@app/s
             <label class="lbl" for="gap-why">Votre explication</label>
             <textarea id="gap-why" rows="2" [(ngModel)]="text" maxlength="500"></textarea>
             <div class="actions">
-              <p-button label="Envoyer l'explication" icon="pi pi-comment" [loading]="busy()" [disabled]="!text.trim()"
-                        (onClick)="explain(g)" />
+              <hydra-button label="Envoyer l'explication" icon="claim" kind="main" [busy]="busy()" [disabled]="!text.trim()" (press)="explain(g)" />
             </div>
           }
           @if (g.state === 'OPEN' && canDecide && (!g.mine || isOwner)) {
@@ -91,28 +85,22 @@ import { ListQuery, emptyQuery, fromParams, toApiParams, toParams } from '@app/s
             <label class="lbl" for="dec-note">Motif{{ needsNote(decision()) ? '' : ' (facultatif)' }}</label>
             <textarea id="dec-note" rows="2" [(ngModel)]="note" maxlength="500"></textarea>
             <div class="actions">
-              <p-button label="Enregistrer la décision" icon="pi pi-check" [loading]="busy()"
-                        [disabled]="!decision() || (needsNote(decision()) && !note.trim())" (onClick)="decide(g)" />
+              <hydra-button label="Enregistrer la décision" icon="approve" kind="main" [busy]="busy()" [disabled]="!decision() || (needsNote(decision()) && !note.trim())" (press)="decide(g)" />
             </div>
           }
         }
       </p-dialog>
-    </section>
+    </hydra-page>
   `,
     styles: [`
-    .page { display: flex; flex-direction: column; gap: 12px; }
-    .head h1 { margin: 0 0 4px; font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
-    .head p { margin: 0; color: #64748b; font-size: 14px; }
-    .sum { margin: 0; color: #475569; }
-    .tabs { display: flex; gap: 8px; }
-    .tabs a { color: #475569; text-decoration: none; font-weight: 600; padding: 6px 12px; border-bottom: 3px solid transparent; }
-    .tabs a.on { color: #0f766e; border-color: #0d9488; }
-    .muted { color: #64748b; }
-    fieldset { border: 0; padding: 0; margin: 12px 0; }
-    legend, .lbl { display: block; font-weight: 600; font-size: 13px; margin: 8px 0 4px; }
-    .opt { display: flex; gap: 8px; align-items: center; margin: 6px 0; }
-    textarea { width: 100%; font: inherit; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px; }
-    .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+    .page { display: flex; flex-direction: column; gap: var(--hy-3); }
+    .sum { margin: 0; color: var(--hy-ink-2); }
+    .muted { color: var(--hy-ink-2); }
+    fieldset { border: 0; padding: 0; margin: var(--hy-3) 0; }
+    legend, .lbl { display: block; font-weight: 600; font-size: var(--hy-text-s); margin: var(--hy-2) 0 var(--hy-1); }
+    .opt { display: flex; gap: var(--hy-2); align-items: center; margin: 6px 0; }
+    textarea { width: 100%; font: inherit; border: 1px solid var(--hy-line); border-radius: var(--hy-r-s); padding: var(--hy-2); }
+    .actions { display: flex; justify-content: flex-end; gap: var(--hy-2); margin-top: var(--hy-3); }
   `]
 })
 export class CashGapsComponent {

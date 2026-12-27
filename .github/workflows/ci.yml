@@ -258,7 +258,10 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Open every page
         working-directory: frontend
-        run: npx playwright test
+        # The people of the menus together; the cheap phone after them, alone, because it measures time.
+        run: |
+          npx playwright test screens --workers 3
+          npx playwright test speed
       - name: Keep the pictures
         if: always()
         uses: actions/upload-artifact@v4

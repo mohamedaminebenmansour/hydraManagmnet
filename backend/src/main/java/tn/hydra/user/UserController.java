@@ -43,6 +43,14 @@ public class UserController {
         return service.listUsers(auth);
     }
 
+    /** T222: the same list in Excel. */
+    @GetMapping("/export")
+    @PreAuthorize("hasAnyAuthority('PERM_USER_CREATE','PERM_USER_UPDATE','PERM_ROLE_ASSIGN')")
+    public ResponseEntity<byte[]> export(@RequestParam(required = false) String q, @RequestParam(required = false) String status, @RequestParam(required = false) String project,
+                                         @RequestParam(required = false) String role, Authentication auth) {
+        return tn.hydra.common.ExcelTable.file("utilisateurs.xlsx", PeopleExcel.of(service.listUsers(auth), q, status, project, role));
+    }
+
     /** T79: one account, as it is now, before it is changed. */
     @GetMapping("/{id}")
     @PreAuthorize("hasAnyAuthority('PERM_USER_CREATE','PERM_USER_UPDATE','PERM_ROLE_ASSIGN')")

@@ -9,7 +9,6 @@ import { catchError, debounceTime, distinctUntilChanged, of, switchMap } from 'r
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MessageService } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
@@ -33,7 +32,7 @@ const NEW_STORE = 'new';
 @Component({
     selector: 'app-field-decision',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [ButtonComponent, ControlPointsComponent, PaperChoicesComponent, DateInputComponent, FormsModule, ButtonModule, InputNumberModule, InputTextModule, RefusalComponent, SelectModule],
+    imports: [ButtonComponent, ControlPointsComponent, PaperChoicesComponent, DateInputComponent, FormsModule, InputNumberModule, InputTextModule, RefusalComponent, SelectModule],
     template: `
     @if (options(); as o) {
       @switch (form()) {
@@ -67,7 +66,7 @@ const NEW_STORE = 'new';
                                [maxFractionDigits]="3" [min]="0" styleClass="w-100" [inputStyle]="{ width: '100%', minWidth: '0' }" /></div>
             </div>
           }
-          <button pButton type="button" label="Ajouter un article" icon="pi pi-plus" size="small" [text]="true" (click)="addLine()"></button>
+          <hydra-button label="Ajouter un article" icon="add" kind="quiet" (press)="addLine()" />
         }
         @case ('CASH') {
           <div class="grid">
@@ -122,28 +121,28 @@ const NEW_STORE = 'new';
         <hydra-control-points [points]="points()" [(reason)]="goOn" />
         <div class="actions">
           @if (isInvoice()) { <hydra-button kind="main" icon="document" label="Créer la facture" link="/stock/factures/new" [params]="{ paper: entry().id }" /> }
-          @else { <button pButton type="button" [label]="form() === 'PAPER' ? 'Classer' : 'Accepter'" icon="pi pi-check" [loading]="busy()" [disabled]="!body() || !mayGoOn()" (click)="accept()"></button> }
-          <button pButton type="button" label="Refuser…" icon="pi pi-times" severity="danger" [outlined]="true" [disabled]="busy()" (click)="refusing.set(true)"></button>
+          @else { <hydra-button [label]="form() === 'PAPER' ? 'Classer' : 'Accepter'" icon="approve" kind="main" [busy]="busy()" [disabled]="!body() || !mayGoOn()" (press)="accept()" /> }
+          <hydra-button label="Refuser…" icon="close" [disabled]="busy()" (press)="refusing.set(true)" />
           @if (!body() && !isInvoice()) { <small>Complétez les champs marqués *.</small> }
         </div>
         @if (entry().kind === 'PAPER') { <app-paper-choices [entry]="entry()" [joins]="o.joins ?? []" [busy]="busy()" (joined)="join($event)" (moved)="moved.emit()" /> }
       }
     } @else if (failed()) {
-      <p class="warn">Impossible de charger les choix. <button pButton type="button" label="Réessayer" size="small" [text]="true" (click)="load(entry())"></button></p>
+      <p class="warn">Impossible de charger les choix. <hydra-button label="Réessayer" kind="quiet" (press)="load(entry())" /></p>
     } @else {
       <p><i class="pi pi-spin pi-spinner" aria-hidden="true"></i> Chargement…</p>
     }
   `,
     styles: [`
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .wide { grid-column: 1 / -1; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--hy-3); } .wide { grid-column: 1 / -1; }
     .f { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-    label, .lbl { font-size: 13px; font-weight: 600; color: #334155; } .req { color: #dc2626; } small { color: #64748b; font-weight: 400; }
-    h3 { margin: 16px 0 8px; font-size: 15px; }
-    .line { display: flex; gap: 10px; align-items: flex-end; margin-bottom: 8px; flex-wrap: wrap; } .item { flex: 1 1 200px; } .qty { flex: 0 1 150px; }
+    label, .lbl { font-size: var(--hy-text-s); font-weight: 600; color: var(--hy-ink); } .req { color: var(--hy-bad); } small { color: var(--hy-ink-2); font-weight: 400; }
+    h3 { margin: var(--hy-4) 0 var(--hy-2); font-size: var(--hy-text); }
+    .line { display: flex; gap: 10px; align-items: flex-end; margin-bottom: var(--hy-2); flex-wrap: wrap; } .item { flex: 1 1 200px; } .qty { flex: 0 1 150px; }
     .fixed { padding: 10px 0; font-weight: 700; }
-    .warn { margin: 12px 0 0; padding: 10px 12px; border-radius: 8px; background: #fffbeb; color: #92400e; }
-    .becomes { margin: 16px 0; color: #475569; }
-    .actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+    .warn { margin: var(--hy-3) 0 0; padding: 10px var(--hy-3); border-radius: var(--hy-r-s); background: var(--hy-wait-soft); color: var(--hy-wait); }
+    .becomes { margin: var(--hy-4) 0; color: var(--hy-ink-2); }
+    .actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: var(--hy-3); }
     @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
   `]
 })

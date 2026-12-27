@@ -55,6 +55,31 @@ class MarketComingTest {
         owner = signIn(gerant);
     }
 
+    /** T236 (fin-de-chantier.md): what is missing to be paid to the end, and the dates only from a person. */
+    @Test
+    void theEndOfTheChantier_saysWhatHoldsTheMoney() {
+        String id = threeBills(), url = API + "/" + id + "/closing";
+        String page = ok(get(owner, url));
+        assertThat(state(page, "PROVISIONAL")).as("the works are not finished").isEqualTo("WAIT");
+        assertThat(state(page, "RETENTION")).as("before the last acceptance there is nothing to ask").isEqualTo("WAIT");
+        assertThat(num(page, "$.held")).isPositive();
+        jdbc.update("insert into ticket (org_id, title, status, priority, project_id, created_by, type, category, origin) values (?, 'Regard R7', 'OPEN', 'MEDIUM', ?, ?, 'RESERVE', 'MALFACON', 'CLIENT')", org, site, gerant);
+        done(put(owner, url, "{\"provisionalOn\":\"" + today.minusMonths(13) + "\",\"warrantyMonths\":12}"));
+        page = ok(get(owner, url));
+        assertThat(state(page, "PROVISIONAL")).isEqualTo("DONE");
+        assertThat(state(page, "PAPER")).as("the signed report is not in the documents").isEqualTo("TODO");
+        assertThat(state(page, "RESERVES")).isEqualTo("TODO");
+        assertThat(state(page, "FINAL")).as("the delay of the contract is over").isEqualTo("TODO");
+        assertThat(JsonPath.<String>read(page, "$.finalDue")).isEqualTo(today.minusMonths(13).plusMonths(12).toString());
+        done(put(owner, url, "{\"provisionalOn\":\"" + today.minusMonths(13) + "\",\"warrantyMonths\":12,\"finalOn\":\"" + today + "\"}"));
+        assertThat(state(ok(get(owner, url)), "RETENTION")).isEqualTo("TODO");
+        assertThat(JsonPath.<String>read(ok(get(owner, API + "/" + id + "/coming")), "$.retention.finalAcceptance")).as("one date, said once").isEqualTo(today.toString());
+        assertThat(put(owner, url, "{\"provisionalOn\":\"" + today + "\",\"finalOn\":\"" + today.minusDays(1) + "\"}").body()).contains("MKT_ACCEPTANCE_ORDER");
+        assertThat(get(signIn(user("CHEF_CHANTIER", false)), url).statusCode()).isIn(403, 404);
+    }
+
+    private static String state(String page, String code) { return JsonPath.<List<String>>read(page, "$.steps[?(@.code == '" + code + "')].state").getFirst(); }
+
     /** §3: a measured delay, a bill not filed, the retention and a caution. The weeks and the list without a date never mix. */
     @Test
     void theExampleOfTheSpec() {

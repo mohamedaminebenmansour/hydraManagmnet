@@ -1,0 +1,144 @@
+<div class="account-page">
+  <hydra-page title="Mon compte" />
+
+  @if (loading()) {
+    <div class="loading">Chargement…</div>
+  } @else if (error()) {
+    <div class="app-load-error">
+      <i class="pi pi-exclamation-triangle"></i> {{ error() }}
+      <hydra-button label="Réessayer" icon="retry" kind="quiet" (press)="load()" />
+    </div>
+  } @else if (profile()) {
+    <div class="sections">
+      <!-- Profil -->
+      <section class="card">
+        <h2><i class="pi pi-user"></i> Profil</h2>
+        <div class="avatar-row">
+          <div class="big-avatar" [style.background]="avatarBg()">
+            <span>{{ avatarInitials() }}</span>
+          </div>
+          <div class="avatar-info">
+            <div class="full-name">{{ profile()?.fullName }}</div>
+            <div class="email-row">
+              <span class="email">{{ profile()?.email }}</span>
+              <span class="email-note">Seul un administrateur peut modifier l'email</span>
+            </div>
+          </div>
+        </div>
+        <div class="field">
+          <label>Nom complet</label>
+          <input pInputText [(ngModel)]="editFullName" placeholder="Votre nom" />
+        </div>
+        <div class="field">
+          <label>Téléphone</label>
+          <input pInputText type="tel" [(ngModel)]="editPhone" placeholder="+216 …" />
+        </div>
+        <div class="field">
+          <label>Fonction</label>
+          <input pInputText [(ngModel)]="editJobTitle" placeholder="Ex. : Conducteur de travaux" />
+        </div>
+        <hydra-button label="Enregistrer" icon="approve" kind="main" [busy]="savingProfile()" [disabled]="!profileChanged()" (press)="saveProfile()" />
+      </section>
+
+      <!-- Sécurité -->
+      <section class="card">
+        <h2><i class="pi pi-shield"></i> Sécurité</h2>
+        <div class="info-line">
+          <i class="pi pi-clock"></i>
+          <span>Dernière connexion : {{ lastLoginLabel() }}</span>
+        </div>
+        <div class="info-line">
+          <i class="pi pi-key"></i>
+          <span>Mot de passe modifié le {{ passwordChangedLabel() }}</span>
+        </div>
+        <div class="btn-col">
+          <hydra-button label="Changer mon mot de passe" icon="sign" (press)="showChangePw.set(true)" />
+          <hydra-button label="Déconnecter mes autres appareils" icon="refused" (press)="showRevoke.set(true)" />
+        </div>
+      </section>
+
+      <!-- Mes accès -->
+      <section class="card">
+        <h2><i class="pi pi-id-card"></i> Mes accès</h2>
+        <div class="roles">
+          @for (r of profile()?.roles ?? []; track r.code) {
+            <span class="role-chip" [style.--rc-color]="roleColor(r.code)"
+                  [style.--rc-soft]="roleSoft(r.code)">
+              <i class="pi {{ roleIcon(r.code) }}"></i> {{ r.label }}
+            </span>
+          }
+        </div>
+        <div class="projects">
+          @for (p of profile()?.projects ?? []; track p.id) {
+            <div class="project-row">
+              <i class="pi pi-briefcase"></i>
+              <span class="proj-name">{{ p.name }}</span>
+              <span class="proj-role" [style.--prc-color]="projRoleColor(p.projectRole)">
+                {{ projRoleLabel(p.projectRole) }}
+              </span>
+            </div>
+          } @empty {
+            <div class="empty">Aucun chantier assigné.</div>
+          }
+        </div>
+        <p class="note">Pour changer vos accès, contactez le gérant.</p>
+      </section>
+
+      <!-- Absence -->
+      <section class="card">
+        <h2><i class="pi pi-calendar"></i> Absence</h2>
+        @if (profile()?.absentUntil) {
+          <div class="info-line absent">
+            <i class="pi pi-user-minus"></i>
+            <span>Vous êtes absent jusqu'au {{ absenceLabel() }}</span>
+          </div>
+        }
+        <div class="field">
+          <label>Je serai absent jusqu'au</label>
+          <p-datepicker [ngModel]="absentUntil" (ngModelChange)="absentUntil = $event"
+                        dateFormat="dd/mm/yy" [showIcon]="true" styleClass="w100"
+                        placeholder="jj/mm/aa" />
+        </div>
+        <div class="btn-row">
+          <hydra-button label="Enregistrer" icon="approve" kind="main" [busy]="savingAbsence()" (press)="saveAbsence()" />
+          @if (profile()?.absentUntil) {
+            <hydra-button label="Je suis de retour" icon="ok" kind="quiet" (press)="clearAbsence()" />
+          }
+        </div>
+      </section>
+
+      <section class="card">
+        <h2><i class="pi pi-mobile"></i> Application du téléphone</h2>
+        <hydra-phone-code label="Connecter mon téléphone" kind="plain" />
+      </section>
+      <section class="card"><app-push-choice /></section>
+      <section class="card"><app-second-step /></section> <section class="card"><app-notice-choice /></section>
+    </div>
+  }
+</div>
+
+<!-- Change password dialog -->
+<p-dialog header="Changer mon mot de passe" [visible]="showChangePw()" (visibleChange)="showChangePw.set($event)"
+          [modal]="true" [style]="{width: '420px'}">
+  <div class="dlg">
+    <div class="field">
+      <label>Mot de passe actuel</label>
+      <input pInputText type="password" autocomplete="current-password" [(ngModel)]="oldPw" />
+    </div>
+    <app-password-field [showConfirm]="true" [serverError]="pwServerError()"
+                        (valueChange)="newPw = $event" />
+  </div>
+  <ng-template pTemplate="footer">
+    <hydra-button label="Annuler" kind="quiet" (press)="showChangePw.set(false)" />
+    <hydra-button label="Enregistrer" icon="approve" kind="main" [busy]="savingPw()" (press)="savePassword()" />
+  </ng-template>
+</p-dialog>
+
+<p-dialog header="Déconnecter les autres appareils" [visible]="showRevoke()" (visibleChange)="showRevoke.set($event)"
+          [modal]="true" [style]="{width: '420px'}">
+  <p>Vous allez être déconnecté de tous les autres appareils, et de l'application du téléphone. Continuer ?</p>
+  <ng-template pTemplate="footer">
+    <hydra-button label="Annuler" kind="quiet" (press)="showRevoke.set(false)" />
+    <hydra-button label="Déconnecter" icon="signOut" kind="danger" [busy]="revoking()" (press)="confirmRevoke()" />
+  </ng-template>
+</p-dialog>

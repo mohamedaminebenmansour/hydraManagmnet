@@ -199,6 +199,9 @@ export class ContractComponent {
   protected again(): void { this.said.update(n => n + 1); }
 
   /** To the part of « Contrat » that corrects a missing thing. The parts load one after the other, so it goes there twice. */
+  /** The tab « Contrat » is long: its parts, one press away. */
+  protected readonly jumps = [{ code: 'FACTS', label: 'Réponses' }, { code: 'TEXT', label: 'Texte' }, { code: 'SIGNED', label: 'Signature' }, { code: 'GUARANTEE', label: 'Garantie et papiers' }, { code: 'SUPPLY', label: 'Qui fournit quoi' }];
+
   protected goFix(code: string): void {
     this.show('contrat');
     for (const wait of [150, 900]) setTimeout(() => document.getElementById('ct-' + code.toLowerCase())?.scrollIntoView({ block: 'start' }), wait);

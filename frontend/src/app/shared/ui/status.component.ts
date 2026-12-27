@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { IconName } from './icons';
 import { IconComponent } from './icon.component';
+import { ArabicComponent } from './arabic.component';
 
 export type Tone = 'ok' | 'wait' | 'bad' | 'info' | 'off';
 const ICON: Record<Tone, IconName> = { ok: 'ok', wait: 'waiting', bad: 'late', info: 'info', off: 'history' };
@@ -8,9 +9,9 @@ const ICON: Record<Tone, IconName> = { ok: 'ok', wait: 'waiting', bad: 'late', i
 /** A state: colour + icon + word, always the three. `<hydra-status tone="wait" label="Chez le gérant" />` */
 @Component({
   selector: 'hydra-status',
-  imports: [IconComponent],
+  imports: [ArabicComponent, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<span [class]="tone()"><hydra-icon [name]="shown()" />{{ label() }}</span>`,
+  template: `<span [class]="tone()"><hydra-icon [name]="shown()" />{{ label() }}<hydra-ar [of]="label()" /></span>`,
   styles: `
     span { display: inline-flex; align-items: center; gap: 6px; padding: 3px var(--hy-2); border-radius: var(--hy-r-s);
       font-weight: 600; font-size: var(--hy-text-s); white-space: nowrap; }

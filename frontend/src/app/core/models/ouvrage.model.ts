@@ -86,15 +86,15 @@ export const OUVRAGE_TYPE_LABELS: Record<OuvrageType, string> = {
 /** Color + icon per ouvrage type — reuses the HYDRA design palette so the
  *  cards feel native. Mirrors the role-color discipline of hydra-design.ts. */
 export const OUVRAGE_TYPE_VISUAL: Record<OuvrageType, { icon: string; color: string; soft: string }> = {
-  RESERVOIR:       { icon: 'pi-database',  color: '#7c3aed', soft: '#f5f3ff' },
-  CONDUITE:        { icon: 'pi-arrow-right-arrow-left', color: '#0ea5e9', soft: '#f0f9ff' },
-  STATION_POMPAGE: { icon: 'pi-bolt',      color: '#0891b2', soft: '#ecfeff' },
-  FORAGE:          { icon: 'pi-circle-fill', color: '#b45309', soft: '#fffbeb' },
-  OUVRAGE_ANNEXE:  { icon: 'pi-sitemap',   color: '#64748b', soft: '#f1f5f9' },
-  BRANCHEMENTS:    { icon: 'pi-share-alt', color: '#db2777', soft: '#fdf2f8' },
-  ASSAINISSEMENT:  { icon: 'pi-trash',     color: '#16a34a', soft: '#f0fdf4' },
-  COMMUN:          { icon: 'pi-compass',   color: '#475569', soft: '#f8fafc' },
-  AUTRE:           { icon: 'pi-box',       color: '#64748b', soft: '#f1f5f9' },
+  RESERVOIR:       { icon: 'pi-database',  color: 'var(--hy-info)', soft: 'var(--hy-info-soft)' },
+  CONDUITE:        { icon: 'pi-arrow-right-arrow-left', color: 'var(--hy-brand)', soft: 'var(--hy-brand-soft)' },
+  STATION_POMPAGE: { icon: 'pi-bolt',      color: 'var(--hy-brand)', soft: 'var(--hy-brand-soft)' },
+  FORAGE:          { icon: 'pi-circle-fill', color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)' },
+  OUVRAGE_ANNEXE:  { icon: 'pi-sitemap',   color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)' },
+  BRANCHEMENTS:    { icon: 'pi-share-alt', color: 'var(--hy-bad)', soft: 'var(--hy-bad-soft)' },
+  ASSAINISSEMENT:  { icon: 'pi-trash',     color: 'var(--hy-ok)', soft: 'var(--hy-ok-soft)' },
+  COMMUN:          { icon: 'pi-compass',   color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)' },
+  AUTRE:           { icon: 'pi-box',       color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)' },
 };
 
 export function ouvrageTypeVisual(t: OuvrageType | string | null | undefined) {

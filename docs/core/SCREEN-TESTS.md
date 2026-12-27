@@ -10,7 +10,9 @@ GitHub runs it on every pull request that can change a page (`docs/core/CHECKS.m
 - show no error message (`hydra-error`);
 - make no server call that fails (500 and more) or is refused (403): a page in a person's menu must work for that person;
 - write no error in the browser console;
-- not be wider than the phone.
+- not be wider than the phone;
+- have no button hidden under something else once scrolled to, on both sizes (T204);
+- show the last column of each table on a computer without pushing it (T204).
 
 All problems of all pages are listed together at the end, with the page and the size.
 
@@ -29,6 +31,7 @@ On GitHub: open the run of the pull request, then « Artifacts », `ecrans` (kep
 
 ## Add a person
 Add a line to `PEOPLE` with an e-mail of the demo cast. Choose people with different menus.
+Since T205 the robot plays the real roles too (`DemoRolesScenario`, with `HYDRA_DEMO_MONEY=true`): chef d'équipe, chef de chantier, magasinier, mécanicien, métreur, acheteur, finance, direction, comptable externe. `chef.demo` is a conducteur and `finance.demo` a chef de projet.
 
 ## Run it on a PC (Docker Desktop)
 1. A database: `docker run -d --name hydra-screens-pg -e POSTGRES_PASSWORD=hydra -e POSTGRES_DB=hydra_screens -p 55432:5432 postgres:16`

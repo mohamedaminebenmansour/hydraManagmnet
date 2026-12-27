@@ -1,7 +1,6 @@
 import { Component, EventEmitter, Input, Output, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { KeyValuePipe } from '@angular/common';
-import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { MessageService } from 'primeng/api';
@@ -9,6 +8,7 @@ import { PartyService } from '@app/core/services/party.service';
 import { PartyDuplicateGroup } from '@app/core/models/cash.model';
 import { EmptyStateComponent } from '@app/shared/empty-state.component';
 import { LoadErrorComponent } from '@app/shared/load-error.component';
+import { ButtonComponent } from '@app/shared/ui/button.component';
 
 /**
  * F4 (CEN-01) — « Doublons probables » (owner only). Each group: choose the record to keep, give a reason,
@@ -17,7 +17,7 @@ import { LoadErrorComponent } from '@app/shared/load-error.component';
  */
 @Component({
     selector: 'app-party-merge-dialog',
-    imports: [FormsModule, KeyValuePipe, ButtonModule, DialogModule, InputTextModule, EmptyStateComponent, LoadErrorComponent],
+    imports: [ButtonComponent, FormsModule, KeyValuePipe, DialogModule, InputTextModule, EmptyStateComponent, LoadErrorComponent],
     template: `
     <p-dialog header="Doublons probables" [visible]="visible" (visibleChange)="visibleChange.emit($event)"
               [modal]="true" [style]="{ width: '640px' }" (onShow)="load()">
@@ -53,8 +53,7 @@ import { LoadErrorComponent } from '@app/shared/load-error.component';
             <div class="merge-row">
               <input pInputText [(ngModel)]="reasons[gi]" placeholder="Motif (obligatoire), ex. : même société saisie deux fois"
                      aria-label="Motif de la fusion" />
-              <p-button label="Fusionner" icon="pi pi-link" severity="warn" [loading]="merging() === gi"
-                        [disabled]="!reasons[gi]?.trim()" (onClick)="merge(gi)" />
+              <hydra-button label="Fusionner" icon="link" kind="main" [busy]="merging() === gi" [disabled]="!reasons[gi]?.trim()" (press)="merge(gi)" />
             </div>
           </div>
         }
@@ -62,18 +61,18 @@ import { LoadErrorComponent } from '@app/shared/load-error.component';
     </p-dialog>
   `,
     styles: [`
-    .state { text-align: center; padding: 32px; color: #64748b; }
-    .hint { font-size: 13px; color: #475569; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; }
-    .hint i { color: #2563eb; margin-inline-end: 6px; }
-    .group { border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; margin-block-start: 12px; }
-    .group-head { font-weight: 700; font-size: 13px; color: #b45309; margin-block-end: 8px; }
-    .member { display: flex; gap: 10px; align-items: flex-start; padding: 8px; border-radius: 8px; cursor: pointer; }
-    .member.keep { background: #f0fdf4; }
+    .state { text-align: center; padding: 32px; color: var(--hy-ink-2); }
+    .hint { font-size: var(--hy-text-s); color: var(--hy-ink-2); background: var(--hy-ground); border: 1px solid var(--hy-line); border-radius: var(--hy-r-s); padding: 10px var(--hy-3); }
+    .hint i { color: var(--hy-brand); margin-inline-end: 6px; }
+    .group { border: 1px solid var(--hy-line); border-radius: var(--hy-r); padding: var(--hy-3); margin-block-start: 12px; }
+    .group-head { font-weight: 700; font-size: var(--hy-text-s); color: var(--hy-wait); margin-block-end: 8px; }
+    .member { display: flex; gap: 10px; align-items: flex-start; padding: var(--hy-2); border-radius: var(--hy-r-s); cursor: pointer; }
+    .member.keep { background: var(--hy-ok-soft); }
     .m-body { display: flex; flex-direction: column; gap: 2px; flex: 1; }
-    .m-body small { color: #64748b; font-size: 12px; }
-    .usage { display: flex; flex-wrap: wrap; gap: 8px; }
-    .keep-chip { font-size: 12px; font-weight: 700; color: #16a34a; white-space: nowrap; }
-    .merge-row { display: flex; gap: 8px; margin-block-start: 8px; }
+    .m-body small { color: var(--hy-ink-2); font-size: var(--hy-text-s); }
+    .usage { display: flex; flex-wrap: wrap; gap: var(--hy-2); }
+    .keep-chip { font-size: var(--hy-text-s); font-weight: 700; color: var(--hy-ok); white-space: nowrap; }
+    .merge-row { display: flex; gap: var(--hy-2); margin-block-start: 8px; }
     .merge-row input { flex: 1; }
   `]
 })

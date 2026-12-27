@@ -1,6 +1,5 @@
 import { Component, computed, inject, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { MultiSelectModule } from 'primeng/multiselect';
@@ -28,6 +27,7 @@ import { LoadErrorComponent } from '@app/shared/load-error.component';
 import {
   typeVisual, CHANTIER_TYPE_VISUAL
 } from '@app/shared/chantier-visual';
+import { ButtonComponent } from '@app/shared/ui/button.component';
 
 const STATUS_OPTS = [
   { label: 'Actif', value: 'ACTIF' },
@@ -37,9 +37,7 @@ const STATUS_OPTS = [
 /** T73: creation of a chantier in four steps, and change of one. It stays on the page that opened it: `form().openCreate()`, `form().openEdit(p)`. */
 @Component({
     selector: 'app-site-form',
-    imports: [
-        FormsModule,
-        ButtonModule,
+    imports: [ButtonComponent, FormsModule,
         InputTextModule,
         SelectModule,
         MultiSelectModule,

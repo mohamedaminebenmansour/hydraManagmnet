@@ -33,7 +33,7 @@ describe('Page of a third party (T126)', () => {
     f.detectChanges();
     return { el, before, text: el.querySelector('.party-detail')!.textContent!.replace(/\s+/g, ' ') };
   };
-  const link = (el: HTMLElement, label: string) => Array.from(el.querySelectorAll('.pd-cta button')).find(b => b.textContent!.trim() === label);
+  const link = (el: HTMLElement, label: string) => Array.from(el.querySelectorAll('.pd-cta button, .pd-cta a')).find(b => b.textContent!.trim() === label);
 
   it('a client: what it paid us and « Encaisser », no word about paying it', () => {
     const { el, before, text } = open({ received: 1500, receiptCount: 2, lastReceiptDate: '2026-11-20', receives: true, pays: false });

@@ -1,6 +1,5 @@
 import { Component, Input, Output, EventEmitter, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { SelectModule } from 'primeng/select';
@@ -17,6 +16,7 @@ import {
   ouvrageCharacteristics
 } from '@app/core/models/ouvrage.model';
 import { EmptyStateComponent } from '@app/shared/empty-state.component';
+import { ButtonComponent } from '@app/shared/ui/button.component';
 
 /**
  * OuvragesTabComponent — standalone component that shows the ouvrages of a
@@ -33,9 +33,8 @@ import { EmptyStateComponent } from '@app/shared/empty-state.component';
  */
 @Component({
     selector: 'app-ouvrages-tab',
-    imports: [
-        FormsModule,
-        ButtonModule, InputTextModule, InputNumberModule, SelectModule,
+    imports: [ButtonComponent, FormsModule,
+        InputTextModule, InputNumberModule, SelectModule,
         ToggleSwitchModule, DialogModule, TooltipModule,
         EmptyStateComponent,
     ],

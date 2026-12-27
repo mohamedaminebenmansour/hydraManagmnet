@@ -148,7 +148,8 @@ public class SignIn {
         return new MeResponse(u.getId(), u.getEmail(), u.getFullName(), owner, Boolean.TRUE.equals(u.getMustChangePassword()),
                 u.getPhone(), u.getJobTitle(), u.getLastLoginAt(), u.getPasswordChangedAt(), perms, held.holdsBox(u),
                 session != null && Boolean.TRUE.equals(session.getAttribute(PasswordChangeRequiredFilter.SECOND_STEP_FLAG)),
-                session != null && session.getAttribute(SupportVisit.SESSION_KEY) instanceof SupportVisit v ? v : null);
+                session != null && session.getAttribute(SupportVisit.SESSION_KEY) instanceof SupportVisit v ? v : null,
+                jdbc.queryForList("select 1 from company_start_mark where org_id = ? and item = 'MENU_ALL'", Integer.class, u.getOrgId()).isEmpty());
     }
 
     private void remember(AppUser u, HttpServletResponse response) {

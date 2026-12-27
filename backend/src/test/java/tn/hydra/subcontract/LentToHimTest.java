@@ -3,6 +3,7 @@ package tn.hydra.subcontract;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import tn.hydra.support.TestCompany;
 import tn.hydra.support.WebCompany;
 
 import java.net.http.HttpResponse;
@@ -130,7 +131,7 @@ class LentToHimTest extends WebCompany {
         ok(sheet(id, today, null, "{\"kind\":\"PEOPLE\",\"name\":\"Poseur\",\"quantity\":1,\"hours\":8,\"contractId\":\"" + contract + "\"}," + lent("MACHINE", "Pelle 1", 1, "8", null)));
         String read = ok(get(chef, "/api/site-days/" + id));
         assertThat(JsonPath.<List<String>>read(read, "$.lines[?(@.name == 'Pelle 1')].lentTo")).containsExactly("ST-1");
-        assertThat(read).doesNotContain("720").doesNotContain("price");
+        assertThat(TestCompany.withoutMarks(read)).doesNotContain("720").doesNotContain("price");
         assertThat(num(page(), "$.handed.length()")).as("his own people are his").isEqualByComparingTo("1");
         assertThat(post(chef, "/api/subcontracts/" + contract + "/charges/ready", "{}").statusCode()).isEqualTo(403);
         assertThat(post(member("SOUS_TRAITANT", site), "/api/subcontracts/" + contract + "/charges/ready", "{}").statusCode()).isEqualTo(403);

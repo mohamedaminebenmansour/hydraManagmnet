@@ -1,3 +1,4 @@
+import { crewNames } from './crew/crew-words';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -53,13 +54,14 @@ import { addDays, idleText, lineText, longDay, qty, todayInTunis } from './site-
           </section>
           @for (f of sheets(); track f.day.id) {
             @if (sheets().length > 1 || f.day.teamName) {
-              <h2 class="wide team"><hydra-icon name="person" /> {{ f.day.teamName ? 'Équipe ' + f.day.teamName : 'Tout le chantier' }}
+              <h2 class="wide team"><hydra-icon name="person" /> {{ teamSay(f.day.teamName) }}
                 @if (writes && f.day.canChange) { <hydra-button kind="quiet" icon="work" label="Changer" link="/fiches" [params]="write(f)" /> }</h2>
             }
             <section>
               <h2>Personnes <small>{{ num(f.day.peopleHours) }} h</small></h2>
               @for (l of of(f, 'PEOPLE'); track $index) { <p class="line"><span>{{ l.name }}@if (l.team) { <em>{{ l.team }}, sous-traitant</em> }@if (l.lentTo) { <em>À nous, prêté à {{ l.lentTo }}</em> }@if (l.article) { <em>{{ l.article }}</em> }@if (l.fuel) { <em>Gasoil : {{ num(l.fuel) }} litres</em> }</span><strong>{{ text(l) }}</strong>@if (l.idleReason) { <hydra-status tone="wait" [label]="idle(l.idleReason)" /> }</p> }
               @empty { <p class="none">Personne n'est écrit sur la fiche.</p> }
+              @if (f.workers?.length) { <p class="none">{{ crew(f.workers!) }}</p> }
             </section>
             <section>
               <h2>Engins <small>{{ num(f.day.machineHours) }} h</small></h2>
@@ -158,6 +160,9 @@ export class DayPageComponent {
     this.needs.promised(this.site(), this.day()).pipe(takeUntilDestroyed(this.gone)).subscribe({ next: p => this.promised.set(p), error: () => {} });
   }
 
+  protected readonly crew = crewNames;
+  /** « Équipe Pose A », never « Équipe Équipe de pose ». */
+  protected teamSay(name?: string | null): string { return !name ? 'Tout le chantier' : /^équipe/i.test(name) ? name : 'Équipe ' + name; }
   protected of(sheet: DaySheet, kind: DayKind) { return sheet.lines.filter(l => l.kind === kind); }
   protected write(sheet?: DaySheet) { return { nouveau: '1', chantier: this.site(), jour: this.day(), ...(sheet ? { equipe: sheet.day.teamId ?? WHOLE } : {}) }; }
   protected link(by: number): string { return `/fiches/${this.site()}/${addDays(this.day(), by)}`; }

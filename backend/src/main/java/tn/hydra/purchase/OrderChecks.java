@@ -10,6 +10,7 @@ import tn.hydra.guard.ControlGate.Found;
 import tn.hydra.guard.ControlRules;
 import tn.hydra.purchase.PurchaseOrderService.BcLineResponse;
 import tn.hydra.purchase.PurchaseOrderService.BcResponse;
+import tn.hydra.purchase.agreement.MaterialApprovals;
 import tn.hydra.purchase.repository.PurchaseOrderRepository;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
@@ -43,9 +44,11 @@ public class OrderChecks {
     private final ControlGate gate;
     private final ControlRules rules;
     private final AppUserRepository users;
+    private final MaterialApprovals approvals;
 
     public OrderChecks(JdbcTemplate jdbc, PurchaseOrderService orders, PurchaseOrderRepository repository, PurchaseOrderApproval approval, ItemNeeds needs, ControlGate gate,
-                       ControlRules rules, AppUserRepository users) {
+                       ControlRules rules, AppUserRepository users, MaterialApprovals approvals) {
+        this.approvals = approvals;
         this.jdbc = jdbc;
         this.orders = orders;
         this.repository = repository;
@@ -83,6 +86,11 @@ public class OrderChecks {
         repository.findByIdAndOrgId(bc.id(), bc.orgId()).filter(po -> !approval.covered(po)).ifPresent(po ->
                 out.add(new Found(Control.ORDER_APPROVER, total, "Aucun circuit de visa ne couvre cette commande : elle part sans qu'une autre personne la voie.")));
         duplicates(bc).forEach((other, items) -> out.add(new Found(Control.ORDER_DUPLICATE, null, "Déjà commandé, même quantité, dans " + other + " : " + names(items) + ".")));
+        Map<UUID, String> open = approvals.notAccepted(bc.orgId(), bc.projectId(), bc.lines().stream().map(BcLineResponse::itemId).toList());
+        if (!open.isEmpty()) {
+            out.add(new Found(Control.ORDER_NOT_AGREED, known, "Le client n'a pas accepté : " + names(bc.lines().stream().filter(l -> open.containsKey(l.itemId()))
+                    .map(l -> l.itemName() + " (" + open.get(l.itemId()) + ")").toList()) + "."));
+        }
         BigDecimal accepted = rules.limit(bc.orgId(), Control.ORDER_OVER_MARKET);
         for (Need n : rows) {
             if (n.need() == null) continue;

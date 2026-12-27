@@ -1,6 +1,5 @@
 import { Component, Input, computed, effect, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ButtonModule } from 'primeng/button';
 import { MessageService } from 'primeng/api';
 import { ControleStore } from './controle.store';
 import { ControleService, ValidBody, CtlValidStatut } from '@app/core/services/controle.service';
@@ -20,7 +19,7 @@ import { VSTATUS, VLABEL, money } from './controle-format';
  */
 @Component({
     selector: 'ctl-validation-block',
-    imports: [FormsModule, ButtonModule],
+    imports: [FormsModule],
     template: `
     <div class="val-card">
       <h2>{{ label }}</h2>
@@ -84,44 +83,44 @@ import { VSTATUS, VLABEL, money } from './controle-format';
   `,
     styles: [`
     .val-card {
-      background: var(--ctl-panel-2, #eef2f1);
-      border: 1px solid var(--ctl-line, #dbe1df);
-      border-radius: var(--ctl-radius, 10px); padding: 16px;
-      display: flex; flex-direction: column; gap: 12px;
+      background: var(--ctl-panel-2);
+      border: 1px solid var(--ctl-line);
+      border-radius: var(--ctl-radius, 10px); padding: var(--hy-4);
+      display: flex; flex-direction: column; gap: var(--hy-3);
     }
-    h2 { font-size: 15px; margin: 0; }
-    .banner { border-radius: 8px; padding: 10px 14px; font-size: 13px;
-      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .banner.info { background: var(--ctl-accent-soft, #e1eff2); color: var(--ctl-accent, #0d5c6e); }
-    .banner.warn { background: var(--ctl-warn-soft, #fbf0dc); color: var(--ctl-warn, #9a5b00); }
+    h2 { font-size: var(--hy-text); margin: 0; }
+    .banner { border-radius: var(--hy-r-s); padding: 10px 14px; font-size: var(--hy-text-s);
+      display: flex; flex-wrap: wrap; gap: var(--hy-2); align-items: center; }
+    .banner.info { background: var(--ctl-accent-soft); color: var(--ctl-accent); }
+    .banner.warn { background: var(--ctl-warn-soft); color: var(--ctl-warn); }
     .statuses { display: flex; flex-wrap: wrap; gap: 6px; }
-    .statuses button { font: inherit; font-size: 12.5px; border: 1px solid var(--ctl-line, #dbe1df);
-      background: var(--ctl-panel, #fff); color: var(--ctl-ink, #16212b);
+    .statuses button { font: inherit; font-size: var(--hy-text-s); border: 1px solid var(--ctl-line);
+      background: var(--ctl-panel); color: var(--ctl-ink);
       border-radius: 999px; padding: 5px 11px; cursor: pointer; }
     .statuses button[aria-pressed="true"] { border-color: currentColor; font-weight: 700; }
     .statuses button:disabled { opacity: .5; cursor: default; }
-    .s-none { background: var(--ctl-panel-2, #eef2f1); color: var(--ctl-muted, #58656f); }
-    .s-valide { background: var(--ctl-ok-soft, #e3f3ea); color: var(--ctl-ok, #1d7348); }
-    .s-a-revoir { background: var(--ctl-warn-soft, #fbf0dc); color: var(--ctl-warn, #9a5b00); }
-    .s-conteste { background: var(--ctl-vio-soft, #eeeafb); color: var(--ctl-vio, #5b3fb5); }
+    .s-none { background: var(--ctl-panel-2); color: var(--ctl-muted); }
+    .s-valide { background: var(--ctl-ok-soft); color: var(--ctl-ok); }
+    .s-a-revoir { background: var(--ctl-warn-soft); color: var(--ctl-warn); }
+    .s-conteste { background: var(--ctl-vio-soft); color: var(--ctl-vio); }
     .form { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
-    .form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px;
-      color: var(--ctl-muted, #58656f); font-weight: 600; }
+    .form label { display: flex; flex-direction: column; gap: var(--hy-1); font-size: var(--hy-text-s);
+      color: var(--ctl-muted); font-weight: 600; }
     .form .full { grid-column: 1 / -1; }
     .form input, .form textarea {
-      font: inherit; font-size: 13px; color: var(--ctl-ink, #16212b);
-      background: var(--ctl-panel, #fff); border: 1px solid var(--ctl-line, #dbe1df);
-      border-radius: 8px; padding: 7px 10px; min-width: 0;
+      font: inherit; font-size: var(--hy-text-s); color: var(--ctl-ink);
+      background: var(--ctl-panel); border: 1px solid var(--ctl-line);
+      border-radius: var(--hy-r-s); padding: 7px 10px; min-width: 0;
     }
     .form textarea { resize: vertical; }
-    .ctl-btn { font: inherit; font-size: 13px; font-weight: 600; border-radius: 8px;
-      padding: 7px 14px; border: 1px solid var(--ctl-line, #dbe1df);
-      background: var(--ctl-panel, #fff); color: var(--ctl-ink, #16212b); cursor: pointer; }
-    .ctl-btn.primary { background: var(--ctl-accent, #0d5c6e); color: #fff; border-color: var(--ctl-accent, #0d5c6e); }
+    .ctl-btn { font: inherit; font-size: var(--hy-text-s); font-weight: 600; border-radius: var(--hy-r-s);
+      padding: 7px 14px; border: 1px solid var(--ctl-line);
+      background: var(--ctl-panel); color: var(--ctl-ink); cursor: pointer; }
+    .ctl-btn.primary { background: var(--ctl-accent); color: var(--hy-on-brand); border-color: var(--ctl-accent); }
     .ctl-btn:disabled { opacity: .5; cursor: default; }
-    .validate { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .muted { color: var(--ctl-muted, #58656f); }
-    .small { font-size: 12px; }
+    .validate { display: flex; flex-wrap: wrap; gap: var(--hy-2); align-items: center; }
+    .muted { color: var(--ctl-muted); }
+    .small { font-size: var(--hy-text-s); }
     @media (max-width: 400px) { .form { grid-template-columns: 1fr; } }
   `]
 })

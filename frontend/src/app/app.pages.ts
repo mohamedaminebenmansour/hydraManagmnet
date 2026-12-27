@@ -82,12 +82,7 @@ export const PAGES: Routes = [
     loadComponent: () => import('./features/process/approval-desk.component').then(m => m.ApprovalDeskComponent) },
   // Trésorerie — read access required (write actions re-checked in components:
   // CASH_DRAFT to save drafts, CASH_POST to post, CASH_VOID to void, PARTY_MANAGE for parties)
-  { path: 'tresorerie', canActivate: [permGuard(PERM.CASH_READ)],
-    loadComponent: () => import('./features/cash/cash-hub.component').then(m => m.CashHubComponent) },
-  // TASK 5 — Espace Finance: caisses + pending + monthly CSV export.
-  // Visible to anyone with CASH_READ (FINANCE + OWNER both have it).
-  { path: 'tresorerie/finance', canActivate: [permGuard(PERM.CASH_READ)],
-    loadComponent: () => import('./features/cash/finance-hub.component').then(m => m.FinanceHubComponent) },
+  // T223: the one page of balances. Its old addresses are in app.routes.ts.
   { path: 'tresorerie/caisses', canActivate: [permGuard(PERM.CASH_READ)],
     loadComponent: () => import('./features/cash/pot-list.component').then(m => m.PotListComponent) },
   { path: 'tresorerie/a-payer', canActivate: [permGuard(PERM.CASH_SUBMIT)],
@@ -128,6 +123,8 @@ export const PAGES: Routes = [
     loadComponent: () => import('./features/market/tests-page.component').then(m => m.TestsPageComponent) },
   { path: 'a-reclamer', canActivate: [permGuard(PERM.MARKET_READ)],
     loadComponent: () => import('./features/market/claim/claims.component').then(m => m.ClaimsComponent) },
+  { path: 'papiers', canActivate: [permGuard(PERM.LETTER_READ)],
+    loadComponent: () => import('./features/letter/dated/papers.component').then(m => m.DatedPapersComponent) },
   { path: 'courriers', canActivate: [permGuard(PERM.LETTER_READ)],
     loadComponent: () => import('./features/letter/letters.component').then(m => m.LettersComponent) },
   { path: 'tresorerie/prevision', canActivate: [permGuard(PERM.BANK_READ)],
@@ -181,6 +178,12 @@ export const PAGES: Routes = [
     loadComponent: () => import('./features/machine/fuel.component').then(m => m.FuelComponent) },
   { path: 'engins/:id', canActivate: [permGuard(PERM.MACHINE_READ)],
     loadComponent: () => import('./features/machine/machine.component').then(m => m.MachineComponent) },
+  { path: 'semaine', canActivate: [permGuard(PERM.SITE_DAY_READ)],
+    loadComponent: () => import('./features/field/week/week.component').then(m => m.WeekComponent) },
+  { path: 'reunion', canActivate: [permGuard(PERM.SITE_DAY_READ)],
+    loadComponent: () => import('./features/field/meeting/meeting.component').then(m => m.MeetingComponent) },
+  { path: 'pointage', canActivate: [permGuard(PERM.SITE_DAY_READ)],
+    loadComponent: () => import('./features/field/crew/crew-month.component').then(m => m.CrewMonthComponent) },
   { path: 'heures', canActivate: [permGuard(PERM.SITE_DAY_READ)],
     loadComponent: () => import('./features/field/workforce.component').then(m => m.WorkforceComponent) },
   { path: 'fiches', canActivate: [permGuard(PERM.SITE_DAY_READ)],
@@ -272,6 +275,8 @@ export const PAGES: Routes = [
     loadComponent: () => import('./features/stock/bc-form.component').then(m => m.BcFormComponent) },
   { path: 'stock/commandes/:id', canActivate: [permGuard(PERM.PURCHASE_READ)],
     loadComponent: () => import('./features/stock/bc-detail.component').then(m => m.BcDetailComponent) },
+  { path: 'stock/agrements', canActivate: [permGuard(PERM.PURCHASE_READ)],
+    loadComponent: () => import('./features/stock/agreement/agreements.component').then(m => m.AgreementsComponent) },
   // T135: supplier quotes and their comparison
   { path: 'stock/devis', canActivate: [permGuard(PERM.PURCHASE_READ)],
     loadComponent: () => import('./features/stock/quote/quotes.component').then(m => m.QuotesComponent) },

@@ -62,6 +62,33 @@ class OrderCheckTest extends ServerTest {
         assertThat(JsonPath.<String>read(ok(get(owner, "/api/controls/passes")), "$.items[0].reason")).isEqualTo("Deuxième tranche");
     }
 
+    /** T237 (agrements.md): shown to the client and not accepted = said before the order; never shown = nothing said. */
+    @Test
+    void aMaterialNotAcceptedByTheClient_isSaid() {
+        String url = "/api/material-approvals", achats = signIn(user("ACHAT")), chef = signIn(user("CHEF_CHANTIER"));
+        String order = order(owner, "10", "5", today), body = "{\"id\":\"" + UUID.randomUUID() + "\",\"projectId\":\"" + site + "\",\"itemId\":\"" + pipe + "\",\"brand\":\"Marque X\"";
+        assertThat(codes(order)).isEmpty();
+        assertThat(post(chef, url, body + "}").statusCode()).isEqualTo(403);
+        assertThat(post(achats, url, body + "}").statusCode()).isEqualTo(204);
+        assertThat(post(achats, url, body + "}").statusCode()).as("pressed twice").isEqualTo(204);
+        assertThat(codes(order)).containsExactly("ORDER_NOT_AGREED");
+        String page = ok(get(achats, url + "?state=TO_SEND"));
+        assertThat(JsonPath.<Integer>read(page, "$.total")).isEqualTo(1);
+        String id = JsonPath.read(page, "$.items[0].id");
+        refused(put(achats, url + "/" + id, "{\"answer\":\"REFUSED\",\"sentOn\":\"" + today + "\",\"answeredOn\":\"" + today + "\",\"version\":0}"), 400, "APPROVAL_NOTE");
+        assertThat(put(achats, url + "/" + id, "{\"sentOn\":\"" + today.minusDays(12) + "\",\"version\":0}").statusCode()).isEqualTo(204);
+        assertThat(JsonPath.<Integer>read(ok(get(owner, url)), "$.items[0].days")).isEqualTo(12);
+        refused(put(achats, url + "/" + id, "{\"sentOn\":\"" + today + "\",\"version\":0}"), 409, "APPROVAL_CHANGED");
+        assertThat(put(achats, url + "/" + id, "{\"sentOn\":\"" + today.minusDays(12) + "\",\"answer\":\"ACCEPTED\",\"answeredOn\":\"" + today + "\",\"version\":1}").statusCode()).isEqualTo(204);
+        assertThat(codes(order)).isEmpty();
+        refused(write(achats, url + "/" + id + "?version=2", "DELETE", ""), 409, "APPROVAL_ANSWERED");
+        assertThat(get(owner, url + "/export").statusCode()).isEqualTo(200);
+        UUID ours = site;
+        company("SOC-B");
+        assertThat(JsonPath.<Integer>read(ok(get(owner, url)), "$.total")).isZero();
+        assertThat(post(owner, url, body.replace(site.toString(), ours.toString()).replaceFirst("\"id\":\"[^\"]+", "\"id\":\"" + UUID.randomUUID()) + "}").statusCode()).isIn(400, 404);
+    }
+
     /** OC4: 1 000 ml of the marché × 1,05 = 1 050 ml needed. */
     @Test
     void moreThanTheNeed_isSaid_andNothingIsComparedWithoutANeed() {

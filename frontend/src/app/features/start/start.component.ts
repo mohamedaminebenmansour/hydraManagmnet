@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MessageService } from 'primeng/api';
-import { Observable, switchMap } from 'rxjs';
+import { Observable, switchMap, tap } from 'rxjs';
+import { AuthService } from '@app/core/auth.service';
 import { serverMessage } from '@app/core/services/bank.service';
 import { dateText } from '@app/shared/forms/date-text';
 import { AskService } from '@app/shared/ui/ask.service';
@@ -58,6 +59,11 @@ import { LINES, firstToDo, needView } from './start-words';
             </li>
           }
         </ol>
+        <section>
+          <h2>Menu {{ p.simpleMenu ? 'simple' : 'complet' }}</h2>
+          <p>{{ p.simpleMenu ? 'Chaque menu montre les pages du début ; les autres sont sous « Plus ».' : 'Toutes les pages sont montrées, rangées par groupe.' }} Pour toute la société. Les droits ne changent pas.</p>
+          <hydra-button [icon]="p.simpleMenu ? 'more' : 'narrow'" [label]="p.simpleMenu ? 'Montrer toutes les pages' : 'Revenir au menu simple'" [busy]="busy()" (press)="menu(p)" />
+        </section>
         @if (p.done < p.lines.length) {
           <hydra-button kind="quiet" [icon]="p.onHome ? 'close' : 'home'" [label]="p.onHome ? 'Ne plus la montrer sur l\\'accueil' : 'La montrer sur l\\'accueil'" [busy]="busy()" (press)="home(p)" />
         }
@@ -80,11 +86,15 @@ import { LINES, firstToDo, needView } from './start-words';
     small { display: block; color: var(--hy-ink-2); font-size: var(--hy-text-s); }
     .acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hy-2); padding: var(--hy-2) var(--hy-4) var(--hy-3); }
     .acts p { flex: 1 1 240px; margin: 0; overflow-wrap: anywhere; }
+    section { margin-bottom: var(--hy-4); padding: var(--hy-4); border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); background: var(--hy-surface); }
+    h2 { margin: 0; font-size: var(--hy-text); }
+    section p { margin-bottom: var(--hy-3); }
     em { font-size: var(--hy-text-s); }
   `,
 })
 export class StartComponent {
   private readonly api = inject(StartApi);
+  private readonly auth = inject(AuthService);
   private readonly asker = inject(AskService);
   private readonly msgs = inject(MessageService);
   private readonly gone = inject(DestroyRef);
@@ -126,6 +136,11 @@ export class StartComponent {
 
   protected home(p: StartPage): void {
     this.send(p.onHome ? this.api.mark('PAGE', 'Rangée de l\'accueil') : this.api.unmark('PAGE'), p.onHome ? 'Rangée : elle reste dans Réglages' : 'Montrée sur l\'accueil');
+  }
+
+  /** T207 (D312): the menu is read with the person, so it is read again. */
+  protected menu(p: StartPage): void {
+    this.send((p.simpleMenu ? this.api.mark('MENU_ALL', 'Toutes les pages montrées') : this.api.unmark('MENU_ALL')).pipe(tap(() => this.auth.check().subscribe())), 'Menu changé');
   }
 
   protected choose(size: SizeCode): void { this.send(this.api.size(size), 'Taille mise en place'); }

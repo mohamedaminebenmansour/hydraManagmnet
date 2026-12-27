@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { AuthService } from '@app/core/auth.service';
 import { Choice, EntryArticle } from '@app/core/models/site-entry.model';
 import { TradeRule } from '@app/shared/phone-picture.component';
+import { CrewWorker } from './crew/crew.api';
 import { PictureName } from '@app/shared/ui/picture.component';
 
 /** T59: « Fiches du jour », /api/site-days. Hours and quantities; an amount only in the list of trades and machines, for who sees the costs. */
@@ -12,7 +13,9 @@ export type Idle = 'BREAKDOWN' | 'WAITING' | 'RAIN';
 
 export interface DayLine { kind: DayKind; resourceId: string; name: string; quantity: number; hours: number; idleReason: Idle | null; articleId: string | null; article: string | null;
   /** Litres put in this machine. team: the subcontractor whose people or machine it was, null = ours. lentTo: ours, working for this subcontractor (T168). */
-  fuel: number | null; contractId: string | null; team: string | null; lentId?: string | null; lentTo?: string | null }
+  fuel: number | null; contractId: string | null; team: string | null; lentId?: string | null; lentTo?: string | null;
+  /** T216: made by the names of our people, never typed. */
+  named?: boolean }
 export type ConditionFamily = 'GROUND' | 'WATER' | 'DEPTH' | 'ACCESS' | 'WEATHER';
 export interface SiteCondition { id: string; family: ConditionFamily; label: string }
 export interface DayWork { entryId: string; article: string | null; quantity: number | null; uom: string | null; status: 'PENDING' | 'ACCEPTED' | 'REFUSED' }
@@ -23,13 +26,15 @@ export interface DayRow {
   teamId?: string | null; teamName?: string | null;
 }
 export interface DayPage { items: DayRow[]; total: number; page: number; size: number; peopleHours: number; machineHours: number }
-export interface DaySheet { day: DayRow; lines: DayLine[]; works: DayWork[]; conditions?: SiteCondition[] }
+export interface DaySheet { day: DayRow; lines: DayLine[]; works: DayWork[]; conditions?: SiteCondition[]; workers?: CrewWorker[] }
 /** T162: a team of the chantier, with its trades and how many of each. */
 export interface Crew { id: string; name: string; trades: { name: string; quantity: number }[] }
 export interface DayStart { today: DaySheet | null; before: DaySheet | null; resources: { id: string; kind: DayKind; name: string }[]; articles: EntryArticle[];
   teams?: { id: string; label: string }[]; conditions?: SiteCondition[];
   /** crew: the team of this sheet, null = the whole chantier. crews: those this person may write for. written: the other sheets of that day. trades: ready words not used yet. */
-  crew?: Crew | null; crews?: Crew[]; written?: string[]; trades?: string[] }
+  crew?: Crew | null; crews?: Crew[]; written?: string[]; trades?: string[];
+  /** T216: on = the company keeps the names of its people; those of the last sheet are proposed present. */
+  names?: { on: boolean; people: CrewWorker[] } }
 export interface DayStory {
   projectId: string; projectName: string; day: string; sheet: DaySheet | null; others?: DaySheet[]; works: DayWork[]; photos: { url: string; title: string }[];
   /** null: this person does not see the stock. */
@@ -42,6 +47,7 @@ export interface NewDay {
   works: { id: string; articleId: string | null; quantity: number; uom: string | null }[];
   conditions: string[];
   teamId?: string | null; whole?: boolean;
+  workers?: { name: string; trade: string; mark: string; hours: number | null; articleId: string | null }[];
 }
 /** origin: a machine is ours or hired, null = not said yet. */
 export interface SiteResource { id: string; kind: DayKind; name: string; hourCost: number | null; sheets: number; origin: 'OWN' | 'HIRED' | null; supplierId: string | null; supplier: string | null;

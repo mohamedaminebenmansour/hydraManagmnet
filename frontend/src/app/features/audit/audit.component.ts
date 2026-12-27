@@ -1,369 +1,91 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { HttpClient, HttpParams } from '@angular/common/http';
-import { DatePipe } from '@angular/common';
-import { ButtonModule } from 'primeng/button';
-import { InputTextModule } from 'primeng/inputtext';
-import { DatePickerModule } from 'primeng/datepicker';
-import { SelectModule } from 'primeng/select';
-import { MessageService } from 'primeng/api';
-import { AuthService } from '../../core/auth.service';
-import { PERM } from '../../core/permissions';
-import { avatarGradient, initials } from '../../shared/hydra-design';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { AuthService } from '@app/core/auth.service';
+import { PERM } from '@app/core/permissions';
+import { UserService } from '@app/core/services/user.service';
+import { FilterBarComponent, FilterDef, ListView } from '@app/shared/list/filter-bar.component';
+import { GridColumn, GridComponent } from '@app/shared/list/grid.component';
+import { listState } from '@app/shared/list/list-state';
+import { PageComponent } from '@app/shared/ui/page.component';
+import { PanelComponent } from '@app/shared/ui/panel.component';
 import { actionLabel, actionLook, detailText, entityLook } from './audit-words';
+import { JournalApi, JournalLine } from './journal.api';
 
-/** Matches backend AuditService.EventResponse (Jackson names). */
-interface BackendEvent {
-  id: number | string;
-  createdAt: string | null;
-  userId: string | null;
-  userEmail: string | null;
-  userFullName: string | null;
-  action: string | null;
-  entityType: string | null;
-  entityId: string | null;
-  details: string | null;
+const WHEN = new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+/** The day, some days ago, as the address writes it. */
+function day(ago: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() - ago);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-interface AuditEvent {
-  id: string;
-  occurredAt: string;
-  actorName: string;
-  actorInitials: string;
-  actorGradient: string;
-  userId: string | null;
-  action: string;
-  entityType: string;
-  entityId: string | null;
-  details: string;
-}
-
-interface FiltersResponse {
-  actions: string[];
-  entityTypes: string[];
-  totalCount: number;
-}
-
-interface UserOption { id: string; fullName: string; }
-
+/** /audit: all that was done in the company, by whom and when. Filtered, paged, counted and exported by the server (T222). */
 @Component({
-    selector: 'app-audit',
-    imports: [
-        FormsModule,
-        ButtonModule,
-        InputTextModule,
-        DatePickerModule,
-        SelectModule,
-        DatePipe,
-    ],
-    template: `
-    <section class="audit">
-      <!-- Header -->
-      <header class="a-head">
-        <div>
-          <h1><i class="pi pi-history"></i> Journal d'activité</h1>
-          <p class="a-sub">Toutes les actions effectuées dans l'entreprise. Filtrez par utilisateur, type, ou date.</p>
-        </div>
-        @if (totalCount() > 0) {
-          <span class="a-total"><i class="pi pi-database"></i> {{ totalCount() }} événements au total</span>
-        }
-      </header>
-
-      <!-- Quick category chips (one-click filter by entity type) -->
-      <div class="a-chips">
-        <button type="button" class="chip" [class.active]="entityType === null"
-                (click)="setEntityType(null)">
-          <i class="pi pi-th-large"></i> Tout
-        </button>
-        @for (et of entityTypes(); track et) {
-          <button type="button" class="chip" [class.active]="entityType === et"
-                  [style.--chip-color]="evV(et).color"
-                  [style.--chip-soft]="evV(et).soft"
-                  (click)="setEntityType(et === entityType ? null : et)">
-            <i class="pi" [class]="evV(et).icon"></i> {{ evV(et).label }}
-          </button>
-        }
-      </div>
-
-      <!-- Filters row -->
-      <div class="a-filters">
-        @if (canSeeUsers()) {
-          <div class="filter-field">
-            <label><i class="pi pi-user"></i> Utilisateur</label>
-            <p-select [options]="userOptions()" [(ngModel)]="userId"
-                      placeholder="Tous les utilisateurs" [showClear]="true"
-                      optionLabel="label" optionValue="value"
-                      (onChange)="apply()" />
-          </div>
-        }
-        <div class="filter-field">
-          <label><i class="pi pi-bolt"></i> Action</label>
-          <p-select [options]="actionOptions()" [(ngModel)]="action"
-                    placeholder="Toutes les actions" [showClear]="true" [filter]="true" filterBy="label"
-                    optionLabel="label" optionValue="value"
-                    (onChange)="apply()" />
-        </div>
-        <div class="filter-field">
-          <label><i class="pi pi-calendar"></i> Du</label>
-          <p-datepicker [(ngModel)]="fromDate" [showTime]="false"
-                        dateFormat="dd/mm/yy" placeholder="Date de début"
-                        (onSelect)="apply()" [showButtonBar]="true" />
-        </div>
-        <div class="filter-field">
-          <label><i class="pi pi-calendar"></i> Au</label>
-          <p-datepicker [(ngModel)]="toDate" [showTime]="false"
-                        dateFormat="dd/mm/yy" placeholder="Date de fin"
-                        (onSelect)="apply()" [showButtonBar]="true" />
-        </div>
-        <div class="filter-actions">
-          <button pButton label="Aujourd'hui" icon="pi pi-bolt" severity="info" [outlined]="true"
-                  (click)="setToday()"></button>
-          <button pButton label="7 jours" icon="pi pi-calendar" severity="info" [outlined]="true"
-                  (click)="setLast7()"></button>
-          <button pButton label="Réinitialiser" icon="pi pi-times" severity="secondary" [text]="true"
-                  (click)="reset()"></button>
-        </div>
-      </div>
-
-      <!-- Active filters summary (chips with X) -->
-      @if (hasActiveFilters()) {
-        <div class="a-active">
-          <span class="a-active-label">Filtres actifs :</span>
-          @if (userId) { <span class="a-active-chip"><i class="pi pi-user"></i> {{ userName(userId) }} <button type="button" aria-label="Retirer le filtre personne" (click)="clearUser()"><i class="pi pi-times"></i></button></span> }
-          @if (action) { <span class="a-active-chip"><i class="pi pi-bolt"></i> {{ actV(action).label }} <button type="button" aria-label="Retirer le filtre action" (click)="clearAction()"><i class="pi pi-times"></i></button></span> }
-          @if (entityType) { <span class="a-active-chip" [style.--chip-color]="evV(entityType).color"><i class="pi" [class]="evV(entityType).icon"></i> {{ evV(entityType).label }} <button type="button" aria-label="Retirer le filtre type" (click)="clearEntityType()"><i class="pi pi-times"></i></button></span> }
-          @if (fromDate) { <span class="a-active-chip"><i class="pi pi-calendar"></i> Du {{ fromDate | date:'dd/MM/yyyy' }} <button type="button" aria-label="Retirer le filtre date de début" (click)="clearFrom()"><i class="pi pi-times"></i></button></span> }
-          @if (toDate) { <span class="a-active-chip"><i class="pi pi-calendar"></i> Au {{ toDate | date:'dd/MM/yyyy' }} <button type="button" aria-label="Retirer le filtre date de fin" (click)="clearTo()"><i class="pi pi-times"></i></button></span> }
-        </div>
+  selector: 'app-audit',
+  imports: [FilterBarComponent, GridComponent, PageComponent, PanelComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <hydra-page title="Journal d'activité" sub="Tout ce qui a été fait dans l'entreprise, par qui et quand.">
+      <section class="stack">
+        <hydra-filter-bar listKey="journal" [query]="list.query()" [filters]="filters()" [defaultViews]="views" [total]="list.total()" searchPlaceholder="Personne, action, numéro, nom…" [exporting]="list.exporting()"
+                          (queryChange)="list.go($event)" (exportClick)="list.excel()" />
+        <hydra-grid [columns]="columns" [rows]="rows()" [total]="list.total()" [page]="list.query().page" [size]="list.query().size" [loading]="list.loading()" [error]="list.error()"
+                    [filtered]="list.filtered()" [outside]="list.outside()" [statusVisual]="look" (clearFilters)="list.clear()" emptyText="Aucune activité ici."
+                    (rowClick)="show($event)" (pageChange)="list.toPage($event)" (retry)="list.load()" />
+      </section>
+    </hydra-page>
+    <hydra-panel [title]="one() ? look(one()!['action']).label : 'Activité'" [(open)]="open">
+      @if (one(); as r) {
+        <dl>
+          <dt>Quand</dt><dd>{{ r['when'] }}</dd>
+          <dt>Qui</dt><dd>{{ r['who'] }}</dd>
+          <dt>Sur quoi</dt><dd>{{ r['what'] }}</dd>
+          @if (r['facts']) { <dt>Détails</dt><dd>{{ r['facts'] }}</dd> }
+        </dl>
       }
-
-      <!-- Events timeline -->
-      @if (loading()) {
-        <div class="a-loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
-      } @else if (events.length === 0) {
-        <div class="a-empty">
-          <i class="pi pi-history"></i>
-          <h3>Aucun événement</h3>
-          <p>Aucune activité ne correspond à ces filtres. Modifiez les filtres ou réinitialisez.</p>
-          @if (hasActiveFilters()) {
-            <button pButton label="Réinitialiser les filtres" icon="pi pi-times" severity="info" [text]="true"
-                    (click)="reset()"></button>
-          }
-        </div>
-      } @else {
-        <div class="a-events">
-          @for (e of events; track e.id) {
-            <article class="event-card" [style.--ev-color]="actV(e.action).color">
-              <div class="ev-left">
-                <span class="ev-avatar" [style.background]="e.actorGradient">{{ e.actorInitials }}</span>
-                <span class="ev-action-icon" [style.background]="actV(e.action).soft"
-                      [style.color]="actV(e.action).color">
-                  <i class="pi" [class]="actV(e.action).icon"></i>
-                </span>
-              </div>
-              <div class="ev-body">
-                <header class="ev-head">
-                  <div class="ev-who">
-                    <span class="ev-name">{{ e.actorName }}</span>
-                    <span class="ev-action-text" [style.color]="actV(e.action).color">
-                      {{ actV(e.action).label }}
-                    </span>
-                  </div>
-                  <span class="ev-time" [title]="e.occurredAt">{{ e.occurredAt | date:'dd/MM/yyyy HH:mm' }}</span>
-                </header>
-                <div class="ev-meta">
-                  <span class="ev-entity" [style.background]="evV(e.entityType).soft"
-                        [style.color]="evV(e.entityType).color">
-                    <i class="pi" [class]="evV(e.entityType).icon"></i> {{ evV(e.entityType).label }}
-                  </span>
-                  @if (e.details) {
-                    <span class="ev-details">{{ e.details }}</span>
-                  }
-                </div>
-              </div>
-            </article>
-          }
-        </div>
-
-        <!-- Load more -->
-        @if (events.length >= 50) {
-          <div class="a-more">
-            <button pButton label="Charger plus" icon="pi pi-angle-down" severity="info" [outlined]="true"
-                    [loading]="loading()" (click)="loadMore()"></button>
-          </div>
-        }
-      }
-    </section>
+    </hydra-panel>
   `,
-    styleUrl: './audit.component.scss'
+  styles: `
+    .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hy-3); }
+    dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--hy-2) var(--hy-4); margin: 0; }
+    dt { color: var(--hy-ink-2); }
+    dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+  `,
 })
-export class AuditComponent implements OnInit {
-  private http = inject(HttpClient);
-  private auth = inject(AuthService);
-  private msgs = inject(MessageService);
+export class AuditComponent {
+  private readonly api = inject(JournalApi);
+  protected readonly list = listState<JournalLine>(['action', 'entityType', 'userId', 'from', 'to'], p => this.api.read(p), { read: p => this.api.excel(p), name: 'journal' });
+  protected readonly look = actionLook;
+  protected readonly views: ListView[] = [{ name: 'Aujourd\'hui', params: { from: day(0), to: day(0) } }, { name: '7 derniers jours', params: { from: day(6), to: day(0) } }];
+  protected readonly columns: GridColumn[] = [
+    { key: 'when', label: 'Quand', card: 'amount' }, { key: 'who', label: 'Qui', card: 'title' }, { key: 'action', label: 'Action', kind: 'status' }, { key: 'what', label: 'Sur quoi', card: 'place' }, { key: 'facts', label: 'Détails' },
+  ];
+  protected readonly rows = computed(() => this.list.items().map(e => ({
+    when: WHEN.format(new Date(e.createdAt)).replace(',', ''), who: e.userFullName ?? 'HYDRA', action: e.action, what: entityLook(e.entityType).label, facts: detailText(e.details),
+  }) as Record<string, unknown>));
+  protected readonly open = signal(false);
+  protected readonly one = signal<Record<string, any> | null>(null);
+  private readonly choices = signal<{ actions: string[]; entityTypes: string[] }>({ actions: [], entityTypes: [] });
+  private readonly people = signal<{ value: string; label: string }[]>([]);
+  protected readonly filters = computed<FilterDef[]>(() => [
+    { key: 'entityType', label: 'Sur quoi', icon: 'pi-folder', kind: 'select', options: sorted(this.choices().entityTypes, t => entityLook(t).label) },
+    { key: 'action', label: 'Action', icon: 'pi-bolt', kind: 'select', options: sorted(this.choices().actions, actionLabel) },
+    ...(this.people().length ? [{ key: 'userId', label: 'Personne', icon: 'pi-user', kind: 'select' as const, options: this.people() }] : []),
+    { key: 'from', label: 'Du', icon: 'pi-calendar', kind: 'date' }, { key: 'to', label: 'Au', icon: 'pi-calendar', kind: 'date' },
+  ]);
 
-  // State (signals for reactivity)
-  events: AuditEvent[] = [];
-  loading = signal(false);
-  totalCount = signal(0);
-  currentPage = 0;
-
-  // Filters
-  userId: string | null = null;
-  fromDate: Date | null = null;
-  toDate: Date | null = null;
-  action: string | null = null;
-  entityType: string | null = null;
-
-  // Filter metadata (from /api/audit/filters) — signals so template can iterate
-  actions = signal<string[]>([]);
-  entityTypes = signal<string[]>([]);
-
-  // Users list (for the user filter)
-  private users: UserOption[] = [];
-
-  // Permission to see the user filter
-  canSeeUsers = computed(() =>
-    this.auth.can(PERM.USER_CREATE) ||
-    this.auth.can(PERM.USER_UPDATE) ||
-    this.auth.can(PERM.ROLE_ASSIGN));
-
-  userOptions = computed(() =>
-    this.users.map(u => ({ label: u.fullName, value: u.id })));
-
-  actionOptions = computed(() =>
-    this.actions().map(a => ({ label: actionLabel(a), value: a })).sort((a, b) => a.label.localeCompare(b.label, 'fr')));
-
-  // Helpers
-  evV = entityLook;
-  actV = actionLook;
-
-  hasActiveFilters(): boolean {
-    return !!(this.userId || this.fromDate || this.toDate || this.action || this.entityType);
-  }
-
-  userName(id: string): string {
-    return this.users.find(u => u.id === id)?.fullName ?? id;
-  }
-
-  ngOnInit(): void {
-    // Load filter metadata first
-    this.http.get<FiltersResponse>('/api/audit/filters').subscribe({
-      next: r => {
-        this.actions.set(r?.actions ?? []);
-        this.entityTypes.set(r?.entityTypes ?? []);
-        this.totalCount.set(r?.totalCount ?? 0);
-      },
-      error: () => { /* keep empty */ },
-    });
-
-    if (this.canSeeUsers()) {
-      this.http.get<any[]>('/api/users').subscribe({
-        next: list => {
-          this.users = (list ?? []).map(d => ({
-            id: d.id,
-            fullName: d.fullName ?? d.email ?? d.id,
-          }));
-        },
-        error: () => { this.users = []; },
-      });
+  constructor() {
+    const auth = inject(AuthService);
+    this.api.choices().pipe(takeUntilDestroyed()).subscribe({ next: c => this.choices.set(c), error: () => undefined });
+    if (auth.can(PERM.USER_CREATE) || auth.can(PERM.USER_UPDATE) || auth.can(PERM.ROLE_ASSIGN)) {
+      inject(UserService).list().pipe(takeUntilDestroyed()).subscribe({ next: all => this.people.set(all.map(u => ({ value: u.id, label: u.fullName }))), error: () => undefined });
     }
-
-    this.apply();
   }
 
-  apply(): void {
-    this.currentPage = 0;
-    this.events = [];
-    this.fetchEvents(0);
-  }
+  protected show(r: Record<string, unknown>): void { this.one.set(r); this.open.set(true); }
+}
 
-  loadMore(): void {
-    this.fetchEvents(this.currentPage + 1);
-  }
-
-  private fetchEvents(page: number): void {
-    let params = new HttpParams().set('page', String(page)).set('size', '50');
-    if (this.userId) params = params.set('userId', this.userId);
-    if (this.fromDate) params = params.set('from', this.toYmd(this.fromDate));
-    if (this.toDate) params = params.set('to', this.toYmd(this.toDate));
-    if (this.action) params = params.set('action', this.action);
-    if (this.entityType) params = params.set('entityType', this.entityType);
-
-    this.loading.set(true);
-    this.http.get<BackendEvent[]>('/api/audit/events', { params }).subscribe({
-      next: list => {
-        const mapped = (list ?? []).map(e => this.mapEvent(e));
-        if (page === 0) this.events = mapped;
-        else this.events = [...this.events, ...mapped];
-        this.currentPage = page;
-        this.loading.set(false);
-      },
-      error: (err) => {
-        this.loading.set(false);
-        const detail = err?.error?.message
-          ?? (err?.status === 403 ? "Vous n'avez pas le droit de voir le journal"
-              : 'Chargement du journal impossible');
-        this.msgs.add({ severity: 'error', summary: 'Erreur', detail });
-      },
-    });
-  }
-
-  setEntityType(t: string | null): void {
-    this.entityType = t;
-    this.apply();
-  }
-
-  clearEntityType(): void { this.entityType = null; this.apply(); }
-  clearAction(): void { this.action = null; this.apply(); }
-  clearUser(): void { this.userId = null; this.apply(); }
-  clearFrom(): void { this.fromDate = null; this.apply(); }
-  clearTo(): void { this.toDate = null; this.apply(); }
-
-  setToday(): void {
-    const d = new Date();
-    this.fromDate = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-    this.toDate = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-    this.apply();
-  }
-
-  setLast7(): void {
-    const d = new Date();
-    this.toDate = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-    this.fromDate = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 6);
-    this.apply();
-  }
-
-  reset(): void {
-    this.userId = null;
-    this.fromDate = null;
-    this.toDate = null;
-    this.action = null;
-    this.entityType = null;
-    this.apply();
-  }
-
-  private mapEvent(e: BackendEvent | any): AuditEvent {
-    const name = e.userFullName ?? e.actorName ?? e.userName ?? e.userEmail ?? e.email ?? '—';
-    const when = e.createdAt ?? e.occurredAt ?? e.timestamp ?? '';
-    return {
-      id: String(e.id ?? when ?? Math.random()),
-      occurredAt: when,
-      actorName: name,
-      actorInitials: initials(name),
-      actorGradient: avatarGradient(e.userId ?? name),
-      userId: e.userId ?? null,
-      action: e.action ?? '—',
-      entityType: e.entityType ?? e.entity ?? '—',
-      entityId: e.entityId ?? null,
-      details: detailText(e.details),
-    };
-  }
-
-  private toYmd(d: Date): string {
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${y}-${m}-${day}`;
-  }
+function sorted(codes: string[], word: (code: string) => string): { value: string; label: string }[] {
+  return codes.map(value => ({ value, label: word(value) })).sort((a, b) => a.label.localeCompare(b.label, 'fr'));
 }

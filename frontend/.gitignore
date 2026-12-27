@@ -48,3 +48,4 @@ temp.txt
 
 # Screen tests (Playwright): pictures and reports, kept on GitHub only
 /e2e-results/
+/test-results/

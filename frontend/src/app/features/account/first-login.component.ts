@@ -1,15 +1,15 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { AuthService } from '@app/core/auth.service';
 import { AccountService } from '@app/core/services/account.service';
 import { PasswordFieldComponent } from '@app/shared/password-field.component';
+import { ButtonComponent } from '@app/shared/ui/button.component';
 
 @Component({
     selector: 'app-first-login',
-    imports: [FormsModule, ButtonModule, InputTextModule, PasswordFieldComponent],
+    imports: [ButtonComponent, FormsModule, InputTextModule, PasswordFieldComponent],
     template: `
     <div class="auth-page">
       <div class="auth-card">
@@ -29,26 +29,24 @@ import { PasswordFieldComponent } from '@app/shared/password-field.component';
                               (valueChange)="newPassword = $event" />
         </div>
 
-        <p-button label="Enregistrer" icon="pi pi-check" [loading]="sending()"
-                  (onClick)="submit()" styleClass="full-btn" />
+        <hydra-button label="Enregistrer" icon="approve" kind="main" [busy]="sending()" (press)="submit()" />
 
-        <p-button label="Se déconnecter" icon="pi pi-power-off" [text]="true"
-                  (onClick)="logout()" styleClass="full-btn" />
+        <hydra-button label="Se déconnecter" icon="signOut" kind="quiet" (press)="logout()" />
       </div>
     </div>
   `,
     styles: [`
     .auth-page { min-height: 100vh; display: flex; align-items: center; justify-content: center;
-      background: linear-gradient(160deg, #0f172a, #1e293b); padding: 20px; }
-    .auth-card { background: #fff; border-radius: 16px; padding: 36px; width: 420px; max-width: 100%;
-      display: flex; flex-direction: column; gap: 16px; }
-    .logo { width: 56px; height: 56px; margin: 0 auto; border-radius: 14px; background: var(--hy-brand);
-      color: #fff; display: flex; align-items: center; justify-content: center; }
-    .logo i { font-size: 1.8rem; }
-    h2 { margin: 4px 0 0; text-align: center; letter-spacing: 3px; color: #0f172a; }
-    .welcome { text-align: center; color: #475569; font-size: 14px; margin: 0 0 8px; }
+      background: var(--hy-ink); padding: 20px; }
+    .auth-card { background: var(--hy-surface); border-radius: var(--hy-r-l); padding: 36px; width: 420px; max-width: 100%;
+      display: flex; flex-direction: column; gap: var(--hy-4); }
+    .logo { width: 56px; height: 56px; margin: 0 auto; border-radius: var(--hy-r-l); background: var(--hy-brand);
+      color: var(--hy-on-brand); display: flex; align-items: center; justify-content: center; }
+    .logo i { font-size: var(--hy-title); }
+    h2 { margin: var(--hy-1) 0 0; text-align: center; letter-spacing: 3px; color: var(--hy-ink); }
+    .welcome { text-align: center; color: var(--hy-ink-2); font-size: var(--hy-text); margin: 0 0 var(--hy-2); }
     .field { display: flex; flex-direction: column; gap: 6px; }
-    .field label { font-size: 13px; font-weight: 700; color: #475569; }
+    .field label { font-size: var(--hy-text-s); font-weight: 700; color: var(--hy-ink-2); }
     :host ::ng-deep .full-btn { width: 100%; }
   `]
 })

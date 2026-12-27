@@ -37,6 +37,10 @@
 /api/controls/{code} = 'TEST_MISSING'
 /api/costs/key/{kind} = 'FACTURE'
 /api/costs/key/{kind}/{id} = facture
+/api/crew/people/{id} = site_worker
+/api/site-meetings/decisions/{id} = site_meeting_decision
+/api/site-week/tasks/{id} = site_week_task
+/api/site-week/tasks/{id}/answer = site_week_task
 /api/documents/by-reference/{reference} = 'VOISIN'
 /api/documents/{id} = document
 /api/documents/{id}/revisions/{revId} = document_revision
@@ -51,6 +55,8 @@
 /api/history/{kind} = 'TICKET'
 /api/history/{kind}?id = ticket
 /api/item-needs/{id} = item_need
+/api/dated-papers/{id} = dated_paper
+/api/material-approvals/{id} = material_approval
 /api/item-settings/families/{id} = item_family
 /api/items/{id} = stock_item
 /api/letters/models/{id} = let_model

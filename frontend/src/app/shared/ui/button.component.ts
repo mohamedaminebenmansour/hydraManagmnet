@@ -3,6 +3,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { IconName } from './icons';
 import { IconComponent } from './icon.component';
+import { ArabicComponent } from './arabic.component';
 
 /**
  * `<hydra-button label="Payer" icon="pay" kind="main" [busy]="sending()" (press)="pay()" />`
@@ -11,12 +12,12 @@ import { IconComponent } from './icon.component';
  */
 @Component({
   selector: 'hydra-button',
-  imports: [IconComponent, NgTemplateOutlet, RouterLink],
+  imports: [ArabicComponent, IconComponent, NgTemplateOutlet, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-template #content>
       @if (busy()) { <hydra-icon name="busy" /> } @else if (icon(); as i) { <hydra-icon [name]="i" /> }
-      <span>{{ label() }}</span>
+      <span>{{ label() }}<hydra-ar [of]="label()" /></span>
     </ng-template>
     @if (link(); as to) {
       <a class="btn" [class]="kind()" [routerLink]="to" [queryParams]="params()"><ng-container [ngTemplateOutlet]="content" /></a>
@@ -29,7 +30,7 @@ import { IconComponent } from './icon.component';
     :host { display: inline-flex; }
     .btn {
       display: inline-flex; flex: 1; align-items: center; justify-content: center; gap: var(--hy-2);
-      min-height: var(--hy-touch); padding: 0 var(--hy-4); border-radius: var(--hy-r); border: 1px solid var(--hy-line);
+      min-height: var(--hy-touch); padding: var(--hy-1) var(--hy-4); border-radius: var(--hy-r); border: 1px solid var(--hy-line);
       background: var(--hy-surface); color: var(--hy-ink); font: 600 var(--hy-text)/1.3 var(--hy-font);
       text-decoration: none; cursor: pointer;
     }
@@ -52,7 +53,7 @@ export class ButtonComponent {
   readonly busy = input(false);
   readonly disabled = input(false);
   /** With `link`: the filter of the page it opens. */
-  readonly params = input<Record<string, string>>();
+  readonly params = input<Record<string, string | number | null>>();
   readonly link = input<string>();
   readonly press = output<void>();
 }

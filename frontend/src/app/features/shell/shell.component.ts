@@ -8,6 +8,7 @@ import { AuthService } from '@app/core/auth.service';
 import { resumePush } from '@app/core/push-start';
 import { MODULE_MANIFESTS, MenuEntry } from '@app/core/modules/menu';
 import { buildPlaces, groupsOf, locate } from '@app/core/modules/places';
+import { simpler } from '@app/core/modules/simple-menu';
 import { navAt, navOf, worksOnSite } from '@app/core/modules/site-menu';
 import { PERM } from '@app/core/permissions';
 import { MyActionsService } from '@app/core/services/my-actions.service';
@@ -67,7 +68,7 @@ export class ShellComponent implements OnInit {
 
   private readonly all = computed(() => buildPlaces(this.manifests,
     e => this.auth.can(e.perm) && (!e.ownerOnly || !!this.auth.me()?.isOwner)
-      && (!e.boxHolderOnly || !!this.auth.me()?.holdsCashBox), p => this.auth.can(p)));
+      && (!e.boxHolderOnly || !!this.auth.me()?.holdsCashBox), p => this.auth.can(p)).map(p => (this.auth.me()?.simpleMenu ? simpler(p) : p)));
   private readonly onSite = computed(() => worksOnSite(p => this.auth.can(p)));
   /** T76: the places, or the five pages of who works on site. */
   protected readonly places = computed(() => navOf(this.all().filter(p => p.code !== 'compte'), p => this.auth.can(p)));

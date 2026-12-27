@@ -447,6 +447,7 @@ signed = frozen, then « Corriger » with a reason or an avenant, which does not
 `SubDues` is the only calculation of the day he is paid: « À payer », « Tiers », the 13 weeks and the contract read it. Default choices, each a question: calendar days (Y-07), levels in % of the guarantee (Y-08), whether these clauses are allowed (Y-09).
 
 **D302 (25/12/2026, T178)**: when a subcontractor waits for a thing that we bring, the clock starts the day he spoke, not the day somebody listened; the last day is this day + the notice of his contract (`docs/modules/subcontract/horloge-du-materiel.md`).
+The days late on our side are proposed with the sheets of these days, and a person adds them, a part of them, or none with a reason. A day counts once. The stopped workers are counted, never priced. Friday evening counts as Friday (Y-10).
 
 **D303 (25/12/2026, T189)**: the trial of a chantier is judged with six numbers of the chantier, never of a person, with limits that the company changes. What goes wrong in HYDRA is said from the page where it happens; the text for the support leaves without the figures and the names that HYDRA knows, and only when the gérant copies it. One sheet per role; its Arabic stays « À relire » until a person has read it. `docs/modules/trial/spec.md`.
 
@@ -465,7 +466,22 @@ signed = frozen, then « Corriger » with a reason or an avenant, which does not
 **D310 (26/12/2026, T39)**: the margin per price is the margin of the dashboard cut in lines, never a second calculation: same décomptes, same costs, same days, equal to the millime. What was bought without a price stays apart and is never shared by a formula. A loss on work not done yet is called « prévision ». A price above the client's is said before the contract is marked signed. Only for a client who pays us directly; the main contractor (T26) is a written limit.
 
 **D311 (26/12/2026, T201)**: the company can leave with everything, alone, and the support comes in only by invitation. The gérant (never a right that can be given) takes every list in Excel and every file in one download made while it is sent and never kept on the server; a file of the project says for each table of the database where it goes or why it stays. The support has no account: a code for 2, 4, 8 or 24 hours, the eyes of one role, reading only, no file; what was read is shown to the gérant, and the end is checked at each page. Nothing is deleted; how long the data of a company that left must stay is question Y-15.
-The days late on our side are proposed with the sheets of these days, and a person adds them, a part of them, or none with a reason. A day counts once. The stopped workers are counted, never priced. Friday evening counts as Friday (Y-10).
+
+**D312 (26/12/2026, T207)**: a company starts with a simple menu. Each place shows the pages of the first weeks (money, what waits for a decision, the voices and requests of the chantier, orders, deliveries, invoices); the others wait under « Plus ». Nothing is removed and no right changes. One press on « Mise en route » shows every page as before, for the whole company. Chosen by Claude at the request of the owner (« always take the best »); to undo it: the same press.
+
+**D313 (26/12/2026, T214 to T218)**: « Pointage » is the sheets of the day read by month, never a second sheet. The names of our own employees stay off until the gérant switches them on (OM1: « only if the company asks », after the declaration of personal data); a name and a trade only, never an identity number, a phone, a photo, a position or a wage, never the people of a subcontractor. The names make the numbers by trade: nobody types both. HYDRA counts days and hours, it does not calculate a pay or an overtime.
+
+**D314 (26/12/2026, T228, T234, T235)**: « La semaine » is one page per chantier and per week, not a planning: works, who, days, what is missing. What can stop the work is read from the module that holds it, never typed again. Who leads the team answers with one touch; a work not done has a cause from the list of the company. The count is of works, never a mark for a person. Chosen by Claude at the request of the owner.
+
+**D315 (26/12/2026, T229)**: a decision of a meeting is a task of « Signalements », not a new kind of record: the person finds it in their own list, and the meeting reads its state. Only somebody without an account is closed on the page of the meeting. Chosen by Claude at the request of the owner.
+
+**D316 (26/12/2026, T236)**: the end of a chantier is a list read from what exists, never a new file to fill. A person says three facts only (réception provisoire, délai de garantie, réception définitive); the delay of the guarantee is asked from the market, never given by HYDRA.
+
+**D317 (26/12/2026, T237)**: a material shown to the client and not accepted is said before the order goes, never refused by HYDRA alone: the company chooses. A material that nobody listed is not said, because only the market says what must be shown.
+
+**D318 (26/12/2026, T238)**: the papers that end are one list, but a caution and the guarantee of a subcontractor stay in their own page and are only read there: one fact, one place. HYDRA says no legal length for a paper, the day is copied from the paper.
+
+**D319 (26/12/2026, T230)**: Arabic is a second word under the French one, by choice and by device, never a second version of a page: one button has one name for everybody. A word nobody translated stays in French.
 
 **D254 (24/12/2026, owner's yes to small fixes before the trial, recommended option taken, T127)**: on the phone of the site, the act done most is first and wide, everything else stays one press away; every form of the site has the same panel, photo button,
 save button over the whole width and sentences in French; a form says what is missing when it is pressed, instead of a grey button. « Recevoir » is one press and proposes what is left of the order. In the browser nothing is promised without network: the application of the

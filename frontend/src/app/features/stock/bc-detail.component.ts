@@ -1,6 +1,5 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, ActivatedRoute } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
 import { DocumentFileActionsComponent } from '@app/shared/document-file-actions.component'; // PHASE-B-DOC-ACTIONS
 import { DialogModule } from 'primeng/dialog';
 import { FormsModule } from '@angular/forms';
@@ -18,17 +17,19 @@ import { RecordChainComponent } from '@app/shared/chain/record-chain.component';
 import { OrderChecksComponent } from './order/order-checks.component';
 import { OrderTableComponent } from './order/order-table.component';
 import { RemindComponent } from '@app/features/letter/remind.component';
+import { ButtonComponent } from '@app/shared/ui/button.component';
+import { PageComponent } from '@app/shared/ui/page.component';
 
 @Component({
     selector: 'app-bc-detail',
-    imports: [RemindComponent, RouterLink, RecordChainComponent, ButtonModule, DialogModule, FormsModule, HistoryComponent,
+    imports: [ButtonComponent, PageComponent, RemindComponent, RouterLink, RecordChainComponent, DialogModule, FormsModule, HistoryComponent,
         DocumentFileActionsComponent, CostKeyCardComponent, OrderChecksComponent, OrderTableComponent], // PHASE-B-DOC-ACTIONS
     template: `
     <section class="bc-detail">
       @if (bc()) {
-        <header class="head">
-          <div>
-            <h1><i class="pi pi-shopping-cart" aria-hidden="true"></i> {{ bc()?.number || bc()?.reference || 'BC sans numéro' }}</h1>
+        <hydra-page [title]="bc()!.number || bc()!.reference || 'Commande sans numéro'">
+          <hydra-button action label="Commandes" icon="back" kind="quiet" link="/stock/commandes" />
+          <div class="meta">
             @if (bc()?.number && bc()?.reference) { <p class="ref">Réf. fournisseur : {{ bc()?.reference }}</p> }
             @if (!bc()?.number && bc()?.status === 'DRAFT') { <p class="ref">Le numéro sera donné à la validation.</p> }
             @if (bc()?.replacesId) {
@@ -41,8 +42,7 @@ import { RemindComponent } from '@app/features/letter/remind.component';
             }
             <p>{{ bc()?.projectName }} — <span class="chip" [style.--c]="sv(bc()!.status).color" [style.--s]="sv(bc()!.status).soft"><i class="pi" [class]="sv(bc()!.status).icon"></i> {{ sv(bc()!.status).label }}</span></p>
           </div>
-          <a class="back" [routerLink]="'/stock/commandes'"><i class="pi pi-arrow-left"></i> Retour</a>
-        </header>
+        </hydra-page>
         <app-record-chain style="margin-bottom: var(--hy-4)" kind="orders" [id]="bc()!.id" [version]="bc()" />
         <app-remind kind="SUPPLIER_ORDER" [id]="bc()!.id" [version]="bc()" />
         <div class="card">
@@ -66,9 +66,9 @@ import { RemindComponent } from '@app/features/letter/remind.component';
           @if (bc()!.status === 'DRAFT') { <app-order-checks [order]="bc()!" [(reason)]="reason" [(ready)]="ready" /> }
           <div class="actions">
             @if (bc()?.status === 'DRAFT' && canMove()) {
-              <button pButton label="Confirmer" icon="pi pi-check" [disabled]="!ready()" (click)="confirm()"></button>
-              <button pButton label="Modifier" icon="pi pi-pencil" severity="secondary" [outlined]="true" [routerLink]="['/stock/commandes', bc()!.id, 'modifier']"></button>
-              <button pButton label="Annuler" icon="pi pi-times" severity="danger" [text]="true" (click)="cancel()"></button>
+              <hydra-button label="Confirmer" icon="approve" kind="main" [disabled]="!ready()" (press)="confirm()" />
+              <hydra-button label="Modifier" icon="sign" [link]="'/stock/commandes/' + bc()!.id + '/' + 'modifier'" />
+              <hydra-button label="Annuler" icon="close" kind="quiet" (press)="cancel()" />
             }
             @if (bc()?.status === 'PENDING_APPROVAL') {
               <p class="visa-hint"><i class="pi pi-hourglass" aria-hidden="true"></i>
@@ -78,7 +78,7 @@ import { RemindComponent } from '@app/features/letter/remind.component';
                   Visa requis : cumul de {{ cumul }} TND sur 30 jours avec ce fournisseur.</p>
               }
               @if (canMove()) {
-                <button pButton label="Annuler" icon="pi pi-times" severity="danger" [text]="true" (click)="cancel()"></button>
+                <hydra-button label="Annuler" icon="close" kind="quiet" (press)="cancel()" />
               }
             }
             @if (bc()?.status === 'CONFIRMED' || bc()?.status === 'CLOSED') {
@@ -86,12 +86,12 @@ import { RemindComponent } from '@app/features/letter/remind.component';
                 Bon de commande validé : il ne change plus. En cas d'erreur, utilisez « Corriger ».</p>
             }
             @if (bc()?.status === 'CONFIRMED' && canReceive) {
-              <button pButton label="Réceptionner (BL)" icon="pi pi-truck" severity="info" routerLink="/stock/receptions/new" [queryParams]="{ bcId: bc()?.id }"></button>
+              <hydra-button label="Réceptionner (BL)" icon="delivery" kind="main" [params]="{ bcId: bc()?.id ?? null }" link="/stock/receptions/new" />
             }
             @if (bc()?.status === 'CONFIRMED' && canMove()) {
-              <button pButton label="Corriger" icon="pi pi-pencil" severity="secondary" [outlined]="true" (click)="correctVisible.set(true)"></button>
-              <button pButton label="Clôturer la commande" icon="pi pi-lock" severity="warn" (click)="closeVisible.set(true)"></button>
-              <button pButton label="Annuler" icon="pi pi-times" severity="danger" [text]="true" (click)="cancel()"></button>
+              <hydra-button label="Corriger" icon="sign" (press)="correctVisible.set(true)" />
+              <hydra-button label="Clôturer la commande" icon="private" (press)="closeVisible.set(true)" />
+              <hydra-button label="Annuler" icon="close" kind="quiet" (press)="cancel()" />
             }
           </div>
         </div>
@@ -108,8 +108,8 @@ import { RemindComponent } from '@app/features/letter/remind.component';
         <label class="reason-label" for="correct-reason">Motif de la correction (obligatoire)</label>
         <textarea id="correct-reason" class="reason" rows="3" [(ngModel)]="correctReason"></textarea>
         <ng-template pTemplate="footer">
-          <p-button label="Annuler" [text]="true" (onClick)="correctVisible.set(false)" />
-          <p-button label="Corriger" icon="pi pi-pencil" [disabled]="!correctReason.trim()" [loading]="correcting()" (onClick)="confirmCorrect()" />
+          <hydra-button label="Annuler" kind="quiet" (press)="correctVisible.set(false)" />
+          <hydra-button label="Corriger" icon="sign" kind="main" [busy]="correcting()" [disabled]="!correctReason.trim()" (press)="confirmCorrect()" />
         </ng-template>
       </p-dialog>
       <p-dialog header="Clôturer la commande" [(visible)]="closeVisible" [modal]="true" [style]="{ width: '420px' }">
@@ -120,39 +120,36 @@ import { RemindComponent } from '@app/features/letter/remind.component';
           <small>Tous les lignes doivent être conformes (MATCHED). Sinon, la clôture sera refusée.</small>
         </div>
         <ng-template pTemplate="footer">
-          <p-button label="Annuler" [text]="true" (onClick)="closeVisible.set(false)" />
-          <p-button label="Clôturer" icon="pi pi-lock" severity="warn" [loading]="closing()" (onClick)="confirmClose()" />
+          <hydra-button label="Annuler" kind="quiet" (press)="closeVisible.set(false)" />
+          <hydra-button label="Clôturer" icon="private" kind="main" [busy]="closing()" (press)="confirmClose()" />
         </ng-template>
       </p-dialog>
     </section>
   `,
-    styles: [`.bc-detail { max-width: 800px; } app-remind { display: block; margin-bottom: var(--hy-4); }
-    .ref, .link-bc { margin: 2px 0 0; color: #64748b; font-size: 13px; display: flex; align-items: center; gap: 6px; }
-    .link-bc a { color: #2563eb; font-weight: 600; }
-    .reason-label { display: block; margin: 12px 0 4px; font-size: 13px; font-weight: 600; color: #334155; }
-    .reason { width: 100%; border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px; font: inherit; }
-    .visa-hint { display: flex; align-items: center; gap: 8px; margin: 0; color: #b45309; font-size: 14px; flex-basis: 100%; }
-    .head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
-    .head h1 { margin: 0 0 4px; font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
-    .head h1 i { color: #2563eb; }
-    .head p { margin: 0; color: #64748b; font-size: 14px; }
-    .back { color: #475569; text-decoration: none; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
-    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 22px; }
-    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+    styles: [`.bc-detail { max-width: 1000px; } app-remind { display: block; margin-bottom: var(--hy-4); }
+    .meta { display: grid; gap: var(--hy-1); margin-bottom: var(--hy-4); }
+    .meta p { margin: 0; color: var(--hy-ink-2); }
+    .ref, .link-bc { margin: 2px 0 0; color: var(--hy-ink-2); font-size: var(--hy-text-s); display: flex; align-items: center; gap: 6px; }
+    .link-bc a { color: var(--hy-brand); font-weight: 600; }
+    .reason-label { display: block; margin: var(--hy-3) 0 var(--hy-1); font-size: var(--hy-text-s); font-weight: 600; color: var(--hy-ink); }
+    .reason { width: 100%; border: 1px solid var(--hy-line); border-radius: var(--hy-r-s); padding: var(--hy-2); font: inherit; }
+    .visa-hint { display: flex; align-items: center; gap: var(--hy-2); margin: 0; color: var(--hy-wait); font-size: var(--hy-text); flex-basis: 100%; }
+    .card { background: var(--hy-surface); border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); padding: 22px; }
+    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--hy-3); margin-bottom: var(--hy-4); }
     .info { display: flex; flex-direction: column; gap: 2px; }
-    .info label { font-size: 12px; color: #94a3b8; text-transform: uppercase; letter-spacing: .04em; }
-    .info span { font-size: 14px; font-weight: 600; }
-    .notes { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; margin-bottom: 16px; font-size: 13px; color: #475569; }
-    .notes i { color: #94a3b8; margin-right: 6px; }
-    .actions { display: flex; flex-wrap: wrap; gap: 8px; border-top: 1px solid #e2e8f0; padding-top: 16px; }
-    .doc-link { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; padding: 10px 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 14px; }
-    .doc-link i { color: #dc2626; }
-    .doc-label { font-weight: 600; color: #475569; margin-right: 4px; }
-    .chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--s); color: var(--c); }
-    .loading { text-align: center; padding: 40px; color: #64748b; }
-    .close-hint { font-size: 14px; color: #475569; line-height: 1.5; }
-    .close-hint i { color: #d97706; margin-right: 4px; }
-    .close-hint small { color: #94a3b8; }
+    .info label { font-size: var(--hy-text-s); color: var(--hy-ink-2); text-transform: uppercase; letter-spacing: .04em; }
+    .info span { font-size: var(--hy-text); font-weight: 600; }
+    .notes { background: var(--hy-ground); border: 1px solid var(--hy-line); border-radius: var(--hy-r-s); padding: 10px var(--hy-3); margin-bottom: var(--hy-4); font-size: var(--hy-text-s); color: var(--hy-ink-2); }
+    .notes i { color: var(--hy-ink-2); margin-right: 6px; }
+    .actions { display: flex; flex-wrap: wrap; gap: var(--hy-2); border-top: 1px solid var(--hy-line); padding-top: 16px; }
+    .doc-link { display: flex; align-items: center; gap: var(--hy-2); margin-bottom: var(--hy-4); padding: 10px var(--hy-3); background: var(--hy-ground); border: 1px solid var(--hy-line); border-radius: var(--hy-r-s); font-size: var(--hy-text); }
+    .doc-link i { color: var(--hy-bad); }
+    .doc-label { font-weight: 600; color: var(--hy-ink-2); margin-right: var(--hy-1); }
+    .chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: var(--hy-text-s); font-weight: 700; background: var(--s); color: var(--c); }
+    .loading { text-align: center; padding: 40px; color: var(--hy-ink-2); }
+    .close-hint { font-size: var(--hy-text); color: var(--hy-ink-2); line-height: 1.5; }
+    .close-hint i { color: var(--hy-wait); margin-right: var(--hy-1); }
+    .close-hint small { color: var(--hy-ink-2); }
   `]
 })
 export class BcDetailComponent implements OnInit {

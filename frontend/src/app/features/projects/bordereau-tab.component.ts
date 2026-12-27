@@ -1,7 +1,6 @@
 import { Component, Input, Output, EventEmitter, OnChanges, OnInit, SimpleChanges, computed, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
 import { DialogModule } from 'primeng/dialog';
 import { TooltipModule } from 'primeng/tooltip';
@@ -18,11 +17,11 @@ import { EmptyStateComponent } from '@app/shared/empty-state.component';
 import { LoadErrorComponent } from '@app/shared/load-error.component';
 import { BordereauArticlesComponent } from './bordereau-articles.component';
 import { BordereauHandComponent } from './bordereau-hand.component';
+import { ButtonComponent } from '@app/shared/ui/button.component';
 
 @Component({
     selector: 'app-bordereau-tab',
-    imports: [
-        FormsModule, RouterLink, ButtonModule, SelectModule, DialogModule, TooltipModule, TagModule,
+    imports: [ButtonComponent, FormsModule, RouterLink, SelectModule, DialogModule, TooltipModule, TagModule,
         EmptyStateComponent, LoadErrorComponent, BordereauArticlesComponent, BordereauHandComponent,
     ],
     templateUrl: './bordereau-tab.component.html',
@@ -462,7 +461,7 @@ export class BordereauTabComponent implements OnInit, OnChanges {
     });
   }
 
-  diffColor(c: string): string { return c === 'ADDED' ? '#16a34a' : c === 'REMOVED' ? '#dc2626' : '#ea580c'; }
+  diffColor(c: string): string { return c === 'ADDED' ? 'var(--hy-ok)' : c === 'REMOVED' ? 'var(--hy-bad)' : 'var(--hy-wait)'; }
   diffLabel(c: string): string {
     const m: Record<string, string> = { ADDED: 'Ajouté', REMOVED: 'Supprimé', RENAMED: 'Renommé', QUANTITY_CHANGED: 'Quantité modifiée', PRICE_CHANGED: 'Prix modifié' };
     return m[c] ?? c;

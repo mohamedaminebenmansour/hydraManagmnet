@@ -50,20 +50,20 @@ import { money } from './controle-format';
     </div>
   `,
   styles: [`
-    .ctl-tw { overflow-x: auto; border: 1px solid var(--ctl-line, #dbe1df);
-      border-radius: var(--ctl-radius, 10px); background: var(--ctl-panel, #fff); }
-    table { border-collapse: collapse; width: 100%; font-size: 13px; }
-    th { text-align: left; font-weight: 600; color: var(--ctl-muted, #58656f);
-      font-size: 12px; padding: 8px 10px; border-bottom: 1px solid var(--ctl-line, #dbe1df);
-      background: var(--ctl-panel-2, #eef2f1); position: sticky; top: 0; white-space: nowrap; }
+    .ctl-tw { overflow-x: auto; border: 1px solid var(--ctl-line);
+      border-radius: var(--ctl-radius, 10px); background: var(--ctl-panel); }
+    table { border-collapse: collapse; width: 100%; font-size: var(--hy-text-s); }
+    th { text-align: left; font-weight: 600; color: var(--ctl-muted);
+      font-size: var(--hy-text-s); padding: var(--hy-2) 10px; border-bottom: 1px solid var(--ctl-line);
+      background: var(--ctl-panel-2); position: sticky; top: 0; white-space: nowrap; }
     th.num, td.num { font-family: var(--ctl-font-num); font-variant-numeric: tabular-nums;
       text-align: right; white-space: nowrap; }
-    td { padding: 8px 10px; border-bottom: 1px solid var(--ctl-line, #dbe1df); }
+    td { padding: var(--hy-2) 10px; border-bottom: 1px solid var(--ctl-line); }
     tr:last-child td { border-bottom: 0; }
     tbody tr.click { cursor: pointer; }
-    tbody tr.click:hover td { background: var(--ctl-accent-soft, #e1eff2); }
-    tfoot td { font-weight: 600; background: var(--ctl-panel-2, #eef2f1);
-      border-top: 1px solid var(--ctl-line, #dbe1df); }
+    tbody tr.click:hover td { background: var(--ctl-accent-soft); }
+    tfoot td { font-weight: 600; background: var(--ctl-panel-2);
+      border-top: 1px solid var(--ctl-line); }
     .bold { font-weight: 600; }
   `]
 })

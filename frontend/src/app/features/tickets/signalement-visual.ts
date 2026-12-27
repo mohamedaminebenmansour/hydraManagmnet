@@ -3,8 +3,8 @@
  *  LANGAGE VISUEL SIGNALEMENT — types + statuts (T4)
  * ============================================================================
  *  Couleurs et icônes exactes de la spec :
- *    PROBLEME #ea580c pi-exclamation-triangle · RESERVE #dc2626 pi-flag
- *    DEMANDE #2563eb pi-question-circle   · VISA_DOCUMENT #7c3aed pi-file-check
+ *    PROBLEME var(--hy-wait) pi-exclamation-triangle · RESERVE var(--hy-bad) pi-flag
+ *    DEMANDE pi-question-circle   · VISA_DOCUMENT pi-file-check
  *  Statuts (PROBLEME/RESERVE/DEMANDE + VISA) → tokens CSS --proc-* :
  *    OPEN/RESOLVED = --proc-pending (orange) · IN_PROGRESS/APPROVED/IFC = --proc-running (bleu)
  *    CLOSED/AS_BUILT = --proc-done (vert) · CANCELLED/DRAFT = --proc-muted (gris)
@@ -25,11 +25,11 @@ export interface SignalementVisual {
 interface V { icon: string; color: string; label: string; }
 
 const TYPE_VISUAL: Record<string, V> = {
-  PROBLEME: { icon: 'pi-exclamation-triangle', color: '#ea580c', label: 'Problème chantier' },
-  RESERVE: { icon: 'pi-flag', color: '#dc2626', label: 'Réserve / non-conformité' },
-  DEMANDE: { icon: 'pi-question-circle', color: '#2563eb', label: 'Demande' },
-  TACHE: { icon: 'pi-briefcase', color: '#0891b2', label: 'Tâche' },
-  VISA_DOCUMENT: { icon: 'pi-file-check', color: '#7c3aed', label: 'Visa de document' }
+  PROBLEME: { icon: 'pi-exclamation-triangle', color: 'var(--hy-wait)', label: 'Problème chantier' },
+  RESERVE: { icon: 'pi-flag', color: 'var(--hy-bad)', label: 'Réserve / non-conformité' },
+  DEMANDE: { icon: 'pi-question-circle', color: 'var(--hy-brand)', label: 'Demande' },
+  TACHE: { icon: 'pi-briefcase', color: 'var(--hy-brand)', label: 'Tâche' },
+  VISA_DOCUMENT: { icon: 'pi-file-check', color: 'var(--hy-info)', label: 'Visa de document' }
 };
 
 const STATUS_VISUAL: Record<string, V> = {
@@ -54,7 +54,7 @@ const STATUS_VISUAL: Record<string, V> = {
 export function cacheSignalementLabels(catalog: any[] | null | undefined): void {
   for (const t of catalog ?? []) {
     if (t?.code && t?.label) {
-      const base = TYPE_VISUAL[t.code] ?? { icon: 'pi-file', color: '#64748b' };
+      const base = TYPE_VISUAL[t.code] ?? { icon: 'pi-file', color: 'var(--hy-ink-2)' };
       TYPE_VISUAL[t.code] = { ...base, label: t.label };
     }
     for (const s of t?.statuses ?? []) {
@@ -68,7 +68,7 @@ export function cacheSignalementLabels(catalog: any[] | null | undefined): void 
 
 /** ~10 % opacity background: 8-digit hex for hex colours, color-mix for CSS vars. */
 function soft(color: string): string {
-  if (color.startsWith('#')) { return color + '1a'; }
+  if (color.startsWith('#') || color.startsWith('var(')) { return `color-mix(in srgb, ${color} 12%, transparent)`; }
   return `color-mix(in srgb, ${color} 12%, transparent)`;
 }
 

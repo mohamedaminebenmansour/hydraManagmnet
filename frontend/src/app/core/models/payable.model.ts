@@ -83,10 +83,10 @@ export interface StateLook { label: string; icon: string; color: string; soft: s
 
 export function dueLook(band: string): StateLook {
   switch (band) {
-    case 'LATE': return { label: 'En retard', icon: 'pi-exclamation-triangle', color: '#b91c1c', soft: '#fef2f2' };
-    case 'WEEK': return { label: 'Sous 7 jours', icon: 'pi-clock', color: '#b45309', soft: '#fffbeb' };
-    case 'LATER': return { label: 'Plus tard', icon: 'pi-calendar', color: '#1d4ed8', soft: '#eff6ff' };
-    default: return { label: 'Sans échéance', icon: 'pi-minus-circle', color: '#475569', soft: '#f1f5f9' };
+    case 'LATE': return { label: 'En retard', icon: 'pi-exclamation-triangle', color: 'var(--hy-bad)', soft: 'var(--hy-bad-soft)' };
+    case 'WEEK': return { label: 'Sous 7 jours', icon: 'pi-clock', color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)' };
+    case 'LATER': return { label: 'Plus tard', icon: 'pi-calendar', color: 'var(--hy-brand)', soft: 'var(--hy-brand-soft)' };
+    default: return { label: 'Sans échéance', icon: 'pi-minus-circle', color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)' };
   }
 }
 
@@ -100,15 +100,15 @@ export function owedLook(state: string): StateLook {
 
 export function uninvoicedLook(state: string): StateLook {
   return state === 'PAID'
-    ? { label: 'Payé', icon: 'pi-check-circle', color: '#15803d', soft: '#f0fdf4' }
-    : { label: 'En validation', icon: 'pi-hourglass', color: '#7c3aed', soft: '#f5f3ff' };
+    ? { label: 'Payé', icon: 'pi-check-circle', color: 'var(--hy-ok)', soft: 'var(--hy-ok-soft)' }
+    : { label: 'En validation', icon: 'pi-hourglass', color: 'var(--hy-info)', soft: 'var(--hy-info-soft)' };
 }
 
 export function invoicePaymentLook(state: string): StateLook {
   switch (state) {
-    case 'PAID': return { label: 'Payé', icon: 'pi-check-circle', color: '#15803d', soft: '#f0fdf4' };
-    case 'IN_PROGRESS': return { label: 'En validation', icon: 'pi-hourglass', color: '#7c3aed', soft: '#f5f3ff' };
-    default: return { label: 'Sans effet (refusé ou annulé)', icon: 'pi-ban', color: '#475569', soft: '#f1f5f9' };
+    case 'PAID': return { label: 'Payé', icon: 'pi-check-circle', color: 'var(--hy-ok)', soft: 'var(--hy-ok-soft)' };
+    case 'IN_PROGRESS': return { label: 'En validation', icon: 'pi-hourglass', color: 'var(--hy-info)', soft: 'var(--hy-info-soft)' };
+    default: return { label: 'Sans effet (refusé ou annulé)', icon: 'pi-ban', color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)' };
   }
 }
 

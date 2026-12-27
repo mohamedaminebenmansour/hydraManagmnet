@@ -1,55 +1,49 @@
-import { Component, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
-import { InputTextModule } from 'primeng/inputtext';
-import { SelectModule } from 'primeng/select';
-import { TooltipModule } from 'primeng/tooltip';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
+import { map } from 'rxjs';
 import { HistoryComponent } from '@app/shared/history/history.component';
-import { AskService } from '@app/shared/ui/ask.service';
 import { MessageService } from 'primeng/api';
 import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
-import { CompanyService, CompanyProfile, Groupement } from '@app/core/services/company.service';
+import { CompanyService, CompanyProfile } from '@app/core/services/company.service';
 import { LoadErrorComponent } from '@app/shared/load-error.component';
 import { ControlsComponent } from './controls.component';
 import { FolderDefaultsComponent } from './folder-defaults.component';
-import { GroupementPanelComponent } from './groupement-panel.component';
+import { CompanyFormComponent } from './company-form.component';
+import { CompanyLogoComponent } from './company-logo.component';
+import { CompanyPreviewComponent } from './company-preview.component';
+import { GroupementsComponent } from './groupements.component';
 import { NoticeSettingsComponent } from './notice-settings.component';
 import { PushSettingsComponent } from './push-settings.component';
 import { PayCircuitComponent } from './pay-circuit.component';
+import { SettingsNavComponent, settingsFor } from './settings-nav.component';
 import { SizeCircuitComponent } from './size-circuit.component';
 import { SecondStepRuleComponent } from './second-step-rule.component';
 import { SupportAccessComponent } from './support-access.component';
 import { TakeoutComponent } from './takeout.component';
 import { TaxRatesComponent } from './tax-rates.component';
-import { normalizeMf, validateMf, formatMf,
-  normalizeRib, validateRib, formatRib, ibanFromRib, formatIban
-} from '@app/shared/tunisian-ids';
+import { ButtonComponent } from '@app/shared/ui/button.component';
+import { PageComponent } from '@app/shared/ui/page.component';
 
 @Component({
     selector: 'app-entreprise',
-    imports: [
-        HistoryComponent, FormsModule, ButtonModule, InputTextModule, SelectModule, TooltipModule,
-        LoadErrorComponent, GroupementPanelComponent, NoticeSettingsComponent, PayCircuitComponent, PushSettingsComponent, SizeCircuitComponent, SecondStepRuleComponent, SupportAccessComponent, TakeoutComponent, TaxRatesComponent, ControlsComponent, FolderDefaultsComponent
+    imports: [PageComponent, ButtonComponent, HistoryComponent,
+        LoadErrorComponent, CompanyFormComponent, CompanyLogoComponent, CompanyPreviewComponent, GroupementsComponent, NoticeSettingsComponent, PayCircuitComponent, PushSettingsComponent, SizeCircuitComponent, SecondStepRuleComponent, SettingsNavComponent, SupportAccessComponent, TakeoutComponent, TaxRatesComponent, ControlsComponent, FolderDefaultsComponent
     ],
     template: `
-    <div class="page">
-      <header class="head">
-        <div>
-          <h1><i class="pi pi-building title-icon"></i> Entreprise</h1>
-          <p class="sub">Les informations imprimées sur vos bons de commande, décomptes et factures.</p>
-        </div>
-        @if (profile()) {
+    <hydra-page class="page" title="Entreprise" sub="Vos papiers, vos règles et vos données.">
+        <ng-container ngProjectAs="[action]">
+          @if (profile()) {
           <button class="completeness-chip" [class.complete]="profile()!.complet" (click)="goToFirstMissing()">
             @if (profile()!.complet) {
               <i class="pi pi-check-circle"></i> Profil complet
             } @else {
-              <i class="pi pi-exclamation-triangle"></i> {{ missingCount() }} information(s) manquante(s)
+              <i class="pi pi-exclamation-triangle"></i> {{ missingCount() }} {{ missingCount() > 1 ? 'informations manquantes' : 'information manquante' }}
             }
           </button>
         }
-      </header>
+        </ng-container>
 
       @if (loading()) {
         <div class="state"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
@@ -61,84 +55,17 @@ import { normalizeMf, validateMf, formatMf,
       @if (staleProfile()) {
         <div class="banner banner-warn">
           <i class="pi pi-exclamation-triangle"></i> Le profil a été modifié par quelqu'un d'autre.
-          <p-button label="Recharger" size="small" (onClick)="load()" />
+          <hydra-button label="Recharger" kind="main" (press)="load()" />
         </div>
       }
 
       @if (profile()) {
-        <!-- Live preview (reads the EDIT model, not the saved profile) -->
-        <div class="preview-card">
-          <div class="preview-left">
-            @if (profile()!.hasLogo) {
-              <img [src]="logoUrl" alt="Logo" class="preview-logo" />
-            } @else {
-              <div class="logo-placeholder">Votre logo</div>
-            }
-          </div>
-          <div class="preview-center">
-            <div class="preview-raison" [class.missing]="!edit.raisonSociale"
-                 [attr.title]="!edit.raisonSociale ? 'Champ obligatoire sur les documents' : null">
-              {{ edit.raisonSociale || '—' }}
-            </div>
-            @if (edit.formeJuridique || edit.capital) {
-              <div class="preview-forme">
-                {{ edit.formeJuridique || '' }}
-                @if (edit.capital) {
-                  <span class="capital-line">au capital de {{ formatCapital(edit.capital) }} TND</span>
-                }
-              </div>
-            }
-            <div class="preview-adresse" [class.missing]="!edit.adresse"
-                 [attr.title]="!edit.adresse ? 'Champ obligatoire sur les documents' : null">
-              {{ edit.adresse || '—' }}
-            </div>
-            <div class="preview-ville" [class.missing]="!edit.ville"
-                 [attr.title]="!edit.ville ? 'Champ obligatoire sur les documents' : null">
-              {{ edit.codePostal }} {{ edit.ville || '—' }}
-            </div>
-          </div>
-          <div class="preview-right">
-            @if (mfFormattedPreview()) {
-              <div class="preview-mf">MF : {{ mfFormattedPreview() }}</div>
-            } @else {
-              <div class="preview-mf missing" [attr.title]="!edit.matriculeFiscal ? 'Champ obligatoire sur les documents' : null">
-                MF : {{ edit.matriculeFiscal ? edit.matriculeFiscal : '—' }}
-              </div>
-            }
-            @if (edit.rne) { <div class="preview-rne">RNE : {{ edit.rne }}</div> }
-            <div class="preview-tel" [class.missing]="!edit.telephone"
-                 [attr.title]="!edit.telephone ? 'Champ obligatoire sur les documents' : null">
-              {{ edit.telephone || '—' }}
-            </div>
-            @if (edit.email) { <div class="preview-email">{{ edit.email }}</div> }
-          </div>
-          <div class="preview-rib" [class.missing]="!edit.rib"
-               [attr.title]="!edit.rib ? 'Champ obligatoire sur les documents' : null">
-            @if (ribFormattedPreview()) {
-              RIB : {{ ribFormattedPreview() }} @if (edit.banque) { — {{ edit.banque }} }
-            } @else {
-              RIB : {{ edit.rib || '—' }}
-            }
-          </div>
-        </div>
-
-        <!-- Tabs -->
-        <div class="tabs">
-          <button class="tab" [class.active]="tab() === 'identite'" (click)="tab.set('identite')">Identité</button>
-          <button class="tab" [class.active]="tab() === 'adresse'" (click)="tab.set('adresse')">Adresse et contact</button>
-          <button class="tab" [class.active]="tab() === 'banque'" (click)="tab.set('banque')">Banque</button>
-          <button class="tab" [class.active]="tab() === 'logo'" (click)="tab.set('logo')">Logo</button>
-          <button class="tab" [class.active]="tab() === 'groupements'" (click)="tab.set('groupements')">Groupements</button>
-          <button class="tab" [class.active]="tab() === 'taux'" (click)="tab.set('taux')">Taux</button>
-          <button class="tab" [class.active]="tab() === 'emails'" (click)="tab.set('emails')">E-mails et notifications</button>
-          <button class="tab" [class.active]="tab() === 'controles'" (click)="tab.set('controles')">Contrôles</button>
-          @if (mayPay) { <button class="tab" [class.active]="tab() === 'commandes'" (click)="tab.set('commandes')">Commandes</button> }
-          @if (mayPay) { <button class="tab" [class.active]="tab() === 'paiements'" (click)="tab.set('paiements')">Paiements</button> }
-          <button class="tab" [class.active]="tab() === 'dossiers'" (click)="tab.set('dossiers')">Dossiers</button>
-          <button class="tab" [class.active]="tab() === 'connexion'" (click)="tab.set('connexion')">Connexion</button>
-          @if (owner) { <button class="tab" [class.active]="tab() === 'donnees'" (click)="tab.set('donnees')">Mes données</button> }
-          @if (owner) { <button class="tab" [class.active]="tab() === 'support'" (click)="tab.set('support')">Support</button> }
-        </div>
+        <div class="cols" [class.first]="!asked()">
+        <app-settings-nav [groups]="groups" [current]="tab()" />
+        <div class="one">
+        <hydra-button class="back" kind="quiet" icon="back" label="Tous les réglages" link="/entreprise" />
+        <h2>{{ title() }}</h2>
+        @if (onPaper()) { <app-company-preview [edit]="edit" [logo]="profile()!.hasLogo ? logoUrl : null" /> }
 
         @if (tab() === 'taux') { <div class="tab-content"><app-tax-rates /></div> }
         @if (tab() === 'controles') { <div class="tab-content"><app-controls /></div> }
@@ -150,274 +77,42 @@ import { normalizeMf, validateMf, formatMf,
         @if (tab() === 'donnees' && owner) { <div class="tab-content"><app-takeout /></div> }
         @if (tab() === 'support' && owner) { <div class="tab-content"><app-support-access /></div> }
 
-        @if (tab() === 'identite') {
-          <div class="tab-content">
-            <div class="fields">
-              <div class="field">
-                <label>Pays</label>
-                <p-select [options]="paysOptions" [(ngModel)]="edit.pays" optionLabel="label" optionValue="value" styleClass="w100" />
-              </div>
-              <div class="field">
-                <label>Raison sociale *</label>
-                <input pInputText [(ngModel)]="edit.raisonSociale" (ngModelChange)="clearFieldError('raisonSociale')" />
-                @if (fieldErrors()['raisonSociale']) { <small class="field-error">{{ fieldErrors()['raisonSociale'] }}</small> }
-              </div>
-              <div class="field">
-                <label>Nom commercial</label>
-                <input pInputText [(ngModel)]="edit.nomCommercial" />
-              </div>
-              <div class="field">
-                <label>Forme juridique</label>
-                <p-select [options]="formeOptions" [(ngModel)]="edit.formeJuridique" optionLabel="label" optionValue="value"
-                          styleClass="w100" [showClear]="true" />
-              </div>
-              <div class="field">
-                <label>Matricule fiscal</label>
-                <input pInputText [(ngModel)]="edit.matriculeFiscal"
-                       (ngModelChange)="onMfChange($event)"
-                       (blur)="onMfBlur()" placeholder="1234567/A/B/M/000" />
-                @if (mfError()) { <small class="field-error">{{ mfError() }}</small> }
-                @else if (fieldErrors()['matriculeFiscal']) { <small class="field-error">{{ fieldErrors()['matriculeFiscal'] }}</small> }
-                @if (edit.pays === 'TN') { <span class="hint">Format : 1234567/A/B/M/000</span> }
-              </div>
-              <div class="field">
-                <label>RNE</label>
-                <input pInputText [(ngModel)]="edit.rne" />
-              </div>
-              <div class="field">
-                <label>Capital (TND)</label>
-                <input pInputText type="text" inputmode="decimal" [(ngModel)]="edit.capital" />
-              </div>
-              <div class="field">
-                <label>Assujetti à la TVA</label>
-                <label class="toggle"><input type="checkbox" [(ngModel)]="edit.assujettiTva" /> Assujetti</label>
-              </div>
-            </div>
-            <p-button label="Enregistrer" icon="pi pi-check" [loading]="saving()" (onClick)="saveProfile()" />
-          </div>
+        @if (tab() === 'identite' || tab() === 'adresse' || tab() === 'banque') {
+          <app-company-form class="tab-content" [tab]="tab()" [edit]="edit" [errors]="fieldErrors()" [saving]="saving()" (cleared)="clearFieldError($event)" (save)="saveProfile()" />
         }
-
-        @if (tab() === 'adresse') {
-          <div class="tab-content">
-            <div class="fields">
-              <div class="field">
-                <label>Adresse *</label>
-                <input pInputText [(ngModel)]="edit.adresse" (ngModelChange)="clearFieldError('adresse')" />
-                @if (fieldErrors()['adresse']) { <small class="field-error">{{ fieldErrors()['adresse'] }}</small> }
-              </div>
-              <div class="field"><label>Code postal</label><input pInputText [(ngModel)]="edit.codePostal" /></div>
-              <div class="field">
-                <label>Ville *</label>
-                <input pInputText [(ngModel)]="edit.ville" (ngModelChange)="clearFieldError('ville')" />
-                @if (fieldErrors()['ville']) { <small class="field-error">{{ fieldErrors()['ville'] }}</small> }
-              </div>
-              <div class="field">
-                <label>Gouvernorat</label>
-                @if (edit.pays === 'TN') {
-                  <p-select [options]="gouvernoratOptions" [(ngModel)]="edit.gouvernorat" styleClass="w100" [showClear]="true" />
-                } @else {
-                  <input pInputText [(ngModel)]="edit.gouvernorat" />
-                }
-              </div>
-              <div class="field">
-                <label>Téléphone *</label>
-                <input pInputText type="tel" [(ngModel)]="edit.telephone" (ngModelChange)="clearFieldError('telephone')" />
-                @if (fieldErrors()['telephone']) { <small class="field-error">{{ fieldErrors()['telephone'] }}</small> }
-              </div>
-              <div class="field">
-                <label>E-mail</label>
-                <input pInputText type="email" [(ngModel)]="edit.email" (ngModelChange)="clearFieldError('email')" />
-                @if (fieldErrors()['email']) { <small class="field-error">{{ fieldErrors()['email'] }}</small> }
-              </div>
-              <div class="field"><label>Site web</label><input pInputText [(ngModel)]="edit.siteWeb" /></div>
-            </div>
-            <p-button label="Enregistrer" icon="pi pi-check" [loading]="saving()" (onClick)="saveProfile()" />
-          </div>
-        }
-
-        <!-- Banque tab -->
-        @if (tab() === 'banque') {
-          <div class="tab-content">
-            <div class="fields">
-              <div class="field"><label>Banque</label><input pInputText [(ngModel)]="edit.banque" /></div>
-              <div class="field">
-                <label>RIB *</label>
-                <input pInputText [(ngModel)]="edit.rib" (ngModelChange)="onRibChange($event)" (blur)="onRibBlur()" />
-                @if (ribFormatted()) { <span class="rib-formated">{{ ribFormatted() }}</span> }
-                @if (ribError()) { <small class="field-error">{{ ribError() }}</small> }
-                @else if (ribValid() === true) {
-                  <span class="rib-ok"><i class="pi pi-check-circle"></i> Clé RIB correcte</span>
-                  @if (ibanDisplay()) {
-                    <span class="iban">IBAN : {{ ibanDisplay() }}</span>
-                    <p-button label="Copier l'IBAN" icon="pi pi-copy" size="small" [text]="true" (onClick)="copyIban()" />
-                  }
-                }
-              </div>
-            </div>
-            <p-button label="Enregistrer" icon="pi pi-check" [loading]="saving()" (onClick)="saveProfile()" />
-          </div>
-        }
-
-        <!-- Logo tab -->
         @if (tab() === 'logo') {
-          <div class="tab-content">
-            <div class="logo-tab">
-              <div class="logo-sizes">
-                @if (profile()!.hasLogo) {
-                  <div class="logo-size"><img [src]="logoUrl" alt="Logo 64px" style="max-height:64px" /></div>
-                  <div class="logo-size"><img [src]="logoUrl" alt="Logo 32px" style="max-height:32px" /></div>
-                  <p-button label="Retirer le logo" icon="pi pi-trash" severity="danger" [outlined]="true" (onClick)="confirmDeleteLogo()" />
-                } @else {
-                  <p>Logo absent.</p>
-                }
-              </div>
-              <div class="upload-zone">
-                <p>PNG ou JPEG, 1 Mo maximum. Fond transparent conseillé.</p>
-                <input type="file" accept="image/png,image/jpeg" (change)="onLogoPick($event)" style="display:none" #fileInput />
-                <p-button label="Choisir un fichier" icon="pi pi-upload" (onClick)="fileInput.click()" />
-              </div>
-            </div>
-          </div>
+          <app-company-logo class="tab-content" [logo]="profile()!.hasLogo ? logoUrl : null" (changed)="logoChanged()" />
         }
 
-        <!-- Groupements tab -->
-        @if (tab() === 'groupements') {
-          <div class="tab-content">
-            <div class="grp-header">
-              <h3>Groupements</h3>
-              <p-button label="Nouveau groupement" icon="pi pi-plus" size="small" (onClick)="panel.openNew()" />
-            </div>
-            <label class="toggle"><input type="checkbox" [(ngModel)]="showArchived" (ngModelChange)="loadGroupements()" /> Afficher les archivés</label>
-
-            @if (groupements().length === 0) {
-              <p class="empty">Aucun groupement.</p>
-            } @else {
-              <div class="grp-cards">
-                @for (g of groupements(); track g.id) {
-                  <div class="grp-card" [class.archived]="g.archived">
-                    <div class="grp-card-head">
-                      <span class="grp-name">{{ g.nom }}</span>
-                      <span class="grp-type-badge" [class.conjoint]="g.type === 'CONJOINT'">{{ g.type === 'CONJOINT' ? 'Conjoint' : 'Solidaire' }}</span>
-                    </div>
-                    @if (g.referenceMarche) { <div class="grp-ref">Réf : {{ g.referenceMarche }}</div> }
-                    <div class="grp-bar">
-                      @for (m of g.membres; track m.id ?? m.raisonSociale) {
-                        <div class="bar-segment" [style.width.%]="m.partPct" [style.background]="memberColor($index, g.membres.length)">
-                          <span class="bar-label">{{ m.partPct }}%</span>
-                        </div>
-                      }
-                    </div>
-                    <div class="bar-legend">
-                      @for (m of g.membres; track m.id ?? m.raisonSociale) {
-                        <div class="legend-item">
-                          <span class="legend-dot" [style.background]="memberColor($index, g.membres.length)"></span>
-                          <span class="legend-name">{{ m.raisonSociale }}{{ m.isSelf ? ' (nous)' : '' }} — {{ m.partPct }}%</span>
-                          @if (m.role === 'MANDATAIRE') { <span class="mandataire-badge">Mandataire</span> }
-                        </div>
-                      }
-                    </div>
-                    <div class="grp-actions">
-                      @if (!g.archived) {
-                        <p-button label="Modifier" icon="pi pi-pencil" [text]="true" size="small" (onClick)="editGroupement(g)" />
-                        <p-button label="Archiver" icon="pi pi-folder" [text]="true" size="small" severity="warn" (onClick)="confirmArchive(g)" />
-                      }
-                    </div>
-                  </div>
-                }
-              </div>
-            }
-          </div>
-        }
+        @if (tab() === 'groupements') { <app-groupements class="tab-content" [profile]="profile()" /> }
+        </div></div>
       }
       @if (profile()) { <hydra-history kind="COMPANY" [mark]="profile()" /> }
-    </div>
-
-    <app-groupement-panel #panel [profile]="profile()" (saved)="loadGroupements()" />
+    </hydra-page>
   `,
     styles: [`
-    .page { display: flex; flex-direction: column; gap: 16px; }
-    .head { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; }
-    .head h1 { margin: 0; font-size: 24px; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 10px; }
-    .title-icon { color: #0f766e; }
-    .sub { margin: 6px 0 0; color: #64748b; font-size: 14px; }
-    .completeness-chip { padding: 8px 16px; border-radius: 999px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 6px; background: #fff7ed; color: #ea580c; border: none; cursor: pointer; }
-    .completeness-chip.complete { background: #f0fdf4; color: #16a34a; }
-    .state { padding: 60px; text-align: center; color: #64748b; }
-
-    .banner { padding: 10px 12px; border-radius: 8px; display: flex; align-items: center; gap: 8px; font-size: 13px; }
-    .banner-warn { background: #fffbeb; color: #b45309; }
-
-    .preview-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px;
-      display: grid; grid-template-columns: auto 1fr auto; gap: 16px; max-width: 820px; }
-    .preview-left { display: flex; align-items: flex-start; }
-    .preview-logo { max-height: 64px; border-radius: 4px; }
-    .logo-placeholder { width: 120px; height: 64px; border: 2px dashed #cbd5e1; border-radius: 8px;
-      display: flex; align-items: center; justify-content: center; color: #94a3b8; font-size: 13px; }
-    .preview-center { display: flex; flex-direction: column; gap: 4px; }
-    .preview-raison { font-size: 18px; font-weight: 700; color: #0f172a; }
-    .preview-forme { font-size: 13px; color: #64748b; }
-    .preview-forme .capital-line { font-style: normal; }
-    .preview-adresse, .preview-ville { font-size: 13px; color: #475569; }
-    .preview-right { text-align: right; font-size: 12px; color: #64748b; display: flex; flex-direction: column; gap: 2px; }
-    .preview-rib { grid-column: 1 / -1; font-size: 12px; color: #94a3b8; border-top: 1px solid #f1f5f9; padding-top: 8px; }
-    .missing { color: #c2410c; }
-
-    .tabs { display: flex; gap: 2px; border-bottom: 1px solid #e2e8f0; overflow-x: auto; }
-    .tab { padding: 10px 16px; border: none; background: none; cursor: pointer; font-size: 14px; font-weight: 600;
-      color: #64748b; white-space: nowrap; border-bottom: 2px solid transparent; }
-    .tab.active { color: #0f766e; border-bottom-color: #0f766e; }
-
-    .tab-content { background: #fff; border: 1px solid #e2e8f0; border-radius: 0 0 12px 12px; padding: 20px; }
-    .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
-    @media (max-width: 640px) {
-      .fields { grid-template-columns: 1fr; }
-      .preview-card { grid-template-columns: minmax(0, 1fr); }
-      .preview-right { text-align: left; }
-      .preview-right, .preview-rib { overflow-wrap: anywhere; }
+    .page { display: flex; flex-direction: column; gap: var(--hy-4); }
+    .completeness-chip { padding: var(--hy-2) var(--hy-4); border-radius: 999px; font-size: var(--hy-text-s); font-weight: 600; display: flex; align-items: center; gap: 6px; background: var(--hy-wait-soft); color: var(--hy-wait); border: none; cursor: pointer; }
+    .completeness-chip.complete { background: var(--hy-ok-soft); color: var(--hy-ok); }
+    .state { padding: 60px; text-align: center; color: var(--hy-ink-2); }
+    .banner { padding: 10px var(--hy-3); border-radius: var(--hy-r-s); display: flex; align-items: center; gap: var(--hy-2); font-size: var(--hy-text-s); }
+    .banner-warn { background: var(--hy-wait-soft); color: var(--hy-wait); }
+    .cols { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: var(--hy-5); align-items: start; }
+    .one { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hy-4); }
+    h2 { margin: 0; font-size: var(--hy-text-l); }
+    .back { display: none; }
+    @media (max-width: 900px) {
+      .cols { grid-template-columns: minmax(0, 1fr); }
+      .first .one, .cols:not(.first) app-settings-nav { display: none; }
+      .back { display: inline-flex; justify-self: start; }
+      app-company-preview { order: 1; }
     }
-    .field { display: flex; flex-direction: column; gap: 4px; }
-    .field label { font-size: 13px; font-weight: 600; color: #475569; }
-    .field input { font-size: 15px; }
-    :host ::ng-deep .w100 { width: 100%; }
-    .hint { font-size: 12px; color: #94a3b8; }
-    .toggle { display: flex; align-items: center; gap: 8px; font-size: 14px; }
-    .field-error { color: #dc2626; font-size: 12px; margin-top: 2px; display: block; }
-
-    .rib-formated { display: block; font-family: monospace; font-size: 13px; color: #475569; margin-top: 4px; }
-    .rib-ok { display: inline-flex; align-items: center; gap: 4px; color: #16a34a; font-size: 13px; margin-top: 4px; }
-    .iban { display: block; color: #2563eb; font-size: 13px; margin-top: 4px; }
-
-    .logo-tab { display: flex; flex-direction: column; gap: 16px; }
-    .logo-sizes { display: flex; gap: 16px; align-items: center; }
-    .logo-size { background: #f8fafc; padding: 8px; border-radius: 8px; border: 1px solid #e2e8f0; }
-    .upload-zone { padding: 16px; border: 2px dashed #cbd5e1; border-radius: 8px; text-align: center; }
-    .upload-zone p { color: #64748b; font-size: 13px; margin: 0 0 8px; }
-
-    .grp-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-    .grp-header h3 { margin: 0; font-size: 16px; }
-    .grp-cards { display: flex; flex-direction: column; gap: 12px; }
-    .grp-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; }
-    .grp-card.archived { opacity: 0.6; }
-    .grp-card-head { display: flex; justify-content: space-between; align-items: center; }
-    .grp-name { font-weight: 700; font-size: 15px; }
-    .grp-type-badge { padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #eff6ff; color: #2563eb; }
-    .grp-type-badge.conjoint { background: #f0fdf4; color: #16a34a; }
-    .grp-ref { font-size: 13px; color: #64748b; margin: 4px 0; }
-    .grp-bar { display: flex; height: 20px; border-radius: 4px; overflow: hidden; margin: 8px 0 4px; }
-    .bar-segment { display: flex; align-items: center; justify-content: center; font-size: 11px; color: #fff; font-weight: 700; min-width: 30px; }
-    .bar-legend { display: flex; flex-direction: column; gap: 4px; }
-    .legend-item { display: flex; align-items: center; gap: 6px; font-size: 13px; }
-    .legend-dot { width: 10px; height: 10px; border-radius: 2px; }
-    .legend-name { color: #475569; }
-    .mandataire-badge { background: #fef3c7; color: #b45309; font-size: 11px; padding: 1px 8px; border-radius: 999px; }
-    .grp-actions { display: flex; gap: 4px; margin-top: 8px; }
-    .empty { color: #94a3b8; }
+    .tab-content { background: var(--hy-surface); border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); padding: var(--hy-5); }
   `]
 })
 export class EntrepriseComponent implements OnInit {
   private company = inject(CompanyService);
   private msgs = inject(MessageService);
-  private asker = inject(AskService);
 
   profile = signal<CompanyProfile | null>(null);
   loading = signal(true);
@@ -427,7 +122,15 @@ export class EntrepriseComponent implements OnInit {
   protected readonly mayPay = inject(AuthService).can(PERM.PROCESS_ADMIN);
   /** T201: taking everything away and letting the support in are acts of the gérant alone. */
   protected readonly owner = !!inject(AuthService).me()?.isOwner;
-  tab = signal(inject(ActivatedRoute).snapshot.queryParamMap.get('onglet') ?? 'identite');
+  private readonly router = inject(Router);
+  protected readonly groups = settingsFor(this.mayPay, this.owner);
+  /** The setting in the address; empty on a phone = the list of settings. */
+  protected readonly asked = toSignal(inject(ActivatedRoute).queryParamMap.pipe(map(p => p.get('onglet') ?? '')), { initialValue: '' });
+  readonly tab = computed(() => this.groups.some(g => g.items.some(i => i.key === this.asked())) ? this.asked() : 'identite');
+  protected readonly title = computed(() => this.groups.flatMap(g => g.items).find(i => i.key === this.tab())?.label ?? '');
+  /** The paper is above what it shows, and nothing else (T220). */
+  protected readonly onPaper = computed(() => ['identite', 'adresse', 'banque', 'logo'].includes(this.tab()));
+  private open(onglet: string): void { void this.router.navigate(['/entreprise'], { queryParams: { onglet } }); }
 
   logoUrl = '/api/company/logo';
 
@@ -437,55 +140,10 @@ export class EntrepriseComponent implements OnInit {
   // Field errors from server (400 VALIDATION)
   fieldErrors = signal<Record<string, string>>({});
 
-  // MF live validation
-  mfError = signal<string | null>(null);
-
-  // RIB live validation
-  ribValid = signal<boolean | null>(null);
-  ribError = signal<string | null>(null);
-  ribFormatted = signal<string | null>(null);
-  ibanDisplay = signal<string | null>(null);
-
-  // Groupements
-  groupements = signal<Groupement[]>([]);
-  showArchived = false;
-
-  paysOptions = [
-    { label: 'Tunisie', value: 'TN' },
-    { label: 'Algérie', value: 'DZ' },
-    { label: 'Maroc', value: 'MA' },
-    { label: 'Libye', value: 'LY' },
-    { label: 'Sénégal', value: 'SN' },
-    { label: "Côte d'Ivoire", value: 'CI' },
-    { label: 'Mauritanie', value: 'MR' },
-    { label: 'Autre', value: 'XX' },
-  ];
-
-  formeOptions = [
-    { label: 'SARL', value: 'SARL' },
-    { label: 'SUARL', value: 'SUARL' },
-    { label: 'SA', value: 'SA' },
-    { label: 'SNC', value: 'SNC' },
-    { label: 'SCS', value: 'SCS' },
-    { label: 'Entreprise individuelle', value: 'EI' },
-    { label: 'Autre', value: 'AUTRE' },
-  ];
-
-  gouvernoratOptions = [
-    'Ariana', 'Béja', 'Ben Arous', 'Bizerte', 'Gabès', 'Gafsa', 'Jendouba',
-    'Kairouan', 'Kasserine', 'Kébili', 'Le Kef', 'Mahdia', 'La Manouba',
-    'Médenine', 'Monastir', 'Nabeul', 'Sfax', 'Sidi Bouzid', 'Siliana',
-    'Sousse', 'Tataouine', 'Tozeur', 'Tunis', 'Zaghouan',
-  ].map(g => ({ label: g, value: g }));
-
   missingCount = computed(() => this.profile()?.manquants?.length ?? 0);
-
-  // Child panel reference (template #panel)
-  @ViewChild('panel') panel!: GroupementPanelComponent;
 
   ngOnInit(): void {
     this.load();
-    this.loadGroupements();
   }
 
   load(): void {
@@ -515,18 +173,9 @@ export class EntrepriseComponent implements OnInit {
           rib: p.rib ?? '',
           version: p.version,
         };
-        // Run RIB check once after load so an existing RIB shows its status
-        this.onRibChange(this.edit.rib);
         this.loading.set(false);
       },
       error: () => { this.loadError.set(true); this.loading.set(false); },
-    });
-  }
-
-  loadGroupements(): void {
-    this.company.listGroupements(this.showArchived).subscribe({
-      next: (g) => this.groupements.set(g ?? []),
-      error: () => this.groupements.set([]),
     });
   }
 
@@ -534,9 +183,9 @@ export class EntrepriseComponent implements OnInit {
     const p = this.profile();
     if (!p || p.complet) return;
     const first = p.manquants[0];
-    if (first?.includes('raison') || first?.includes('matricule')) this.tab.set('identite');
-    else if (first?.includes('adresse') || first?.includes('ville') || first?.includes('téléphone')) this.tab.set('adresse');
-    else if (first?.includes('RIB')) this.tab.set('banque');
+    if (first?.includes('raison') || first?.includes('matricule')) this.open('identite');
+    else if (first?.includes('adresse') || first?.includes('ville') || first?.includes('téléphone')) this.open('adresse');
+    else if (first?.includes('RIB')) this.open('banque');
   }
 
   clearFieldError(field: string): void {
@@ -546,117 +195,6 @@ export class EntrepriseComponent implements OnInit {
       this.fieldErrors.set(next);
     }
   }
-
-  // ── MF ────────────────────────────────────────────────────────────────
-
-  onMfChange(value: string): void {
-    if (this.edit.pays !== 'TN') { this.mfError.set(null); return; }
-    if (!value || !value.trim()) { this.mfError.set(null); return; }
-    this.mfError.set(validateMf(value));
-  }
-
-  onMfBlur(): void {
-    if (this.edit.pays !== 'TN') return;
-    const err = validateMf(this.edit.matriculeFiscal);
-    if (err) return;
-    // Reformat with slashes when valid
-    const normalized = normalizeMf(this.edit.matriculeFiscal);
-    if (normalized) {
-      const formatted = formatMf(normalized);
-      if (formatted) this.edit.matriculeFiscal = formatted;
-    }
-  }
-
-  // ── RIB ───────────────────────────────────────────────────────────────
-
-  onRibChange(value: string): void {
-    const v = normalizeRib(value);
-    if (v.length === 20) {
-      const err = validateRib(v);
-      if (err) {
-        this.ribValid.set(false);
-        this.ribError.set(err);
-        this.ribFormatted.set(null);
-        this.ibanDisplay.set(null);
-      } else {
-        this.ribValid.set(true);
-        this.ribError.set(null);
-        this.ribFormatted.set(formatRib(v));
-        const iban = ibanFromRib(v);
-        this.ibanDisplay.set(formatIban(iban));
-      }
-    } else if (v.length > 0) {
-      this.ribValid.set(false);
-      this.ribError.set(null); // don't show "incorrect" while typing; only when 20 digits
-      this.ribFormatted.set(null);
-      this.ibanDisplay.set(null);
-    } else {
-      this.ribValid.set(null);
-      this.ribError.set(null);
-      this.ribFormatted.set(null);
-      this.ibanDisplay.set(null);
-    }
-  }
-
-  onRibBlur(): void {
-    // Re-check on blur; show the error if invalid
-    const v = normalizeRib(this.edit.rib);
-    if (v.length === 20) {
-      const err = validateRib(v);
-      if (err) {
-        this.ribValid.set(false);
-        this.ribError.set(err);
-      }
-    }
-  }
-
-  // ── Live preview computed values ──────────────────────────────────────
-
-  mfFormattedPreview = computed(() => {
-    // Compute from edit.matriculeFiscal (live), not the saved profile
-    const raw = this.edit?.matriculeFiscal;
-    if (!raw) return null;
-    if (this.edit?.pays !== 'TN') return null;
-    const err = validateMf(raw);
-    if (err) return null;
-    return formatMf(normalizeMf(raw));
-  });
-
-  ribFormattedPreview = computed(() => {
-    const raw = this.edit?.rib;
-    if (!raw) return null;
-    const v = normalizeRib(raw);
-    if (v.length !== 20) return null;
-    return formatRib(v);
-  });
-
-  formatCapital(cap: string): string {
-    // Format with fr-TN: 3 decimals, comma as decimal separator, space as thousands
-    try {
-      const n = Number(String(cap).replace(',', '.'));
-      if (isNaN(n)) return String(cap);
-      return new Intl.NumberFormat('fr-TN', {
-        minimumFractionDigits: 3,
-        maximumFractionDigits: 3
-      }).format(n);
-    } catch {
-      return String(cap);
-    }
-  }
-
-  copyIban(): void {
-    const v = normalizeRib(this.edit.rib);
-    if (v.length !== 20) return;
-    if (validateRib(v)) return;
-    const iban = ibanFromRib(v); // "TN59..."
-    navigator.clipboard.writeText(iban).then(() => {
-      this.msgs.add({ severity: 'success', summary: 'IBAN copié' });
-    }).catch(() => {
-      this.msgs.add({ severity: 'error', summary: 'Erreur', detail: 'Copie impossible.' });
-    });
-  }
-
-  // ── Profile save ──────────────────────────────────────────────────────
 
   saveProfile(): void {
     this.saving.set(true);
@@ -701,74 +239,11 @@ export class EntrepriseComponent implements OnInit {
       identite: ['raisonSociale', 'nomCommercial', 'formeJuridique', 'matriculeFiscal', 'rne', 'capital'], banque: ['banque', 'rib'],
       adresse: ['adresse', 'codePostal', 'ville', 'gouvernorat', 'telephone', 'email', 'siteWeb'] };
     const place = Object.entries(fields).find(([, names]) => names.includes(field));
-    if (place) this.tab.set(place[0]);
+    if (place) this.open(place[0]);
   }
 
-  // ── Logo ──────────────────────────────────────────────────────────────
-
-  onLogoPick(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    if (!input.files || input.files.length === 0) return;
-    const file = input.files[0];
-    if (file.size > 1_048_576) {
-      this.msgs.add({ severity: 'error', summary: 'Logo trop volumineux', detail: 'Le logo dépasse 1 Mo.' });
-      return;
-    }
-    this.company.uploadLogo(file).subscribe({
-      next: () => {
-        this.msgs.add({ severity: 'success', summary: 'Logo enregistré' });
-        this.load();
-        this.logoUrl = '/api/company/logo?t=' + Date.now();
-      },
-      error: (err) => {
-        const code = err?.error?.code;
-        if (code === 'LOGO_TOO_LARGE') {
-          this.msgs.add({ severity: 'error', summary: 'Logo trop volumineux', detail: 'Le logo dépasse 1 Mo.' });
-        } else if (code === 'LOGO_TYPE') {
-          this.msgs.add({ severity: 'error', summary: 'Format refusé', detail: 'Format accepté : PNG ou JPEG.' });
-        } else {
-          this.msgs.add({ severity: 'error', summary: 'Erreur', detail: err?.error?.message ?? 'Upload impossible.' });
-        }
-      },
-    });
-  }
-
-  async confirmDeleteLogo(): Promise<void> {
-    if (await this.asker.ask({ title: 'Retirer le logo', text: 'Voulez-vous vraiment retirer le logo ?', yes: 'Oui, retirer', danger: true })) this.deleteLogo();
-  }
-
-  deleteLogo(): void {
-    this.company.deleteLogo().subscribe({
-      next: () => {
-        this.msgs.add({ severity: 'success', summary: 'Logo retiré' });
-        this.load();
-      },
-      error: () => this.msgs.add({ severity: 'error', summary: 'Erreur', detail: 'Suppression impossible.' }),
-    });
-  }
-
-  // ── Groupements ───────────────────────────────────────────────────────
-
-  editGroupement(g: Groupement): void {
-    this.panel.openEdit(g);
-  }
-
-  async confirmArchive(g: Groupement): Promise<void> {
-    if (!await this.asker.ask({ title: 'Archiver le groupement', text: `Voulez-vous vraiment archiver « ${g.nom} » ?`, yes: 'Oui, archiver', danger: true })) return;
-    this.company.archiveGroupement(g.id).subscribe({
-      next: () => {
-        this.msgs.add({ severity: 'warn', summary: 'Groupement archivé' });
-        this.loadGroupements();
-      },
-      error: () => this.msgs.add({ severity: 'error', summary: 'Erreur', detail: 'Action impossible.' }),
-    });
-  }
-
-  // ── Groupement card share bar colors ──────────────────────────────────
-  // Color is never the only signal: each segment also has a percentage label
-  // inside, and the legend below shows "Name — N%" + a Mandataire badge.
-  private static readonly CARD_COLORS = ['#0f766e', '#2563eb', '#9333ea', '#ea580c', '#0891b2', '#ca8a04'];
-  memberColor(index: number, _total: number): string {
-    return EntrepriseComponent.CARD_COLORS[index % EntrepriseComponent.CARD_COLORS.length];
+  protected logoChanged(): void {
+    this.logoUrl = '/api/company/logo?t=' + Date.now();
+    this.load();
   }
 }

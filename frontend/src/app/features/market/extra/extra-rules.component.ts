@@ -18,7 +18,7 @@ import { ExtraApi, ExtraSettings } from './extra.api';
         <hydra-field label="Jours pour demander au client" for="er-days" help="Comptés depuis le jour du travail. Après, la ligne est en retard. Vérifiez le délai de vos marchés." [error]="ok() ? '' : 'Un nombre de jours entre 0 et 365.'">
           <input #d id="er-days" class="hy-input" inputmode="numeric" [value]="days()" (input)="days.set(d.value); dirty.set(true)" /></hydra-field>
         <label class="check"><input #p type="checkbox" [checked]="photo()" (change)="photo.set(p.checked); dirty.set(true)" /> <span>Une photo est obligatoire<small>Sans elle, le chef de chantier ne peut pas enregistrer.</small></span></label>
-        <hydra-button link="/entreprise" icon="settings" label="Causes : Entreprise, onglet Contrôles" />
+        <hydra-button link="/entreprise" [params]="{ onglet: 'controles' }" icon="settings" label="Causes : Entreprise, « Contrôles »" />
       </div>
       <hydra-button foot kind="main" icon="ok" label="Enregistrer" [disabled]="!ok()" [busy]="busy()" (press)="save()" />
     </hydra-panel>

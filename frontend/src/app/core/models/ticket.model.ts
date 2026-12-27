@@ -94,6 +94,7 @@ export interface TicketSummary {
   mine: number;
   overdue: number;
   toVerify: number;
+  free: number;
   open: number;
   inProgress: number;
   byType: Record<string, number>;
@@ -200,6 +201,7 @@ export function mapTicketSummary(raw: any): TicketSummary {
     mine: raw?.mine ?? 0,
     overdue: raw?.overdue ?? 0,
     toVerify: raw?.toVerify ?? 0,
+    free: raw?.free ?? 0,
     open: raw?.open ?? 0,
     inProgress: raw?.inProgress ?? raw?.in_progress ?? 0,
     byType: raw?.byType ?? {}

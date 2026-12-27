@@ -3,7 +3,7 @@
 } @else {
   <div class="head">
     <div class="head-left">
-      <p-button icon="pi pi-arrow-left" label="Retour" [text]="true" (onClick)="back()" />
+      <hydra-button label="Retour" icon="back" kind="quiet" (press)="back()" />
       <nav class="crumbs" aria-label="Fil d'Ariane">
         <a class="crumb-link" href="" (click)="back(); $event.preventDefault()">Dossiers</a>
         @if (parentFolder(); as pf) {
@@ -15,7 +15,7 @@
       </nav>
     </div>
     @if (canUpload()) {
-      <p-button icon="pi pi-upload" label="Téléverser un document" (onClick)="openUpload()" [loading]="uploading()" />
+      <hydra-button label="Téléverser un document" icon="upload" kind="main" [busy]="uploading()" (press)="openUpload()" />
     }
   </div>
 
@@ -89,20 +89,14 @@
               <span class="c-date">{{ fmtDate(d.createdAt) }}</span>
               <span class="c-actions">
                 <!-- PHASE-B-DOC-ACTIONS-UX: compact variant for the table row -->
-                <p-button icon="pi pi-eye" [rounded]="true" [text]="true" size="small"
-                          (onClick)="view(d)" [attr.aria-label]="'Voir ' + d.reference"
-                          pTooltip="Voir les détails" tooltipPosition="top" />
+                <hydra-button [label]="'Voir ' + d.reference" icon="read" kind="quiet" (press)="view(d)" />
                 <app-document-file-actions [documentId]="d.id" [autoLoadLatest]="true"
                                            variant="compact" />
                 @if (canUpload()) {
-                  <p-button icon="pi pi-refresh" [rounded]="true" [text]="true" size="small"
-                            (onClick)="openRev(d)" [attr.aria-label]="'Nouvelle révision ' + d.reference"
-                            pTooltip="Nouvelle révision" tooltipPosition="top" />
+                  <hydra-button [label]="'Nouvelle révision ' + d.reference" icon="retry" kind="quiet" (press)="openRev(d)" />
                 }
                 @if (canDelete()) {
-                  <p-button icon="pi pi-trash" [rounded]="true" [text]="true" size="small" severity="danger"
-                            (onClick)="confirmRemove(d)" [attr.aria-label]="'Supprimer ' + d.reference"
-                            pTooltip="Supprimer" tooltipPosition="top" />
+                  <hydra-button [label]="'Supprimer ' + d.reference" icon="remove" kind="quiet" (press)="confirmRemove(d)" />
                 }
               </span>
             </div>
@@ -178,7 +172,7 @@
     </div>
   </div>
   <ng-template pTemplate="footer">
-    <p-button label="Fermer" [text]="true" (onClick)="showUploadDialog = false" [disabled]="uploading()" />
+    <hydra-button label="Fermer" kind="quiet" [disabled]="uploading()" (press)="showUploadDialog = false" />
   </ng-template>
 </p-dialog>
 
@@ -209,7 +203,7 @@
     </div>
   </div>
   <ng-template pTemplate="footer">
-    <p-button label="Fermer" [text]="true" (onClick)="showRevDialog = false" [disabled]="uploading()" />
+    <hydra-button label="Fermer" kind="quiet" [disabled]="uploading()" (press)="showRevDialog = false" />
   </ng-template>
 </p-dialog>
 
@@ -218,7 +212,7 @@
           header="Supprimer le document">
   <p>Supprimer <strong>{{ removeTarget?.reference }}</strong> — {{ removeTarget?.title }} ?</p>
   <ng-template pTemplate="footer">
-    <p-button label="Annuler" [text]="true" (onClick)="showRemoveDialog = false" />
-    <p-button label="Supprimer" icon="pi pi-trash" severity="danger" (onClick)="doRemove()" />
+    <hydra-button label="Annuler" kind="quiet" (press)="showRemoveDialog = false" />
+    <hydra-button label="Supprimer" icon="remove" kind="danger" (press)="doRemove()" />
   </ng-template>
 </p-dialog>

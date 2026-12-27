@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signa
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { SelectModule } from 'primeng/select';
 import { MessageService } from 'primeng/api';
@@ -11,6 +10,8 @@ import { PERM } from '@app/core/permissions';
 import { ProjectService } from '@app/core/services/project.service';
 import { MonthState, PeriodService } from '@app/core/services/period.service';
 import { LoadErrorComponent } from '@app/shared/load-error.component';
+import { ButtonComponent } from '@app/shared/ui/button.component';
+import { PageComponent } from '@app/shared/ui/page.component';
 
 /** What the gérant / Direction may do on a month. Pure: tested in periods.component.spec.ts. */
 export function monthAction(m: Pick<MonthState, 'month' | 'closed' | 'scope' | 'closedWith'>, today: Date, onChantier: boolean,
@@ -42,21 +43,15 @@ export function canForceClose(err: unknown, isOwner: boolean): boolean {
 @Component({
     selector: 'app-periods',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [FormsModule, RouterLink, ButtonModule, DialogModule, SelectModule, LoadErrorComponent],
+    imports: [PageComponent, ButtonComponent, FormsModule, RouterLink, DialogModule, SelectModule, LoadErrorComponent],
     template: `
-    <section class="periods">
-      <header class="head">
-        <h1><i class="pi pi-lock" aria-hidden="true"></i> Clôtures</h1>
-        <p>Un mois clôturé est figé, avec tous les mois d'avant : plus aucune opération ou commande datée jusqu'à ce mois ne peut être créée, validée ou modifiée.</p>
-      </header>
+    <hydra-page class="periods" title="Clôtures" sub="Un mois clôturé est figé, avec tous les mois d'avant : plus aucune opération ou commande datée jusqu'à ce mois ne peut être créée, validée ou modifiée.">
 
       <div class="bar">
         <div class="year">
-          <button pButton type="button" icon="pi pi-chevron-left" [text]="true" aria-label="Année précédente"
-                  (click)="setYear(year() - 1)"></button>
+          <hydra-button [label]="'' + (year() - 1)" icon="back" kind="quiet" (press)="setYear(year() - 1)" />
           <strong>{{ year() }}</strong>
-          <button pButton type="button" icon="pi pi-chevron-right" [text]="true" aria-label="Année suivante"
-                  (click)="setYear(year() + 1)"></button>
+          <hydra-button [label]="'' + (year() + 1)" icon="open" kind="quiet" (press)="setYear(year() + 1)" />
         </div>
         <label class="scope">
           <span>Périmètre</span>
@@ -88,21 +83,18 @@ export function canForceClose(err: unknown, isOwner: boolean): boolean {
                 }
               }
               @if (m.closed && canReview) {
-                <a class="see" [routerLink]="['/clotures', m.month]" [queryParams]="projectId() ? { projectId: projectId() } : {}">Voir le mois</a>
+                <a class="see" [routerLink]="['/clotures', m.month]" [queryParams]="scopeParams()">Voir le mois</a>
               }
               @switch (action(m)) {
                 @case ('CLOSE') {
                   @if (canReview) {
-                    <a pButton label="Vérifier et clôturer" icon="pi pi-list-check" size="small"
-                       [routerLink]="['/clotures', m.month]" [queryParams]="projectId() ? { projectId: projectId() } : {}"></a>
+                    <hydra-button label="Vérifier et clôturer" icon="approve" [params]="scopeParams()" [link]="'/clotures/' + m.month" />
                   } @else {
-                  <button pButton type="button" label="Clôturer" icon="pi pi-lock" size="small" severity="warn"
-                          [loading]="busy() === m.month" (click)="closeMonth(m)"></button>
+                  <hydra-button label="Clôturer" icon="private" [busy]="busy() === m.month" (press)="closeMonth(m)" />
                   }
                 }
                 @case ('REOPEN') {
-                  <button pButton type="button" label="Rouvrir" icon="pi pi-lock-open" size="small" [outlined]="true"
-                          (click)="askReopen(m)"></button>
+                  <hydra-button label="Rouvrir" icon="private" (press)="askReopen(m)" />
                 }
               }
             </article>
@@ -115,9 +107,8 @@ export function canForceClose(err: unknown, isOwner: boolean): boolean {
         <label class="reason-label" for="reopen-reason">Motif (obligatoire)</label>
         <textarea id="reopen-reason" class="reason" rows="3" [(ngModel)]="reopenReason"></textarea>
         <ng-template pTemplate="footer">
-          <p-button label="Annuler" [text]="true" (onClick)="reopenVisible.set(false)" />
-          <p-button label="Rouvrir" icon="pi pi-lock-open" [disabled]="!reopenReason.trim()"
-                    [loading]="busy() === reopenTarget()?.month" (onClick)="confirmReopen()" />
+          <hydra-button label="Annuler" kind="quiet" (press)="reopenVisible.set(false)" />
+          <hydra-button label="Rouvrir" icon="private" kind="main" [busy]="busy() === reopenTarget()?.month" [disabled]="!reopenReason.trim()" (press)="confirmReopen()" />
         </ng-template>
       </p-dialog>
 
@@ -126,36 +117,33 @@ export function canForceClose(err: unknown, isOwner: boolean): boolean {
         <label class="reason-label" for="force-reason">Motif (obligatoire, enregistré)</label>
         <textarea id="force-reason" class="reason" rows="3" [(ngModel)]="forceReason"></textarea>
         <ng-template pTemplate="footer">
-          <p-button label="Retour" [text]="true" (onClick)="forceVisible.set(false)" />
-          <p-button label="Clôturer quand même" icon="pi pi-lock" severity="warn" [disabled]="!forceReason.trim()"
-                    [loading]="busy() === forceTarget()?.month" (onClick)="confirmForce()" />
+          <hydra-button label="Retour" kind="quiet" (press)="forceVisible.set(false)" />
+          <hydra-button label="Clôturer quand même" icon="private" kind="main" [busy]="busy() === forceTarget()?.month" [disabled]="!forceReason.trim()" (press)="confirmForce()" />
         </ng-template>
       </p-dialog>
-    </section>
+    </hydra-page>
   `,
     styles: [`
-    .periods { display: flex; flex-direction: column; gap: 16px; }
-    .head h1 { margin: 0 0 4px; font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
-    .head h1 i { color: #475569; }
-    .head p { margin: 0; color: #64748b; font-size: 14px; }
-    .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
-    .year { display: inline-flex; align-items: center; gap: 4px; font-size: 18px; }
-    .scope { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: #475569; font-weight: 600; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
-    .month { border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; background: #fff;
+    .periods { display: flex; flex-direction: column; gap: var(--hy-4); }
+    .head h1 i { color: var(--hy-ink-2); }
+    .bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hy-4); }
+    .year { display: inline-flex; align-items: center; gap: var(--hy-1); font-size: var(--hy-text-l); }
+    .scope { display: inline-flex; align-items: center; gap: var(--hy-2); font-size: var(--hy-text-s); color: var(--hy-ink-2); font-weight: 600; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--hy-3); }
+    .month { border: 1px solid var(--hy-line); border-radius: var(--hy-r); padding: var(--hy-3); background: var(--hy-surface);
              display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
-    .month.closed { background: #f8fafc; }
-    .month h2 { margin: 0; font-size: 15px; text-transform: capitalize; }
-    .state { margin: 0; font-weight: 700; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; }
-    .state.closed { color: #475569; }
-    .state.open { color: #16a34a; }
-    .state span { font-weight: 400; color: #64748b; }
-    .who { margin: 0; font-size: 12px; color: #64748b; }
-    .loading { color: #64748b; }
-    .see { color: #0f766e; font-weight: 600; font-size: 13px; }
-    .hint { margin: 0; color: #475569; font-size: 14px; }
-    .reason-label { display: block; margin: 12px 0 4px; font-size: 13px; font-weight: 600; color: #334155; }
-    .reason { width: 100%; border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px; font: inherit; }
+    .month.closed { background: var(--hy-ground); }
+    .month h2 { margin: 0; font-size: var(--hy-text); text-transform: capitalize; }
+    .state { margin: 0; font-weight: 700; font-size: var(--hy-text-s); display: inline-flex; align-items: center; gap: 6px; }
+    .state.closed { color: var(--hy-ink-2); }
+    .state.open { color: var(--hy-ok); }
+    .state span { font-weight: 400; color: var(--hy-ink-2); }
+    .who { margin: 0; font-size: var(--hy-text-s); color: var(--hy-ink-2); }
+    .loading { color: var(--hy-ink-2); }
+    .see { color: var(--hy-brand-strong); font-weight: 600; font-size: var(--hy-text-s); }
+    .hint { margin: 0; color: var(--hy-ink-2); font-size: var(--hy-text); }
+    .reason-label { display: block; margin: var(--hy-3) 0 var(--hy-1); font-size: var(--hy-text-s); font-weight: 600; color: var(--hy-ink); }
+    .reason { width: 100%; border: 1px solid var(--hy-line); border-radius: var(--hy-r-s); padding: var(--hy-2); font: inherit; }
   `]
 })
 export class PeriodsComponent {
@@ -167,6 +155,8 @@ export class PeriodsComponent {
 
   year = signal(new Date().getFullYear());
   projectId = signal<string | null>(null);
+  /** The review of a month opens on the same scope. */
+  protected readonly scopeParams = computed((): Record<string, string> => { const id = this.projectId(); return id ? { projectId: id } : {}; });
   months = signal<MonthState[]>([]);
   loading = signal(true);
   error = signal(false);

@@ -5,7 +5,6 @@ import { first } from 'rxjs/operators';
 
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
-import { ButtonModule } from 'primeng/button';
 import { TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
 import { ChipModule } from 'primeng/chip';
@@ -20,12 +19,13 @@ import { COMPANY_ROLE_OPTS, COMPANY_ROLE_LABELS, FolderAccess, FolderAccessGrant
 import { ProjectFolder } from '@app/core/models/project.model';
 import { roleVisual, avatarGradient, initials } from '@app/shared/hydra-design';
 import { LoadErrorComponent } from '@app/shared/load-error.component';
+import { ButtonComponent } from '@app/shared/ui/button.component';
 
 const D = [false, false, false, false, false];
 
 @Component({
     selector: 'app-folder-access-dialog',
-    imports: [FormsModule, DialogModule, InputTextModule, ButtonModule, TagModule, TooltipModule, ChipModule, BadgeModule, LoadErrorComponent],
+    imports: [ButtonComponent, FormsModule, DialogModule, InputTextModule, TagModule, TooltipModule, ChipModule, BadgeModule, LoadErrorComponent],
     templateUrl: './folder-access-dialog.component.html',
     styleUrl: './folder-access-dialog.component.scss'
 })

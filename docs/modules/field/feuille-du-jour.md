@@ -29,6 +29,8 @@ Click budget (DS-03): 1 to open the sheet from the home page, 2 to send the same
   because the contract pays them. The form shows the name of the subcontractor, never an amount.
 - **FJ17 — Ours, lent to him** (T168, V159). The same choice of a line says it: our machine or our people, working for a subcontractor of this chantier (`lent_contract_id`, never together with `contract_id`).
   Default: our work. The hours keep our cost. The sheet shows no price. « Reprendre » never copies a loan: it is money, so it is said again each day. What it becomes on his account: `../subcontract/qui-apporte-quoi.md` QA-8 to QA-11.
+- **FJ18 — Machines by touch** (T227). A machine the company knows comes with one touch. « A travaillé », « En panne », « En attente », « Arrêt pluie »: a stop turns the usual 8 hours into 0; hours that somebody typed stay (half a day).
+  The breakdown itself is declared in « Engins » (`engins.md`); the page of the machines already shows what the sheets say. The counter: a photo of the sheet. Its number is not kept: hours are already on the line.
 - **FJ15 — Conditions of the day**: ground, water, depth, access, weather, by touch, optional. The words are a list of the company (`site_condition`); a retired word stays on the sheets that carry it.
   « Reprendre » copies them except the weather. They explain later why one metre cost more than another; nothing is calculated from them today.
 - **FJ16 — A phone that does not know the conditions erases none** (`conditions` null = leave them).

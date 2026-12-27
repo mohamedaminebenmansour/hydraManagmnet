@@ -1,0 +1,173 @@
+<hydra-page class="page" [title]="role()?.label ?? 'Rôle'">
+    <ng-container ngProjectAs="[action]">
+      <hydra-button label="Rôles" icon="back" kind="quiet" link="/roles" />
+    </ng-container>
+    @if (role(); as r) {
+      <div class="title-block">
+        <span class="role-dot" [style.background]="visual().color"></span>
+        <i class="pi {{ visual().icon }}" [style.color]="visual().color"></i>
+        @if (r.isSystem) {
+          <span class="sys-tag"><i class="pi pi-lock"></i> Système</span>
+        } @else {
+          <span class="custom-tag">Personnalisé</span>
+          <hydra-button label="Dupliquer" icon="copy" kind="quiet" (press)="openDuplicate()" />
+        }
+      </div>
+    }
+
+  @if (role(); as r) {
+    @if (r.isSystem) {
+      <div class="sys-banner">
+        <div class="sys-banner-text">
+          <i class="pi pi-lock"></i>
+          <span>Rôle de HYDRA : copiez-le pour le changer.</span>
+        </div>
+        <hydra-button label="Dupliquer" icon="copy" kind="main" (press)="openDuplicate()" />
+      </div>
+    }
+
+    <nav class="tabs">
+      <button class="tab" [class.active]="activeTab() === 'perms'" (click)="setTab('perms')">
+        <i class="pi pi-shield"></i> Permissions
+      </button>
+      <button class="tab" [class.active]="activeTab() === 'users'" (click)="setTab('users')">
+        <i class="pi pi-users"></i> Personnes
+        <span class="tab-count">{{ users().length }}</span>
+      </button>
+    </nav>
+
+    @if (activeTab() === 'perms') {
+      <section class="perms-tab">
+        <div class="name-block">
+          <label class="field-label">Nom du rôle</label>
+          <input pInputText class="role-name"
+                 [ngModel]="labelSig()" (ngModelChange)="labelSig.set($event)"
+                 [readonly]="r.isSystem" [disabled]="r.isSystem"
+                 placeholder="Nom du rôle" />
+          <hydra-field label="Chantiers visibles" for="role-scope" [help]="scopeHelp()">
+            @if (r.isSystem) {
+              <span id="role-scope" class="scope"><hydra-icon [name]="r.scope === 'ALL' ? 'manage' : 'site'" /> {{ scopeWord(r.scope) }}</span>
+            } @else {
+              <hydra-choice id="role-scope" label="Chantiers visibles" [options]="scopeChoices" [value]="scope()" (valueChange)="scope.set($any($event))" />
+            }
+          </hydra-field>
+        </div>
+
+        <div class="cards">
+          @for (g of groups; track g.key) {
+            <article class="perm-card">
+              <header class="pc-head">
+                <div class="pc-title">
+                  <i [className]="g.icon"></i>
+                  <span>{{ g.title }}</span>
+                </div>
+                <div class="pc-meta">
+                  <span class="pc-count">{{ countInGroup(g) }} / {{ g.ids.length }}</span>
+                  <p-checkbox [binary]="true"
+                              [ngModel]="allInGroup(g)"
+                              [indeterminate]="partialInGroup(g)"
+                              [disabled]="r.isSystem"
+                              (onChange)="toggleAll(g, $event.checked)"
+                              [ariaLabel]="'Tout sélectionner pour ' + g.title" />
+                </div>
+              </header>
+              <ul class="perm-list">
+                @for (pid of g.ids; track pid) {
+                  <li class="perm-row" [class.disabled]="r.isSystem">
+                    <label class="perm-label">
+                      <p-checkbox [binary]="true"
+                                  [ngModel]="selected().has(pid)"
+                                  [disabled]="r.isSystem"
+                                  (onChange)="toggle(pid, $event.checked)" />
+                      <span class="perm-sentence">{{ sentence(pid) }}</span>
+                    </label>
+                  </li>
+                }
+              </ul>
+            </article>
+          }
+        </div>
+      </section>
+    } @else {
+      <section class="users-tab">
+        @if (usersLoading()) {
+          <div class="state"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
+        } @else if (usersError()) {
+          <app-load-error message="Impossible de charger les personnes." (retry)="loadUsers()" />
+        } @else if (users().length === 0) {
+          <app-empty-state icon="pi pi-users" message="Aucune personne avec ce rôle." />
+        } @else {
+          <ul class="user-list">
+            @for (u of users(); track u.id) {
+              <li class="user-row" (click)="goToUsers()" role="button" tabindex="0"
+                  (keyup.enter)="goToUsers()"
+                  [attr.aria-label]="'Voir les utilisateurs du rôle ' + r.code">
+                <span class="user-name">{{ u.fullName }}</span>
+                <span class="user-email">{{ u.email }}</span>
+                <span class="status-pill"
+                      [style.color]="statusVisual(u.status).color"
+                      [style.background]="statusVisual(u.status).soft">
+                  <i class="pi {{ statusVisual(u.status).icon }}"></i>
+                  {{ statusVisual(u.status).label }}
+                </span>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    }
+  } @else if (loading()) {
+    <div class="state"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
+  } @else if (loadError()) {
+    <app-load-error message="Impossible de charger le rôle." (retry)="loadRole()" />
+  } @else if (notFound()) {
+    <app-empty-state icon="pi pi-exclamation-triangle" message="Rôle introuvable." />
+  }
+
+  @if (role(); as r) { <hydra-history kind="ROLE" [id]="r.id" [mark]="r" /> }
+
+  @if (modifications() > 0 && !saving()) {
+    <div class="save-bar">
+      <span class="mod-count">{{ modifications() }} modification{{ modifications() > 1 ? 's' : '' }}</span>
+      <div class="save-actions">
+        <hydra-button label="Annuler" kind="quiet" (press)="cancel()" />
+        <hydra-button label="Enregistrer" icon="approve" kind="main" (press)="save()" />
+      </div>
+    </div>
+  }
+  @if (saving()) {
+    <div class="save-bar">
+      <span class="mod-count"><i class="pi pi-spin pi-spinner"></i> Enregistrement…</span>
+    </div>
+  }
+</hydra-page>
+
+<!-- Duplicate dialog (system roles) -->
+<p-dialog header="Dupliquer le rôle" [visible]="duplicateVisible()" (visibleChange)="duplicateVisible.set($event)"
+          [modal]="true" [style]="{ width: '460px' }" [dismissableMask]="true">
+  <div class="dlg">
+    <p class="dlg-text">Le nouveau rôle sera une copie modifiable : mêmes permissions, mêmes chantiers visibles ({{ scopeWord(role()?.scope) }}).</p>
+    <label class="field-label">Libellé du nouveau rôle</label>
+    <input pInputText [ngModel]="duplicateLabel()" (ngModelChange)="duplicateLabel.set($event)"
+           class="dlg-input"
+           placeholder="Ex. : Chef de chantier (copie)" />
+  </div>
+  <ng-template pTemplate="footer">
+    <hydra-button label="Annuler" kind="quiet" (press)="duplicateVisible.set(false)" />
+    <hydra-button label="Dupliquer" icon="copy" kind="main" [disabled]="!duplicateLabel().trim()" (press)="submitDuplicate()" />
+  </ng-template>
+</p-dialog>
+
+<!-- Confirm impact dialog (409 CONFIRM_IMPACT) -->
+<p-dialog header="Confirmation requise" [visible]="confirmVisible()" (visibleChange)="confirmVisible.set($event)"
+          [modal]="true" [style]="{ width: '480px' }" [closable]="false">
+  <div class="dlg">
+    <div class="confirm-icon"><i class="pi pi-exclamation-triangle"></i></div>
+    <p class="confirm-text">{{ confirmMessage() }}</p>
+    <p class="confirm-hint">Confirmer la modification pour toutes les personnes concernées ?</p>
+  </div>
+  <ng-template pTemplate="footer">
+    <hydra-button label="Annuler" kind="quiet" (press)="confirmVisible.set(false)" />
+    <hydra-button label="Confirmer" icon="approve" kind="main" (press)="confirmSave()" />
+  </ng-template>
+</p-dialog>

@@ -16,6 +16,7 @@ import { serverMessage } from '@app/core/services/bank.service';
 import { CashCountService } from '@app/core/services/cash-count.service';
 import { UserService } from '@app/core/services/user.service';
 import { CountDialogComponent } from './count-dialog.component';
+import { ButtonComponent } from '@app/shared/ui/button.component';
 
 /**
  * V1.4 (D144) — on the page of a cash box: last count, « Compter la caisse », what brings it back to its fixed float,
@@ -24,7 +25,7 @@ import { CountDialogComponent } from './count-dialog.component';
 @Component({
     selector: 'app-cash-box-card',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [FormsModule, RouterLink, ButtonModule, DialogModule, InputNumberModule, InputTextModule, SelectModule,
+    imports: [ButtonComponent, FormsModule, RouterLink, ButtonModule, DialogModule, InputNumberModule, InputTextModule, SelectModule,
         CountDialogComponent],
     template: `
     @if (box(); as b) {
@@ -46,7 +47,7 @@ import { CountDialogComponent } from './count-dialog.component';
           }
           @if (b.openGaps > 0) {
             <a [routerLink]="'/tresorerie/ecarts'" [queryParams]="{ state: 'OPEN', potId: b.potId }">
-              <i class="pi pi-hourglass" aria-hidden="true"></i> {{ b.openGaps }} écart(s) à décider</a>
+              <i class="pi pi-hourglass" aria-hidden="true"></i> {{ b.openGaps }} {{ b.openGaps === 1 ? 'écart' : 'écarts' }} à décider</a>
           }
         </div>
         @if (!b.holderName) {
@@ -55,18 +56,15 @@ import { CountDialogComponent } from './count-dialog.component';
         }
         <div class="line">
           @if (b.canCount) {
-            <button pButton label="Compter la caisse" icon="pi pi-calculator" size="small" (click)="countVisible.set(true)"></button>
+            <hydra-button label="Compter la caisse" icon="count" kind="main" (press)="countVisible.set(true)" />
           }
           @if (canDraft && (b.toRefill ?? 0) > 0) {
-            <a pButton label="Réapprovisionner" icon="pi pi-arrow-down" size="small" [outlined]="true"
-               [routerLink]="'/tresorerie/operations/new'"
-               [queryParams]="{ type: 'TRANSFER', toPotId: b.potId, amount: b.toRefill, label: 'Réapprovisionnement de la caisse' }"></a>
+            <hydra-button label="Réapprovisionner" icon="more" [params]="{ type: 'TRANSFER', toPotId: b.potId, amount: b.toRefill, label: 'Réapprovisionnement de la caisse' }" link="/tresorerie/operations/new" />
           }
-          <a pButton label="Comptages" icon="pi pi-list" size="small" [text]="true"
-             [routerLink]="'/tresorerie/comptages'" [queryParams]="{ potId: b.potId }"></a>
+          <hydra-button label="Comptages" icon="todo" kind="quiet" [params]="{ potId: b.potId }" link="/tresorerie/comptages" />
           @if (canManage) {
-            <button pButton label="Comptage surprise" icon="pi pi-eye" size="small" [text]="true" (click)="openSurprise()"></button>
-            <button pButton label="Réglages" icon="pi pi-cog" size="small" [text]="true" (click)="openSettings(b)"></button>
+            <hydra-button label="Comptage surprise" icon="read" kind="quiet" (press)="openSurprise()" />
+            <hydra-button label="Réglages" icon="settings" kind="quiet" (press)="openSettings(b)" />
           }
         </div>
       </section>
@@ -86,8 +84,8 @@ import { CountDialogComponent } from './count-dialog.component';
         <small>Après deux fois ce délai sans comptage, la caisse ne reçoit plus d'argent. Vide : aucun rappel.</small>
       </div>
       <div class="actions">
-        <p-button label="Fermer" severity="secondary" [text]="true" (onClick)="settingsVisible.set(false)" />
-        <p-button label="Enregistrer" icon="pi pi-save" [loading]="busy()" (onClick)="saveSettings()" />
+        <hydra-button label="Fermer" kind="quiet" (press)="settingsVisible.set(false)" />
+        <hydra-button label="Enregistrer" icon="save" kind="main" [busy]="busy()" (press)="saveSettings()" />
       </div>
     </p-dialog>
 
@@ -103,22 +101,22 @@ import { CountDialogComponent } from './count-dialog.component';
         <input id="cbc-note" pInputText [(ngModel)]="surpriseNote" maxlength="200" />
       </div>
       <div class="actions">
-        <p-button label="Fermer" severity="secondary" [text]="true" (onClick)="surpriseVisible.set(false)" />
-        <p-button label="Demander" icon="pi pi-send" [loading]="busy()" (onClick)="askSurprise()" />
+        <hydra-button label="Fermer" kind="quiet" (press)="surpriseVisible.set(false)" />
+        <hydra-button label="Demander" icon="send" kind="main" [busy]="busy()" (press)="askSurprise()" />
       </div>
     </p-dialog>
   `,
     styles: [`
-    .cbc { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 14px; margin: 0 0 12px;
-           display: flex; flex-direction: column; gap: 8px; }
-    .line { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
-    .line a:not([pButton]) { color: #b45309; font-weight: 600; }
-    .late { color: #b45309; font-weight: 600; }
-    .hint { color: #64748b; margin: 0; font-size: 13px; }
-    .field { display: flex; flex-direction: column; gap: 4px; margin: 10px 0; }
-    .field label { font-size: 13px; font-weight: 600; color: #475569; }
-    .field small { color: #64748b; }
-    .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+    .cbc { background: var(--hy-surface); border: 1px solid var(--hy-line); border-radius: var(--hy-r); padding: 10px 14px; margin: 0 0 var(--hy-3);
+           display: flex; flex-direction: column; gap: var(--hy-2); }
+    .line { display: flex; flex-wrap: wrap; gap: var(--hy-2) 18px; align-items: center; }
+    .line a:not([pButton]) { color: var(--hy-wait); font-weight: 600; }
+    .late { color: var(--hy-wait); font-weight: 600; }
+    .hint { color: var(--hy-ink-2); margin: 0; font-size: var(--hy-text-s); }
+    .field { display: flex; flex-direction: column; gap: var(--hy-1); margin: 10px 0; }
+    .field label { font-size: var(--hy-text-s); font-weight: 600; color: var(--hy-ink-2); }
+    .field small { color: var(--hy-ink-2); }
+    .actions { display: flex; justify-content: flex-end; gap: var(--hy-2); margin-top: var(--hy-3); }
   `]
 })
 export class CashBoxCardComponent {

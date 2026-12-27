@@ -2,7 +2,6 @@ import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
 import { Component, EventEmitter, Input, Output, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { DatePickerModule } from 'primeng/datepicker';
 import { DrawerModule } from 'primeng/drawer';
@@ -16,201 +15,13 @@ import { PhoneCodeComponent } from '@app/shared/phone-code.component';
 import { HistoryComponent } from '@app/shared/history/history.component';
 import { roleVisual, avatarGradient, initials, ROLE_OPTIONS } from '@app/shared/hydra-design';
 import { userStatusVisual } from './user-status';
+import { ButtonComponent } from '@app/shared/ui/button.component';
 
 @Component({
     selector: 'app-user-panel',
-    imports: [HistoryComponent, FormsModule, ButtonModule, InputTextModule, DatePickerModule, DrawerModule, LeaveDialogComponent, PhoneCodeComponent],
-    template: `
-    <p-drawer [visible]="visible()" (visibleChange)="visible.set($event)" position="right"
-              [style]="{width: '560px'}" styleClass="user-panel-drawer">
-      @if (user()) {
-        <!-- Header -->
-        <div class="panel-header" [style.background]="avatarBg()">
-          <div class="big-avatar">
-            <span>{{ avatarInitials() }}</span>
-          </div>
-          <div class="header-info">
-            <div class="header-name">{{ user()?.fullName }}</div>
-            <div class="header-status">
-              <span class="status-pill" [style.color]="statusV().color" [style.background]="statusV().soft">
-                <i class="pi {{ statusV().icon }}"></i> {{ statusV().label }}
-              </span>
-            </div>
-            <div class="header-roles">
-              @for (r of user()?.roleCodes ?? []; track r) {
-                <span class="role-chip" [style.--rc-color]="roleColor(r)" [style.--rc-soft]="roleSoft(r)">
-                  <i class="pi {{ roleIcon(r) }}"></i> {{ roleLabel(r) }}
-                </span>
-              }
-            </div>
-          </div>
-        </div>
-
-        <!-- Tabs -->
-        <div class="tabs">
-          <button class="tab" [class.active]="tab() === 'profil'" (click)="tab.set('profil')">Profil</button>
-          <button class="tab" [class.active]="tab() === 'roles'" (click)="tab.set('roles')">Rôles</button>
-          <button class="tab" [class.active]="tab() === 'chantiers'" (click)="tab.set('chantiers')">Chantiers</button>
-          <button class="tab" [class.active]="tab() === 'activite'" (click)="tab.set('activite')">Activité</button>
-          <button class="tab" [class.active]="tab() === 'securite'" (click)="tab.set('securite')">Sécurité</button>
-        </div>
-
-        <div class="tab-content">
-          @if (tab() === 'profil') {
-            <div class="fields">
-              <div class="field">
-                <label>Nom complet</label>
-                <input pInputText [(ngModel)]="editFullName" />
-              </div>
-              <div class="field">
-                <label>Email (non modifiable)</label>
-                <input pInputText [value]="user()?.email ?? ''" disabled />
-              </div>
-              <div class="field">
-                <label>Téléphone</label>
-                <input pInputText type="tel" [(ngModel)]="editPhone" />
-              </div>
-              <div class="field">
-                <label>Fonction</label>
-                <input pInputText [(ngModel)]="editJobTitle" />
-              </div>
-              <p-button label="Enregistrer" icon="pi pi-check" size="small"
-                        [loading]="savingProfile()" (onClick)="saveProfile()"></p-button>
-            </div>
-          }
-
-          @if (tab() === 'roles') {
-            <div class="fields">
-              <div class="role-list">
-                @for (r of roleOptions(); track r.code) {
-                  <label class="role-item" [style.--rc-color]="r.color" [style.--rc-soft]="r.soft">
-                    <input type="checkbox" [checked]="editRoles.has(r.code)" (change)="toggleRole(r.code)" />
-                    <i class="pi {{ r.icon }}"></i>
-                    <span>{{ r.label }}</span>
-                  </label>
-                }
-              </div>
-              @if (conflictMsg()) {
-                <div class="conflict">
-                  <i class="pi pi-exclamation-triangle"></i> {{ conflictMsg() }}
-                  <div class="conflict-actions">
-                    <input pInputText [(ngModel)]="overrideReason" placeholder="Motif de l'exception signée" />
-                    <p-button label="Forcer quand même" severity="warn" size="small" (onClick)="saveRoles(true)"></p-button>
-                  </div>
-                </div>
-              }
-              <p-button label="Enregistrer" icon="pi pi-check" size="small"
-                        [loading]="savingRoles()" (onClick)="saveRoles(false)"></p-button>
-            </div>
-          }
-
-          @if (tab() === 'chantiers') {
-            <div class="chantiers">
-              @if ((user()?.projectNames ?? []).length === 0) {
-                <p class="empty">Aucun chantier assigné.</p>
-              } @else {
-                @for (p of user()?.projectNames ?? []; track p) {
-                  <div class="chantier-row">
-                    <i class="pi pi-briefcase"></i>
-                    <span>{{ p }}</span>
-                  </div>
-                }
-              }
-            </div>
-          }
-
-          @if (tab() === 'activite') {
-            <div class="activity">
-              @if (activityLoading()) {
-                <p class="loading">Chargement…</p>
-              } @else if (activity().length === 0) {
-                <p class="empty">Aucune activité récente.</p>
-              } @else {
-                @for (a of activity(); track a.at) {
-                  <div class="activity-row">
-                    <i class="pi pi-clock"></i>
-                    <div class="act-info">
-                      <span class="act-action">{{ a.action }}</span>
-                      @if (a.subjectLabel) { <span class="act-subject">{{ a.subjectLabel }}</span> }
-                      <span class="act-time">{{ relativeTime(a.at) }}</span>
-                    </div>
-                  </div>
-                }
-              }
-            </div>
-          }
-
-          @if (tab() === 'securite') {
-            <div class="securite">
-              @if (mayConnect() && user(); as u) { <hydra-phone-code [person]="u.id" label="Connecter son téléphone" kind="plain" /> }
-              <p-button label="Réinitialiser le mot de passe" icon="pi pi-key" [outlined]="true" size="small"
-                        styleClass="full-btn" (onClick)="resetPassword()"></p-button>
-              @if (mailEnabled()) {
-                <p-button label="Envoyer un lien de réinitialisation" icon="pi pi-send" [outlined]="true" size="small"
-                          styleClass="full-btn" (onClick)="sendResetLink()"></p-button>
-                @if (isPending()) {
-                  <p-button label="Renvoyer l'invitation" icon="pi pi-envelope" [outlined]="true" size="small"
-                            styleClass="full-btn" (onClick)="resendInvitation()"></p-button>
-                }
-              }
-              @if (!isOwner()) {
-                <p-button label="Désactiver le compte" icon="pi pi-ban" severity="danger" [outlined]="true" size="small"
-                          styleClass="full-btn" (onClick)="leaving.set(user())"></p-button>
-              }
-            </div>
-          }
-          @if (mayReadHistory && user(); as u) { <hydra-history kind="USER" [id]="u.id" [mark]="u" /> }
-        </div>
-      }
-    </p-drawer>
-
-    <app-leave-dialog [(person)]="leaving" (left)="closed($event)" />
-  `,
-    styles: [`
-    .panel-header { padding: 20px; display: flex; gap: 14px; align-items: center; color: #fff; }
-    .big-avatar { width: 52px; height: 52px; border-radius: 14px; background: rgba(255,255,255,0.25);
-      display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; }
-    .header-info { flex: 1; min-width: 0; }
-    .header-name { font-weight: 700; font-size: 17px; }
-    .header-status { margin: 4px 0; }
-    .status-pill { padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; display: inline-flex;
-      align-items: center; gap: 4px; }
-    .header-roles { display: flex; flex-wrap: wrap; gap: 4px; }
-    .role-chip { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600;
-      color: var(--rc-color); background: var(--rc-soft); display: inline-flex; align-items: center; gap: 3px; }
-    .tabs { display: flex; gap: 2px; padding: 0 12px; border-bottom: 1px solid #e2e8f0; overflow-x: auto; }
-    .tab { padding: 10px 12px; border: none; background: none; cursor: pointer; font-size: 13px; font-weight: 600;
-      color: #64748b; white-space: nowrap; border-bottom: 2px solid transparent; }
-    .tab.active { color: var(--hy-brand); border-bottom-color: var(--hy-brand); }
-    .tab-content { padding: 16px; overflow-y: auto; }
-    .fields { display: flex; flex-direction: column; gap: 12px; }
-    .field { display: flex; flex-direction: column; gap: 4px; }
-    .field label { font-size: 13px; font-weight: 600; color: #475569; }
-    .field input { font-size: 15px; }
-    .role-list { display: flex; flex-wrap: wrap; gap: 6px; }
-    .role-item { display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px;
-      font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid #e2e8f0;
-      color: var(--rc-color); background: var(--rc-soft); }
-    .role-item input { accent-color: var(--rc-color); }
-    .conflict { padding: 10px 12px; border-radius: 8px; background: #fffbeb; color: #b45309; font-size: 13px;
-      display: flex; flex-direction: column; gap: 8px; }
-    .conflict-actions { display: flex; gap: 6px; align-items: center; }
-    .conflict-actions input { flex: 1; font-size: 13px; }
-    .chantiers { display: flex; flex-direction: column; gap: 8px; }
-    .chantier-row { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 8px;
-      border: 1px solid #e2e8f0; font-size: 14px; }
-    .chantier-row i { color: #64748b; }
-    .activity { display: flex; flex-direction: column; gap: 8px; }
-    .activity-row { display: flex; gap: 8px; padding: 8px 0; border-bottom: 1px solid #f1f5f9; }
-    .activity-row i { color: #94a3b8; font-size: 14px; margin-top: 2px; }
-    .act-info { display: flex; flex-direction: column; gap: 2px; }
-    .act-action { font-size: 14px; font-weight: 600; color: #0f172a; }
-    .act-subject { font-size: 13px; color: #475569; }
-    .act-time { font-size: 12px; color: #94a3b8; }
-    .securite { display: flex; flex-direction: column; gap: 8px; }
-    :host ::ng-deep .full-btn { width: 100%; }
-    .empty, .loading { color: #94a3b8; font-size: 14px; }
-  `]
+    imports: [ButtonComponent, HistoryComponent, FormsModule, InputTextModule, DatePickerModule, DrawerModule, LeaveDialogComponent, PhoneCodeComponent],
+    templateUrl: './user-panel.component.html',
+    styleUrl: './user-panel.component.scss'
 })
 export class UserPanelComponent {
   private userService = inject(UserService);
@@ -392,7 +203,7 @@ export class UserPanelComponent {
   roleColor(code: string): string { return roleVisual(code).color; }
   roleSoft(code: string): string { return roleVisual(code).soft; }
   roleIcon(code: string): string { return roleVisual(code).icon; }
-  roleLabel(code: string): string { return roleVisual(code).label; }
+  roleLabel(code: string): string { return this.roleOptions().find(r => r.code === code)?.label ?? roleVisual(code).label; }
 
   relativeTime(iso: string): string {
     const d = new Date(iso);

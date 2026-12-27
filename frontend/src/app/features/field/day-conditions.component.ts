@@ -1,18 +1,19 @@
 import { ChangeDetectionStrategy, Component, computed, input, model } from '@angular/core';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { FAMILIES, SiteCondition } from './site-day.api';
+import { ArabicComponent } from '@app/shared/ui/arabic.component';
 
 /** T116 (FJ15): the ground, the water, the depth, the access and the weather of the day, by touch. Closed at first: the usual day is copied, not typed. */
 @Component({
   selector: 'app-day-conditions',
-  imports: [IconComponent],
+  imports: [ArabicComponent, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <details>
-      <summary><strong>Conditions du chantier</strong><small>{{ words() || 'Facultatif : sol, eau, profondeur, accès, météo' }}</small></summary>
+      <summary><strong>Conditions du chantier<hydra-ar [of]="'Conditions du chantier'" /></strong><small>{{ words() || 'Facultatif : sol, eau, profondeur, accès, météo' }}</small></summary>
       @for (f of families(); track f.value) {
         <fieldset>
-          <legend>{{ f.label }}</legend>
+          <legend>{{ f.label }}<hydra-ar [of]="f.label" /></legend>
           @for (c of f.list; track c.id) {
             <button type="button" [attr.aria-pressed]="on(c.id)" (click)="toggle(c.id)">@if (on(c.id)) { <hydra-icon name="ok" /> }{{ c.label }}</button>
           }

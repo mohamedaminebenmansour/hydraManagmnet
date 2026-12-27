@@ -13,6 +13,8 @@ import { triggerBrowserDownload } from '@app/core/services/document.service';
 import { FilterBarComponent, FilterDef, ListView } from '@app/shared/list/filter-bar.component';
 import { GridColumn, GridComponent } from '@app/shared/list/grid.component';
 import { ListQuery, emptyQuery, fromParams, toApiParams, toParams, isFiltered, cleared, outsideParams } from '@app/shared/list/list-query';
+import { ButtonComponent } from '@app/shared/ui/button.component';
+import { PageComponent } from '@app/shared/ui/page.component';
 
 const DEFAULT_SORT = '-date';
 const STATUS_OPTIONS = [
@@ -30,21 +32,14 @@ const STATUS_OPTIONS = [
 @Component({
     selector: 'app-bc-list',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [RouterLink, ButtonModule, FilterBarComponent, GridComponent],
+    imports: [PageComponent, ButtonComponent, RouterLink, ButtonModule, FilterBarComponent, GridComponent],
     template: `
-    <section class="bc-list">
-      <header class="head">
-        <div>
-          <h1><i class="pi pi-shopping-cart" aria-hidden="true"></i> Commandes</h1>
-          <p>Bons de commande (BC) par chantier.</p>
-        </div>
-        <div class="actions">
+    <hydra-page class="bc-list" title="Commandes" sub="Bons de commande (BC) par chantier.">
+        <ng-container ngProjectAs="[action]">
           @if (canMove()) {
-            <button pButton label="Nouveau BC" icon="pi pi-plus"
-                    [routerLink]="'/stock/commandes/new'"></button>
+            <hydra-button label="Nouveau BC" icon="add" kind="main" link="/stock/commandes/new" />
           }
-        </div>
-      </header>
+        </ng-container>
 
       <hydra-filter-bar listKey="bc" [query]="query()" [filters]="filters()" [counts]="counts()"
                         [total]="total()" [defaultViews]="views" [defaultSort]="defaultSort"
@@ -61,17 +56,14 @@ const STATUS_OPTIONS = [
                   [routerLink]="'/stock/commandes/new'"></button>
         }
       </hydra-grid>
-    </section>
+    </hydra-page>
   `,
     styles: [`
-    .bc-list { display: flex; flex-direction: column; gap: 16px; }
-    .head { display: flex; justify-content: space-between; align-items: flex-end; }
-    .head h1 { margin: 0 0 4px; font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
-    .head h1 i { color: #2563eb; }
-    .head p { margin: 0; color: #64748b; font-size: 14px; }
-    .actions { display: flex; align-items: center; gap: 12px; }
-    .back { color: #475569; text-decoration: none; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
-    .back:hover { color: #2563eb; }
+    .bc-list { display: flex; flex-direction: column; gap: var(--hy-4); }
+    .head h1 i { color: var(--hy-brand); }
+    .actions { display: flex; align-items: center; gap: var(--hy-3); }
+    .back { color: var(--hy-ink-2); text-decoration: none; font-size: var(--hy-text-s); font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+    .back:hover { color: var(--hy-brand); }
   `]
 })
 export class BcListComponent {

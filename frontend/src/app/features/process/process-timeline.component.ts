@@ -1,8 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { ButtonModule } from 'primeng/button';
 import { Textarea } from 'primeng/textarea';
 import { MessageService } from 'primeng/api';
 import { AuthService } from '@app/core/auth.service';
@@ -11,10 +10,12 @@ import { ProcessTimeline, TimelineStep } from '@app/core/models/process.model';
 import {
   processTypeVisual, roleVisual, stepStatusVisual,
 } from '@app/shared/process-visual';
+import { ButtonComponent } from '@app/shared/ui/button.component';
+import { PageComponent } from '@app/shared/ui/page.component';
 
 @Component({
     selector: 'app-process-timeline',
-    imports: [ButtonModule, Textarea, FormsModule, DatePipe, RouterLink],
+    imports: [PageComponent, ButtonComponent, Textarea, FormsModule, DatePipe],
     styleUrl: './process-timeline.component.scss',
     template: `
     @if (loading()) {
@@ -23,43 +24,20 @@ import {
       @let inst = timeline();
       @if (inst) {
       <section class="tl">
-        <!-- Breadcrumb -->
-        <nav class="bc">
-          <a routerLink="/processus"><i class="pi pi-sitemap"></i> Processus</a>
-          <i class="pi pi-angle-right"></i>
-          <span>{{ inst.templateName || inst.templateKey }}</span>
-        </nav>
-
-        <!-- Hero with template identity + status -->
-        <header class="tl-hero"
-                [style.--hero-gradient]="typeV(inst.templateKey).gradient"
-                [style.--hero-color]="typeV(inst.templateKey).color">
-          <div class="hero-icon"><i class="pi {{ typeV(inst.templateKey).icon }}"></i></div>
-          <div class="hero-text">
-            <h1>{{ inst.templateName || inst.templateKey }}</h1>
-            <div class="hero-meta">
-              <span><i class="pi pi-folder"></i> {{ inst.projectName || '—' }}</span>
-              <span><i class="pi pi-tag"></i> {{ inst.subjectType }}</span>
-              @if (inst.createdByName) {
-                <span><i class="pi pi-user"></i> {{ inst.createdByName }}</span>
-              }
-              <span><i class="pi pi-calendar"></i> {{ inst.createdAt | date:'short' }}</span>
-            </div>
-          </div>
-          <div class="hero-status">
-            <span class="status-pill" [class]="statusClass(inst.status)">
-              <i class="pi {{ statusV(inst.status).icon }}"></i>
-              {{ statusV(inst.status).label }}
-            </span>
-          </div>
-        </header>
+        <hydra-page [title]="inst.templateName || inst.templateKey || 'Processus'" [sub]="inst.projectName || ''">
+          <hydra-button action label="Processus" icon="back" kind="quiet" link="/processus" />
+        </hydra-page>
+        <p class="facts">
+          <span class="status-pill" [class]="statusClass(inst.status)"><i class="pi {{ statusV(inst.status).icon }}" aria-hidden="true"></i> {{ statusV(inst.status).label }}</span>
+          @if (inst.createdAt || inst.steps[0]?.startedAt; as day) { <span>Lancé{{ inst.createdByName ? ' par ' + inst.createdByName : '' }} le {{ day | date:'dd/MM/yyyy à HH:mm' }}</span> }
+        </p>
 
         <!-- Progress bar -->
         <div class="tl-progress">
           <div class="progress-track">
             <div class="progress-fill"
                  [style.width.%]="progressPct()"
-                 [style.background]="typeV(inst.templateKey).gradient"></div>
+                 ></div>
           </div>
           <div class="progress-meta">
             <span><i class="pi pi-list-check"></i>
@@ -115,12 +93,7 @@ import {
                   </div>
                 </header>
 
-                <div class="step-key-row">
-                  <code>{{ step.stepKey }}</code>
-                  @if (step.requiresAttachment) {
-                    <span class="attach-flag"><i class="pi pi-paperclip"></i> Document requis</span>
-                  }
-                </div>
+                @if (step.requiresAttachment) { <div class="step-key-row"><span class="attach-flag"><i class="pi pi-paperclip" aria-hidden="true"></i> Document demandé</span></div> }
 
                 <div class="step-people">
                   <!-- RESPONSABLE — always visible (the user's #1 requirement) -->
@@ -128,7 +101,7 @@ import {
                     <i class="pi {{ roleV(step.assigneeRole).icon }}"></i>
                     <div>
                       <div class="who-label">Responsable</div>
-                      <div class="who-name">{{ step.assigneeName || '— non résolu —' }}</div>
+                      <div class="who-name">{{ step.assigneeName || 'Pas encore désigné' }}</div>
                       <div class="who-role">{{ roleV(step.assigneeRole).label }}</div>
                     </div>
                   </div>
@@ -137,10 +110,10 @@ import {
                 @if (step.startedAt || step.completedAt) {
                   <div class="step-times">
                     @if (step.startedAt) {
-                      <span><i class="pi pi-clock"></i> Début: {{ step.startedAt | date:'short' }}</span>
+                      <span><i class="pi pi-clock"></i> Début : {{ step.startedAt | date:'dd/MM/yyyy à HH:mm' }}</span>
                     }
                     @if (step.completedAt) {
-                      <span><i class="pi pi-check"></i> Fin: {{ step.completedAt | date:'short' }}</span>
+                      <span><i class="pi pi-check"></i> Fin : {{ step.completedAt | date:'dd/MM/yyyy à HH:mm' }}</span>
                     }
                   </div>
                 }
@@ -158,11 +131,8 @@ import {
                 <!-- Actions (only for the current PENDING step + only if user can act) -->
                 @if (step.status === 'PENDING' && canActOnStep(step)) {
                   <div class="step-actions">
-                    <button pButton label="Valider l'étape" icon="pi pi-check" size="small"
-                            (click)="openComplete(step)"></button>
-                    <button pButton label="Rejeter" icon="pi pi-times"
-                            severity="danger" size="small" [text]="true"
-                            (click)="openReject(step)"></button>
+                    <hydra-button label="Valider l'étape" icon="approve" kind="main" (press)="openComplete(step)" />
+                    <hydra-button label="Rejeter" icon="close" kind="quiet" (press)="openReject(step)" />
                   </div>
                 }
                 @if (step.status === 'PENDING' && !canActOnStep(step)) {
@@ -188,14 +158,13 @@ import {
                 <h3>Valider l'étape « {{ cs.name }} »</h3>
                 <p>Un commentaire est optionnel. Les documents joints (le cas échéant) seront liés à cette étape.</p>
               </div>
-              <button pButton icon="pi pi-times" [text]="true" aria-label="Fermer sans décider" (click)="cancelAction()"></button>
+              <hydra-button label="Fermer sans décider" icon="close" kind="quiet" (press)="cancelAction()" />
             </header>
             <textarea pTextarea [(ngModel)]="actionComment"
                       rows="3" placeholder="Commentaire (optionnel)"
                       class="action-text"></textarea>
             <div class="action-buttons">
-              <button pButton label="Confirmer et avancer" icon="pi pi-check" [loading]="acting()"
-                      (click)="confirmComplete(cs)"></button>
+              <hydra-button label="Confirmer et avancer" icon="approve" kind="main" [busy]="acting()" (press)="confirmComplete(cs)" />
             </div>
           </div>
         }
@@ -206,18 +175,15 @@ import {
               <i class="pi pi-times-circle"></i>
               <div>
                 <h3>Rejeter l'étape « {{ cs.name }} »</h3>
-                <p>Le processus sera marqué REJECTED. Un motif est obligatoire.</p>
+                <p>La demande sera refusée. Dites pourquoi.</p>
               </div>
-              <button pButton icon="pi pi-times" [text]="true" aria-label="Fermer sans décider" (click)="cancelAction()"></button>
+              <hydra-button label="Fermer sans décider" icon="close" kind="quiet" (press)="cancelAction()" />
             </header>
             <textarea pTextarea [(ngModel)]="actionComment" rows="3"
                       placeholder="Motif du rejet (obligatoire)"
                       class="action-text"></textarea>
             <div class="action-buttons">
-              <button pButton label="Confirmer le rejet" icon="pi pi-times"
-                      severity="danger" [loading]="acting()"
-                      [disabled]="!actionComment.trim()"
-                      (click)="confirmReject(cs)"></button>
+              <hydra-button label="Confirmer le rejet" icon="close" kind="danger" [busy]="acting()" [disabled]="!actionComment.trim()" (press)="confirmReject(cs)" />
             </div>
           </div>
         }

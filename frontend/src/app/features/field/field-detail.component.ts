@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signa
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
 import { SiteEntryService } from '@app/core/services/site-entry.service';
 import { PAPERS, SiteEntry, SiteEntryDetail, entryLook, kindOf, resultOf, warningLabel } from '@app/core/models/site-entry.model';
 import { HistoryComponent } from '@app/shared/history/history.component';
@@ -13,23 +12,25 @@ import { DossierLinkComponent } from '@app/shared/chain/dossier-link.component';
 import { LoadErrorComponent } from '@app/shared/load-error.component';
 import { FieldDecisionComponent } from './field-decision.component';
 import { FieldEntryDialogComponent } from './field-entry-dialog.component';
+import { ButtonComponent } from '@app/shared/ui/button.component';
+import { PageComponent } from '@app/shared/ui/page.component';
 
 /** V1.8 (D148) — one entry: the paper on the left, the decision on the right, so nobody types from memory. */
 @Component({
     selector: 'app-field-detail',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [EntryMediaComponent, HistoryComponent, RouterLink, ButtonModule, LoadErrorComponent, FieldDecisionComponent, FieldEntryDialogComponent, DossierLinkComponent],
+    imports: [PageComponent, ButtonComponent, EntryMediaComponent, HistoryComponent, RouterLink, LoadErrorComponent, FieldDecisionComponent, FieldEntryDialogComponent, DossierLinkComponent],
     template: `
-    <a class="back" [routerLink]="'/terrain'" [queryParams]="onlyPapers ? {} : { status: 'PENDING' }"><i class="pi pi-arrow-left" aria-hidden="true"></i> {{ onlyPapers ? 'Mes papiers' : 'Saisies à vérifier' }}</a>
-    @if (data(); as d) {
+        @if (data(); as d) {
       @let e = d.entry;
       @let k = look(e.status);
-      <header>
-        <h1><i class="pi" [class]="kind(e.kind).icon" aria-hidden="true"></i> {{ kind(e.kind).label }}</h1>
+      <hydra-page [title]="kind(e.kind).label" [sub]="e.projectName || ''">
+        <hydra-button action [label]="onlyPapers ? 'Mes papiers' : 'Saisies à vérifier'" icon="back" kind="quiet" link="/terrain" [params]="onlyPapers ? {} : { status: 'PENDING' }" />
+      </hydra-page>
+      <div class="state">
         <span class="chip" [style.--c]="k.color" [style.--s]="k.soft"><i class="pi" [class]="k.icon" aria-hidden="true"></i> {{ k.label }}</span>
-        <span class="muted">{{ e.projectName }}</span>
         @if (e.kind === 'PAPER' || e.kind === 'CASH' || e.kind === 'RECEPTION') { <app-dossier-link kind="ENTRY" [id]="e.id" /> }
-      </header>
+      </div>
       @if (e.warnings.length) {
         <p class="warn"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> À regarder : {{ words(e.warnings) }}</p>
       }
@@ -69,7 +70,7 @@ import { FieldEntryDialogComponent } from './field-entry-dialog.component';
             }
             @if (e.correctedById) { <p><a [routerLink]="['/terrain', e.correctedById]">Voir la correction</a></p> }
             @else if (correctable()) {
-              <button pButton type="button" label="Corriger" icon="pi pi-pencil" [outlined]="true" (click)="correcting.set(true)"></button>
+              <hydra-button label="Corriger" icon="sign" (press)="correcting.set(true)" />
             }
           }
           @if (e.correctsId) { <p class="muted">Corrige <a [routerLink]="['/terrain', e.correctsId]">une saisie précédente</a>.</p> }
@@ -84,19 +85,19 @@ import { FieldEntryDialogComponent } from './field-entry-dialog.component';
     }
   `,
     styles: [`
-    .back { color: #475569; text-decoration: none; font-weight: 600; font-size: 14px; }
-    header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 8px 0 12px; }
-    h1 { margin: 0; font-size: 22px; font-weight: 800; } h2 { margin: 0 0 14px; font-size: 17px; }
-    .muted { color: #64748b; }
-    .chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--s); color: var(--c); }
-    .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
-    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px; }
+    .state { display: flex; align-items: center; gap: var(--hy-3); flex-wrap: wrap; margin: 0 0 var(--hy-3); }
+    h2 { margin: 0 0 14px; font-size: var(--hy-text-l); }
+    .muted { color: var(--hy-ink-2); }
+    .chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: var(--hy-text-s); font-weight: 700; background: var(--s); color: var(--c); }
+    .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--hy-4); align-items: start; }
+    .card { background: var(--hy-surface); border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); padding: 18px; }
     app-entry-media { margin-bottom: var(--hy-3); }
     audio { width: 100%; }
-    dl { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } dt { color: #64748b; font-size: 12px; } dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+    dl { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } dt { color: var(--hy-ink-2); font-size: var(--hy-text-s); } dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
     .tip { margin: 0 0 14px; padding: var(--hy-3); border-radius: var(--hy-r); background: var(--hy-info-soft); color: var(--hy-ink); }
-    .warn { padding: 10px 12px; border-radius: 8px; background: #fffbeb; color: #92400e; }
-    .result { padding: 12px; border-radius: 8px; background: #f0fdf4; }
+    .warn i, .result i { margin-inline-end: var(--hy-2); }
+    .warn { padding: 10px var(--hy-3); border-radius: var(--hy-r-s); background: var(--hy-wait-soft); color: var(--hy-wait); }
+    .result { padding: var(--hy-3); border-radius: var(--hy-r-s); background: var(--hy-ok-soft); }
     @media (max-width: 900px) { .two { grid-template-columns: minmax(0, 1fr); } .answer { order: -1; } }
   `]
 })

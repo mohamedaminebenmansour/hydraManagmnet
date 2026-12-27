@@ -493,8 +493,8 @@ public class TicketService {
 
     /**
      * Paginated search. {@code mine} = assigned to me, or status RESOLVED and I am the creator. {@code status} = one status, or
-     * ACTIVE or FREE ({@link TicketFilter}). {@code overdue} = due_at before today and status not in
-     * CLOSED/CANCELLED/AS_BUILT. {@code q} = case-insensitive in title and location_text. Order: overdue first, then
+     * ACTIVE, FREE or VERIFY ({@link TicketFilter}). {@code overdue} = due_at before today and status not in
+     * CLOSED/CANCELLED/AS_BUILT. {@code q} = case-insensitive in title and location_text. Order: finished last, overdue first, then
      * due_at ascending, then created_at descending. {@code GET /api/tickets} (the old list) is left untouched.
      */
     public TicketSearchPage search(Authentication auth, UUID projectId, String type, String status,
@@ -508,14 +508,13 @@ public class TicketService {
         args.add(me.getOrgId());
         if (projectId != null) { where.append(" and t.project_id = ?"); args.add(projectId); }
         if (type != null && !type.isBlank()) { where.append(" and t.type = ?"); args.add(type.trim()); }
-        where.append(TicketFilter.status(status, args));
+        where.append(TicketFilter.status(status, args, me));
         if (Boolean.TRUE.equals(mine)) {
             where.append(" and (t.assigned_to = ? or (t.status = 'RESOLVED' and t.created_by = ?))");
             args.add(me.getId()); args.add(me.getId());
         }
         if (Boolean.TRUE.equals(overdue)) {
-            where.append(" and t.due_at is not null and t.due_at < current_date")
-                 .append(" and t.status not in ('CLOSED','CANCELLED','AS_BUILT')");
+            where.append(" and ").append(TicketFilter.LATE);
         }
         if (q != null && !q.isBlank()) {
             where.append(" and (lower(t.title) like lower(?) or lower(coalesce(t.location_text,'')) like lower(?))");
@@ -531,10 +530,7 @@ public class TicketService {
         pageArgs.add(sz);
         pageArgs.add(pg * sz);
         List<TicketSearchItem> items = jdbc.queryForList(
-                SEARCH_SELECT_SQL + where
-                  + " order by (t.due_at is not null and t.due_at < current_date"
-                  + " and t.status not in ('CLOSED','CANCELLED','AS_BUILT')) desc,"
-                  + " t.due_at asc nulls last, t.created_at desc limit ? offset ?",
+                SEARCH_SELECT_SQL + where + TicketFilter.ORDER + " limit ? offset ?",
                 pageArgs.toArray()).stream().map(TicketService::toSearchItem).toList();
         return new TicketSearchPage(items, total == null ? 0 : total, pg, sz);
     }
@@ -562,26 +558,19 @@ public class TicketService {
 
         long mineCount = count(scope + " and (t.assigned_to = ? or (t.status = 'RESOLVED' and t.created_by = ?))", append(append(scopeArgs, me.getId()), me.getId()));
         long overdueCount = count(scope + " and t.due_at is not null and t.due_at < current_date and t.status <> 'AS_BUILT'", scopeArgs);
-        // toVerify = RESOLVED tickets I may close (creator, owner, or project manager),
-        // excluding a RESERVE I resolved myself (maker-checker).
-        String toVerifyBase = scope + " and t.status = 'RESOLVED'"
-                + " and (t.type <> 'RESERVE' or t.resolved_by is null or t.resolved_by <> ?)";
-        long toVerify;
-        if (Boolean.TRUE.equals(me.getIsOwner())) {
-            toVerify = count(toVerifyBase, append(scopeArgs, me.getId()));
-        } else {
-            toVerify = count(toVerifyBase
-                    + " and (t.created_by = ? or exists (select 1 from project_member pm"
-                    + " where pm.project_id = t.project_id and pm.user_id = ?"
-                    + " and pm.project_role in ('ADMIN','MANAGER')))",
-                    append(append(append(scopeArgs, me.getId()), me.getId()), me.getId()));
-        }
+        long toVerify = countAs("VERIFY", scope, scopeArgs, me), free = countAs("FREE", scope, scopeArgs, me);
         long openCount = count(scope + " and t.status = 'OPEN'", scopeArgs);
         long inProgressCount = count(scope + " and t.status = 'IN_PROGRESS'", scopeArgs);
         Map<String, Long> byType = new LinkedHashMap<>();
         for (TicketType tt : TicketType.values())
             byType.put(tt.name(), count(scope + " and t.type = ?", append(scopeArgs, tt.name())));
-        return new TicketSummary(mineCount, overdueCount, toVerify, openCount, inProgressCount, byType);
+        return new TicketSummary(mineCount, overdueCount, toVerify, free, openCount, inProgressCount, byType);
+    }
+
+    /** The number of a filter: the same words as the list it opens. */
+    private long countAs(String filter, String scope, List<Object> scopeArgs, AppUser me) {
+        List<Object> args = new ArrayList<>(scopeArgs);
+        return count(scope + TicketFilter.status(filter, args, me), args);
     }
 
     private long count(String whereClause, List<Object> args) {
@@ -602,7 +591,7 @@ public class TicketService {
 
     public record TicketSearchItem(TicketResponse ticket, long photoCount) {}
     public record TicketSearchPage(List<TicketSearchItem> items, long total, int page, int size) {}
-    public record TicketSummary(long mine, long overdue, long toVerify, long open, long inProgress,
+    public record TicketSummary(long mine, long overdue, long toVerify, long free, long open, long inProgress,
                                 Map<String, Long> byType) {}
 
     // ══════════════════ 10. ACTIONS (start / resolve / verify / reopen / cancel) ══════════════════

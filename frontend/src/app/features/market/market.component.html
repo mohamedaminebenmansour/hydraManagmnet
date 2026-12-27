@@ -126,6 +126,7 @@
         }
         @case ('essais') { <section aria-label="Essais"><app-tests [project]="d.market.projectId" [today]="today" /></section> }
         @case ('attendu') { <section aria-label="À recevoir"><app-money-to-come [market]="d.market.id" [mark]="d" /></section> }
+        @case ('fin') { <section aria-label="Fin de chantier"><app-closing [market]="d.market.id" [project]="d.market.projectId" [mark]="d" (go)="show($event)" /></section> }
         @case ('delai') { <section aria-label="Délai et arrêts"><app-delay-tab [market]="d.market.id" [project]="d.market.projectId" (changed)="load()" /></section> }
       }
     </div>

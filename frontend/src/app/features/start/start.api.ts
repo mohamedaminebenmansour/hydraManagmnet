@@ -11,7 +11,7 @@ export interface StartNeed { code: NeedCode; names: string[]; target: string | n
 export interface StartMark { reason: string; by: string; on: string }
 export interface CompanyStartLine { code: StartLineCode; state: 'TODO' | 'DONE' | 'SKIPPED'; needs: StartNeed[]; ready: number; maySkip: boolean; mark: StartMark | null }
 export interface StartSize { code: SizeCode; label: string; help: string; roles: { code: string; label: string; people: string[] }[]; orders: Level[]; requests: Level[]; pay: CircuitRow[]; reasons: string[] }
-export interface StartPage { lines: CompanyStartLine[]; done: number; chosen: SizeCode | null; sizes: StartSize[]; kept: string[]; replaced: string[]; rates: StartMark | null; onHome: boolean }
+export interface StartPage { lines: CompanyStartLine[]; done: number; chosen: SizeCode | null; sizes: StartSize[]; kept: string[]; replaced: string[]; rates: StartMark | null; onHome: boolean; simpleMenu: boolean }
 
 /** T157: the server reads the state of each line from the records; the screen has the words and the links. */
 @Injectable({ providedIn: 'root' })

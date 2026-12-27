@@ -1,7 +1,6 @@
 import { Component, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { SelectModule } from 'primeng/select';
 import { TagModule } from 'primeng/tag';
@@ -20,12 +19,12 @@ import { Ticket, TICKET_STATUS_LABELS, TICKET_STATUS_SEVERITY } from '@app/core/
 import { HistoryComponent } from '@app/shared/history/history.component';
 import { EmptyStateComponent } from '@app/shared/empty-state.component';
 import { LoadErrorComponent } from '@app/shared/load-error.component';
+import { ButtonComponent } from '@app/shared/ui/button.component';
 import { DocumentFileActionsComponent } from '@app/shared/document-file-actions.component'; // PHASE-B-DOC-ACTIONS
 
 @Component({
     selector: 'app-document-detail',
-    imports: [
-        HistoryComponent, FormsModule, ButtonModule, DialogModule, SelectModule, TagModule, ChipModule,
+    imports: [ButtonComponent, HistoryComponent, FormsModule, DialogModule, SelectModule, TagModule, ChipModule,
         FileUploadModule, ProgressBarModule, EmptyStateComponent, LoadErrorComponent,
         DocumentFileActionsComponent // PHASE-B-DOC-ACTIONS
     ],

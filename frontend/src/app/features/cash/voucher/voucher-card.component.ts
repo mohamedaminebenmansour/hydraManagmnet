@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input, 
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
 import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
 import { VoucherCard, missingLabel, voucherLook } from '@app/core/models/voucher.model';
@@ -11,12 +10,13 @@ import { VoucherService } from '@app/core/services/voucher.service';
 import { DocumentFileActionsComponent } from '@app/shared/document-file-actions.component';
 import { moneyText } from '@app/shared/ui/money.component';
 import { DeliveriesComponent } from './deliveries.component';
+import { ButtonComponent } from '@app/shared/ui/button.component';
 
 /** V1.9 (D150) — the « bon pour paiement » of a payment. Hidden when there is none (payments before V1.9, transfers). */
 @Component({
     selector: 'app-voucher-card',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [RouterLink, ButtonModule, DeliveriesComponent, DocumentFileActionsComponent],
+    imports: [ButtonComponent, RouterLink, DeliveriesComponent, DocumentFileActionsComponent],
     template: `
     @if (card(); as c) {
       @let k = look(c.state);
@@ -25,15 +25,12 @@ import { DeliveriesComponent } from './deliveries.component';
           <strong><i class="pi pi-receipt" aria-hidden="true"></i> Bon pour paiement {{ c.number }}</strong>
           <span class="chip" [style.--c]="k.color" [style.--s]="k.soft"><i class="pi" [class]="k.icon" aria-hidden="true"></i> {{ k.label }}</span>
           <span class="btns">
-            <button pButton type="button" label="Voir le bon" icon="pi pi-file-pdf" size="small" [loading]="opening()" (click)="open(c)"></button>
+            <hydra-button label="Voir le bon" icon="pdf" kind="main" [busy]="opening()" (press)="open(c)" />
             @if (canAttach && (c.state === 'PENDING' || c.state === 'PAID')) {
-              <button pButton type="button" icon="pi pi-paperclip" size="small" [outlined]="true" [loading]="sending()"
-                      [label]="c.proofDocumentId ? 'Remplacer le justificatif' : c.proof === 'SIGNED' ? 'Joindre le bon signé' : 'Joindre le justificatif'"
-                      (click)="file.click()"></button>
+              <hydra-button [label]="c.proofDocumentId ? 'Remplacer le justificatif' : c.proof === 'SIGNED' ? 'Joindre le bon signé' : 'Joindre le justificatif'" icon="document" [busy]="sending()" (press)="file.click()" />
             }
             @if (canSubmit && c.links?.cancelledFor) {
-              <a pButton icon="pi pi-replay" size="small" [outlined]="true" label="Refaire ce paiement" routerLink="/tresorerie/operations/new"
-                 [queryParams]="{ redo: c.movementId }"></a>
+              <hydra-button label="Refaire ce paiement" icon="redo" [params]="{ redo: c.movementId }" link="/tresorerie/operations/new" />
             }
             <input #file type="file" hidden accept=".pdf,image/*" (change)="attach(file)" />
           </span>
@@ -58,15 +55,15 @@ import { DeliveriesComponent } from './deliveries.component';
     }
   `,
     styles: [`
-    .vc { border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; background: #fff; }
+    .vc { border: 1px solid var(--hy-line); border-radius: var(--hy-r); padding: var(--hy-3) 14px; margin-bottom: var(--hy-4); background: var(--hy-surface); }
     .top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .btns { margin-inline-start: auto; display: flex; gap: 8px; flex-wrap: wrap; }
-    .chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: 12px;
+    .btns { margin-inline-start: auto; display: flex; gap: var(--hy-2); flex-wrap: wrap; }
+    .chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: var(--hy-text-s);
             font-weight: 700; background: var(--s); color: var(--c); }
-    .line { margin: 8px 0 0; font-size: 14px; color: #475569; }
+    .line { margin: var(--hy-2) 0 0; font-size: var(--hy-text); color: var(--hy-ink-2); }
     .btns a { text-decoration: none; }
     .line a { color: var(--hy-brand-strong); font-weight: 600; }
-    .todo { margin: 8px 0 0; color: #b45309; font-weight: 600; font-size: 14px; }
+    .todo { margin: var(--hy-2) 0 0; color: var(--hy-wait); font-weight: 600; font-size: var(--hy-text); }
   `]
 })
 export class VoucherCardComponent {

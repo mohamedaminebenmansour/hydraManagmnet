@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signa
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { Subscription } from 'rxjs';
 import { BankCreateBody, BankService, serverCode, serverMessage } from '@app/core/services/bank.service';
@@ -17,6 +16,8 @@ import { BankCreateComponent } from './bank-create.component';
 import { BankTabsComponent } from './bank-tabs.component';
 import { BankTwinsComponent } from './bank-twins.component';
 import { ListQuery, emptyQuery, fromParams, toApiParams, toParams } from '@app/shared/list/list-query';
+import { ButtonComponent } from '@app/shared/ui/button.component';
+import { PageComponent } from '@app/shared/ui/page.component';
 
 const STATUS_OPTIONS = [
   { value: 'UNEXPLAINED', label: 'À expliquer' },
@@ -39,16 +40,12 @@ const AGE_OPTIONS = [
 @Component({
     selector: 'app-bank-lines',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [RouterLink, ButtonModule, DialogModule, BankCreateComponent, BankTwinsComponent, FilterBarComponent, GridComponent, BankTabsComponent],
+    imports: [PageComponent, ButtonComponent, RouterLink, DialogModule, BankCreateComponent, BankTwinsComponent, FilterBarComponent, GridComponent, BankTabsComponent],
     template: `
-    <section class="bl">
-      <header class="head">
-        <div>
-          <h1><i class="pi pi-question-circle" aria-hidden="true"></i> À expliquer</h1>
-          <p>Lignes des relevés bancaires sans opération HYDRA. La banque fait foi.</p>
-        </div>
-        <a class="back" [routerLink]="'/tresorerie/caisses'"><i class="pi pi-arrow-left" aria-hidden="true"></i> Caisses et banques</a>
-      </header>
+    <hydra-page class="bl" title="À expliquer" sub="Lignes des relevés bancaires sans opération HYDRA. La banque fait foi.">
+        <ng-container ngProjectAs="[action]">
+          <hydra-button label="Caisses et banques" icon="back" kind="quiet" link="/tresorerie/caisses" />
+        </ng-container>
 
       <app-bank-tabs />
 
@@ -77,10 +74,8 @@ const AGE_OPTIONS = [
                   compterait peut-être cet argent deux fois.</p>
               }
               @if (twins().length) { <app-bank-twins [line]="l" [twins]="twins()" [busy]="busy()" (link)="match(l, $event)" /> }
-              <p-button label="Valider l'opération" icon="pi pi-check" [loading]="busy()"
-                        (onClick)="create(l)" />
-              <p-button label="Retirer la proposition" icon="pi pi-times" severity="secondary" [text]="true"
-                        [loading]="busy()" (onClick)="drop(l)" />
+              <hydra-button label="Valider l'opération" icon="approve" kind="main" [busy]="busy()" (press)="create(l)" />
+              <hydra-button label="Retirer la proposition" icon="close" kind="quiet" [busy]="busy()" (press)="drop(l)" />
             </div>
           } @else if (l.status === 'UNMATCHED') {
             <h3>Rapprocher avec une opération HYDRA</h3>
@@ -92,8 +87,7 @@ const AGE_OPTIONS = [
                 <li>
                   <span>{{ p.number || 'Sans n°' }} · {{ date(p.movementDate) }} · {{ p.label || '' }}
                     @if (p.partyName) { · {{ p.partyName }} } · {{ p.daysApart }} j d'écart</span>
-                  <button pButton label="Rapprocher" icon="pi pi-link" size="small" [loading]="busy()"
-                          (click)="match(l, p)"></button>
+                  <hydra-button label="Rapprocher" icon="link" kind="main" [busy]="busy()" (press)="match(l, p)" />
                 </li>
               }
             </ul>
@@ -107,7 +101,7 @@ const AGE_OPTIONS = [
                       @if (p.partyName) { · {{ p.partyName }} }</li>
                   }
                 </ul>
-                <p-button label="Rapprocher avec ces opérations" icon="pi pi-link" [loading]="busy()" (onClick)="matchGroup(l)" />
+                <hydra-button label="Rapprocher avec ces opérations" icon="link" kind="main" [busy]="busy()" (press)="matchGroup(l)" />
               </div>
             }
             @if (twins().length) { <app-bank-twins [line]="l" [twins]="twins()" [busy]="busy()" (link)="match(l, $event)" /> }
@@ -125,33 +119,28 @@ const AGE_OPTIONS = [
               <p class="muted"><i class="pi pi-eye" aria-hidden="true"></i> Créée depuis la banque au-delà du seuil :
                 à vérifier (fournisseur, chantier, type d'argent). En cas d'erreur : « Contre-passer » sur l'opération.</p>
               @if (canReview) {
-                <p-button label="Vu" icon="pi pi-eye" [loading]="busy()" (onClick)="reviewed(l)" />
+                <hydra-button label="Vu" icon="read" kind="main" [busy]="busy()" (press)="reviewed(l)" />
               }
             }
-            <p-button label="Délier" icon="pi pi-times" severity="danger" [outlined]="true" [loading]="busy()"
-                      (onClick)="unmatch(l)" />
+            <hydra-button label="Délier" icon="close" [busy]="busy()" (press)="unmatch(l)" />
           }
         }
       </p-dialog>
-    </section>
+    </hydra-page>
   `,
     styles: [`
-    .bl { display: flex; flex-direction: column; gap: 12px; }
-    .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; flex-wrap: wrap; }
-    .head h1 { margin: 0 0 4px; font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
-    .head p { margin: 0; color: #64748b; font-size: 14px; }
-    .back { color: #475569; text-decoration: none; font-size: 13px; font-weight: 600; }
-    .sum { margin: 0; color: #475569; }
+    .bl { display: flex; flex-direction: column; gap: var(--hy-3); }
+    .sum { margin: 0; color: var(--hy-ink-2); }
     .props { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-    .props li { display: flex; justify-content: space-between; gap: 8px; align-items: center;
-                border: 1px solid #e2e8f0; border-radius: 8px; padding: 6px 10px; }
-    .entered { border: 1px solid #fcd34d; background: #fffbeb; border-radius: 8px; padding: 8px 12px; margin-top: 12px; }
+    .props li { display: flex; justify-content: space-between; gap: var(--hy-2); align-items: center;
+                border: 1px solid var(--hy-line); border-radius: var(--hy-r-s); padding: 6px 10px; }
+    .entered { border: 1px solid var(--hy-wait); background: var(--hy-wait-soft); border-radius: var(--hy-r-s); padding: var(--hy-2) var(--hy-3); margin-top: var(--hy-3); }
     .entered p { margin: 0 0 6px; } .entered ul { margin: 0 0 10px; padding-inline-start: 18px; }
-    .warn { color: #b45309; font-weight: 600; }
-    .muted { color: #64748b; }
-    .ok { color: #15803d; }
-    .prop-wait { border: 1px solid #ddd6fe; background: #f5f3ff; border-radius: 8px; padding: 8px 12px; }
-    h3 { font-size: 14px; margin: 14px 0 6px; }
+    .warn { color: var(--hy-wait); font-weight: 600; }
+    .muted { color: var(--hy-ink-2); }
+    .ok { color: var(--hy-ok); }
+    .prop-wait { border: 1px solid var(--hy-info); background: var(--hy-info-soft); border-radius: var(--hy-r-s); padding: var(--hy-2) var(--hy-3); }
+    h3 { font-size: var(--hy-text); margin: 14px 0 6px; }
   `]
 })
 export class BankLinesComponent {

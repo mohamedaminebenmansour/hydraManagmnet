@@ -1,8 +1,7 @@
 import { Component, Input, OnInit, computed, inject, signal } from '@angular/core';
-import { ButtonModule } from 'primeng/button';
-import { TooltipModule } from 'primeng/tooltip';
 import { MessageService } from 'primeng/api';
 import { DocumentService, OpenOutcome, isPreviewable } from '@app/core/services/document.service';
+import { ButtonComponent } from '@app/shared/ui/button.component';
 
 /**
  * PHASE-B-DOC-ACTIONS — Shared document open/download actions.
@@ -26,60 +25,15 @@ import { DocumentService, OpenOutcome, isPreviewable } from '@app/core/services/
  */
 @Component({
     selector: 'app-document-file-actions',
-    imports: [ButtonModule, TooltipModule],
+    imports: [ButtonComponent],
     template: `
     <span class="dfa" role="group" aria-label="Actions sur le fichier">
-      @if (variant === 'compact') {
-        <!-- COMPACT: icon-only buttons with tooltips — for dense table rows -->
-        <button pButton type="button"
-                class="dfa-btn dfa-open" aria-label="Ouvrir le fichier"
-                icon="pi pi-external-link"
-                [text]="true" [rounded]="true" size="small"
-                severity="info"
-                [disabled]="!previewable() || loading()"
-                [loading]="loading() && opening()"
-                [pTooltip]="openTooltip()"
-                tooltipPosition="top"
-                (click)="open()">
-        </button>
-        <button pButton type="button"
-                class="dfa-btn dfa-download" aria-label="Télécharger le fichier"
-                icon="pi pi-download"
-                [text]="true" [rounded]="true" size="small"
-                [disabled]="!documentId || loading()"
-                [loading]="loading() && downloading()"
-                pTooltip="Télécharger le fichier"
-                tooltipPosition="top"
-                (click)="download()">
-        </button>
-      } @else {
-        <!-- FULL: text + icon buttons — for detail pages with space -->
-        <button pButton type="button"
-                class="dfa-btn dfa-open"
-                label="Ouvrir"
-                icon="pi pi-external-link"
-                severity="info" [text]="true" size="small"
-                [disabled]="!previewable() || loading()"
-                [loading]="loading() && opening()"
-                [pTooltip]="openTooltip()"
-                tooltipPosition="top"
-                (click)="open()">
-        </button>
-        <button pButton type="button"
-                class="dfa-btn dfa-download"
-                label="Télécharger"
-                icon="pi pi-download"
-                [text]="true" size="small"
-                [disabled]="!documentId || loading()"
-                [loading]="loading() && downloading()"
-                (click)="download()">
-        </button>
-      }
+      <hydra-button class="dfa-open" label="Ouvrir" icon="open" kind="quiet" [busy]="loading() && opening()" [disabled]="!previewable() || loading()" (press)="open()" [title]="openTooltip()" />
+      <hydra-button class="dfa-download" label="Télécharger" icon="download" kind="quiet" [busy]="loading() && downloading()" [disabled]="!documentId || loading()" (press)="download()" />
     </span>
   `,
     styles: [`
-    .dfa { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
-    .dfa-btn { font-size: 13px; font-weight: 600; }
+    .dfa { display: inline-flex; flex-wrap: wrap; align-items: center; white-space: nowrap; }
     :host { display: inline-flex; }
   `]
 })
@@ -97,7 +51,7 @@ export class DocumentFileActionsComponent implements OnInit {
   @Input() mimeType?: string | null;
   /** When true (default), loads the latest revision on init if revisionId is not provided. */
   @Input() autoLoadLatest = true;
-  /** PHASE-B-DOC-ACTIONS-UX: visual variant. 'compact' = icon-only (table rows), 'full' = text+icon (detail pages). */
+  /** Kept for the pages that say it: both now show the same two buttons, each with its word. */
   @Input() variant: 'compact' | 'full' = 'full';
 
   private _latestRevId = signal<string | null>(null);

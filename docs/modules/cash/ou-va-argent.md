@@ -32,7 +32,7 @@ Example: a transfer of 100,000 pays invoice A (60,000, PRJ-A) and invoice B (40,
 « Opérations » counts 1 in each.
 
 ## 4. Screen
-Page `/tresorerie/ou-va-argent`: « Plus » of the place Argent, a card on « Vue d'ensemble », and « Ctrl K ». A direct tab waits for the owner (`shell.spec.ts` fixes the tabs).
+Page `/tresorerie/ou-va-argent`: « Plus » of the place Argent, and « Ctrl K ». A direct tab waits for the owner (`shell.spec.ts` fixes the tabs).
 1. Four figures: at the start, entries, exits, at the end (accounts, and on the road).
 2. Filters (shared filter bar): dates, kind, chantier, account, « À vérifier ». The address keeps them.
 3. Five readings, one click: Chantier, Tiers, Compte, Mois, « Comme Excel ».

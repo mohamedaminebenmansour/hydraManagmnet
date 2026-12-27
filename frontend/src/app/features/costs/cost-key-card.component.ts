@@ -1,16 +1,16 @@
 import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
-import { ButtonModule } from 'primeng/button';
 import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
 import { CostService } from '@app/core/services/cost.service';
 import { CostKeyState, CostKind, costStateLook, natureLabel, placeLabel } from '@app/core/models/cost.model';
 import { CostKeyDialogComponent } from './cost-key-dialog.component';
+import { ButtonComponent } from '@app/shared/ui/button.component';
 
 /** V1.7 — « Imputation » on an order, an invoice or a payment. Shows nothing to a person without a cost permission. */
 @Component({
     selector: 'app-cost-key-card',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [ButtonModule, CostKeyDialogComponent],
+    imports: [ButtonComponent, CostKeyDialogComponent],
     template: `
     @if (state(); as s) {
       <section class="ck" aria-label="Imputation">
@@ -24,8 +24,7 @@ import { CostKeyDialogComponent } from './cost-key-dialog.component';
             @if (s.source === 'ORDER') { <span class="muted">Reprise du bon de commande</span> }
           }
           @if (s.canEdit) {
-            <button pButton type="button" [label]="s.shares.length ? 'Modifier' : 'Imputer'" icon="pi pi-pencil" size="small"
-                    [outlined]="true" (click)="open.set(true)"></button>
+            <hydra-button [label]="s.shares.length ? 'Modifier' : 'Imputer'" icon="sign" (press)="open.set(true)" />
           }
         </div>
         @if (s.shares.length) {
@@ -44,13 +43,13 @@ import { CostKeyDialogComponent } from './cost-key-dialog.component';
     }
   `,
     styles: [`
-    .ck { border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; background: #fff; }
+    .ck { border: 1px solid var(--hy-line); border-radius: var(--hy-r); padding: var(--hy-3) 14px; margin-bottom: var(--hy-4); background: var(--hy-surface); }
     .top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .top button { margin-inline-start: auto; }
-    .muted { color: #64748b; font-size: 13px; }
-    .chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: 12px;
+    .muted { color: var(--hy-ink-2); font-size: var(--hy-text-s); }
+    .chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: var(--hy-text-s);
             font-weight: 700; background: var(--s); color: var(--c); }
-    ul { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+    ul { list-style: none; margin: var(--hy-2) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--hy-1); font-size: var(--hy-text); }
   `]
 })
 export class CostKeyCardComponent {

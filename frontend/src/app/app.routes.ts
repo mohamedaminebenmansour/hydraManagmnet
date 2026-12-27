@@ -17,6 +17,9 @@ export const routes: Routes = [
   { path: 'deux-etapes', loadComponent: () => drawn(import('./features/account/second-step-page.component')).then(m => m.SecondStepPageComponent) },
   { path: 'mot-de-passe-oublie', loadComponent: () => drawn(import('./features/account/forgot-password.component')).then(m => m.ForgotPasswordComponent) },
   { path: 'reinitialiser', loadComponent: () => drawn(import('./features/account/reset-password.component')).then(m => m.ResetPasswordComponent) },
+  // T223: pages that became one. An old link still opens it; the right is asked there.
+  { path: 'tresorerie', pathMatch: 'full', redirectTo: 'tresorerie/caisses' },
+  { path: 'tresorerie/finance', pathMatch: 'full', redirectTo: 'tresorerie/caisses' },
   {
     path: '',
     canActivate: [authGuard],

@@ -16,6 +16,7 @@ import { PictureComponent } from '@app/shared/ui/picture.component';
 import { VoiceRecorderComponent } from '@app/shared/voice-recorder.component';
 import { NeedAnswer, NeedApi, NeedBefore, NeedChoice, NeedKind, NeedStart, NewNeed } from './need.api';
 import { NEED_KINDS } from './need-words';
+import { ArabicComponent } from '@app/shared/ui/arabic.component';
 
 const NOTHING: NeedStart = { items: [], machines: [], trades: [], articles: [], teams: [], boxes: [] };
 
@@ -25,7 +26,7 @@ const NOTHING: NeedStart = { items: [], machines: [], trades: [], articles: [], 
  */
 @Component({
   selector: 'app-need-ask',
-  imports: [ButtonComponent, DateInputComponent, FieldComponent, IconComponent, MoneyInputComponent, PanelComponent, PhotosComponent, PickComponent, PictureComponent, VoiceRecorderComponent],
+  imports: [ArabicComponent, ButtonComponent, DateInputComponent, FieldComponent, IconComponent, MoneyInputComponent, PanelComponent, PhotosComponent, PickComponent, PictureComponent, VoiceRecorderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-panel [title]="through() ? 'Créer la demande' : 'J\\'ai besoin de…'" [(open)]="open" [dirty]="dirty() || recording()">
@@ -33,7 +34,7 @@ const NOTHING: NeedStart = { items: [], machines: [], trades: [], articles: [], 
         <ng-content />
         <div class="kinds" role="radiogroup" aria-label="De quoi avez-vous besoin ?">
           @for (k of kinds(); track k.value) {
-            <button type="button" role="radio" [attr.aria-checked]="kind() === k.value" (click)="choose(k.value)"><hydra-picture [name]="k.picture" />{{ k.label }}</button>
+            <button type="button" role="radio" [attr.aria-checked]="kind() === k.value" (click)="choose(k.value)"><hydra-picture [name]="k.picture" /><span>{{ k.label }}<hydra-ar [of]="k.label" /></span></button>
           }
         </div>
         @if (sites().length !== 1) {

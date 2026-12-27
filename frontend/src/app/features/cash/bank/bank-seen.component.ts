@@ -16,8 +16,8 @@ import { BankService } from '@app/core/services/bank.service';
     }
   `,
   styles: [`
-    .mark { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 600; color: #b45309; }
-    .mark.seen { color: #15803d; }
+    .mark { display: inline-flex; align-items: center; gap: 5px; font-size: var(--hy-text-s); font-weight: 600; color: var(--hy-wait); }
+    .mark.seen { color: var(--hy-ok); }
   `],
 })
 export class BankSeenMarkComponent {
@@ -35,7 +35,7 @@ export class BankSeenMarkComponent {
       <p class="line">{{ s.potName }} : <app-bank-seen-mark [seenOn]="s.seenOn" /></p>
     }
   `,
-    styles: [`.line { margin: 0 0 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: #475569; }`]
+    styles: [`.line { margin: 0 0 var(--hy-3); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--hy-ink-2); }`]
 })
 export class BankSeenComponent {
   private bank = inject(BankService);

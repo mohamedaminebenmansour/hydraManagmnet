@@ -1,0 +1,179 @@
+<p-drawer [visible]="visible()" (visibleChange)="visible.set($event)" position="right"
+          [style]="{width: '640px'}" styleClass="groupement-panel-drawer">
+  <div class="panel-header">
+    <h2>{{ editing() ? 'Modifier le groupement' : 'Nouveau groupement' }}</h2>
+    <button class="close" (click)="close()" aria-label="Fermer"><i class="pi pi-times"></i></button>
+  </div>
+
+  @if (staleError()) {
+    <div class="banner banner-warn">
+      <i class="pi pi-exclamation-triangle"></i> Modifié par quelqu'un d'autre.
+      <hydra-button label="Recharger" kind="main" (press)="reloadFromServer()" />
+    </div>
+  }
+
+  <div class="panel-body">
+    <!-- Identity fields -->
+    <div class="field">
+      <label>Nom du groupement *</label>
+      <input pInputText [(ngModel)]="nom" (ngModelChange)="clearFieldError('nom')" />
+      @if (fieldErrors()['nom']) { <small class="field-error">{{ fieldErrors()['nom'] }}</small> }
+    </div>
+
+    <div class="field">
+      <label>Type *</label>
+      <div class="radio-cards">
+        <label class="radio-card" [class.selected]="type === 'CONJOINT'">
+          <input type="radio" name="type" value="CONJOINT" [(ngModel)]="type" (ngModelChange)="clearFieldError('type')" />
+          <span class="rc-title">Conjoint</span>
+          <span class="rc-desc">chaque membre s'engage sur sa part</span>
+        </label>
+        <label class="radio-card" [class.selected]="type === 'SOLIDAIRE'">
+          <input type="radio" name="type" value="SOLIDAIRE" [(ngModel)]="type" (ngModelChange)="clearFieldError('type')" />
+          <span class="rc-title">Solidaire</span>
+          <span class="rc-desc">chaque membre répond de tout le marché</span>
+        </label>
+      </div>
+      @if (fieldErrors()['type']) { <small class="field-error">{{ fieldErrors()['type'] }}</small> }
+    </div>
+
+    <div class="field">
+      <label>Chantier (facultatif)</label>
+      <p-select [options]="projects()" [(ngModel)]="projectId" optionLabel="name" optionValue="id"
+                placeholder="Sélectionner un chantier" styleClass="w100" [showClear]="true" />
+    </div>
+
+    <div class="field">
+      <label>Référence marché</label>
+      <input pInputText [(ngModel)]="referenceMarche" />
+    </div>
+
+    <div class="field">
+      <label>Notes</label>
+      <input pInputText [(ngModel)]="notes" />
+    </div>
+
+    <!-- Members table -->
+    <div class="members-section">
+      <div class="members-header">
+        <label>Membres</label>
+        <hydra-button label="Ajouter un membre" icon="add" kind="quiet" (press)="addMember()" />
+      </div>
+      @if (fieldErrors()['membres']) { <small class="field-error">{{ fieldErrors()['membres'] }}</small> }
+
+      <!-- Desktop: table -->
+      <div class="members-table desktop-only">
+        <div class="mt-head">
+          <span class="col-name">Raison sociale</span>
+          <span class="col-mf">Matricule fiscal</span>
+          <span class="col-mand">Mandataire</span>
+          <span class="col-part">Part %</span>
+          <span class="col-prest">Prestations</span>
+          <span class="col-action"></span>
+        </div>
+        @for (m of members(); track $index) {
+          <div class="mt-row" [class.is-self]="m.isSelf">
+            <span class="col-name">
+              @if (m.isSelf) {
+                <input pInputText [value]="m.raisonSociale" disabled />
+                <small class="self-tag">Notre entreprise</small>
+              } @else {
+                <input pInputText [(ngModel)]="m.raisonSociale" (ngModelChange)="clearMemberError($index, 'raisonSociale')" />
+                @if (m.fieldErrors.raisonSociale) { <small class="field-error">{{ m.fieldErrors.raisonSociale }}</small> }
+              }
+            </span>
+            <span class="col-mf">
+              @if (m.isSelf) {
+                <input pInputText [value]="m.matriculeFiscal" disabled />
+              } @else {
+                <input pInputText [(ngModel)]="m.matriculeFiscal" (ngModelChange)="clearMemberError($index, 'matriculeFiscal')" placeholder="1234567/A/B/M/000" />
+                @if (m.fieldErrors.matriculeFiscal) { <small class="field-error">{{ m.fieldErrors.matriculeFiscal }}</small> }
+              }
+            </span>
+            <span class="col-mand">
+              <input type="radio" name="mandataire" [checked]="m.role === 'MANDATAIRE'"
+                     (change)="setMandataire($index)" aria-label="Mandataire" />
+            </span>
+            <span class="col-part">
+              <input pInputText type="text" inputmode="decimal" [(ngModel)]="m.partPct"
+                     (ngModelChange)="clearMemberError($index, 'partPct')" />
+              @if (m.fieldErrors.partPct) { <small class="field-error">{{ m.fieldErrors.partPct }}</small> }
+            </span>
+            <span class="col-prest">
+              <input pInputText [(ngModel)]="m.prestations" />
+            </span>
+            <span class="col-action">
+              @if (!m.isSelf) {
+                <button class="link-btn" (click)="removeMember($index)" aria-label="Retirer">
+                  <i class="pi pi-trash"></i> Retirer
+                </button>
+              }
+            </span>
+          </div>
+        }
+      </div>
+
+      <!-- Mobile: cards -->
+      <div class="members-cards mobile-only">
+        @for (m of members(); track $index) {
+          <div class="member-card" [class.is-self]="m.isSelf">
+            <div class="mc-field">
+              <label>Raison sociale</label>
+              @if (m.isSelf) {
+                <input pInputText [value]="m.raisonSociale" disabled />
+                <small class="self-tag">Notre entreprise</small>
+              } @else {
+                <input pInputText [(ngModel)]="m.raisonSociale" (ngModelChange)="clearMemberError($index, 'raisonSociale')" />
+                @if (m.fieldErrors.raisonSociale) { <small class="field-error">{{ m.fieldErrors.raisonSociale }}</small> }
+              }
+            </div>
+            <div class="mc-field">
+              <label>Matricule fiscal</label>
+              @if (m.isSelf) {
+                <input pInputText [value]="m.matriculeFiscal" disabled />
+              } @else {
+                <input pInputText [(ngModel)]="m.matriculeFiscal" (ngModelChange)="clearMemberError($index, 'matriculeFiscal')" placeholder="1234567/A/B/M/000" />
+                @if (m.fieldErrors.matriculeFiscal) { <small class="field-error">{{ m.fieldErrors.matriculeFiscal }}</small> }
+              }
+            </div>
+            <div class="mc-field">
+              <label>Mandataire</label>
+              <label class="toggle"><input type="radio" name="mandataire-mob" [checked]="m.role === 'MANDATAIRE'"
+                     (change)="setMandataire($index)" /> Mandataire</label>
+            </div>
+            <div class="mc-field">
+              <label>Part %</label>
+              <input pInputText type="text" inputmode="decimal" [(ngModel)]="m.partPct"
+                     (ngModelChange)="clearMemberError($index, 'partPct')" />
+              @if (m.fieldErrors.partPct) { <small class="field-error">{{ m.fieldErrors.partPct }}</small> }
+            </div>
+            <div class="mc-field">
+              <label>Prestations</label>
+              <input pInputText [(ngModel)]="m.prestations" />
+            </div>
+            @if (!m.isSelf) {
+              <button class="link-btn" (click)="removeMember($index)"><i class="pi pi-trash"></i> Retirer</button>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- Live total footer -->
+      <div class="total-footer" [class.ok]="totalState() === 'ok'" [class.under]="totalState() === 'under' || totalState() === 'empty'" [class.over]="totalState() === 'over'">
+        @if (totalState() === 'ok') {
+          <i class="pi pi-check-circle"></i> Total des parts : 100 %
+        } @else if (totalState() === 'under' || totalState() === 'empty') {
+          <i class="pi pi-exclamation-triangle"></i> Total des parts : {{ totalPct() }} % — il manque {{ formatHundredths(10000 - totalHundredths()) }} %
+        } @else {
+          <i class="pi pi-exclamation-triangle"></i> Total des parts : {{ totalPct() }} % — {{ formatHundredths(totalHundredths() - 10000) }} % de trop
+        }
+      </div>
+      @if (fieldErrors()['parts']) { <small class="field-error">{{ fieldErrors()['parts'] }}</small> }
+    </div>
+
+    <div class="panel-actions">
+      <hydra-button label="Annuler" kind="quiet" (press)="close()" />
+      <hydra-button label="Enregistrer" icon="approve" kind="main" [busy]="saving()" [disabled]="!canSave()" (press)="save()" />
+    </div>
+  </div>
+</p-drawer>

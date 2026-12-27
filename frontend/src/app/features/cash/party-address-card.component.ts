@@ -2,13 +2,13 @@ import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MessageService } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { seen } from '@app/core/edition';
 import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
 import { serverMessage } from '@app/core/services/bank.service';
+import { ButtonComponent } from '@app/shared/ui/button.component';
 
 /** Mirrors tn.hydra.cash.PartyAddressService.Address. */
 export interface PartyAddress { address: string | null; city: string | null; rne: string | null; taxId: string | null; edition?: string | null }
@@ -17,14 +17,14 @@ export interface PartyAddress { address: string | null; city: string | null; rne
 @Component({
   selector: 'app-party-address-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, ButtonModule, DialogModule, InputTextModule],
+  imports: [ButtonComponent, FormsModule, DialogModule, InputTextModule],
   template: `
     @if (data(); as d) {
       <section class="card" aria-label="Adresse et identité">
         <div class="head">
           <h2><i class="pi pi-map-marker" aria-hidden="true"></i> Adresse et identité</h2>
           @if (canEdit && !readOnly()) {
-            <button pButton [label]="empty(d) ? 'Compléter' : 'Modifier'" icon="pi pi-pencil" size="small" [outlined]="true" (click)="open(d)"></button>
+            <hydra-button [label]="empty(d) ? 'Compléter' : 'Modifier'" icon="sign" (press)="open(d)" />
           }
         </div>
         <dl>
@@ -47,15 +47,15 @@ export interface PartyAddress { address: string | null; city: string | null; rne
         <input id="pa-rne" pInputText [(ngModel)]="form.rne" maxlength="40" autocomplete="off" /></div>
       @if (error()) { <p class="bad" role="alert"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> {{ error() }}</p> }
       <div class="actions">
-        <p-button label="Fermer" severity="secondary" [text]="true" (onClick)="visible.set(false)" />
-        <p-button label="Enregistrer" icon="pi pi-check" [loading]="busy()" (onClick)="save()" />
+        <hydra-button label="Fermer" kind="quiet" (press)="visible.set(false)" />
+        <hydra-button label="Enregistrer" icon="approve" kind="main" [busy]="busy()" (press)="save()" />
       </div>
     </p-dialog>
   `,
   styles: [`
     .card { background: var(--hy-surface); border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); padding: var(--hy-3) var(--hy-4); margin: var(--hy-3) 0; }
     .head { display: flex; justify-content: space-between; align-items: center; gap: var(--hy-2); }
-    .head h2 { margin: 0; font-size: 16px; display: flex; gap: var(--hy-2); align-items: center; }
+    .head h2 { margin: 0; font-size: var(--hy-text); display: flex; gap: var(--hy-2); align-items: center; }
     dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--hy-3); margin: var(--hy-3) 0 var(--hy-2); }
     dt { color: var(--hy-ink-2); font-size: var(--hy-text-s); }
     dd { margin: 2px 0 0; font-weight: 600; overflow-wrap: anywhere; }

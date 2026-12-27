@@ -225,7 +225,9 @@
             </ul>
           </section>
         }
-        @case ('contrat') { <section aria-label="Contrat"><app-contract-facts id="ct-facts" [contract]="d.contract.id" [mark]="d" (changed)="load()" />
+        @case ('contrat') { <section aria-label="Contrat">
+          <nav class="jump" aria-label="Aller à">@for (j of jumps; track j.code) { <button type="button" class="link" (click)="goFix(j.code)">{{ j.label }}</button> }</nav>
+          <app-contract-facts id="ct-facts" [contract]="d.contract.id" [mark]="d" (changed)="load()" />
           <app-contract-text id="ct-text" [contract]="d.contract.id" [party]="d.contract.partyId" [mark]="d" />
           <app-contract-proofs id="ct-signed" [contract]="d.contract.id" [mark]="d" (changed)="load()" />
           <app-law-papers id="ct-guarantee" [contract]="d.contract.id" [mark]="d" (changed)="again()" />

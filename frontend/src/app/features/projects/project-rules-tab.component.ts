@@ -1,6 +1,5 @@
 import { Component, Input, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
@@ -13,6 +12,7 @@ import { LoadErrorComponent } from '@app/shared/load-error.component';
 import {
   RoleNeeded, ProjectTemplateConfig, PendingApproval, roleLabel,
 } from '@app/core/models/process.model';
+import { ButtonComponent } from '@app/shared/ui/button.component';
 
 /**
  * ProjectRulesTabComponent — the "Règles" tab on the chantier page.
@@ -21,194 +21,9 @@ import {
  */
 @Component({
     selector: 'app-project-rules-tab',
-    imports: [FormsModule, ButtonModule, InputTextModule, SelectModule, ToggleSwitchModule, DatePickerModule, LoadErrorComponent],
-    template: `
-    <section class="rules-tab">
-      <!-- ═══ 1. Rôles du chantier ═══ -->
-      <div class="block">
-        <h3><i class="pi pi-users"></i> Rôles du chantier</h3>
-        <p class="hint">Pour chaque rôle, choisissez la personne responsable et un remplaçant.
-          Le remplaçant agit quand la personne principale est absente.</p>
-        @if (loadingRoles()) {
-          <div class="loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
-        } @else if (roles().length === 0) {
-          <p class="empty">Aucun rôle défini pour ce chantier.</p>
-        } @else {
-          <table class="rt">
-            <thead><tr><th>Rôle</th><th>Personne</th><th>Remplaçant</th></tr></thead>
-            <tbody>
-              @for (r of roles(); track r.roleCode) {
-                <tr>
-                  <td class="rt-role">{{ roleLabel(r.roleCode) }}</td>
-                  <td>
-                    <p-select [options]="selectOptions(r)" optionValue="userId" optionLabel="label"
-                              [ngModel]="draftMain[r.roleCode]"
-                              (ngModelChange)="draftMain[r.roleCode] = $event; rolesDirty.set(true)"
-                              placeholder="Aucun" [showClear]="true" filter styleClass="rt-select"></p-select>
-                    @if (mainAbsence(r)) {
-                      <div class="absence-info">
-                        <span class="absence-badge">Absent jusqu'au {{ fmtDate(mainAbsence(r)) }}</span>
-                        <button pButton label="Fin d'absence" size="small" severity="warn" [text]="true"
-                                (click)="endAbsence(r.currentAssignee?.userId || null)"></button>
-                      </div>
-                    } @else {
-                      @if (r.currentAssignee?.userId) {
-                        <button pButton label="Marquer absent" size="small" severity="warn" [text]="true"
-                                (click)="openAbsencePicker(r.currentAssignee?.userId || '')"></button>
-                      }
-                    }
-                  </td>
-                  <td>
-                    <p-select [options]="selectOptions(r)" optionValue="userId" optionLabel="label"
-                              [ngModel]="draftSub[r.roleCode]"
-                              (ngModelChange)="draftSub[r.roleCode] = $event; rolesDirty.set(true)"
-                              placeholder="Aucun" [showClear]="true" filter styleClass="rt-select"></p-select>
-                    @if (subAbsence(r)) {
-                      <div class="absence-info">
-                        <span class="absence-badge">Absent jusqu'au {{ fmtDate(subAbsence(r)) }}</span>
-                        <button pButton label="Fin d'absence" size="small" severity="warn" [text]="true"
-                                (click)="endAbsence(r.currentAssignee?.substituteUserId || null)"></button>
-                      </div>
-                    } @else {
-                      @if (r.currentAssignee?.substituteUserId) {
-                        <button pButton label="Marquer absent" size="small" severity="warn" [text]="true"
-                                (click)="openAbsencePicker(r.currentAssignee?.substituteUserId || '')"></button>
-                      }
-                    }
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-          @if (canManage) {
-            <button pButton label="Enregistrer les rôles" icon="pi pi-save"
-                    (click)="saveRoles()" [loading]="savingRoles()" [disabled]="!rolesDirty()"></button>
-          }
-        }
-      </div>
-
-      <!-- ═══ 2. Règles actives ═══ -->
-      <div class="block">
-        <h3><i class="pi pi-sitemap"></i> Règles actives</h3>
-        <p class="hint">Activez les règles d'approbation pour ce chantier. Le seuil (TND) remplace
-          le montant minimum de la règle pour ce chantier.</p>
-        <p class="hint-extra">Une règle désactivée ne s'applique plus à ce chantier.</p>
-        @if (rulesError()) {
-          <app-load-error message="Impossible de charger les règles du chantier." (retry)="loadRules()" />
-        } @else if (loadingRules()) {
-          <div class="loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
-        } @else if (ruleConfigs.length === 0) {
-          <p class="empty">Aucune règle d'entreprise disponible.</p>
-        } @else {
-          @for (cfg of ruleConfigs; track cfg.templateId) {
-            <div class="rule-row">
-              <div class="rule-toggle">
-                <p-toggleswitch [ngModel]="cfg.enabled"
-                                (ngModelChange)="onRuleToggle(cfg, $event)" />
-                <span class="rule-name">{{ cfg.templateName }}</span>
-                <code class="rule-key">{{ cfg.templateKey }}</code>
-              </div>
-              <div class="rule-threshold">
-                <label>Seuil (TND)</label>
-                <input pInputText type="number" [ngModel]="cfg.amountThresholdOverride"
-                       (ngModelChange)="cfg.amountThresholdOverride = toNum($event)"
-                       (change)="saveThreshold(cfg)" placeholder="—" />
-              </div>
-              @if (ruleErrors[cfg.templateKey]) {
-                <div class="rule-error">{{ ruleErrors[cfg.templateKey] }}</div>
-              }
-            </div>
-          }
-        }
-      </div>
-
-      <!-- ═══ 3. En attente ═══ -->
-      <div class="block">
-        <h3><i class="pi pi-clock"></i> En attente</h3>
-        @if (loadingPending()) {
-          <div class="loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
-        } @else if (pendingError()) {
-          <app-load-error message="Impossible de charger les approbations en attente." (retry)="loadPending()" />
-        } @else if (pending().length === 0) {
-          <p class="empty">Aucune approbation en attente pour ce chantier.</p>
-        } @else {
-          <table class="pt">
-            <thead><tr><th>Document</th><th>Étape</th><th>Qui</th><th>Depuis</th></tr></thead>
-            <tbody>
-              @for (p of pending(); track p.stepInstanceId) {
-                <tr [class.late-row]="p.late">
-                  <td>{{ p.subjectLabel ?? '—' }}
-                    @if (p.subjectAmount != null) { <span class="amt">{{ p.subjectAmount }} TND</span> }
-                  </td>
-                  <td>{{ p.stepName }}</td>
-                  <td>{{ p.assigneeName ?? roleLabel(p.assigneeRole) }}</td>
-                  <td [class.late-text]="p.late">
-                    {{ p.daysWaiting ?? 0 }} jour(s)
-                    @if (p.late) { <i class="pi pi-exclamation-triangle" title="En retard"></i> }
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        }
-      </div>
-
-      <!-- Absence date picker dialog -->
-      @if (absencePickerUserId()) {
-        <div class="absence-overlay" (click)="absencePickerUserId.set(null)">
-          <div class="absence-dialog" (click)="$event.stopPropagation()">
-            <h4>Marquer absent</h4>
-            <p-datepicker [(ngModel)]="absenceDate" [minDate]="today" dateFormat="dd/mm/yy"
-                          placeholder="Choisir une date" [inline]="true" />
-            <div class="absence-actions">
-              <button pButton label="Annuler" severity="secondary" [text]="true"
-                      (click)="absencePickerUserId.set(null)"></button>
-              <button pButton label="Confirmer" severity="warn"
-                      (click)="confirmAbsence()" [disabled]="!absenceDate"></button>
-            </div>
-            @if (absenceError()) {
-              <div class="absence-error">{{ absenceError() }}</div>
-            }
-          </div>
-        </div>
-      }
-    </section>
-  `,
-    styles: [`
-    .rules-tab { display: flex; flex-direction: column; gap: 20px; padding: 4px 0; }
-    .block { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px 18px; }
-    h3 { margin: 0 0 6px; font-size: 15px; color: #0f172a; display: inline-flex; align-items: center; gap: 8px;
-         i { color: #7c3aed; } }
-    .hint { font-size: 12px; color: #64748b; margin: 0 0 12px; }
-    .hint-extra { font-size: 12px; color: #94a3b8; margin: 0 0 12px; font-style: italic; }
-    .empty { color: #94a3b8; font-size: 13px; }
-    .loading { color: #64748b; padding: 8px 0; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th { text-align: left; color: #64748b; font-weight: 600; padding: 6px 8px; border-bottom: 1px solid #e2e8f0; }
-    td { padding: 8px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
-    .rt-role { font-weight: 600; color: #0f172a; }
-    .rt-select { min-width: 180px; }
-    .absence-info { margin-top: 4px; display: flex; align-items: center; gap: 6px; }
-    .absence-badge { font-size: 11px; color: #d97706; font-weight: 600; background: #fffbeb; padding: 2px 6px; border-radius: 4px; }
-    .rule-row { display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      padding: 10px 0; border-bottom: 1px solid #f1f5f9; flex-wrap: wrap; }
-    .rule-toggle { display: flex; align-items: center; gap: 10px; }
-    .rule-name { font-weight: 600; color: #0f172a; }
-    .rule-key { font-size: 10px; color: #94a3b8; }
-    .rule-threshold { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #64748b;
-      input { width: 90px; } }
-    .rule-error { width: 100%; color: #dc2626; font-size: 12px; margin-top: 4px; }
-    .late-row { background: #fef2f2; }
-    .late-text { color: #dc2626; font-weight: 700; }
-    .amt { color: #0d9488; font-weight: 600; margin-left: 4px; }
-    .absence-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.4);
-      z-index: 999; display: flex; align-items: center; justify-content: center; }
-    .absence-dialog { background: #fff; border-radius: 12px; padding: 20px; min-width: 320px;
-      h4 { margin: 0 0 12px; color: #0f172a; } }
-    .absence-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
-    .absence-error { color: #dc2626; font-size: 12px; margin-top: 8px; }
-    @media (max-width: 640px) { .rule-row { flex-direction: column; align-items: flex-start; } }
-  `]
+    imports: [ButtonComponent, FormsModule, InputTextModule, SelectModule, ToggleSwitchModule, DatePickerModule, LoadErrorComponent],
+    templateUrl: './project-rules-tab.component.html',
+    styleUrl: './project-rules-tab.component.scss'
 })
 export class ProjectRulesTabComponent implements OnInit {
   @Input({ required: true }) projectId!: string;

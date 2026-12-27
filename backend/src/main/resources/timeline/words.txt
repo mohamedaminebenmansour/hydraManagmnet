@@ -395,6 +395,8 @@ advance_amount = Avance | money
 advance_recovery_rate = Remboursement de l'avance | percent
 accept_days = Délai de réponse du client (jours) | number
 final_acceptance_on = Réception définitive | date
+provisional_acceptance_on = Réception provisoire | date
+warranty_months = Délai de garantie (mois) | number
 retention_on = Retenue de garantie attendue le | date
 pay_days = Délai de paiement du client (jours) | number
 
@@ -587,6 +589,15 @@ rate = Taux par an | percent
 cancelled_at = Retiré le | time
 cancelled_by = Retiré par | ref:app_user
 
+[dated_paper] Papier à renouveler (title = who)
+kind = Papier | INSURANCE:Assurance, TAX:Attestation fiscale, SOCIAL:Attestation CNSS, APPROVAL:Agrément de l'entreprise, MACHINE:Visite d'un engin, PERMIT:Autorisation, OTHER:Autre papier
+who = De qui
+reference = Numéro
+ends_on = Finit le | date
+remind_days = Prévenir avant (jours) | number
+note = Note
+closed_at = Plus suivi depuis le | time
+
 [let_letter] Courrier
 direction = Sens | OUT:Envoyé, IN:Reçu
 dated_on = Daté du | date
@@ -719,6 +730,7 @@ article_id = Article | ref:project_article
 fuel_litres = Gasoil (litres) | number
 contract_id = Équipe de | ref:sub_contract
 lent_contract_id = Prêté à | ref:sub_contract
+named = -
 
 [site_request] Demande du chantier (title = what)
 kind = Type | MATERIAL:Matériel, MACHINE:Engin, PEOPLE:Personnes, OTHER:Autre chose
@@ -821,6 +833,61 @@ team_id = -
 position = -
 resource_id = Métier | ref:site_resource
 quantity = Nombre | number
+
+[site_day_worker] Personne (title = worker_id)
+day_id = -
+worker_id = Personne | ref:site_worker
+resource_id = Métier | ref:site_resource
+mark = Présence | PRESENT:Présent, HALF:Demi-journée, ABSENT:Absent
+hours = Heures | number
+article_id = Article | ref:project_article
+
+[site_worker] Personne de nos équipes
+resource_id = Métier | ref:site_resource
+archived_at = Retirée le | time
+erased_at = Nom effacé le | time
+
+[crew_week_check] Semaine vérifiée
+week = Semaine du | date
+checked_by = Vérifiée par | ref:app_user
+checked_at = Vérifiée le | time
+
+[site_meeting] Réunion de chantier (title = held_on)
+held_on = Réunion du | date
+present = Présents
+notes = Notes
+
+[site_meeting_decision] Décision de réunion (title = what)
+meeting_id = -
+what = Décision
+user_id = Qui | ref:app_user
+outside = Qui, hors de la société
+due_on = Pour le | date
+ticket_id = -
+done_at = Fait le | time
+done_by = Dit fait par | ref:app_user
+
+[site_week_task] Travail de la semaine (title = what)
+week = Semaine du | date
+what = Travail
+article_id = Article | ref:project_article
+team_id = Équipe | ref:site_team
+contract_id = Sous-traitant | ref:sub_contract
+days = -
+quantity = Quantité prévue | number
+uom = Unité
+missing = Il manque
+missing_by = Qui s'en occupe | ref:app_user
+result = Résultat | DONE:Fait, PART:En partie, NOT:Pas fait
+cause = Cause
+result_by = Répondu par | ref:app_user
+result_at = Répondu le | time
+copied_from = -
+
+[crew_setting] Noms de nos employés
+names = HYDRA garde les noms | bool
+changed_by = Changé par | ref:app_user
+changed_at = Changé le | time
 
 [site_day_condition] Condition (title = condition_id)
 day_id = -
@@ -1108,11 +1175,11 @@ cancelled_by = Annulé par | ref:app_user
 cancelled_at = Annulé le | time
 
 [company_start_mark] Mise en route (title = item)
-item = Ligne | RATES:Taux relus avec le comptable, MONEY:Rien à reprendre pour l'argent, SITE:Pas de chantier à reprendre, CONTRACTS:Pas de contrat en cours, SUPPLIERS:Pas de fournisseur à reprendre, PAGE:Rangée de l'accueil
+item = Ligne | RATES:Taux relus avec le comptable, MONEY:Rien à reprendre pour l'argent, SITE:Pas de chantier à reprendre, CONTRACTS:Pas de contrat en cours, SUPPLIERS:Pas de fournisseur à reprendre, PAGE:Rangée de l'accueil, MENU_ALL:Voit toutes les pages
 reason = Texte
 
 [control_rule] Contrôle (title = code)
-code = Contrôle | TEST_MISSING:Essai manquant, ATTACHMENT_UNSIGNED:Attachement non signé, SIGNED_DIFFERENT:Quantité différente du papier signé, SIGNED_OTHER_NAME:Signé au nom d'une autre entreprise, SUB_NOT_SIGNED:Contrat pas signé, SUB_APPROVAL:Accord de l'acheteur public, SUB_CLAUSES:Clauses absentes, SUB_PAYEE_CERTIFIES:Celui qui est payé certifie, SUB_PRICE_RULE:Prix du sous-traitant, ORDER_SUPPLIER:Commande sans fournisseur, ORDER_PRICE:Ligne sans prix, ORDER_APPROVER:Commande sans visa, ORDER_DUPLICATE:Commande en double, ORDER_OVER_MARKET:Plus que le besoin du chantier, BILL_OVER:Plus que le marché, SUB_INVOICE_GAP:Facture différente de la situation, SUB_NO_INVOICE:Payer sans la facture, SUB_GUARANTEE:Payer sans réponse sur la garantie, SUB_WORKERS_PAID:Ses ouvriers sont-ils payés ?, DELIVERY_INVOICED:Réception annulée après la facture, DELIVERY_TO_CONFIRM:Livraison pas confirmée, INVOICE_CLOSED_MONTH:Facture d'un mois clôturé, PAY_SAME:Paiement qui ressemble à un autre, PAY_CHEQUE:Chèque déjà utilisé, PAY_CASH:Trop d'espèces, SITE_OVER:Plus que le bordereau, SITE_TWICE:Saisie déjà faite, SUB_CONTESTED:Il conteste une ligne, SUB_NOT_ANSWERED:Relevé sans réponse, SUB_MATERIAL_LEFT:Matériel pas expliqué, MACHINE_HOURS:Heures d'engin pas sur les fiches, MACHINE_NOT_NAMED:Engin loué pas nommé
+code = Contrôle | TEST_MISSING:Essai manquant, ATTACHMENT_UNSIGNED:Attachement non signé, SIGNED_DIFFERENT:Quantité différente du papier signé, SIGNED_OTHER_NAME:Signé au nom d'une autre entreprise, SUB_NOT_SIGNED:Contrat pas signé, SUB_APPROVAL:Accord de l'acheteur public, SUB_CLAUSES:Clauses absentes, SUB_PAYEE_CERTIFIES:Celui qui est payé certifie, SUB_PRICE_RULE:Prix du sous-traitant, ORDER_SUPPLIER:Commande sans fournisseur, ORDER_PRICE:Ligne sans prix, ORDER_APPROVER:Commande sans visa, ORDER_NOT_AGREED:Matériel pas accepté par le client, ORDER_DUPLICATE:Commande en double, ORDER_OVER_MARKET:Plus que le besoin du chantier, BILL_OVER:Plus que le marché, SUB_INVOICE_GAP:Facture différente de la situation, SUB_NO_INVOICE:Payer sans la facture, SUB_GUARANTEE:Payer sans réponse sur la garantie, SUB_WORKERS_PAID:Ses ouvriers sont-ils payés ?, DELIVERY_INVOICED:Réception annulée après la facture, DELIVERY_TO_CONFIRM:Livraison pas confirmée, INVOICE_CLOSED_MONTH:Facture d'un mois clôturé, PAY_SAME:Paiement qui ressemble à un autre, PAY_CHEQUE:Chèque déjà utilisé, PAY_CASH:Trop d'espèces, SITE_OVER:Plus que le bordereau, SITE_TWICE:Saisie déjà faite, SUB_CONTESTED:Il conteste une ligne, SUB_NOT_ANSWERED:Relevé sans réponse, SUB_MATERIAL_LEFT:Matériel pas expliqué, MACHINE_HOURS:Heures d'engin pas sur les fiches, MACHINE_NOT_NAMED:Engin loué pas nommé
 mode = Ce que fait HYDRA | OFF:Rien, WARN:Prévient, REASON:Demande un motif, BLOCK:Bloque
 from_amount = À partir de | money
 limit_value = Limite | number
@@ -1127,7 +1194,7 @@ can_approve = Approuver | bool
 can_delete = Supprimer | bool
 
 [company_list_item] Liste de l'entreprise (title = label)
-list = Liste | TEST:Essais, CLAUSE:Clauses des contrats, LOSS_CAUSE:Causes de perte de matériel, EXTRA_CAUSE:Causes de travail en plus, BRAND_REASON:Raisons d'une marque imposée
+list = Liste | TEST:Essais, CLAUSE:Clauses des contrats, LOSS_CAUSE:Causes de perte de matériel, EXTRA_CAUSE:Causes de travail en plus, WEEK_CAUSE:Causes d'un travail pas fait, BRAND_REASON:Raisons d'une marque imposée
 label = Nom
 words = Mots reconnus
 sort_order = -
@@ -1192,6 +1259,15 @@ min_value = Minimum | number
 max_value = Maximum | number
 sort_order = -
 stopped_at = Retirée le | time
+
+[material_approval] Agrément de matériel (title = item_id)
+item_id = Matériel | ref:stock_item
+brand = Marque ou fournisseur
+reference = Dossier
+sent_on = Envoyé au client le | date
+answer = Réponse du client | ACCEPTED:Accepté, NOTED:Accepté avec remarques, REFUSED:Refusé
+answered_on = Réponse le | date
+note = Remarque
 
 [item_need] Besoin du chantier (title = item_id)
 project_id = -

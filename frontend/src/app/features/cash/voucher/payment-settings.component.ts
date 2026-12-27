@@ -1,9 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { PAYMENT_MODE_OPTIONS } from '@app/core/models/cash.model';
@@ -11,6 +9,8 @@ import { BON_BLOCKS, PROOF_OPTIONS, PayMode, PaySettings, settingsProblem } from
 import { serverMessage } from '@app/core/services/bank.service';
 import { VoucherService } from '@app/core/services/voucher.service';
 import { FieldsEditorComponent } from './fields-editor.component';
+import { ButtonComponent } from '@app/shared/ui/button.component';
+import { PageComponent } from '@app/shared/ui/page.component';
 
 /** An empty footer is the same as none. */
 const print = (s: PaySettings) => JSON.stringify({ ...s, footer: s.footer || null });
@@ -22,26 +22,20 @@ const print = (s: PaySettings) => JSON.stringify({ ...s, footer: s.footer || nul
 @Component({
     selector: 'app-payment-settings',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [FormsModule, RouterLink, ButtonModule, InputTextModule, SelectModule, FieldsEditorComponent],
+    imports: [PageComponent, ButtonComponent, FormsModule, InputTextModule, SelectModule, FieldsEditorComponent],
     template: `
-    <section class="page">
-      <header class="head">
-        <div>
-          <a [routerLink]="'/tresorerie/bons'"><i class="pi pi-angle-left" aria-hidden="true"></i> Bons pour paiement</a>
-          <h1><i class="pi pi-sliders-h" aria-hidden="true"></i> Modes de paiement et modèle du bon</h1>
-          <p>Les bons déjà créés ne changent pas.</p>
-        </div>
+    <hydra-page class="page" title="Modes de paiement et modèle du bon" sub="Les bons déjà créés ne changent pas.">
+        <ng-container ngProjectAs="[action]">
+          <hydra-button label="Bons pour paiement" icon="back" kind="quiet" link="/tresorerie/bons" />
         @if (s()) {
           <div class="btns">
-            <button pButton type="button" label="Voir un exemple" icon="pi pi-file-pdf" [outlined]="true" [loading]="opening()"
-                    [disabled]="dirty()" (click)="sample()"></button>
-            <button pButton type="button" label="Enregistrer" icon="pi pi-save" [loading]="saving()" [disabled]="!dirty() || !!problem()"
-                    (click)="save()"></button>
+            <hydra-button label="Voir un exemple" icon="pdf" [busy]="opening()" [disabled]="dirty()" (press)="sample()" />
+            <hydra-button label="Enregistrer" icon="save" kind="main" [busy]="saving()" [disabled]="!dirty() || !!problem()" (press)="save()" />
           </div>
         }
-      </header>
+        </ng-container>
       @if (error()) {
-        <p class="warn">Réglages indisponibles. <button pButton type="button" label="Réessayer" size="small" [text]="true" (click)="load()"></button></p>
+        <p class="warn">Réglages indisponibles. <hydra-button label="Réessayer" kind="quiet" (press)="load()" /></p>
       }
       @if (s(); as x) {
         @if (dirty() && problem(); as p) { <p class="warn"><i class="pi pi-info-circle" aria-hidden="true"></i> {{ p }}</p> }
@@ -52,7 +46,7 @@ const print = (s: PaySettings) => JSON.stringify({ ...s, footer: s.footer || nul
           <details class="mode" [class.off]="!m.active" [open]="!m.id">
             <summary>
               <strong>{{ m.label || 'Nouveau mode' }}</strong>
-              <span class="muted">{{ proofLabel(m) }} · {{ m.fields.length }} champ(s)</span>
+              <span class="muted">{{ proofLabel(m) }} · {{ m.fields.length }} {{ m.fields.length > 1 ? 'champs' : 'champ' }}</span>
               @if (!m.active) { <span class="tag">Masqué</span> }
             </summary>
             <div class="grid">
@@ -69,17 +63,16 @@ const print = (s: PaySettings) => JSON.stringify({ ...s, footer: s.footer || nul
             <h3>Champs à remplir</h3>
             <app-fields-editor [fields]="m.fields" (fieldsChange)="setMode($index, { fields: $event })" />
             <div class="btns">
-              <button pButton type="button" label="Monter" icon="pi pi-arrow-up" size="small" [text]="true" [disabled]="$first" (click)="move($index)"></button>
+              <hydra-button label="Monter" icon="pay" kind="quiet" [disabled]="$first" (press)="move($index)" />
               @if (m.id) {
-                <button pButton type="button" [label]="m.active ? 'Masquer' : 'Afficher'" [icon]="m.active ? 'pi pi-eye-slash' : 'pi pi-eye'"
-                        size="small" [text]="true" (click)="setMode($index, { active: !m.active })"></button>
+                <hydra-button [label]="m.active ? 'Masquer' : 'Afficher'" [icon]="m.active ? 'private' : 'read'" kind="quiet" (press)="setMode($index, { active: !m.active })" />
               } @else {
-                <button pButton type="button" label="Retirer" icon="pi pi-trash" size="small" severity="danger" [text]="true" (click)="drop($index)"></button>
+                <hydra-button label="Retirer" icon="remove" kind="quiet" (press)="drop($index)" />
               }
             </div>
           </details>
         }
-        <button pButton type="button" label="Ajouter un mode de paiement" icon="pi pi-plus" [outlined]="true" (click)="addMode()"></button>
+        <hydra-button label="Ajouter un mode de paiement" icon="add" (press)="addMode()" />
 
         <h2>Champs de tous les bons</h2>
         <p class="muted">Exemple : code analytique, service, n° de marché.</p>
@@ -101,29 +94,27 @@ const print = (s: PaySettings) => JSON.stringify({ ...s, footer: s.footer || nul
         </fieldset>
         <p class="muted">Le numéro, la date, le montant, le bénéficiaire, le projet et les visas sont toujours imprimés.</p>
       }
-    </section>
+    </hydra-page>
   `,
     styles: [`
     .page { display: flex; flex-direction: column; gap: 10px; max-width: 960px; }
-    .page > button { align-self: flex-start; }
-    .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
-    .head a { color: #0f766e; text-decoration: none; font-weight: 600; font-size: 14px; }
-    h1 { margin: 4px 0; font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
-    h2 { margin: 16px 0 0; font-size: 17px; }
-    h3 { margin: 12px 0 2px; font-size: 14px; }
-    .head p, .muted { margin: 0; color: #64748b; font-size: 14px; }
-    .btns { display: flex; gap: 8px; flex-wrap: wrap; }
-    .warn { margin: 0; color: #b45309; font-weight: 600; }
-    .mode { border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; padding: 10px 14px; }
-    .mode.off { background: #f8fafc; }
-    .mode.off strong { color: #64748b; }
+    .page > hydra-button { align-self: flex-start; }
+    .head a { color: var(--hy-brand-strong); text-decoration: none; font-weight: 600; font-size: var(--hy-text); }
+    h2 { margin: var(--hy-4) 0 0; font-size: var(--hy-text-l); }
+    h3 { margin: var(--hy-3) 0 2px; font-size: var(--hy-text); }
+    .head p, .muted { margin: 0; color: var(--hy-ink-2); font-size: var(--hy-text); }
+    .btns { display: flex; gap: var(--hy-2); flex-wrap: wrap; }
+    .warn { margin: 0; color: var(--hy-wait); font-weight: 600; }
+    .mode { border: 1px solid var(--hy-line); border-radius: var(--hy-r); background: var(--hy-surface); padding: 10px 14px; }
+    .mode.off { background: var(--hy-ground); }
+    .mode.off strong { color: var(--hy-ink-2); }
     summary { cursor: pointer; }
     summary .muted { margin-inline-start: 10px; }
-    .tag { margin-inline-start: 10px; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #e2e8f0; color: #475569; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 10px; }
-    .grid label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; color: #475569; }
+    .tag { margin-inline-start: 10px; font-size: var(--hy-text-s); font-weight: 700; padding: 2px var(--hy-2); border-radius: 999px; background: var(--hy-line); color: var(--hy-ink-2); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--hy-3); margin-top: 10px; }
+    .grid label { display: flex; flex-direction: column; gap: var(--hy-1); font-size: var(--hy-text-s); font-weight: 600; color: var(--hy-ink-2); }
     fieldset { border: 0; padding: 0; margin: 6px 0 0; display: flex; gap: 6px 18px; flex-wrap: wrap; }
-    legend { font-size: 13px; font-weight: 600; color: #475569; margin-bottom: 4px; }
+    legend { font-size: var(--hy-text-s); font-weight: 600; color: var(--hy-ink-2); margin-bottom: var(--hy-1); }
     .chk { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; }
     :host ::ng-deep .w-100 { width: 100%; }
   `]

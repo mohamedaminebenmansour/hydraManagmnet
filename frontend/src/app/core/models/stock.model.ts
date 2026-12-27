@@ -45,19 +45,6 @@ export interface StockLocation {
   active: boolean;
 }
 
-export interface BalanceRow {
-  itemId: string;
-  itemName: string;
-  itemCode?: string | null;
-  uom: string;
-  locationId: string;
-  locationName: string;
-  locationType: StockLocationType;
-  projectId?: string | null;
-  projectName?: string | null;
-  qty: number;
-}
-
 export interface OrgBalanceRow {
   itemId: string;
   itemName: string;
@@ -89,13 +76,6 @@ export interface StockMove {
   linkedDocCount?: number;
   bcLineId?: string | null;
   blLineId?: string | null;
-}
-
-export interface MovePage {
-  items: StockMove[];
-  total: number;
-  page: number;
-  size: number;
 }
 
 export interface LinkedDocument {
@@ -162,23 +142,23 @@ export interface MoveTypeVisual {
  */
 export const STOCK_MOVE_TYPE_VISUAL: Record<StockMoveType, MoveTypeVisual> = {
   IN: {
-    icon: 'pi-arrow-circle-down', color: '#16a34a', soft: '#f0fdf4',
+    icon: 'pi-arrow-circle-down', color: 'var(--hy-ok)', soft: 'var(--hy-ok-soft)',
     label: 'Entrée', verb: 'Réceptionner', direction: 'in',
   },
   OUT: {
-    icon: 'pi-arrow-circle-up', color: '#dc2626', soft: '#fef2f2',
+    icon: 'pi-arrow-circle-up', color: 'var(--hy-bad)', soft: 'var(--hy-bad-soft)',
     label: 'Sortie', verb: 'Sortir', direction: 'out',
   },
   DIRECT_USE: {
-    icon: 'pi-bolt', color: '#ea580c', soft: '#fff7ed',
+    icon: 'pi-bolt', color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)',
     label: 'Consommation chantier', verb: 'Consommer', direction: 'out',
   },
   TRANSFER: {
-    icon: 'pi-arrows-h', color: '#0891b2', soft: '#ecfeff',
+    icon: 'pi-arrows-h', color: 'var(--hy-brand)', soft: 'var(--hy-brand-soft)',
     label: 'Transfert', verb: 'Transférer', direction: 'move',
   },
   ADJUST: {
-    icon: 'pi-sliders-h', color: '#7c3aed', soft: '#f5f3ff',
+    icon: 'pi-sliders-h', color: 'var(--hy-info)', soft: 'var(--hy-info-soft)',
     label: 'Ajustement', verb: 'Ajuster', direction: 'adjust',
   },
 };
@@ -196,9 +176,9 @@ export interface LocationTypeVisual {
 }
 
 export const STOCK_LOCATION_TYPE_VISUAL: Record<StockLocationType, LocationTypeVisual> = {
-  CENTRAL: { icon: 'pi-building',   color: '#b45309', soft: '#fffbeb', label: 'Dépôt central' },
-  HOLDER:  { icon: 'pi-user', color: '#b45309', soft: '#fffbeb', label: 'Chez un sous-traitant' },
-  SITE:    { icon: 'pi-briefcase', color: '#0d9488', soft: '#f0fdfa', label: 'Chantier' },
+  CENTRAL: { icon: 'pi-building',   color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)', label: 'Dépôt central' },
+  HOLDER:  { icon: 'pi-user', color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)', label: 'Chez un sous-traitant' },
+  SITE:    { icon: 'pi-briefcase', color: 'var(--hy-brand)', soft: 'var(--hy-brand-soft)', label: 'Chantier' },
 };
 
 export function locationTypeVisual(t: StockLocationType | string | null | undefined): LocationTypeVisual {
@@ -239,12 +219,12 @@ export function stockLevelVisual(
 ): StockLevelVisual {
   const q = Number(qty ?? 0);
   if (q === 0) {
-    return { level: 'zero', color: '#dc2626', soft: '#fef2f2', label: 'Rupture', icon: 'pi-times-circle' };
+    return { level: 'zero', color: 'var(--hy-bad)', soft: 'var(--hy-bad-soft)', label: 'Rupture', icon: 'pi-times-circle' };
   }
   if (q <= threshold) {
-    return { level: 'low', color: '#ea580c', soft: '#fff7ed', label: 'Faible', icon: 'pi-exclamation-triangle' };
+    return { level: 'low', color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)', label: 'Faible', icon: 'pi-exclamation-triangle' };
   }
-  return { level: 'ok', color: '#16a34a', soft: '#f0fdf4', label: 'En stock', icon: 'pi-check-circle' };
+  return { level: 'ok', color: 'var(--hy-ok)', soft: 'var(--hy-ok-soft)', label: 'En stock', icon: 'pi-check-circle' };
 }
 
 // ── Helpers ────────────────────────────────────────────────────────────────
@@ -323,21 +303,6 @@ export function mapLocation(raw: any): StockLocation {
   };
 }
 
-export function mapBalanceRow(raw: any): BalanceRow {
-  return {
-    itemId: String(raw?.itemId ?? raw?.item_id ?? ''),
-    itemName: String(raw?.itemName ?? raw?.item_name ?? '—'),
-    itemCode: raw?.itemCode ?? raw?.item_code ?? null,
-    uom: String(raw?.uom ?? ''),
-    locationId: String(raw?.locationId ?? raw?.location_id ?? ''),
-    locationName: String(raw?.locationName ?? raw?.location_name ?? '—'),
-    locationType: String(raw?.locationType ?? raw?.location_type ?? 'SITE').toUpperCase() as StockLocationType,
-    projectId: raw?.projectId ?? raw?.project_id ?? null,
-    projectName: raw?.projectName ?? raw?.project_name ?? null,
-    qty: Number(raw?.qty ?? 0),
-  };
-}
-
 export function mapOrgBalanceRow(raw: any): OrgBalanceRow {
   return {
     itemId: String(raw?.itemId ?? raw?.item_id ?? ''),
@@ -370,16 +335,6 @@ export function mapMove(raw: any): StockMove {
     createdByName: raw?.createdByName ?? raw?.created_by_name ?? null,
     createdAt: raw?.createdAt ?? raw?.created_at ?? null,
     linkedDocCount: raw?.linkedDocCount ?? raw?.linked_doc_count ?? null,
-  };
-}
-
-export function mapMovePage(raw: any): MovePage {
-  const items = Array.isArray(raw?.items) ? raw.items.map(mapMove) : [];
-  return {
-    items,
-    total: Number(raw?.total ?? items.length ?? 0),
-    page: Number(raw?.page ?? 0),
-    size: Number(raw?.size ?? items.length ?? 50),
   };
 }
 
@@ -476,12 +431,12 @@ export interface BonLivraisonLine {
 
 // BC status → French label + color
 export const BC_STATUS_VISUAL: Record<string, { label: string; color: string; soft: string; icon: string }> = {
-  DRAFT:     { label: 'Brouillon',   color: '#64748b', soft: '#f1f5f9', icon: 'pi-pencil' },
+  DRAFT:     { label: 'Brouillon',   color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)', icon: 'pi-pencil' },
   // F7 (D135): waits for its visas (from the threshold).
-  PENDING_APPROVAL: { label: 'En visa', color: '#d97706', soft: '#fffbeb', icon: 'pi-hourglass' },
-  CONFIRMED: { label: 'Confirmé',    color: '#16a34a', soft: '#f0fdf4', icon: 'pi-check-circle' },
-  CANCELLED: { label: 'Annulé',       color: '#dc2626', soft: '#fef2f2', icon: 'pi-ban' },
-  CLOSED:    { label: 'Clôturé',      color: '#7c3aed', soft: '#f5f3ff', icon: 'pi-lock' },
+  PENDING_APPROVAL: { label: 'En visa', color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)', icon: 'pi-hourglass' },
+  CONFIRMED: { label: 'Confirmé',    color: 'var(--hy-ok)', soft: 'var(--hy-ok-soft)', icon: 'pi-check-circle' },
+  CANCELLED: { label: 'Annulé',       color: 'var(--hy-bad)', soft: 'var(--hy-bad-soft)', icon: 'pi-ban' },
+  CLOSED:    { label: 'Clôturé',      color: 'var(--hy-info)', soft: 'var(--hy-info-soft)', icon: 'pi-lock' },
 };
 
 export function bcStatusVisual(status: string | null | undefined) {
@@ -491,9 +446,9 @@ export function bcStatusVisual(status: string | null | undefined) {
 
 // BL status → French label + color
 export const BL_STATUS_VISUAL: Record<string, { label: string; color: string; soft: string; icon: string }> = {
-  DRAFT:     { label: 'Brouillon',   color: '#64748b', soft: '#f1f5f9', icon: 'pi-pencil' },
-  POSTED:    { label: 'Réceptionné', color: '#16a34a', soft: '#f0fdf4', icon: 'pi-check-circle' },
-  CANCELLED: { label: 'Annulé',       color: '#dc2626', soft: '#fef2f2', icon: 'pi-ban' },
+  DRAFT:     { label: 'Brouillon',   color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)', icon: 'pi-pencil' },
+  POSTED:    { label: 'Réceptionné', color: 'var(--hy-ok)', soft: 'var(--hy-ok-soft)', icon: 'pi-check-circle' },
+  CANCELLED: { label: 'Annulé',       color: 'var(--hy-bad)', soft: 'var(--hy-bad-soft)', icon: 'pi-ban' },
 };
 
 export function blStatusVisual(status: string | null | undefined) {
@@ -643,9 +598,9 @@ export interface FactureLine {
 }
 
 export const FACTURE_STATUS_VISUAL: Record<string, { label: string; color: string; soft: string; icon: string }> = {
-  DRAFT:     { label: 'Brouillon',   color: '#64748b', soft: '#f1f5f9', icon: 'pi-pencil' },
-  VALIDATED: { label: 'Validée',     color: '#16a34a', soft: '#f0fdf4', icon: 'pi-check-circle' },
-  CANCELLED: { label: 'Annulée',      color: '#dc2626', soft: '#fef2f2', icon: 'pi-ban' },
+  DRAFT:     { label: 'Brouillon',   color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)', icon: 'pi-pencil' },
+  VALIDATED: { label: 'Validée',     color: 'var(--hy-ok)', soft: 'var(--hy-ok-soft)', icon: 'pi-check-circle' },
+  CANCELLED: { label: 'Annulée',      color: 'var(--hy-bad)', soft: 'var(--hy-bad-soft)', icon: 'pi-ban' },
 };
 
 export function factureStatusVisual(status: string | null | undefined) {

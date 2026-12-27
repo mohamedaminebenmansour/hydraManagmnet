@@ -98,10 +98,10 @@ export function missingLabel(missing: readonly string[]): string {
 
 export function voucherLook(state: string): StatusLook {
   switch (state) {
-    case 'PAID': return { label: 'Payé', icon: 'pi-check-circle', color: '#15803d', soft: '#f0fdf4' };
-    case 'REFUSED': return { label: 'Refusé', icon: 'pi-times-circle', color: '#b91c1c', soft: '#fef2f2' };
-    case 'CANCELLED': return { label: 'Annulé', icon: 'pi-ban', color: '#475569', soft: '#f1f5f9' };
-    default: return { label: 'À valider', icon: 'pi-clock', color: '#b45309', soft: '#fffbeb' };
+    case 'PAID': return { label: 'Payé', icon: 'pi-check-circle', color: 'var(--hy-ok)', soft: 'var(--hy-ok-soft)' };
+    case 'REFUSED': return { label: 'Refusé', icon: 'pi-times-circle', color: 'var(--hy-bad)', soft: 'var(--hy-bad-soft)' };
+    case 'CANCELLED': return { label: 'Annulé', icon: 'pi-ban', color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)' };
+    default: return { label: 'À valider', icon: 'pi-clock', color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)' };
   }
 }
 

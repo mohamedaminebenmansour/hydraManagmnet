@@ -17,7 +17,7 @@ import java.util.UUID;
 @Service
 public class CompanyLists {
 
-    public enum Kind { TEST, CLAUSE, LOSS_CAUSE, EXTRA_CAUSE, BRAND_REASON }
+    public enum Kind { TEST, CLAUSE, LOSS_CAUSE, EXTRA_CAUSE, BRAND_REASON, WEEK_CAUSE }
 
     /** id null: a value of the first day, before the company opened its list. */
     public record Item(UUID id, String label, String words, boolean stopped) {}
@@ -38,6 +38,10 @@ public class CompanyLists {
 
     private static final List<Item> BRAND_REASONS = List.of(first("Imposée par le cahier des charges du client", null), first("Non interchangeable avec une autre marque", null),
             first("Garantie, certification ou réception", null), first("Dimensions ou raccordement particuliers", null));
+
+    /** T235: why a work promised for the week was not done. */
+    private static final List<Item> WEEK_CAUSES = List.of(first("Matériel pas livré", null), first("Engin en panne", null), first("Pluie", null), first("Travail d'avant pas fini", null), first("Personnes absentes", null),
+            first("Accès ou autorisation", null), first("Plan ou réponse attendue", null), first("Trop prévu", null));
 
     private final JdbcTemplate jdbc;
     private final EventLogService audit;
@@ -93,7 +97,7 @@ public class CompanyLists {
     }
 
     private static List<Item> firstDay(Kind kind) {
-        return switch (kind) { case TEST -> TESTS; case CLAUSE -> CLAUSES; case LOSS_CAUSE -> LOSS_CAUSES; case EXTRA_CAUSE -> EXTRA_CAUSES; case BRAND_REASON -> BRAND_REASONS; };
+        return switch (kind) { case TEST -> TESTS; case CLAUSE -> CLAUSES; case LOSS_CAUSE -> LOSS_CAUSES; case EXTRA_CAUSE -> EXTRA_CAUSES; case BRAND_REASON -> BRAND_REASONS; case WEEK_CAUSE -> WEEK_CAUSES; };
     }
 
     private static Item first(String label, String words) {

@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signa
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { Subscription } from 'rxjs';
 import { serverMessage } from '@app/core/services/bank.service';
@@ -17,6 +16,7 @@ import { GridColumn, GridComponent } from '@app/shared/list/grid.component';
 import { ListQuery, emptyQuery, fromParams, toApiParams, toParams } from '@app/shared/list/list-query';
 import { PageComponent } from '@app/shared/ui/page.component';
 import { PayableTabsComponent } from './payable-tabs.component';
+import { ButtonComponent } from '@app/shared/ui/button.component';
 
 /**
  * V1.3 (T13, D143) — « Sans facture »: suppliers paid (or being paid) before their invoice arrived. A click on a line
@@ -25,7 +25,7 @@ import { PayableTabsComponent } from './payable-tabs.component';
 @Component({
     selector: 'app-uninvoiced',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [RouterLink, ButtonModule, DialogModule, FilterBarComponent, GridComponent, PageComponent, PayableTabsComponent],
+    imports: [ButtonComponent, RouterLink, DialogModule, FilterBarComponent, GridComponent, PageComponent, PayableTabsComponent],
     template: `
     <hydra-page title="Payé sans facture" sub="Paiements à des fournisseurs dont la facture manque encore. Touchez une ligne pour lier la facture reçue.">
       <section class="stack">
@@ -57,7 +57,7 @@ import { PayableTabsComponent } from './payable-tabs.component';
             @for (f of invoices(); track f.id) {
               <li>
                 <span>{{ f.reference || 'Sans n°' }} · {{ date(f.invoiceDate) }} · reste {{ fmt(f.leftToPay) }}</span>
-                <button pButton label="Lier" icon="pi pi-link" size="small" [loading]="busy()" (click)="link(p, f)"></button>
+                <hydra-button label="Lier" icon="link" kind="main" [busy]="busy()" (press)="link(p, f)" />
               </li>
             }
           </ul>
@@ -71,8 +71,8 @@ import { PayableTabsComponent } from './payable-tabs.component';
     .sum, .muted { margin: 0; color: var(--hy-ink-2); }
     .new { font-weight: 600; color: var(--hy-brand-strong); }
     .list { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-    .list li { display: flex; justify-content: space-between; gap: 8px; align-items: center;
-               border: 1px solid var(--hy-line); border-radius: 8px; padding: 6px 10px; }
+    .list li { display: flex; justify-content: space-between; gap: var(--hy-2); align-items: center;
+               border: 1px solid var(--hy-line); border-radius: var(--hy-r-s); padding: 6px 10px; }
   `]
 })
 export class UninvoicedComponent {

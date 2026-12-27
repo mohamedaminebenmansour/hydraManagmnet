@@ -4,6 +4,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import tn.hydra.common.ExcelTable;
 import tn.hydra.exception.ResourceNotFoundException;
+import tn.hydra.field.crew.CrewSheet;
 import tn.hydra.user.AppUser;
 
 import java.math.BigDecimal;
@@ -26,9 +27,10 @@ public class SiteDayQuery {
 
     public record Filter(UUID projectId, LocalDate from, LocalDate to, String q) {}
 
-    /** Hours of the line = quantity × hours. team null = our people or our machine; lentTo: ours, working for this subcontractor (FJ17). */
+    /** named: made by the names of our people (T216), never typed.
+     *  Hours of the line = quantity × hours. team null = our people or our machine; lentTo: ours, working for this subcontractor (FJ17). */
     public record Line(String kind, UUID resourceId, String name, BigDecimal quantity, BigDecimal hours, String idleReason, UUID articleId, String article,
-                       BigDecimal fuel, UUID contractId, String team, UUID lentId, String lentTo) {}
+                       BigDecimal fuel, UUID contractId, String team, UUID lentId, String lentTo, boolean named) {}
 
     /** A quantity said the same day on the same chantier, with its state in « Saisies de terrain ». */
     public record Work(UUID entryId, String article, BigDecimal quantity, String uom, String status) {}
@@ -39,7 +41,7 @@ public class SiteDayQuery {
 
     public record Page(List<Row> items, long total, int page, int size, BigDecimal peopleHours, BigDecimal machineHours) {}
 
-    public record Sheet(Row day, List<Line> lines, List<Work> works, List<SiteConditionService.Condition> conditions) {}
+    public record Sheet(Row day, List<Line> lines, List<Work> works, List<SiteConditionService.Condition> conditions, List<CrewSheet.Worker> workers) {}
 
     /** A subcontract of the chantier: the name only, never an amount. */
     public record Team(UUID id, String label) {}
@@ -50,14 +52,16 @@ public class SiteDayQuery {
      *  trades: ready words the company has not used yet (T162).
      *  What the form needs: the sheet already written for this day, the one before (« Copier »), the names used, the articles, the subcontractors, the conditions. */
     public record Start(Sheet today, Sheet before, List<Resource> resources, List<SiteEntryQuery.Article> articles, List<Team> teams,
-                        List<SiteConditionService.Condition> conditions, SiteTeams.Crew crew, List<SiteTeams.Crew> crews, List<String> written, List<String> trades) {}
+                        List<SiteConditionService.Condition> conditions, SiteTeams.Crew crew, List<SiteTeams.Crew> crews, List<String> written, List<String> trades, CrewSheet.Offer names) {}
 
     private final JdbcTemplate jdbc;
     private final SiteEntryQuery entries;
     private final SiteConditionService conditions;
     private final SiteTeams crews;
+    private final CrewSheet names;
 
-    public SiteDayQuery(JdbcTemplate jdbc, SiteEntryQuery entries, SiteConditionService conditions, SiteTeams crews) {
+    public SiteDayQuery(JdbcTemplate jdbc, SiteEntryQuery entries, SiteConditionService conditions, SiteTeams crews, CrewSheet names) {
+        this.names = names;
         this.crews = crews;
         this.conditions = conditions;
         this.jdbc = jdbc;
@@ -91,10 +95,11 @@ public class SiteDayQuery {
         args.add(id);
         Row day = read(me, where, args).stream().findFirst().orElseThrow(() -> new ResourceNotFoundException("DAY_NOT_FOUND", "Fiche introuvable."));
         List<Line> lines = jdbc.query("select r.kind, r.id, r.name, l.quantity, l.hours, l.idle_reason, l.article_id, " + ARTICLE + ", l.fuel_litres, l.contract_id, " + TEAM + ", l.lent_contract_id, " + LENT + """
+                  , l.named
                   from site_day_line l join site_resource r on r.id = l.resource_id where l.org_id = ? and l.day_id = ? order by l.position
                 """, (rs, i) -> new Line(rs.getString(1), rs.getObject(2, UUID.class), rs.getString(3), rs.getBigDecimal(4), rs.getBigDecimal(5), rs.getString(6),
-                rs.getObject(7, UUID.class), rs.getString(8), rs.getBigDecimal(9), rs.getObject(10, UUID.class), rs.getString(11), rs.getObject(12, UUID.class), rs.getString(13)), me.getOrgId(), id);
-        return new Sheet(day, lines, works(me, day.projectId(), day.day()), conditions.of(me.getOrgId(), id));
+                rs.getObject(7, UUID.class), rs.getString(8), rs.getBigDecimal(9), rs.getObject(10, UUID.class), rs.getString(11), rs.getObject(12, UUID.class), rs.getString(13), rs.getBoolean(14)), me.getOrgId(), id);
+        return new Sheet(day, lines, works(me, day.projectId(), day.day()), conditions.of(me.getOrgId(), id), names.of(me.getOrgId(), id));
     }
 
     /** The quantities said that day, a corrected one replaced by its correction. */
@@ -123,7 +128,8 @@ public class SiteDayQuery {
                  order by exists (select 1 from site_day_line l join site_day d on d.id = l.day_id where l.org_id = r.org_id and l.resource_id = r.id and d.project_id = ?) desc, r.name
                 """, (rs, i) -> new Resource(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3)), me.getOrgId(), projectId);
         return new Start(near(me, projectId, day, "=", id), near(me, projectId, day, "<", id), resources, entries.articles(me.getOrgId(), projectId),
-                teams(me, projectId), conditions.offered(me.getOrgId()), crew, crews.writable(me, projectId), crews.written(me, projectId, day, id), crews.ready(me));
+                teams(me, projectId), conditions.offered(me.getOrgId()), crew, crews.writable(me, projectId), crews.written(me, projectId, day, id), crews.ready(me),
+                names.offer(me.getOrgId(), projectId, id, day));
     }
 
     private List<Team> teams(AppUser me, UUID projectId) {
