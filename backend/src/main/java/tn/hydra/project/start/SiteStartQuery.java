@@ -2,6 +2,7 @@ package tn.hydra.project.start;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
+import tn.hydra.process.ApprovalRuleService;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -29,8 +30,10 @@ class SiteStartQuery {
     private record Found(UUID id, String name) {}
 
     private final JdbcTemplate jdbc;
+    private final ApprovalRuleService engine;
 
-    SiteStartQuery(JdbcTemplate jdbc) {
+    SiteStartQuery(JdbcTemplate jdbc, ApprovalRuleService engine) {
+        this.engine = engine;
         this.jdbc = jdbc;
     }
 
@@ -68,21 +71,19 @@ class SiteStartQuery {
         }, project, org);
     }
 
-    /** The circuits of this chantier: those switched on for it, or all the active ones when nothing was chosen (the rule of RolesNeeded).
+    /** The circuits of this chantier: those the engine uses here (T301).
      *  Only the circuits that would wait: since T163 a level nobody holds is passed over in a circuit with a way, and its last visa is never empty. */
     private State visas(UUID org, UUID project) {
         List<String> roles = jdbc.queryForList("""
                 select distinct coalesce((select r.label from role r where r.code = s.assignee_role and (r.org_id is null or r.org_id = ?) order by r.org_id nulls last limit 1), s.assignee_role)
                   from process_template t join process_template_step s on s.template_id = t.id
-                 where t.active and t.way is null and (t.org_id is null or t.org_id = ?)
-                   and (not exists (select 1 from project_process_template x where x.project_id = ?)
-                        or exists (select 1 from project_process_template x where x.project_id = ? and x.template_id = t.id and x.enabled))
+                 where t.way is null and t.id = any(?::uuid[])
                    and not (s.assignee_role = 'OWNER' and exists (select 1 from app_user u where u.org_id = ? and u.is_owner and coalesce(u.is_active, true)))
                    and not exists (select 1 from project_role_assignee a join app_user u on u.id = a.user_id and coalesce(u.is_active, true)
                                     where a.project_id = ? and upper(a.role_code) = upper(s.assignee_role))
                    and not exists (select 1 from app_user u where u.org_id = ? and hydra_holds_role(?, u.id, s.assignee_role))
                  order by 1
-                """, String.class, org, org, project, project, org, project, org, project);
+                """, String.class, org, engine.usedOn(org, project), org, project, org, project);
         return new State(!roles.isEmpty(), roles, null);
     }
 

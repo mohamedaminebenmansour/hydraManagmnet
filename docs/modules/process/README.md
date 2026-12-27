@@ -18,6 +18,7 @@ One approval engine for every document: rules, steps, who approves, absences. «
 
 ## 3. Rules not to break
 - A running request reads its own steps (`process_version_step`, by `process_instance.version_id`), never `process_template_step`, which is for the next request (D244, `RequestCircuitTest`).
+- Is a circuit on for a chantier? Only `ApprovalRuleService.switches` says it, to the engine and to every page (T301, `RulesTabTest`). No row = on. Never read `project_process_template.enabled` elsewhere.
 - Never write a second approval engine: implement `ProcessSubjectHandler` in your module.
 - Whoever starts a visa cannot approve it; the gérant may, and it is recorded (D135). Written in `StepRights.ownRequest` (the approval and the page) and in `MyActionsSql` (the lists): change both.
 - Who may act on a step = SQL `hydra_holds_role`.

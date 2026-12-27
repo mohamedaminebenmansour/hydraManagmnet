@@ -60,7 +60,7 @@
   <!-- ═══ 2. Règles actives ═══ -->
   <div class="block">
     <h3><i class="pi pi-sitemap"></i> Règles actives</h3>
-    <p class="hint">Activez les règles d'approbation pour ce chantier. Le seuil (TND) remplace
+    <p class="hint">Une règle de l'entreprise est activée ici tant que vous ne la désactivez pas. Le seuil (TND) remplace
       le montant minimum de la règle pour ce chantier.</p>
     <p class="hint-extra">Une règle désactivée ne s'applique plus à ce chantier.</p>
     @if (rulesError()) {
@@ -73,10 +73,10 @@
       @for (cfg of ruleConfigs; track cfg.templateId) {
         <div class="rule-row">
           <div class="rule-toggle">
-            <p-toggleswitch [ngModel]="cfg.enabled"
+            <p-toggleswitch [ngModel]="cfg.enabled" [disabled]="!!cfg.replacedBy" [ariaLabel]="cfg.templateName"
                             (ngModelChange)="onRuleToggle(cfg, $event)" />
             <span class="rule-name">{{ cfg.templateName }}</span>
-            <code class="rule-key">{{ cfg.templateKey }}</code>
+            <span class="rule-key">{{ ruleState(cfg) }}</span>
           </div>
           <div class="rule-threshold">
             <label>Seuil (TND)</label>

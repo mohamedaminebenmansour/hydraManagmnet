@@ -196,6 +196,19 @@ export class ProjectRulesTabComponent implements OnInit {
     });
   }
 
+  /** T301: why the rule is on or off, in words. */
+  ruleState(cfg: ProjectTemplateConfig): string {
+    if (cfg.replacedBy) return `Remplacée par « ${cfg.replacedBy} »`;
+    if (!cfg.enabled) return 'Désactivée sur ce chantier';
+    return cfg.chosenHere ? 'Activée pour ce chantier' : 'Activée (règle de l\'entreprise)';
+  }
+
+  /** A rule that stops can bring another one back: the server says the new state of all. */
+  private readRulesAgain(): void {
+    this.processService.listProjectTemplateConfigs(this.projectId).subscribe({ next: cfgs => this.ruleConfigs = cfgs, error: () => this.loadRules() });
+    if (!this.rolesDirty()) this.loadRoles();
+  }
+
   onRuleToggle(cfg: ProjectTemplateConfig, enabled: boolean): void {
     const prevEnabled = cfg.enabled;
     cfg.enabled = enabled;
@@ -218,6 +231,7 @@ export class ProjectRulesTabComponent implements OnInit {
     }).subscribe(result => {
       if (result.ok) {
         this.msgs.add({ severity: 'success', summary: 'Règle mise à jour', detail: cfg.templateName });
+        this.readRulesAgain();
       } else {
         // Revert to previous values.
         if (prevEnabled !== null) cfg.enabled = prevEnabled;

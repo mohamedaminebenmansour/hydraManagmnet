@@ -158,7 +158,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `project` | V5 | config, place, project | article, auth, cash, check, common, cost, document, dossier, event, field, find, guard, home, letter, machine, market, need, opening, organization, period, process, purchase, quality, security, start, stock, subcontract, takeout, tax, ticket, timeline, trial, user, voice, withholding | ⚠ |
 | `project_article` | V105 | project | article, market, mobile, need, purchase, quality, stock, subcontract |  |
 | `project_member` | V8 | auth, config, project | document, field, mobile, process, role, security, ticket, user, voice | ⚠ |
-| `project_process_template` | V18 | process | project |  |
+| `project_process_template` | V18 | process | — |  |
 | `project_role_assignee` | V27 | process | project |  |
 | `project_start_skip` | V108 | project | — |  |
 | `purchase_order` | V32 | purchase | cash, config, cost, dossier, field, find, letter, need, period, process, subcontract |  |
