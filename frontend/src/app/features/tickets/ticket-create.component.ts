@@ -18,6 +18,7 @@ import { ChoiceComponent, ChoiceOption } from '@app/shared/forms/choice.componen
 import { DateInputComponent } from '@app/shared/forms/date-input.component';
 import { FieldComponent } from '@app/shared/forms/field.component';
 import { PhotosComponent } from '@app/shared/forms/photos.component';
+import { ArabicComponent } from '@app/shared/ui/arabic.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
@@ -28,7 +29,7 @@ const LAST_SITE = 'hydra.signalement.chantier';
 /** « Nouveau signalement ». `?type=PROBLEME` (home page) goes straight to the form; the type can still be changed. `?projectId=` chooses the chantier. */
 @Component({
   selector: 'app-ticket-create',
-  imports: [ButtonComponent, ChoiceComponent, DateInputComponent, ErrorComponent, FieldComponent, IconComponent, PageComponent, PhotosComponent],
+  imports: [ArabicComponent, ButtonComponent, ChoiceComponent, DateInputComponent, ErrorComponent, FieldComponent, IconComponent, PageComponent, PhotosComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './ticket-create.component.html',
   styleUrl: './ticket-create.component.scss',

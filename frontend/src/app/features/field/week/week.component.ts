@@ -7,6 +7,7 @@ import { serverMessage } from '@app/core/services/bank.service';
 import { dateText } from '@app/shared/forms/date-text';
 import { FieldComponent } from '@app/shared/forms/field.component';
 import { saveFile } from '@app/shared/list/list-state';
+import { ArabicComponent } from '@app/shared/ui/arabic.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { EmptyComponent } from '@app/shared/ui/empty.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
@@ -22,7 +23,7 @@ import { DAYS, RESULTS, blockLine, byWho, daysSay, hasDay, keptSay, mondayOf, qu
 /** T228, T234, T235 « La semaine » (docs/modules/field/semaine.md): what the chantier promises, what can stop it, what was done. The paper of the Monday meeting. */
 @Component({
   selector: 'app-week',
-  imports: [ButtonComponent, EmptyComponent, ErrorComponent, FieldComponent, IconComponent, ListRowComponent, PageComponent, StatusComponent, WeekTaskComponent],
+  imports: [ArabicComponent, ButtonComponent, EmptyComponent, ErrorComponent, FieldComponent, IconComponent, ListRowComponent, PageComponent, StatusComponent, WeekTaskComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page title="La semaine" sub="Ce que le chantier va faire, ce qui bloque, ce qui a été fait.">
@@ -47,7 +48,7 @@ import { DAYS, RESULTS, blockLine, byWho, daysSay, hasDay, keptSay, mondayOf, qu
         @if (!p.projectId) { <hydra-empty icon="site" text="Aucun chantier en cours pour vous." /> }
         @else {
           @if (p.sees.length) {
-            <section class="card" aria-labelledby="wk-sees"><h2 id="wk-sees">Ce qui peut bloquer</h2>
+            <section class="card" aria-labelledby="wk-sees"><h2 id="wk-sees">Ce qui peut bloquer<hydra-ar of="Ce qui peut bloquer" /></h2>
               @for (b of blocks(); track b.id) { <hydra-list-row [icon]="b.icon" [title]="b.title" [detail]="b.detail" [late]="b.late" [link]="b.link" /> }</section>
           }
           @if (p.left && p.mayWrite) {
@@ -72,13 +73,13 @@ import { DAYS, RESULTS, blockLine, byWho, daysSay, hasDay, keptSay, mondayOf, qu
                   </div>
                   @if (why()?.id === t.id) {
                     <div class="why" role="group" aria-label="Pourquoi ?"><strong>Pourquoi ?</strong>
-                      @for (c of p.causeList; track c) { <button type="button" (click)="answer(t, why()!.result, c)">{{ c }}</button> }
+                      @for (c of p.causeList; track c) { <button type="button" (click)="answer(t, why()!.result, c)">{{ c }}<hydra-ar [of]="c" /></button> }
                       <hydra-button kind="quiet" label="Annuler" (press)="why.set(null)" /></div>
                   }
                 </li> }</ul></section>
           } @empty { <hydra-empty icon="month" [text]="p.mayWrite ? 'Rien d\\'écrit pour cette semaine. Écrivez cinq à dix travaux : chaque équipe sait quoi faire, et ce qui manque se voit avant.' : 'Rien d\\'écrit pour cette semaine.'" /> }
           @if (kept()) {
-            <section class="card kept" aria-labelledby="wk-kept"><h2 id="wk-kept">Promis et fait</h2><p>{{ kept() }}</p>
+            <section class="card kept" aria-labelledby="wk-kept"><h2 id="wk-kept">Promis et fait<hydra-ar of="Promis et fait" /></h2><p>{{ kept() }}</p>
               @if (p.causes.length) { <p>Ce qui empêche le plus : @for (c of p.causes; track c.label; let last = $last) { <b>{{ c.label }}</b> ({{ c.times }} fois){{ last ? '.' : ', ' }} }</p> }</section>
           }
           <app-week-task [page]="p" (saved)="load()" />

@@ -189,7 +189,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T245 | **Road 5, step 6.** « Rapport du mois » for the client, without money (`docs/product/ROAD-5.md`) | claude | review | `feature/route-5` | — |
 | T246 | **Road 5, step 7.** The paper joined to « Agréments » and « Papiers à renouveler » (`docs/product/ROAD-5.md`) | claude | review | `feature/route-5` | T238 |
 | T247 | **Road 5, step 8.** « Nos fournisseurs »: on time, refused, prices (`docs/product/ROAD-5.md`) | claude | review | `feature/route-5` | — |
-| T248 | **Road 5, step 9.** Arabic, the rest of the site (`docs/product/ROAD-5.md`) | — | todo | — | T230 |
+| T248 | **Road 5, step 9.** Arabic, the rest of the site (`docs/product/ROAD-5.md`) | claude | review | `feature/route-5` | T230 |
 | T42 | **Road step 34.** What is missing: before the work of a subcontractor (G0), before the month closes (G7) | claude | done | `feature/what-is-missing-before` | T200 |
 | T66 | **New « Prévision »**: picture of the 13 weeks, minimum and lowest week, a line tried in another week by drag or buttons, nothing stored (`docs/modules/cash/prevision-13-semaines.md` PV11, D186). No migration | claude | done (PR #176) | `claude/project-thread-b5p9kp` | T31, T45 |
 | T67 | **Design study, step 1**: menu that can be narrowed, « Bon de caisse » button on site, right main button for finance, header number (`docs/product/design-study-2026-12/README.md`). Front only. Left: the five pages of the site manager | account2 | done (PR #191) | `feature/design-step-1` | T56, T58, T60 |
@@ -389,6 +389,7 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 ## Handoff notes
 
 - **Road 5 (claude, 27/12/2026): T242, T243, T244, T145, T239, T245, T246, T247, T248, T240, asked by the owner.** Plan `docs/product/ROAD-5.md`. One branch for the ten, `feature/route-5`, one commit per step, one pull request, as the owner wants.
+- **T248: branch `feature/route-5`.** Arabic words for the kinds of problem, the week, « Ma caisse », the stops (docs/core/arabe.md, D328)
 - **T240: branch `feature/route-5`.** « Ce prix ailleurs » on the page of an article: sold and paid on the other chantiers, same words and same unit (docs/modules/project/prix-ailleurs.md, D327)
 - **T247: branch `feature/route-5`.** « Nos fournisseurs »: late, refused at the gate, prices gone up, over a period, with Excel (docs/modules/purchase/fournisseurs.md, D326)
 - **T245: branch `feature/route-5`.** « Rapport du mois »: works, hours, stops, tests, material, photos of one month, to print (docs/modules/field/rapport-du-mois.md, D325)

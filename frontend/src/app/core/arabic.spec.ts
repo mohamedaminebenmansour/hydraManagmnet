@@ -49,6 +49,12 @@ describe('T230: words in Arabic under the French ones', () => {
     expect(menu.filter(m => !ARABIC_WORDS[m.label]).map(m => m.label)).toEqual([]);
   });
 
+  it('T248: knows the kinds of problem, the week, the box and the stops', () => {
+    const problems = ['Problème chantier', 'Matériel manquant', 'Panne d\'engin', 'Équipe absente', 'Météo', 'Accès / riverains', 'Erreur de plan', 'Autre'];
+    const words = [...problems, 'Imprimer', 'Avant', 'Après', 'Fait', 'En partie', 'Pas fait', 'D\'accord, je signe', 'Pas d\'accord', 'Montant reçu', 'Déclarer un arrêt', 'Cause', 'Pluie'];
+    expect(words.filter(w => !ARABIC_WORDS[w])).toEqual([]);
+  });
+
   it('every word is written in Arabic letters', () => {
     expect(Object.entries(ARABIC_WORDS).filter(([, ar]) => !/[\u0600-\u06FF]/.test(ar) || /[A-Za-zÀ-ÿ]/.test(ar))).toEqual([]);
   });

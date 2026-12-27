@@ -499,6 +499,8 @@ The days late on our side are proposed with the sheets of these days, and a pers
 
 **D327 (27/12/2026, T240)**: a price elsewhere is shown only for the same words and the same unit, with its quantity and its day; no calculation uses it.
 
+**D328 (27/12/2026, T248)**: a word the company wrote itself is never translated: only the words HYDRA brings have an Arabic one.
+
 **D254 (24/12/2026, owner's yes to small fixes before the trial, recommended option taken, T127)**: on the phone of the site, the act done most is first and wide, everything else stays one press away; every form of the site has the same panel, photo button,
 save button over the whole width and sentences in French; a form says what is missing when it is pressed, instead of a grey button. « Recevoir » is one press and proposes what is left of the order. In the browser nothing is promised without network: the application of the
 phone will do it. `docs/modules/purchase/receptions.md` RC5 to RC8, `docs/modules/field/README.md`.
