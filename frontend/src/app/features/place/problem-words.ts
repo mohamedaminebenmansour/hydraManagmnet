@@ -1,7 +1,7 @@
 import { IconName } from '@app/shared/ui/icons';
 import type { Tone } from '@app/shared/ui/status.component';
 import { count, placeSay } from './place-words';
-import { EventKind, Hole, LinePoint, Look, Missing, Problem, Special } from './place.api';
+import { EventKind, Hole, LinePoint, Look, MapVoice, Missing, Problem, Special } from './place.api';
 import { num, qty } from '../field/site-day-words';
 
 /** The words of the problems, the holes and the difficult places (docs/modules/place/problemes.md, suite.md). Facts and durations, never whose fault. */
@@ -32,6 +32,9 @@ export function coverSay(l: Look): string[] {
   return [...l.tests.map(m => one(m, `« ${m.step} » pas encore noté`)), ...l.photos.map(m => one(m, `Pas de photo de l'étape « ${m.step} »`))];
 }
 export function holeSay(points: readonly LinePoint[], h: Hole): string { return `${metres(h.metres)} laissés ${stretchSay(points, h.from, h.to)}`; }
+
+/** VC3: listened, never « agreed ». */
+export function heardSay(v: MapVoice): string { return v.heard.length ? `Écouté par ${v.heard.join(', ')}` : 'Personne ne l\'a encore écouté'; }
 
 export function arrivalSay(s: Special): string {
   if (s.pieceId) return s.state === 'THERE' ? s.ready < s.needs.length ? 'Le travail a commencé ici, et tout n\'est pas prêt' : 'Le travail a commencé ici' : s.state === 'SOON' ? 'Le travail peut arriver ici maintenant' : 'Rien n\'a commencé juste dessous';

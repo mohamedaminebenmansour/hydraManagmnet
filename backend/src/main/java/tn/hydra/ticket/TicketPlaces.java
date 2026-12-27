@@ -78,10 +78,10 @@ public class TicketPlaces {
         return n.id();
     }
 
-    /** Null: nobody spoke on this ticket. The person is already allowed to read it, or it is asked through {@link #sound}. */
+    /** Null: nobody spoke on this ticket, or this is the voice of something else (a refusal has its own door). The person is already allowed to read it, or it is asked through {@link #sound}. */
     @Transactional(readOnly = true)
     public Voice voice(AppUser me, UUID ticket) {
-        return jdbc.query("select erased_at is not null from answer_voice where id = ? and org_id = ?", (rs, i) -> new Voice(rs.getBoolean(1), List.of()), ticket, me.getOrgId()).stream().findFirst().orElse(null);
+        return jdbc.query("select v.erased_at is not null from answer_voice v join ticket t on t.id = v.id where v.id = ? and v.org_id = ?", (rs, i) -> new Voice(rs.getBoolean(1), List.of()), ticket, me.getOrgId()).stream().findFirst().orElse(null);
     }
 
     @Transactional(readOnly = true)

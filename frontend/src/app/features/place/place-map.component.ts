@@ -16,6 +16,7 @@ import { Place, alongLine } from './mercator';
 import { SiteMapComponent } from './site-map.component';
 import { PlaceApi, PlacePage, Special, Spot } from './place.api';
 import { count, readSpot, ticketTone } from './place-words';
+import { heardSay } from './problem-words';
 import { ProblemFormComponent } from './problem-form.component';
 import { SpecialFormComponent } from './special-form.component';
 import { StoryComponent } from './story.component';
@@ -42,7 +43,7 @@ import { StoryComponent } from './story.component';
       @if (photo(); as p) { <section class="card shown" aria-label="Photo choisie"><a [href]="p.url" target="_blank" rel="noopener"><img [src]="p.url" [alt]="p.title || 'Photo du chantier'" /></a>
         <div><b>{{ p.title || 'Photo du chantier' }}</b><small>{{ p.at | date: 'dd/MM/yyyy, HH:mm' }}, {{ p.who }}{{ p.accuracy ? ' · position à ' + near(p.accuracy) + ' m près' : '' }}</small><hydra-button icon="document" label="Ouvrir la saisie" [link]="'/terrain/' + p.entryId" /></div></section> }
       @if (message(); as m) { <section class="card shown" aria-label="Message choisi"><div class="said"><b><bdi>{{ m.title }}</bdi></b><small>{{ m.at | date: 'dd/MM/yyyy, HH:mm' }}{{ m.forWhom ? ', pour ' + m.forWhom : '' }}</small>
-        @if (m.voice; as v) { <app-ticket-voice [ticketId]="m.ticketId" [erased]="v.erased" /><small>{{ v.heard.length ? 'Écouté par ' + v.heard.join(', ') : 'Personne ne l\'a encore écouté' }}</small> }
+        @if (m.voice; as v) { <app-ticket-voice [ticketId]="m.ticketId" [erased]="v.erased" /><small>{{ heardBy(v) }}</small> }
         <hydra-button icon="open" label="Ouvrir" [link]="'/tickets/' + m.ticketId" /></div></section> }
       @if (special(); as s) { <section class="card shown" aria-label="Endroit choisi"><div><b>{{ s.kind }}</b><small>{{ s.where }} · {{ s.ready }} sur {{ s.needs.length }} prêt</small><hydra-button icon="history" label="Son histoire" (press)="history(s)" /></div></section> }
     } @else { <hydra-empty icon="map" [text]="page().mayPlan ? 'Dites où est le chantier : la carte s\\'ouvre au bon endroit.' : 'Pas encore de position. Les photos prises avec l\\'application du téléphone apparaissent ici.'" /> }
@@ -116,6 +117,7 @@ export class PlaceMapComponent {
   protected readonly urgent = signal(false);
   protected readonly busy = signal(false);
   protected readonly tone = ticketTone;
+  protected readonly heardBy = heardSay;
   protected readonly near = Math.round;
   /** Base64, from the recorder. */
   protected readonly voice = signal<string | null>(null);
