@@ -32,6 +32,23 @@ describe('shared/forms', () => {
     expect(box.getAttribute('aria-invalid')).toBe('true');
   });
 
+  it('date: tells the page about a text that is not a date, once it is left, and when it is good again (T305)', () => {
+    const f = TestBed.createComponent(DateInputComponent);
+    f.componentRef.setInput('inputId', 'd');
+    f.detectChanges();
+    const said: boolean[] = [];
+    f.componentInstance.unreadable.subscribe(w => said.push(w));
+    const box = f.nativeElement.querySelector('input') as HTMLInputElement;
+    const type = (text: string) => { box.value = text; box.dispatchEvent(new Event('input')); };
+    type('31'); type('31/02'); type('31/02/27');
+    expect(said).withContext('not in the middle of the typing').toEqual([]);
+    box.dispatchEvent(new Event('blur')); box.dispatchEvent(new Event('blur'));
+    expect(said).toEqual([true]);
+    type('28/02/27');
+    expect(said).toEqual([true, false]);
+    expect(f.componentInstance.value()).toBe('2027-02-28');
+  });
+
   it('date: the usual dates in one press, on the calendar of the person (T138)', () => {
     const late = new Date(2027, 0, 31, 0, 20);
     expect(quickDates('past', late).map(q => q.value)).toEqual(['2027-01-31', '2027-01-30']);

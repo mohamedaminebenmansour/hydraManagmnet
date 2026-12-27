@@ -37,11 +37,10 @@
           }
         </div>
       </div>
-      <div class="field">
-        <label>Nom du chantier *</label>
-        <input pInputText class="inp" placeholder="Ex. : Réservoir Sidi Bouzid 500 m³"
-               [(ngModel)]="formName" (keyup.enter)="wNext()" />
-      </div>
+      <hydra-field class="gap" label="Nom du chantier *" for="sf-name" [error]="errors().name">
+        <input id="sf-name" pInputText class="inp" placeholder="Ex. : Réservoir Sidi Bouzid 500 m³" [attr.aria-invalid]="!!errors().name || null"
+               [ngModel]="formName" (ngModelChange)="formName = $event; forget('name')" (keyup.enter)="wNext()" />
+      </hydra-field>
       <div class="two">
         <div class="field">
           <label><i class="pi pi-map-marker"></i> Lieu</label>
@@ -172,16 +171,12 @@
     <!-- ÉTAPE 3 — CALENDRIER & ÉQUIPE -->
     @if (step() === 3) {
       <div class="two">
-        <div class="field">
-          <label><i class="pi pi-calendar"></i> Date de début</label>
-          <p-datepicker [(ngModel)]="formStartDate" dateFormat="dd/mm/yy" [showIcon]="true"
-                        styleClass="w100" placeholder="jj/mm/aa" />
-        </div>
-        <div class="field">
-          <label><i class="pi pi-calendar"></i> Date de fin</label>
-          <p-datepicker [(ngModel)]="formEndDate" dateFormat="dd/mm/yy" [showIcon]="true"
-                        styleClass="w100" placeholder="jj/mm/aa" />
-        </div>
+        <hydra-field class="gap" label="Date de début" for="sf-start" [error]="errors().start">
+          <hydra-date-input inputId="sf-start" [value]="formStartDate" (valueChange)="formStartDate = $event; datesChanged()" (unreadable)="unread('start', $event)" />
+        </hydra-field>
+        <hydra-field class="gap" label="Date de fin" for="sf-end" [error]="errors().end">
+          <hydra-date-input inputId="sf-end" [value]="formEndDate" (valueChange)="formEndDate = $event; datesChanged()" (unreadable)="unread('end', $event)" />
+        </hydra-field>
       </div>
       @if (mode === 'create' && canWrite()) {
         <div class="field">
@@ -211,20 +206,19 @@
     <!-- ÉTAPE 4 — CONTRAT & DÉTAILS (tout optionnel) -->
     @if (step() === 4) {
       <div class="two">
-        <div class="field">
-          <label>Code (optionnel)</label>
-          <input pInputText class="inp" placeholder="Ex. : CHT-01" [(ngModel)]="formCode" />
-        </div>
+        <hydra-field class="gap" label="Code (optionnel)" for="sf-code" [error]="errors().code">
+          <input id="sf-code" pInputText class="inp" placeholder="Ex. : CHT-01" [attr.aria-invalid]="!!errors().code || null"
+                 [ngModel]="formCode" (ngModelChange)="formCode = $event; forget('code')" />
+        </hydra-field>
         <div class="field">
           <label><i class="pi pi-user"></i> Client (optionnel)</label>
           <input pInputText class="inp" placeholder="Maître d'ouvrage" [(ngModel)]="formClientName" />
         </div>
       </div>
-      <div class="field">
-        <label>Valeur du contrat (optionnel)</label>
-        <p-inputNumber locale="fr-FR" [(ngModel)]="formContractValue" mode="decimal" [min]="0"
+      <hydra-field class="gap" label="Valeur du contrat (optionnel)" for="sf-amount" [error]="errors().amount">
+        <p-inputNumber inputId="sf-amount" locale="fr-FR" [ngModel]="formContractValue" (ngModelChange)="formContractValue = $event; forget('amount')" mode="decimal" [min]="0"
                        placeholder="0.00" styleClass="w100" />
-      </div>
+      </hydra-field>
       <div class="field">
         <label>Description (optionnel)</label>
         <textarea pTextarea rows="3" [(ngModel)]="formDescription"></textarea>
@@ -243,7 +237,7 @@
         @if (step() < 4) {
           <hydra-button label="Suivant" icon="open" kind="main" [disabled]="!formName.trim()" (press)="wNext()" />
         } @else {
-          <hydra-button [label]="mode === 'edit' ? 'Enregistrer' : 'Créer le chantier'" icon="approve" kind="main" [disabled]="!formName.trim()" (press)="submit()" />
+          <hydra-button [label]="mode === 'edit' ? 'Enregistrer' : 'Créer le chantier'" icon="approve" kind="main" [busy]="busy()" [disabled]="!formName.trim()" (press)="submit()" />
         }
       </div>
     </div>

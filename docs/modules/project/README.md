@@ -22,6 +22,7 @@ Chantiers and their team, the price schedule (bordereau) imported from Excel, th
 - A list that offers articles skips `bordereau_article.stopped`; a sum of the market uses its `amount`, empty for a provisional price (T91).
 - A price of the client leaves the server only through `ClientPrices` (`CLIENT_PRICE_READ`, T110). A new answer that carries one asks this class.
 - The bordereau Excel file is kept as one document, one revision per import.
+- What a chantier may not be (end before start, code of another chantier, negative amount, sent twice) is refused in `SiteChecks`; the form writes the sentence beside the field (`REFUSED` in `site-form.component.ts`, T305). A date is typed in `hydra-date-input`: `(unreadable)` stops the step.
 
 ## 4. Read next, in this order
 0. `page-du-chantier.md` — what the page of a chantier shows, and to whom (T72)

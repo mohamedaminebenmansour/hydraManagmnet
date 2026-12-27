@@ -52,6 +52,7 @@
   }
   &.q label { font-size: var(--hy-text); }
 }
+.gap { margin-bottom: .9rem; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem;
   @media (max-width: 560px) { grid-template-columns: 1fr; } }
 .inp { width: 100%; }

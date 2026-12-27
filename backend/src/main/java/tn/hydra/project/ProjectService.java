@@ -172,7 +172,7 @@ public class ProjectService {
         AppUser me = users.findByEmail(auth.getName()).orElseThrow();
         if (isBlank(body.name()))
             throw new BusinessRuleException("REQUIRED_FIELDS", "Le nom est obligatoire");
-
+        SiteChecks.beforeCreate(jdbc, me.getOrgId(), me.getId(), body);
         UUID id = jdbc.queryForObject("""
                 insert into project (org_id, code, name, status, client_name, location,
                                      governorate, start_date, end_date, project_type,
@@ -258,7 +258,7 @@ public class ProjectService {
                 "select id from project where id = ? and org_id = ?", UUID.class, id, me.getOrgId());
         if (found.isEmpty())
             throw new BusinessRuleException("PROJECT_NOT_FOUND", "Projet introuvable");
-
+        SiteChecks.beforeUpdate(jdbc, me.getOrgId(), id, body, ClientPrices.seen(auth));
         jdbc.update("""
                 update project set
                     name = ?, code = ?, status = ?,
