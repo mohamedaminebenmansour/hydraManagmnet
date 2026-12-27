@@ -42,6 +42,14 @@ public class LinePlaceController {
     @GetMapping("/lines/{id}/story")
     public PlaceStory.Story story(@PathVariable UUID id, @RequestParam BigDecimal from, @RequestParam BigDecimal to, Authentication auth) { return story.of(access.me(auth), id, from, to); }
 
+    @GetMapping("/pieces/{id}/story")
+    public PlaceStory.Story pieceStory(@PathVariable UUID id, Authentication auth) { return story.ofPiece(access.me(auth), id); }
+
+    @PutMapping("/pieces/{id}/specials")
+    @PreAuthorize("hasAuthority('PERM_FIELD_CHECK')")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void planPiece(@PathVariable UUID id, @RequestBody SpecialPlaces.Write body, Authentication auth) { specials.planPiece(access.me(auth), id, body); }
+
     @PutMapping("/lines/{id}/specials")
     @PreAuthorize("hasAuthority('PERM_FIELD_CHECK')")
     @ResponseStatus(HttpStatus.NO_CONTENT)

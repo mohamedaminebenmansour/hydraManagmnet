@@ -1,0 +1,68 @@
+{
+  "sentAt": "2026-12-27T16:30:00Z",
+  "entries": [
+    {
+      "id": "00000000-0000-4000-8000-000000000031",
+      "projectId": "00000000-0000-4000-8000-0000000000a1",
+      "kind": "WORK",
+      "capturedAt": "2026-12-27T15:10:00Z",
+      "files": 1,
+      "note": "Terrain facile",
+      "position": {
+        "lat": 36.801,
+        "lng": 10.18,
+        "accuracyM": 8,
+        "at": "2026-12-27T15:09:50Z",
+        "mocked": false
+      },
+      "place": {
+        "lineId": "00000000-0000-4000-8000-0000000000d1",
+        "step": "Pose",
+        "fromPk": 0,
+        "toPk": 60,
+        "pictured": true
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000032",
+      "projectId": "00000000-0000-4000-8000-0000000000a1",
+      "kind": "WORK",
+      "capturedAt": "2026-12-27T15:20:00Z",
+      "files": 1,
+      "place": {
+        "pieceId": "00000000-0000-4000-8000-0000000000e1",
+        "step": "STEEL",
+        "pictured": true
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000033",
+      "projectId": "00000000-0000-4000-8000-0000000000a1",
+      "kind": "PROBLEM",
+      "capturedAt": "2026-12-27T15:30:00Z",
+      "files": 0,
+      "category": "METEO",
+      "note": "Eau au fond",
+      "blocking": true,
+      "place": {
+        "lineId": "00000000-0000-4000-8000-0000000000d1",
+        "step": "Pose",
+        "fromPk": 60,
+        "toPk": 60
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000034",
+      "projectId": "00000000-0000-4000-8000-0000000000a1",
+      "kind": "PROBLEM",
+      "capturedAt": "2026-12-27T15:40:00Z",
+      "files": 0,
+      "category": "AUTRE",
+      "note": "Eau sous le radier",
+      "blocking": false,
+      "place": {
+        "pieceId": "00000000-0000-4000-8000-0000000000e1"
+      }
+    }
+  ]
+}

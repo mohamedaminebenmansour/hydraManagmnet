@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 import tn.hydra.answer.AnswerVoice;
 import tn.hydra.answer.RefuseReason;
 import tn.hydra.ticket.TicketStatus;
+import tn.hydra.ticket.TicketVoices;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 import tn.hydra.voice.VoiceMine;
@@ -50,8 +51,10 @@ public class MobileMine {
     private final AppUserRepository users;
     private final AnswerVoice voices;
     private final VoiceMine messages;
+    private final TicketVoices map;
 
-    public MobileMine(JdbcTemplate jdbc, AppUserRepository users, AnswerVoice voices, VoiceMine messages) {
+    public MobileMine(JdbcTemplate jdbc, AppUserRepository users, AnswerVoice voices, VoiceMine messages, TicketVoices map) {
+        this.map = map;
         this.messages = messages;
         this.voices = voices;
         this.jdbc = jdbc;
@@ -107,6 +110,7 @@ public class MobileMine {
         AppUser me = users.findByEmail(auth.getName()).orElseThrow();
         Optional<AnswerVoice.Sound> said = messages.sound(me, id);
         if (said.isPresent()) return said.get();
+        if (map.spoken(auth, id)) return map.sound(auth, id);                                  // T276: left on the map for this person
         boolean mine = !jdbc.queryForList("select 1 from site_entry where id = ? and author_id = ? union all select 1 from money_request where id = ? and asked_by = ?", id, me.getId(), id, me.getId()).isEmpty();
         return voices.read(me.getOrgId(), mine ? id : null);
     }

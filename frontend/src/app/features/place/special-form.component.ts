@@ -20,13 +20,13 @@ import { Stretch, WhereComponent } from './where.component';
     <hydra-panel title="Endroit difficile" [(open)]="open" [dirty]="touched()">
       <div class="form">
         <div role="radiogroup" aria-label="Sorte" class="kinds">@for (k of page().words.specials; track k.label) { <button type="button" role="radio" [attr.aria-checked]="k.label === kind()" [class.on]="k.label === kind()" (click)="choose(k)">{{ k.label }}<hydra-ar [of]="k.label" /></button> }</div>
-        <app-where [lines]="lines()" [start]="start()" (said)="where.set($event)" />
+        @if (piece(); as p) { <p class="where"><strong>{{ p.name }}</strong></p> } @else { <app-where [lines]="lines()" [start]="start()" (said)="where.set($event)" /> }
         <div role="group" aria-label="À préparer avant"><h3>À préparer avant d'y arriver</h3>
           <ul>@for (n of needs(); track $index) { <li class="need"><input #x class="hy-input" maxlength="120" [attr.aria-label]="'À préparer ' + ($index + 1)" [value]="n" (input)="write($index, x.value)" /><hydra-button kind="quiet" icon="remove" label="Retirer" (press)="drop($index)" /></li> }</ul>
           <hydra-button icon="add" label="Ajouter une chose" (press)="needs.set([...needs(), '']); touched.set(true)" /></div>
         <hydra-field label="Note" for="sf-note" [optional]="true"><input #o id="sf-note" class="hy-input" maxlength="300" placeholder="Ex. : passer un vendredi, moins de voitures" [value]="note()" (input)="note.set(o.value); touched.set(true)" /></hydra-field>
       </div>
-      <div foot class="acts"><hydra-button kind="main" icon="ok" label="Enregistrer" [busy]="busy()" [disabled]="!kind() || !where() || !filled()" (press)="save()" />
+      <div foot class="acts"><hydra-button kind="main" icon="ok" label="Enregistrer" [busy]="busy()" [disabled]="!kind() || !where() && !piece() || !filled()" (press)="save()" />
         @if (of()) { <hydra-button kind="quiet" icon="remove" label="Retirer cet endroit" [busy]="busy()" (press)="remove()" /> }</div>
     </hydra-panel>
   `,
@@ -42,6 +42,7 @@ export class SpecialFormComponent {
   protected readonly open = signal(false);
   protected readonly touched = signal(false);
   protected readonly of = signal<Special | null>(null);
+  protected readonly piece = signal<{ id: string; name: string } | null>(null);
   protected readonly lines = signal<PlacePage['lines']>([]);
   protected readonly start = signal<Stretch | null>(null);
   protected readonly where = signal<Stretch | null | undefined>(null);
@@ -52,10 +53,11 @@ export class SpecialFormComponent {
   protected readonly filled = () => this.needs().some(n => n.trim().length > 1);
   private id = '';
 
-  show(at: Stretch, s: Special | null = null): void {
+  show(at: Stretch | null, s: Special | null = null, piece: { id: string; name: string } | null = null): void {
+    this.piece.set(piece);
     this.id = s?.id ?? crypto.randomUUID();
     this.of.set(s);
-    this.lines.set([at.line]);
+    this.lines.set(at ? [at.line] : []);
     this.start.set(at); this.where.set(at);
     this.kind.set(s?.kind ?? ''); this.needs.set(s?.needs.map(n => n.label) ?? []); this.note.set(s?.note ?? ''); this.touched.set(false);
     this.open.set(true);
@@ -72,8 +74,9 @@ export class SpecialFormComponent {
   protected drop(i: number): void { this.needs.update(all => all.filter((_, j) => i !== j)); this.touched.set(true); }
 
   protected save(): void {
-    const at = this.where()!;
-    this.run(this.api.special(at.line.id, { id: this.id, kind: this.kind(), fromPk: at.from, toPk: at.to, note: this.note().trim() || null, needs: this.needs().map(n => n.trim()).filter(n => n.length > 1) }), 'Noté. HYDRA préviendra avant que le travail arrive.');
+    const at = this.where(), piece = this.piece(), body = { id: this.id, kind: this.kind(), fromPk: at?.from ?? null, toPk: at?.to ?? null, note: this.note().trim() || null, needs: this.needs().map(n => n.trim()).filter(n => n.length > 1) };
+    if (!piece && !at) return;
+    this.run(piece ? this.api.pieceSpecial(piece.id, body) : this.api.special(at!.line.id, body), 'Noté. HYDRA préviendra avant que le travail arrive.');
   }
   protected async remove(): Promise<void> {
     if (await this.asker.ask({ title: 'Retirer cet endroit ?', text: 'HYDRA ne préviendra plus. Il reste dans l\'historique.', yes: 'Oui, retirer', danger: true })) this.run(this.api.removeSpecial(this.id), 'Endroit retiré');

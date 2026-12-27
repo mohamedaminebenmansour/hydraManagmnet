@@ -7,6 +7,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import tn.hydra.answer.AnswerVoice;
 import tn.hydra.exception.ResourceNotFoundException;
 import tn.hydra.ticket.TicketService.TicketResponse;
 
@@ -34,8 +35,10 @@ public class TicketController {
     private final TicketService service;
     private final TicketPhotoService photoService;
     private final TicketExport export;
+    private final TicketVoices voices;
 
-    public TicketController(TicketService service, TicketPhotoService photoService, TicketExport export) {
+    public TicketController(TicketService service, TicketPhotoService photoService, TicketExport export, TicketVoices voices) {
+        this.voices = voices;
         this.export = export;
         this.service = service;
         this.photoService = photoService;
@@ -175,8 +178,22 @@ public class TicketController {
     @GetMapping("/{id}/photos")
     @PreAuthorize("hasAuthority('PERM_TICKET_READ')")
     public List<TicketPhotoService.PhotoResponse> listPhotos(@PathVariable UUID id, Authentication auth) {
-        return photoService.listPhotos(auth, id);
+        return voices.with(auth, id, photoService.listPhotos(auth, id));
     }
+
+    /** T276: the voice left on the map. */
+    @GetMapping("/{id}/voice")
+    @PreAuthorize("hasAuthority('PERM_TICKET_READ')")
+    public ResponseEntity<byte[]> voice(@PathVariable UUID id, Authentication auth) {
+        AnswerVoice.Sound s = voices.sound(auth, id);
+        return ResponseEntity.ok().contentType(MediaType.parseMediaType(s.contentType())).body(s.content());
+    }
+
+    /** Said by the page when the person presses « lire », not by the download. */
+    @PostMapping("/{id}/heard")
+    @PreAuthorize("hasAuthority('PERM_TICKET_READ')")
+    @ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
+    public void heard(@PathVariable UUID id, Authentication auth) { voices.heard(auth, List.of(id)); }
 
     @DeleteMapping("/{id}/photos/{attachmentId}")
     @PreAuthorize("hasAuthority('PERM_TICKET_WRITE')")

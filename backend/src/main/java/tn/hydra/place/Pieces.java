@@ -30,7 +30,8 @@ public class Pieces {
     static final List<String> STEPS = List.of("STEEL", "FORM", "POUR", "DONE");
     private static final Set<String> KINDS = Set.of("BASE", "WALL", "ROOF", "OTHER"), SHAPES = Set.of("ROUND", "SQUARE", "FREE");
 
-    public record Done(UUID id, String step, LocalDate day, String who, String photo, String why, boolean mine) {}
+    /** pictured: a photo shows it, even when it is still on the way from the phone (photo null). */
+    public record Done(UUID id, String step, LocalDate day, String who, String photo, String why, boolean mine, boolean pictured) {}
 
     /** below: names of the pieces under this one that are not poured yet. */
     public record Piece(UUID id, String label, String kind, int level, BigDecimal steelKg, BigDecimal formM2, BigDecimal concreteM3, List<Done> steps, List<String> below) {}
@@ -41,8 +42,8 @@ public class Pieces {
 
     public record Write(UUID id, UUID ouvrageId, String shape, Integer version, List<WritePiece> pieces) {}
 
-    /** why: asked when the steel has no photo before the pour, or when a piece under this one is not poured. */
-    public record Finish(UUID id, String step, LocalDate day, String why) {}
+    /** why: asked when the steel has no photo before the pour, or when a piece under this one is not poured. entryId: the entry of the phone that says it, with its photo (T259). */
+    public record Finish(UUID id, String step, LocalDate day, String why, UUID entryId) {}
 
     private record StepRow(UUID piece, Done done) {}
 
@@ -64,10 +65,12 @@ public class Pieces {
     List<Structure> of(AppUser me, UUID site) {
         UUID org = me.getOrgId();
         Map<UUID, List<Done>> done = jdbc.query("""
-                select s.piece_id, s.id, s.step, s.done_on, coalesce(u.full_name, u.email), s.document_id, s.why, s.created_by = ? from pce_step s join pce_piece i on i.id = s.piece_id join pce_plan p on p.id = i.plan_id
+                select s.piece_id, s.id, s.step, s.done_on, coalesce(u.full_name, u.email), s.document_id, s.why, s.created_by = ?,
+                       (select m.id from site_media m join document_revision r on r.document_id = m.document_id and r.mime_type like 'image/%' where m.org_id = s.org_id and m.entry_id = s.entry_id order by m.created_at limit 1),
+                       s.document_id is not null or s.entry_id is not null from pce_step s join pce_piece i on i.id = s.piece_id join pce_plan p on p.id = i.plan_id
                   join app_user u on u.id = s.created_by where s.org_id = ? and p.project_id = ? and s.cancelled_at is null order by array_position(array['STEEL','FORM','POUR','DONE'], s.step)
-                """, (rs, i) -> new StepRow(rs.getObject(1, UUID.class), new Done(rs.getObject(2, UUID.class), rs.getString(3), rs.getDate(4).toLocalDate(), rs.getString(5), PlacePhotos.url(rs.getObject(6, UUID.class)),
-                rs.getString(7), rs.getBoolean(8))), me.getId(), org, site).stream().collect(Collectors.groupingBy(StepRow::piece, Collectors.mapping(StepRow::done, Collectors.toList())));
+                """, (rs, i) -> new StepRow(rs.getObject(1, UUID.class), new Done(rs.getObject(2, UUID.class), rs.getString(3), rs.getDate(4).toLocalDate(), rs.getString(5), PlacePhotos.url(rs.getObject(6, UUID.class), rs.getObject(9, UUID.class)),
+                rs.getString(7), rs.getBoolean(8), rs.getBoolean(10))), me.getId(), org, site).stream().collect(Collectors.groupingBy(StepRow::piece, Collectors.mapping(StepRow::done, Collectors.toList())));
         record Row(UUID plan, Piece piece) {}
         Map<UUID, List<Piece>> pieces = jdbc.query("""
                 select i.plan_id, i.id, i.label, i.kind, i.level, i.steel_kg, i.form_m2, i.concrete_m3 from pce_piece i join pce_plan p on p.id = i.plan_id where i.org_id = ? and p.project_id = ? order by i.position
@@ -75,6 +78,16 @@ public class Pieces {
                 done.getOrDefault(rs.getObject(2, UUID.class), List.of()), List.of())), org, site).stream().collect(Collectors.groupingBy(Row::plan, Collectors.mapping(Row::piece, Collectors.toList())));
         return jdbc.query("select p.id, p.ouvrage_id, o.name, p.shape, p.version from pce_plan p join ouvrage o on o.id = p.ouvrage_id where p.org_id = ? and p.project_id = ? order by coalesce(o.sort_order, 9999), o.name",
                 (rs, i) -> new Structure(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4), rs.getInt(5), under(pieces.getOrDefault(rs.getObject(1, UUID.class), List.of()))), org, site);
+    }
+
+    /** Said by another phone, or by the office, while this one had no network. */
+    boolean already(AppUser me, UUID pieceId, String step) { return has(held(me, pieceId).piece(), step); }
+
+    /** « Réservoir — Voile 3 ». */
+    String name(AppUser me, UUID site, UUID pieceId) {
+        Held h = held(me, pieceId);
+        if (!h.project().equals(site)) throw gone();
+        return h.structure() + " — " + h.piece().label();
     }
 
     /** PC5: only the level just under counts: under it, somebody already answered. */
@@ -123,6 +136,10 @@ public class Pieces {
             if (!jdbc.queryForList("select 1 from pce_step where piece_id = ? and org_id = ? and cancelled_at is null limit 1", id, me.getOrgId()).isEmpty()) {
                 throw new BusinessRuleException("PIECE_USED", "Un morceau qui a déjà une étape terminée ne se retire pas.");
             }
+            if (!jdbc.queryForList("select 1 from pce_step where piece_id = ? and org_id = ? union all select 1 from plc_problem where piece_id = ? and org_id = ? union all select 1 from lin_special where piece_id = ? and org_id = ? limit 1",
+                    id, me.getOrgId(), id, me.getOrgId(), id, me.getOrgId()).isEmpty()) {
+                throw new BusinessRuleException("PIECE_USED", "Un morceau qui a un problème, un endroit difficile ou une étape retirée garde son histoire : il ne se retire pas.");
+            }
             jdbc.update("delete from pce_piece where id = ? and org_id = ?", id, me.getOrgId());
         }
         for (int i = 0; i < pieces.size(); i++) put(me, w.id(), pieces.get(i), i + 1, old.contains(pieces.get(i).id()));
@@ -154,7 +171,10 @@ public class Pieces {
     // ---- The work ----
 
     @Transactional
-    public void finish(Authentication auth, AppUser me, UUID pieceId, Finish f, MultipartFile photo) {
+    public void finish(Authentication auth, AppUser me, UUID pieceId, Finish f, MultipartFile photo) { finish(auth, me, pieceId, f, photo, null); }
+
+    /** unsaid: the reason written when one is missing and the person cannot be asked any more: it was said without network (HL5). Null: the reason is asked. */
+    void finish(Authentication auth, AppUser me, UUID pieceId, Finish f, MultipartFile photo, String unsaid) {
         if (f == null || f.id() == null || f.step() == null || !STEPS.contains(f.step())) throw new BadRequestException("PIECE_STEP", "Choisissez l'étape terminée.");
         jdbc.query("select pg_advisory_xact_lock(hashtextextended(?, 0))", rs -> null, "pce_piece:" + pieceId);
         Held h = held(me, pieceId);
@@ -165,16 +185,24 @@ public class Pieces {
         LocalDate day = PlaceAccess.day(f.day());
         String why = PlaceAccess.words(f.why(), 200);
         if ("POUR".equals(f.step()) && (why == null || why.length() < 3)) {
-            if (!h.piece().below().isEmpty()) throw new BusinessRuleException("PIECE_BELOW", "Pas encore coulé dessous : " + String.join(", ", h.piece().below().stream().limit(3).toList()) + ". Dites pourquoi, ou vérifiez le morceau.");
-            if (h.piece().steps().stream().noneMatch(s -> s.step().equals("STEEL") && s.photo() != null)) {
+            if (unsaid != null) {
+                if (!h.piece().below().isEmpty() || h.piece().steps().stream().noneMatch(s -> s.step().equals("STEEL") && s.pictured())) why = unsaid;
+            } else if (!h.piece().below().isEmpty()) throw new BusinessRuleException("PIECE_BELOW", "Pas encore coulé dessous : " + String.join(", ", h.piece().below().stream().limit(3).toList()) + ". Dites pourquoi, ou vérifiez le morceau.");
+            if (unsaid == null && h.piece().steps().stream().noneMatch(s -> s.step().equals("STEEL") && s.pictured())) {
                 throw new BusinessRuleException("PIECE_NO_STEEL_PHOTO", "Aucune photo du ferraillage : après le béton, personne ne pourra plus le voir. Retirez « Ferraillage fini » et dites-le de nouveau avec la photo, ou écrivez pourquoi il n'y en a pas.");
             }
         }
+        if (f.entryId() != null && jdbc.queryForList("select 1 from site_entry where id = ? and org_id = ? and project_id = ? and kind = 'WORK' and status <> 'REFUSED'", f.entryId(), me.getOrgId(), h.project()).isEmpty()) {
+            throw new BadRequestException("ENTRY_NOT_FOUND", "Cette photo n'est pas sur ce chantier.");
+        }
         UUID document = photos.keep(auth, h.project(), h.structure() + " — " + h.piece().label() + ", " + word(f.step()), photo);
-        jdbc.update("insert into pce_step (id, org_id, piece_id, step, done_on, document_id, why, created_by) values (?, ?, ?, ?, ?, ?, ?, ?)", f.id(), me.getOrgId(), pieceId, f.step(), Date.valueOf(day), document,
-                why == null || why.length() < 3 ? null : why, me.getId());
+        jdbc.update("insert into pce_step (id, org_id, piece_id, step, done_on, document_id, why, created_by, entry_id) values (?, ?, ?, ?, ?, ?, ?, ?, ?)", f.id(), me.getOrgId(), pieceId, f.step(), Date.valueOf(day), document,
+                why == null || why.length() < 3 ? null : why, me.getId(), f.entryId());
         audit.log("PIECE_STEP_DONE", "pce_step", f.id(), "{\"step\":\"" + f.step() + "\"}");
     }
+
+    /** Said by this person and not taken back. */
+    boolean said(AppUser me, UUID id) { return !jdbc.queryForList("select 1 from pce_step where id = ? and org_id = ? and created_by = ? and cancelled_at is null", id, me.getOrgId(), me.getId()).isEmpty(); }
 
     @Transactional
     public void cancel(AppUser me, UUID id) {

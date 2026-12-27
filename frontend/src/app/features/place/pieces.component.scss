@@ -31,3 +31,7 @@ ol li > span { flex: 1 1 180px; }
 .miss { color: var(--hy-wait); font-weight: 600; }
 h3 { margin: 0; font-size: var(--hy-text-l); }
 .form { display: grid; gap: var(--hy-4); }
+.stuck { fill: none; stroke: var(--hy-bad); stroke-width: 2.5; pointer-events: none; }
+li button hydra-status { justify-self: start; }
+.acts { display: flex; flex-wrap: wrap; gap: var(--hy-2); }
+.form app-specials { display: block; margin: 0 calc(-1 * var(--hy-4)); }

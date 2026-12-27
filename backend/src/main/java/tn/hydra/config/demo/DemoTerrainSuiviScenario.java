@@ -60,10 +60,10 @@ public class DemoTerrainSuiviScenario implements DemoScenario {
         for (Past p : PAST) {
             UUID id = UUID.randomUUID();
             Instant when = now.minus(Duration.ofDays(p.daysAgo()));
-            as(ctx, CHIEF, a -> problems.say(a, people.me(a), new SiteProblems.Say(id, ctx.projectId(), p.kind(), p.text(), line, "Tranchée", n(p.from()), n(p.to()), null, null, null, when, null, false)));
+            as(ctx, CHIEF, a -> problems.say(a, people.me(a), new SiteProblems.Say(id, ctx.projectId(), p.kind(), p.text(), line, "Tranchée", n(p.from()), n(p.to()), null, null, null, null, when, null, false)));
             as(ctx, CHIEF, a -> { problems.solve(a, people.me(a), id, new SiteProblems.Solve(p.solution(), when.plus(Duration.ofHours(p.hours())), n(p.lost()), n(p.cost()))); return null; });
         }
-        as(ctx, CHIEF, a -> problems.say(a, people.me(a), new SiteProblems.Say(UUID.randomUUID(), ctx.projectId(), "Réseau existant trouvé", "Un câble que le plan ne montre pas", line, "Tranchée", n(655), n(660), null, null, null, now.minus(Duration.ofHours(5)), null, true)));
+        as(ctx, CHIEF, a -> problems.say(a, people.me(a), new SiteProblems.Say(UUID.randomUUID(), ctx.projectId(), "Réseau existant trouvé", "Un câble que le plan ne montre pas", line, "Tranchée", n(655), n(660), null, null, null, null, now.minus(Duration.ofHours(5)), null, true)));
         as(ctx, BOSS, a -> {
             specials.plan(people.me(a), line, new SpecialPlaces.Write(UUID.randomUUID(), "Traversée de route", n(670), n(710), "Route de la zone, passage de camions", List.of("Autorisation", "Signalisation", "Plaques de passage")));
             specials.plan(people.me(a), line, new SpecialPlaces.Write(UUID.randomUUID(), "Raccordement", n(960), null, null, List.of("Niveaux relevés aux deux bouts", "Pièces de raccord")));

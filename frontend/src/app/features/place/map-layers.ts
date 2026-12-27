@@ -21,7 +21,7 @@ export function placeAt(l: WorkLine, pk: number): Place | null {
 
 export function counts(p: PlacePage): Record<Layer, number> {
   const spots = p.spots ?? [];
-  return { work: p.lines.filter(l => l.points.some(x => x.lat !== null)).length, problems: spots.filter(isProblem).length, messages: spots.filter(m => !isProblem(m)).length, photos: p.photos.length, specials: p.specials.length };
+  return { work: p.lines.filter(l => l.points.some(x => x.lat !== null)).length, problems: spots.filter(isProblem).length, messages: spots.filter(m => !isProblem(m)).length, photos: p.photos.length, specials: p.specials.filter(s => s.lineId).length };
 }
 
 /** CA2: closed the first time when there are too many to be read. The choice of the person is kept on this device. */
@@ -36,7 +36,7 @@ export function keepLayers(open: readonly Layer[]): void { try { localStorage.se
 const photo = (p: MapPhoto): Marker => ({ id: p.entryId, lat: p.lat, lng: p.lng, icon: 'photo', look: freshness(p.at), say: `Photo de ${p.who}${p.title ? ' : ' + p.title : ''}` });
 const message = (m: MapMessage): Marker => ({ id: m.ticketId, lat: m.lat, lng: m.lng, icon: isProblem(m) ? 'problem' : 'claim', look: ticketTone(m) as 'bad' | 'info' | 'ok', say: `${isProblem(m) ? 'Problème' : 'Message'} : ${m.title}` });
 function special(s: Special, lines: readonly WorkLine[]): Marker[] {
-  const l = lines.find(x => x.id === s.lineId), at = l && placeAt(l, (s.from + s.to) / 2);
+  const l = lines.find(x => x.id === s.lineId), at = l && placeAt(l, (s.from! + s.to!) / 2);
   return at ? [{ id: s.id, ...at, icon: 'start', look: s.ready === s.needs.length ? 'ok' : s.state === 'THERE' ? 'bad' : 'wait', say: `${s.kind} ${s.where}. ${arrivalSay(s)}` }] : [];
 }
 

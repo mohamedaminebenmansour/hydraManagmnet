@@ -19,8 +19,9 @@ export interface Missing { step: string; metres: number; where: string }
 export interface Look { from: number; to: number; added: number; before: Missing[]; tests: Missing[]; photos: Missing[]; hole: Hole | null; rule: 'WARN' | 'REASON' | null }
 
 export interface Need { id: string; label: string; ready: boolean; who: string | null }
-export interface Special { id: string; lineId: string; kind: string; from: number; to: number; where: string; note: string | null; needs: Need[]; ready: number; state: 'FAR' | 'SOON' | 'THERE'; metres: number | null; days: number | null; perDay: number | null; mine: boolean }
-export interface SpecialAsk { id: string; kind: string; fromPk: number; toPk: number | null; note: string | null; needs: string[] }
+/** On a line (lineId, from, to) or on a piece of a structure (pieceId). */
+export interface Special { id: string; lineId: string | null; pieceId?: string | null; kind: string; from: number | null; to: number | null; where: string; note: string | null; needs: Need[]; ready: number; state: 'FAR' | 'SOON' | 'THERE'; metres: number | null; days: number | null; perDay: number | null; mine: boolean }
+export interface SpecialAsk { id: string; kind: string; fromPk: number | null; toPk: number | null; note: string | null; needs: string[] }
 
 export type EventKind = 'SEEN' | 'DEDUCED' | 'MEASURE' | 'PHOTO' | 'PROBLEM' | 'SOLVED' | 'SPECIAL' | 'READY';
 export interface PlaceEvent { kind: EventKind; at: string; dayOnly: boolean; title: string; detail: string | null; where: string; who: string; photo: string | null; link: string | null; accuracy: number | null }
@@ -28,14 +29,14 @@ export interface PlaceStory { line: string; where: string; events: PlaceEvent[];
 
 /** cost null: nobody wrote it, or this person does not see the costs. */
 export interface Problem {
-  id: string; title: string; text: string | null; kind: string; projectId: string; project: string; lineId: string | null; line: string | null; step: string | null; from: number | null; to: number | null; party: string | null; status: string; open: boolean;
+  id: string; title: string; text: string | null; kind: string; projectId: string; project: string; lineId: string | null; line: string | null; step: string | null; from: number | null; to: number | null; pieceId?: string | null; piece?: string | null; party: string | null; status: string; open: boolean;
   urgent: boolean; happenedAt: string; saidAt: string; solvedAt: string | null; hours: number; solution: string | null; lostHours: number | null; cost: number | null; who: string; forWhom: string | null; mine: boolean; photos: number;
 }
 export interface ProblemCount { kind: string; all: number; open: number; solved: number; usualHours: number | null; lostHours: number | null; cost: number | null }
 export interface ProblemPage { items: Problem[]; total: number; page: number; size: number; counts: ProblemCount[]; seesCost: boolean }
 export interface ProblemFilter { projectId: string; state: string; kind: string; months: number }
 export interface ProblemSay {
-  id: string; projectId: string; kind: string; text: string | null; lineId: string | null; step: string | null; fromPk: number | null; toPk: number | null; lat: number | null; lng: number | null; partyId: string | null; happenedAt: string | null;
+  id: string; projectId: string; kind: string; text: string | null; lineId: string | null; step: string | null; fromPk: number | null; toPk: number | null; pieceId: string | null; lat: number | null; lng: number | null; partyId: string | null; happenedAt: string | null;
   assignedToId: string | null; urgent: boolean;
 }
 export interface ProblemSolve { solution: string | null; solvedAt: string | null; lostHours: number | null; cost: number | null }
@@ -51,13 +52,17 @@ export interface Piece extends PieceSize { id: string; steps: StepDone[]; below:
 export interface Structure { id: string; ouvrageId: string; name: string; shape: Shape; version: number; pieces: Piece[] }
 
 export interface MapPhoto extends Spot { entryId: string; url: string; title: string; who: string; at: string; accuracy: number | null }
-export interface MapMessage extends Spot { ticketId: string; title: string; type: string; status: string; open: boolean; forWhom: string | null; at: string; kind?: string | null }
+export interface MapMessage extends Spot { ticketId: string; title: string; type: string; status: string; open: boolean; forWhom: string | null; at: string; kind?: string | null; voice?: MapVoice | null }
+/** T276. heard: who played it. */
+export interface MapVoice { erased: boolean; heard: string[] }
 export type CoverRule = 'OFF' | 'WARN' | 'REASON';
 export interface MapSetting { background: boolean; stockDays: number; coverRule: CoverRule; holeDays: number; warnDays: number; warnMetres: number; canSwitch: boolean }
 export interface PlacePage {
   sites: Choice[]; projectId: string | null; position: Spot | null; proposed: Spot | null; photos: MapPhoto[]; unplaced: number; spots: MapMessage[] | null; readers: Choice[] | null; lines: WorkLine[]; steps: string[];
   structures: Structure[]; free: Choice[]; setting: MapSetting; mayPlan: boolean; maySay: boolean; mayMessage: boolean;
   specials: Special[]; words: PlaceWords;
+  /** How many problems are open on each piece. */
+  stuck?: Record<string, number>;
 }
 export interface PointsRead { points: LinePoint[]; problems: string[]; calculated: boolean }
 export interface Near { entryId: string | null; at: string; photo: string | null; note: string | null; pk: number; away: number; accuracy: number | null; words: string }
@@ -84,7 +89,7 @@ export class PlaceApi {
   page(projectId: string): Observable<PlacePage> { return this.http.get<PlacePage>(this.base, { params: projectId ? { projectId } : {} }); }
   settings(body: Partial<Omit<MapSetting, 'canSwitch'>>): Observable<void> { return this.http.put<void>(`${this.base}/settings`, body); }
   place(projectId: string, spot: Spot): Observable<void> { return this.http.put<void>(`${this.base}/sites/${projectId}/position`, spot); }
-  message(body: Spot & { id: string; projectId: string; text: string; assignedToId: string | null; problem: boolean; urgent: boolean }): Observable<{ id: string }> { return this.http.post<{ id: string }>(`${this.base}/messages`, body); }
+  message(body: Spot & { id: string; projectId: string; text: string | null; voice: string | null; assignedToId: string | null; problem: boolean; urgent: boolean }): Observable<{ id: string }> { return this.http.post<{ id: string }>(`${this.base}/messages`, body); }
 
   read(text: string): Observable<PointsRead> { return this.http.post<PointsRead>(`${this.base}/lines/read`, { text }); }
   line(body: { id: string; projectId: string; name: string; text: string | null; version: number | null }): Observable<void> { return this.http.put<void>(`${this.base}/lines`, body); }
@@ -96,6 +101,8 @@ export class PlaceApi {
 
   ahead(line: string, step: string, from: number, to: number): Observable<Look> { return this.http.get<Look>(`${this.base}/lines/${line}/ahead`, { params: { step, from, to } }); }
   story(line: string, from: number, to: number): Observable<PlaceStory> { return this.http.get<PlaceStory>(`${this.base}/lines/${line}/story`, { params: { from, to } }); }
+  pieceStory(piece: string): Observable<PlaceStory> { return this.http.get<PlaceStory>(`${this.base}/pieces/${piece}/story`); }
+  pieceSpecial(piece: string, body: SpecialAsk): Observable<void> { return this.http.put<void>(`${this.base}/pieces/${piece}/specials`, body); }
   special(line: string, body: SpecialAsk): Observable<void> { return this.http.put<void>(`${this.base}/lines/${line}/specials`, body); }
   removeSpecial(id: string): Observable<void> { return this.http.delete<void>(`${this.base}/specials/${id}`); }
   ready(need: string, ready: boolean): Observable<void> { return this.http.put<void>(`${this.base}/needs/${need}`, { ready }); }

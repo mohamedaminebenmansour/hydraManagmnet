@@ -34,6 +34,7 @@ export function coverSay(l: Look): string[] {
 export function holeSay(points: readonly LinePoint[], h: Hole): string { return `${metres(h.metres)} laissés ${stretchSay(points, h.from, h.to)}`; }
 
 export function arrivalSay(s: Special): string {
+  if (s.pieceId) return s.state === 'THERE' ? s.ready < s.needs.length ? 'Le travail a commencé ici, et tout n\'est pas prêt' : 'Le travail a commencé ici' : s.state === 'SOON' ? 'Le travail peut arriver ici maintenant' : 'Rien n\'a commencé juste dessous';
   if (s.state === 'THERE') return s.ready < s.needs.length ? 'Le travail y est, et tout n\'est pas prêt' : 'Le travail y est arrivé';
   if (s.metres === null) return 'Le travail n\'a pas commencé sur cette ligne';
   return `Le travail est à ${metres(s.metres)}` + (s.days !== null ? `, environ ${s.days < 1 ? 'aujourd\'hui' : 'dans ' + count(s.days, 'jour', 'jours') + ' de travail'} (${metres(s.perDay ?? 0)} par jour)` : '');

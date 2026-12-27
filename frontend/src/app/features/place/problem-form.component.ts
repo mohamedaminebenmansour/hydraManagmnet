@@ -26,9 +26,9 @@ import { Stretch, WhereComponent } from './where.component';
         <div role="radiogroup" aria-label="Sorte de problème" class="kinds">@for (k of page().words.problems; track k) { <button type="button" role="radio" [attr.aria-checked]="k === kind()" [class.on]="k === kind()" (click)="choose(k)">{{ k }}<hydra-ar [of]="k" /></button> }</div>
         @if (before().length) {
           <section class="box" aria-label="Déjà vu"><h3>Déjà vu : ce qui a marché<hydra-ar of="Déjà vu : ce qui a marché" /></h3>
-            <ul>@for (b of before(); track b.id) { <li>{{ b.solution }}<small>{{ b.solvedAt | date: 'dd/MM/yyyy' }}, {{ b.project }}{{ b.line ? ', ' + b.line : '' }} · réglé en {{ long(b.hours) }}{{ lost(b) ? ' · ' + lost(b) : '' }}</small></li> }</ul></section>
+            <ul>@for (b of before(); track b.id) { <li>{{ b.solution }}<small>{{ b.solvedAt | date: 'dd/MM/yyyy' }}, {{ b.project }}{{ b.piece ?? b.line ? ', ' + (b.piece ?? b.line) : '' }} · réglé en {{ long(b.hours) }}{{ lost(b) ? ' · ' + lost(b) : '' }}</small></li> }</ul></section>
         }
-        <app-where [lines]="page().lines" [start]="start()" [optional]="true" (said)="where.set($event)" />
+        @if (piece(); as p) { <p class="where"><strong>{{ p.name }}</strong></p> } @else {<app-where [lines]="page().lines" [start]="start()" [optional]="true" (said)="where.set($event)" /> }
         <hydra-field label="En quelques mots" for="pf-text" [optional]="true"><textarea #t id="pf-text" class="hy-input" rows="3" maxlength="1000" placeholder="Ex. : l'eau monte plus vite que la pompe" [value]="text()" (input)="text.set(t.value)"></textarea></hydra-field>
         <hydra-photos label="Photo" [max]="3" [(files)]="files" />
         <details><summary>Autre heure, une personne, un sous-traitant</summary>
@@ -54,6 +54,7 @@ export class ProblemFormComponent {
   readonly page = input.required<PlacePage>();
   readonly saved = output<void>();
   protected readonly open = signal(false);
+  protected readonly piece = signal<{ id: string; name: string } | null>(null);
   protected readonly start = signal<Stretch | null>(null);
   protected readonly where = signal<Stretch | null | undefined>(null);
   protected readonly kind = signal('');
@@ -71,7 +72,9 @@ export class ProblemFormComponent {
   private id = '';
   private step: string | null = null;
 
-  show(at: Stretch | null, step: string | null = null): void {
+  /** piece: « Réservoir — Voile 3 », instead of a line. */
+  show(at: Stretch | null, step: string | null = null, piece: { id: string; name: string } | null = null): void {
+    this.piece.set(piece);
     this.id = crypto.randomUUID();
     this.step = step;
     this.start.set(at); this.where.set(at);
@@ -91,7 +94,7 @@ export class ProblemFormComponent {
     if (this.busy()) return;
     if (!now && !when) { this.msgs.add({ severity: 'warn', summary: 'L\'heure s\'écrit comme 14:30.' }); return; }
     this.busy.set(true);
-    this.api.problem({ id: this.id, projectId: this.page().projectId!, kind: this.kind(), text: this.text().trim() || null, lineId: at?.line.id ?? null, step: this.step, fromPk: at?.from ?? null, toPk: at?.to ?? null, lat: null, lng: null, partyId: this.party() || null, happenedAt: when, assignedToId: this.who() || null, urgent: this.urgent() }).pipe(
+    this.api.problem({ id: this.id, projectId: this.page().projectId!, kind: this.kind(), text: this.text().trim() || null, lineId: at?.line.id ?? null, step: this.step, fromPk: at?.from ?? null, toPk: at?.to ?? null, pieceId: this.piece()?.id ?? null, lat: null, lng: null, partyId: this.party() || null, happenedAt: when, assignedToId: this.who() || null, urgent: this.urgent() }).pipe(
       switchMap(({ id }) => this.files().reduce((chain, f) => chain.pipe(switchMap(left => this.api.problemPhoto(id, f).pipe(switchMap(() => of(left)), catchError(() => of(left + 1))))), of(0))),
       takeUntilDestroyed(this.gone)).subscribe({
       next: left => {

@@ -201,6 +201,7 @@ crew_setting = Noms, réglage
 crew_week_check = Semaines vérifiées
 site_week_task = Travaux de la semaine
 ticket_spot = Signalements, lieux
+ticket_heard = Signalements, voix écoutées
 place_setting = Carte, réglage
 lin_line = Lignes de travaux
 lin_point = Lignes, points

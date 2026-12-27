@@ -129,7 +129,10 @@ public class LineWork {
 
     /** Returns the metres that this adds, « environ ». */
     @Transactional
-    public BigDecimal seen(Authentication auth, AppUser me, UUID line, Seen s, MultipartFile photo) {
+    public BigDecimal seen(Authentication auth, AppUser me, UUID line, Seen s, MultipartFile photo) { return seen(auth, me, line, s, photo, null); }
+
+    /** unsaid: the reason written when one is missing and the person cannot be asked any more: it was said without network (HL5). Null: the reason is asked. */
+    BigDecimal seen(Authentication auth, AppUser me, UUID line, Seen s, MultipartFile photo, String unsaid) {
         if (s == null || s.id() == null || s.toPk() == null) throw new BadRequestException("LINE_WHERE", "Dites jusqu'où le travail est arrivé.");
         Held h = held(me, line);
         access.require(me, h.project(), PlaceAccess.SAY);
@@ -144,6 +147,7 @@ public class LineWork {
         }
         StepOrder.Look look = StepOrder.look(whole, step, span, rule(me));
         String why = PlaceAccess.words(s.why(), 300);
+        if (look.covers() && look.rule().equals("REASON") && why == null) why = unsaid;
         if (look.covers() && look.rule().equals("REASON") && why == null) throw new BusinessRuleException("COVER_REASON", "Avant de couvrir, dites pourquoi il manque un essai ou une photo.");
         boolean placed = s.lat() != null && s.lng() != null && s.lat().abs().doubleValue() <= 90 && s.lng().abs().doubleValue() <= 180;
         UUID document = photos.keep(auth, h.project(), h.name() + " — " + step.label() + ", jusqu'à " + Lines.between(h.points(), span.to()).replaceFirst("^à ", ""), photo);
@@ -179,6 +183,9 @@ public class LineWork {
     private String rule(AppUser me) { return jdbc.queryForList("select cover_rule from place_setting where org_id = ?", String.class, me.getOrgId()).stream().findFirst().orElse("WARN"); }
 
     /** Who said it, or who checks the chantier. Kept, crossed out. */
+    /** Said by this person and not taken back. */
+    boolean said(AppUser me, UUID id) { return !jdbc.queryForList("select 1 from lin_seen where id = ? and org_id = ? and created_by = ? and cancelled_at is null", id, me.getOrgId(), me.getId()).isEmpty(); }
+
     @Transactional
     public void cancel(AppUser me, UUID id) {
         record Mine(UUID project, boolean mine) {}

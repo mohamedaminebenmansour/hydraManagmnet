@@ -61,6 +61,30 @@ public class PlaceStory {
         return new Story(h.name(), Lines.stretch(points, from.doubleValue(), to.doubleValue()), all.stream().limit(MOST).toList(), Math.max(0, all.size() - MOST));
     }
 
+    /** T277: the same for a piece of a structure: its steps, its problems, its difficult places. */
+    @Transactional(readOnly = true)
+    public Story ofPiece(AppUser me, UUID piece) {
+        record Row(UUID project, String structure, String label) {}
+        Row h = jdbc.query("select p.project_id, o.name, i.label from pce_piece i join pce_plan p on p.id = i.plan_id join ouvrage o on o.id = p.ouvrage_id where i.id = ? and i.org_id = ?",
+                (rs, i) -> new Row(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3)), piece, me.getOrgId()).stream().findFirst().orElseThrow(() -> new ResourceNotFoundException("PIECE_NOT_FOUND", "Ce morceau n'existe plus : rechargez la page."));
+        access.site(me, h.project());
+        List<Event> all = new ArrayList<>(jdbc.query("""
+                select s.step, s.done_on, s.created_at, s.why, coalesce(u.full_name, u.email), s.document_id, s.entry_id from pce_step s join app_user u on u.id = s.created_by where s.org_id = ? and s.piece_id = ? and s.cancelled_at is null
+                """, (rs, i) -> {
+            boolean same = Lines.day(rs.getTimestamp(3)).equals(rs.getDate(2).toLocalDate());
+            String word = Pieces.word(rs.getString(1)), entry = rs.getString(7);
+            return new Event("SEEN", same ? rs.getTimestamp(3).toInstant() : rs.getDate(2).toLocalDate().atTime(12, 0).atZone(PlaceAccess.TUNIS).toInstant(), !same, Character.toUpperCase(word.charAt(0)) + word.substring(1), rs.getString(4), h.label(),
+                    rs.getString(5), PlacePhotos.url(rs.getObject(6, UUID.class)), entry == null ? null : "/terrain/" + entry, null);
+        }, me.getOrgId(), piece));
+        all.addAll(jdbc.query("select s.kind, s.created_at, s.note, coalesce(u.full_name, u.email) from lin_special s join app_user u on u.id = s.created_by where s.org_id = ? and s.piece_id = ? and s.archived_at is null",
+                (rs, i) -> new Event("SPECIAL", rs.getTimestamp(2).toInstant(), false, rs.getString(1), rs.getString(3), h.label(), rs.getString(4), null, null, null), me.getOrgId(), piece));
+        all.addAll(jdbc.query("select n.label, n.ready_at, s.kind, coalesce(u.full_name, u.email) from lin_special_need n join lin_special s on s.id = n.special_id join app_user u on u.id = n.ready_by where n.org_id = ? and s.piece_id = ? and s.archived_at is null and n.ready_at is not null",
+                (rs, i) -> new Event("READY", rs.getTimestamp(2).toInstant(), false, rs.getString(1), rs.getString(3), h.label(), rs.getString(4), null, null, null), me.getOrgId(), piece));
+        if (access.may(me, h.project(), "TICKET_READ")) problems.onPiece(me, piece).forEach(t -> tell(all, t, h.label()));
+        all.sort(Comparator.comparing(Event::at).reversed());
+        return new Story(h.structure(), h.label(), all.stream().limit(MOST).toList(), Math.max(0, all.size() - MOST));
+    }
+
     private List<Event> steps(AppUser me, UUID line, BigDecimal from, BigDecimal to, List<Point> points) {
         return jdbc.query("""
                 select s.step, s.seen_on, s.created_at, s.from_pk, s.to_pk, coalesce(u.full_name, u.email), s.document_id, s.accuracy_m, s.why, s.implied_by is not null, s.entry_id from lin_seen s join app_user u on u.id = s.created_by
@@ -108,12 +132,13 @@ public class PlaceStory {
 
     private List<Event> problems(AppUser me, UUID line, BigDecimal from, BigDecimal to, List<Point> points) {
         List<Event> out = new ArrayList<>();
-        for (TicketProblems.Problem t : problems.on(me, line, from, to)) {
-            String where = Lines.stretch(points, t.from().doubleValue(), t.to().doubleValue());
-            out.add(new Event("PROBLEM", t.happenedAt(), false, t.kind(), t.text(), where, t.who(), null, "/tickets/" + t.id(), null));
-            if (t.solvedAt() != null) out.add(new Event("SOLVED", t.solvedAt(), false, t.kind(), t.solution(), where, t.forWhom() == null ? t.who() : t.forWhom(), null, "/tickets/" + t.id(), null));
-        }
+        for (TicketProblems.Problem t : problems.on(me, line, from, to)) tell(out, t, Lines.stretch(points, t.from().doubleValue(), t.to().doubleValue()));
         return out;
+    }
+
+    private static void tell(List<Event> out, TicketProblems.Problem t, String where) {
+        out.add(new Event("PROBLEM", t.happenedAt(), false, t.kind(), t.text(), where, t.who(), null, "/tickets/" + t.id(), null));
+        if (t.solvedAt() != null) out.add(new Event("SOLVED", t.solvedAt(), false, t.kind(), t.solution(), where, t.forWhom() == null ? t.who() : t.forWhom(), null, "/tickets/" + t.id(), null));
     }
 
     private static String plain(BigDecimal n) { return n == null ? "" : n.stripTrailingZeros().toPlainString().replace('.', ','); }

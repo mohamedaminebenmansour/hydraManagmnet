@@ -906,6 +906,7 @@ cancelled_at = Retiré le | time
 
 [lin_special] Endroit difficile (title = kind)
 line_id = Ligne | ref:lin_line
+piece_id = Morceau | ref:pce_piece
 kind = Sorte
 from_pk = Depuis (m) | number
 to_pk = Jusqu'à (m) | number
@@ -924,6 +925,7 @@ ready_at = Prêt le | time
 ticket_id = -
 kind = Sorte
 line_id = Ligne | ref:lin_line
+piece_id = Morceau | ref:pce_piece
 step = Étape
 from_pk = Depuis (m) | number
 to_pk = Jusqu'à (m) | number
@@ -947,6 +949,11 @@ level = Niveau | number
 steel_kg = Acier (kg) | number
 form_m2 = Coffrage (m²) | number
 concrete_m3 = Béton (m³) | number
+
+[ticket_heard] Voix écoutée
+ticket_id = -
+user_id = Par | ref:app_user
+heard_at = Le | time
 
 [ticket_spot] Lieu sur la carte
 ticket_id = -
