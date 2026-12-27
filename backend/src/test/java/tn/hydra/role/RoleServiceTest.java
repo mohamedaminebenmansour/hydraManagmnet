@@ -7,6 +7,8 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import tn.hydra.audit.EventLogService;
 import tn.hydra.common.BusinessRuleException;
+import tn.hydra.security.RightsCeiling;
+import tn.hydra.security.SessionRevoker;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 
@@ -33,7 +35,7 @@ class RoleServiceTest {
         jdbc = mock(JdbcTemplate.class);
         users = mock(AppUserRepository.class);
         audit = mock(EventLogService.class);
-        service = new RoleService(jdbc, users, audit);
+        service = new RoleService(jdbc, users, audit, mock(RightsCeiling.class), mock(SessionRevoker.class));
         auth = new UsernamePasswordAuthenticationToken("admin@hydra.tn", "pw");
 
         AppUser admin = new AppUser();

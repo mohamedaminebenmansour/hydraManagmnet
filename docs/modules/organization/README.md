@@ -18,6 +18,7 @@ Legal identity, bank details and logo of the company; groupements with their sha
 
 ## 3. Rules not to break
 - A choice that differs between companies is a setting in `company_profile`, never an `if company == …` (MOD-07).
+- `CompanyProfileService.shown` answers the screens: bank and capital only with `ORG_SETTINGS`. `get` is the whole record, for the services of HYDRA (papers).
 
 ## 4. Read next, in this order
 1. `docs/plan-metier/27-FLEXIBILITE-STRATEGIES.md`

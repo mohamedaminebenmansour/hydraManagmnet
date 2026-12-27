@@ -8,6 +8,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import tn.hydra.audit.EventLogService;
 import tn.hydra.common.BusinessRuleException;
+import tn.hydra.security.RightsCeiling;
 import tn.hydra.security.SessionRevoker;
 import tn.hydra.security.ToxicPairService;
 
@@ -19,6 +20,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
@@ -50,7 +52,7 @@ class UserServiceTest {
         audit = mock(EventLogService.class);
         sessions = mock(SessionRevoker.class);
         toxicPairs = mock(ToxicPairService.class);
-        service = new UserService(jdbc, users, encoder, audit, sessions, toxicPairs);
+        service = new UserService(jdbc, users, encoder, audit, sessions, toxicPairs, mock(RightsCeiling.class));
         auth = new UsernamePasswordAuthenticationToken("admin@hydra.tn", "pw");
         when(users.findByEmail("admin@hydra.tn")).thenReturn(Optional.of(admin()));
     }
@@ -166,7 +168,7 @@ class UserServiceTest {
         UUID chefId = UUID.randomUUID();
         when(jdbc.queryForList(anyString(), eq(UUID.class), eq("QA"), eq(ORG))).thenReturn(List.of(qaId));
         when(jdbc.queryForList(anyString(), eq(UUID.class), eq("CHEF_PROJET"), eq(ORG))).thenReturn(List.of(chefId));
-        when(toxicPairs.conflictingPairs(any())).thenReturn(List.of(
+        when(toxicPairs.conflictingPairs(anyMap())).thenReturn(List.of(
                 new ToxicPairService.RolePairConflict("CHEF_PROJET", "QA",
                         "The executor cannot verify his own work.")));
 
@@ -330,7 +332,7 @@ class UserServiceTest {
                 .thenReturn(List.of(financeId));
         when(jdbc.queryForList(anyString(), eq(UUID.class), eq("ACHAT"), eq(ORG)))
                 .thenReturn(List.of(achatId));
-        when(toxicPairs.conflictingPairs(any())).thenReturn(List.of(
+        when(toxicPairs.conflictingPairs(anyMap())).thenReturn(List.of(
                 new ToxicPairService.RolePairConflict(
                         "FINANCE", "ACHAT", "The person who buys cannot be the person who pays.")));
 
@@ -354,7 +356,7 @@ class UserServiceTest {
                 .thenReturn(List.of(roleId));
         when(jdbc.queryForList(anyString(), eq(String.class), eq(roleId)))
                 .thenReturn(List.of("Qualité"));
-        when(toxicPairs.conflictingPairs(any())).thenReturn(List.of());
+        when(toxicPairs.conflictingPairs(anyMap())).thenReturn(List.of());
 
         service.updateUserRoles(auth, targetId, List.of("QA"), null);
 
@@ -374,7 +376,7 @@ class UserServiceTest {
                 .thenReturn(List.of(roleId));
         when(jdbc.queryForList(anyString(), eq(String.class), eq(roleId)))
                 .thenReturn(List.of("Finance"));
-        when(toxicPairs.conflictingPairs(any())).thenReturn(List.of(
+        when(toxicPairs.conflictingPairs(anyMap())).thenReturn(List.of(
                 new ToxicPairService.RolePairConflict(
                         "FINANCE", "ACHAT", "The person who buys cannot be the person who pays.")));
 

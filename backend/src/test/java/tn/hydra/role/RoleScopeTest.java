@@ -130,7 +130,9 @@ class RoleScopeTest extends ServerTest {
     void onlyWhoManagesRoles_ofThisCompany_andNeverAReadyMadeRole() {
         UUID role = idOf(copy("CHEF_CHANTIER", "Chef equipe"));
         String body = "{\"label\":\"X\",\"permissionCodes\":[],\"scope\":\"ALL\",\"confirm\":true}";
-        String manager = signIn(person(idOf(ok(post(owner, "/api/roles", "{\"label\":\"Admin\",\"permissionCodes\":[\"ROLE_MANAGE\"]}")))));
+        UUID admin = idOf(copy("CHEF_CHANTIER", "Admin"));      // the same rights as the role they change, and ROLE_MANAGE
+        jdbc.update("insert into role_permission (role_id, permission_id) values (?, 'ROLE_MANAGE')", admin);
+        String manager = signIn(person(admin));
         ok(put(manager, "/api/roles/" + role, "{\"label\":\"Chef equipe\",\"permissionCodes\":[],\"scope\":\"ASSIGNED\",\"confirm\":true}"));
         for (String other : List.of("CHEF_PROJET", "FINANCE", "SOUS_TRAITANT")) {
             String who = member(other, mine);

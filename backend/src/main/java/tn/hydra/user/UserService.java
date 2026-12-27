@@ -11,6 +11,7 @@ import tn.hydra.auth.PasswordTokenService;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.mail.MailService;
 import tn.hydra.security.PasswordPolicy;
+import tn.hydra.security.RightsCeiling;
 import tn.hydra.security.SessionRevoker;
 import tn.hydra.security.TemporaryPasswordGenerator;
 import tn.hydra.security.ToxicPairService;
@@ -27,8 +28,9 @@ public class UserService {
     private final EventLogService audit;
     private final SessionRevoker sessions;
     private final ToxicPairService toxicPairs;
+    private final RightsCeiling ceiling;
 
-    /** Field-injected so the 6-arg constructor (used by the mock UserServiceTest) stays unchanged. */
+    /** Field-injected so the constructor (used by the mock UserServiceTest) stays unchanged. */
     @Autowired(required = false)
     private PasswordPolicy passwordPolicy;
     @Autowired(required = false)
@@ -39,9 +41,9 @@ public class UserService {
     private PasswordTokenService passwordTokens;
 
     public UserService(JdbcTemplate jdbc, AppUserRepository users, PasswordEncoder encoder,
-                       EventLogService audit, SessionRevoker sessions, ToxicPairService toxicPairs) {
+                       EventLogService audit, SessionRevoker sessions, ToxicPairService toxicPairs, RightsCeiling ceiling) {
         this.jdbc = jdbc; this.users = users; this.encoder = encoder;
-        this.audit = audit; this.sessions = sessions; this.toxicPairs = toxicPairs;
+        this.audit = audit; this.sessions = sessions; this.toxicPairs = toxicPairs; this.ceiling = ceiling;
     }
 
     // ══════════════════ RESPONSE SHAPE ══════════════════
@@ -210,20 +212,15 @@ public class UserService {
             throw new BusinessRuleException("REQUIRED_FIELDS", "Nom et email sont obligatoires");
         if (!email.contains("@"))
             throw new BusinessRuleException("EMAIL_INVALID", "Format d'email invalide");
-        // F2: own company through the repository, every other company through hydra_login_lookup
-        // (RLS hides another company's users from the repository).
-        if (users.findByEmail(email).isPresent()
-                || !jdbc.queryForList("select id from hydra_login_lookup(?)", UUID.class, email).isEmpty())
+        // F2: own company through the repository, every other one (hidden by RLS) through hydra_login_lookup; the screen never says « elsewhere ».
+        if (users.findByEmail(email).filter(u -> me.getOrgId().equals(u.getOrgId())).isPresent())
             throw new BusinessRuleException("EMAIL_EXISTS", "Un utilisateur avec cet email existe déjà");
-        if (roleCodes == null || roleCodes.isEmpty())
-            throw new BusinessRuleException("NO_ROLE", "Sélectionnez au moins un rôle");
-
+        if (!jdbc.queryForList("select id from hydra_login_lookup(?)", UUID.class, email).isEmpty())
+            throw new BusinessRuleException("EMAIL_EXISTS", "Cette adresse ne peut pas être utilisée. Choisissez-en une autre.");
+        Map<String, UUID> roleIds = givable(me, roleCodes);
         Set<String> codes = new LinkedHashSet<>(roleCodes);
-        Map<String, UUID> roleIds = roleIds(codes, me.getOrgId());
-        if (roleIds.size() != codes.size())
-            throw new BusinessRuleException("UNKNOWN_ROLE", "Un des rôles sélectionnés n'existe pas");
 
-        List<ToxicPairService.RolePairConflict> conflicts = toxicPairs.conflictingPairs(codes);
+        List<ToxicPairService.RolePairConflict> conflicts = toxicPairs.conflictingPairs(roleIds);
         if (!conflicts.isEmpty() && isBlank(overrideReason))
             throw new BusinessRuleException("TOXIC_PAIR", conflicts.get(0).reason());
 
@@ -257,10 +254,7 @@ public class UserService {
                 """, UUID.class, me.getOrgId(), email.toLowerCase(Locale.ROOT),
                 encoder.encode(effectivePassword), fullName.trim());
 
-        for (String code : codes) {
-            jdbc.update("insert into user_role (user_id, role_id, assigned_by) values (?, ?, ?)",
-                    id, roleIds.get(code), me.getId());
-        }
+        for (UUID role : roleIds.values()) jdbc.update("insert into user_role (user_id, role_id, assigned_by) values (?, ?, ?)", id, role, me.getId());
 
         if (!conflicts.isEmpty()) {
             for (ToxicPairService.RolePairConflict c : conflicts) {
@@ -328,8 +322,7 @@ public class UserService {
     @Transactional
     public String resetPassword(Authentication auth, UUID id, String newPassword) {
         AppUser target = editable(auth, id);
-        if (target.getId().equals(users.findByEmail(auth.getName()).orElseThrow().getId()))
-            throw new BusinessRuleException("SELF_ACTION", "Utilisez le changement de mot de passe pour votre propre compte");
+        ceiling.person(users.findByEmail(auth.getName()).orElseThrow(), target.getId());
 
         String effectivePassword;
         String temporaryPassword = null;
@@ -365,24 +358,17 @@ public class UserService {
                                         String overrideReason) {
         AppUser me = users.findByEmail(auth.getName()).orElseThrow();
         AppUser target = editable(auth, id);
-
-        if (roleCodes == null || roleCodes.isEmpty())
-            throw new BusinessRuleException("NO_ROLE", "Sélectionnez au moins un rôle");
+        ceiling.person(me, target.getId());
+        Map<String, UUID> roleIds = givable(me, roleCodes);
         Set<String> codes = new LinkedHashSet<>(roleCodes);
-        Map<String, UUID> roleIds = roleIds(codes, me.getOrgId());
-        if (roleIds.size() != codes.size())
-            throw new BusinessRuleException("UNKNOWN_ROLE", "Un des rôles sélectionnés n'existe pas");
 
         // toxic pair without an override reason → 409 {code: TOXIC_PAIR} via GlobalExceptionHandler
-        List<ToxicPairService.RolePairConflict> conflicts = toxicPairs.conflictingPairs(codes);
+        List<ToxicPairService.RolePairConflict> conflicts = toxicPairs.conflictingPairs(roleIds);
         if (!conflicts.isEmpty() && isBlank(overrideReason))
             throw new BusinessRuleException("TOXIC_PAIR", conflicts.get(0).reason());
 
         jdbc.update("delete from user_role where user_id = ?", target.getId());
-        for (String code : codes) {
-            jdbc.update("insert into user_role (user_id, role_id, assigned_by) values (?, ?, ?)",
-                    target.getId(), roleIds.get(code), me.getId());
-        }
+        for (UUID role : roleIds.values()) jdbc.update("insert into user_role (user_id, role_id, assigned_by) values (?, ?, ?)", target.getId(), role, me.getId());
 
         if (!conflicts.isEmpty()) {
             jdbc.update("delete from toxic_pair_override where user_id = ?", target.getId());
@@ -411,6 +397,7 @@ public class UserService {
             throw new BusinessRuleException("REQUIRED_FIELDS", "Le nom est obligatoire");
 
         if (!isBlank(password)) {
+            ceiling.person(users.findByEmail(auth.getName()).orElseThrow(), target.getId());
             List<String> errors = validatePassword(target, password);
             if (!errors.isEmpty())
                 throw new BusinessRuleException("WEAK_PASSWORD", errors.get(0));
@@ -673,6 +660,16 @@ public class UserService {
         if (Boolean.TRUE.equals(target.getIsOwner()))
             throw new BusinessRuleException("OWNER_PROTECTED", "Le compte gérant ne peut pas être modifié");
         return target;
+    }
+
+    /** The roles asked for: they exist, and the person who gives them holds as much. */
+    private Map<String, UUID> givable(AppUser me, List<String> roleCodes) {
+        if (roleCodes == null || roleCodes.isEmpty()) throw new BusinessRuleException("NO_ROLE", "Sélectionnez au moins un rôle");
+        Set<String> codes = new LinkedHashSet<>(roleCodes);
+        Map<String, UUID> ids = roleIds(codes, me.getOrgId());
+        if (ids.size() != codes.size()) throw new BusinessRuleException("UNKNOWN_ROLE", "Un des rôles sélectionnés n'existe pas");
+        ceiling.roles(me, ids.values());
+        return ids;
     }
 
     /** Role codes assigned to a user, system and custom alike, ordered by code. */
