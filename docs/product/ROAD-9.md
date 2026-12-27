@@ -1,6 +1,6 @@
 # ROAD-9 — repair, then one real month (27/12/2026)
 
-> **The order of work from today.** It replaces the « next » of ROAD-2 to ROAD-8. Any AI starts here, after `AGENTS.md`.
+> **The order of work from today.** It replaces the « next » of ROAD-2 to ROAD-7. Any AI starts here, after `AGENTS.md`.
 > Written by Claude account2 from five reviews made the same day. The owner may change the order.
 
 ## 1. The decision
