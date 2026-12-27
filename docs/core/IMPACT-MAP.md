@@ -86,11 +86,11 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `let_letter` | V123 | letter | dossier, find, market |  |
 | `let_model` | V123 | letter | — |  |
 | `let_setting` | V123 | letter | — |  |
-| `lin_line` | V191 | place | ticket |  |
+| `lin_line` | V191 | place | config, ticket |  |
 | `lin_measure` | V191 | place | — |  |
 | `lin_point` | V191 | place | — |  |
 | `lin_seen` | V191 | place | — |  |
-| `lin_special` | V193 | place | — |  |
+| `lin_special` | V193 | place | config |  |
 | `lin_special_need` | V193 | place | — |  |
 | `machine_breakdown` | V164 | machine | field, timeline |  |
 | `machine_paper` | V164 | machine | — |  |
