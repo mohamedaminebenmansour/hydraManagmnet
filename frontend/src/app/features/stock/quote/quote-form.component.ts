@@ -10,6 +10,7 @@ import { DateInputComponent } from '@app/shared/forms/date-input.component';
 import { FieldComponent } from '@app/shared/forms/field.component';
 import { FileInputComponent } from '@app/shared/forms/file-input.component';
 import { MoneyInputComponent } from '@app/shared/forms/money-input.component';
+import { NumberInputComponent } from '@app/shared/forms/number-input.component';
 import { PickComponent, PickOption } from '@app/shared/forms/pick.component';
 import { SupplierPickComponent } from '@app/shared/party/supplier-pick.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
@@ -24,7 +25,7 @@ const TRANSPORT: { id: Transport; label: string }[] = [{ id: 'INCLUDED', label: 
 /** A quote being typed (T135). « Vérifier » saves, keeps the paper and freezes the quote; amounts that do not fall right ask for a written reason first. */
 @Component({
   selector: 'app-quote-form',
-  imports: [ButtonComponent, DateInputComponent, FieldComponent, FileInputComponent, IconComponent, MoneyInputComponent, PickComponent, QuoteLinesComponent, SupplierPickComponent],
+  imports: [ButtonComponent, DateInputComponent, FieldComponent, FileInputComponent, IconComponent, MoneyInputComponent, NumberInputComponent, PickComponent, QuoteLinesComponent, SupplierPickComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(input)': 'touched.set(true)' },
   templateUrl: './quote-form.component.html',

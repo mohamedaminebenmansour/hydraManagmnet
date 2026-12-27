@@ -3,6 +3,7 @@ import { MessageService } from 'primeng/api';
 import { serverMessage } from '@app/core/services/bank.service';
 import { FieldComponent } from '@app/shared/forms/field.component';
 import { MoneyInputComponent } from '@app/shared/forms/money-input.component';
+import { NumberInputComponent } from '@app/shared/forms/number-input.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
@@ -17,7 +18,7 @@ const MODES: { value: MatchMode; label: string; text: string }[] = [
 /** The rule of the company for an invoice that differs: from a small company that trusts to a big one that blocks (ORG_SETTINGS). */
 @Component({
   selector: 'app-match-rule',
-  imports: [ButtonComponent, ErrorComponent, FieldComponent, MoneyInputComponent, PanelComponent],
+  imports: [ButtonComponent, ErrorComponent, FieldComponent, MoneyInputComponent, NumberInputComponent, PanelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-panel title="Règle de contrôle des factures" [(open)]="open" [dirty]="dirty()">
@@ -37,8 +38,7 @@ const MODES: { value: MatchMode; label: string; text: string }[] = [
             <p>Un prix plus haut que celui de la commande compte comme un écart à partir de la première de ces deux limites, par ligne.</p>
             <div class="two">
               <hydra-field label="Pourcentage" for="r-pct" [error]="tried() && !pctOk() ? 'Entre 0 et 100.' : ''">
-                <input #p id="r-pct" class="hy-input" type="number" inputmode="decimal" min="0" max="100" step="0.1" [value]="pct() ?? ''"
-                       (input)="pct.set(p.value === '' ? null : +p.value); dirty.set(true)" />
+                <hydra-number-input inputId="r-pct" [decimals]="2" [value]="pct()" (valueChange)="pct.set($event); dirty.set(true)" />
               </hydra-field>
               <hydra-field label="Montant" for="r-max" [error]="tried() && max() == null ? 'Indiquez un montant.' : ''">
                 <hydra-money-input inputId="r-max" [value]="max()" (valueChange)="max.set($event); dirty.set(true)" />

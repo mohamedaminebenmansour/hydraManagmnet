@@ -8,6 +8,7 @@ import { StockService } from '@app/core/services/stock.service';
 import { DateInputComponent } from '@app/shared/forms/date-input.component';
 import { FieldComponent } from '@app/shared/forms/field.component';
 import { Unsaved } from '@app/shared/forms/leave.guard';
+import { NumberInputComponent } from '@app/shared/forms/number-input.component';
 import { PickComponent, PickOption } from '@app/shared/forms/pick.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
@@ -21,7 +22,7 @@ const empty = (): NeedDraft => ({ itemId: null, name: '', unit: '', quantity: nu
 /** « Nouveau besoin »: our materials and our quantities. Every quote is compared on them (DV7). */
 @Component({
   selector: 'app-need-form',
-  imports: [ButtonComponent, DateInputComponent, FieldComponent, IconComponent, ItemCreateComponent, PageComponent, PickComponent],
+  imports: [ButtonComponent, DateInputComponent, FieldComponent, IconComponent, ItemCreateComponent, NumberInputComponent, PageComponent, PickComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(input)': 'touched.set(true)', '(window:beforeunload)': 'dirty() && $event.preventDefault()' },
   template: `
@@ -43,7 +44,7 @@ const empty = (): NeedDraft => ({ itemId: null, name: '', unit: '', quantity: nu
               <div class="name"><label [for]="'n-item-' + i">Article</label>
                 <hydra-pick [inputId]="'n-item-' + i" [options]="options()" [chosen]="l.name" placeholder="Choisir l'article" emptyText="Aucun article de ce nom." [addWord]="create.word" (add)="for.set(i); create.start()" (picked)="choose(i, $event)" /></div>
               <div class="qty"><label [for]="'n-qty-' + i">Quantité{{ l.unit ? ' (' + l.unit + ')' : '' }}</label>
-                <input #q class="hy-input" type="number" inputmode="decimal" min="0" step="any" [id]="'n-qty-' + i" [value]="l.quantity ?? ''" (input)="set(i, { quantity: q.value === '' ? null : +q.value })" (wheel)="q.blur()" /></div>
+                <hydra-number-input [inputId]="'n-qty-' + i" [decimals]="4" [value]="l.quantity" (valueChange)="set(i, { quantity: $event })" /></div>
               @if (lines().length > 1) { <hydra-button kind="quiet" icon="close" [label]="'Retirer la ligne ' + (i + 1)" (press)="drop(i)" /> }
             </li>
           }
@@ -64,7 +65,6 @@ const empty = (): NeedDraft => ({ itemId: null, name: '', unit: '', quantity: nu
     li { display: flex; flex-wrap: wrap; align-items: end; gap: var(--hy-3); padding: var(--hy-3) var(--hy-4); border: 1px solid var(--hy-line); border-radius: var(--hy-r); background: var(--hy-surface); }
     .name { flex: 1 1 300px; min-width: 0; }
     .qty { flex: 0 1 160px; }
-    .qty input { width: 100%; text-align: right; appearance: textfield; }
     label { display: block; margin-bottom: var(--hy-1); font-size: var(--hy-text-s); color: var(--hy-ink-2); }
     .bad { margin: 0; font-weight: 600; color: var(--hy-bad); }
     @media (max-width: 640px) { .two { grid-template-columns: minmax(0, 1fr); } }

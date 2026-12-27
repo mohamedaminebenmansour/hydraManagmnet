@@ -3,6 +3,7 @@ import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { catchError, debounceTime, of, switchMap } from 'rxjs';
 import { serverMessage } from '@app/core/services/bank.service';
 import { FieldComponent } from '@app/shared/forms/field.component';
+import { NumberInputComponent } from '@app/shared/forms/number-input.component';
 import { PickComponent, PickOption } from '@app/shared/forms/pick.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
@@ -12,7 +13,7 @@ import { CatalogueApi, ItemDraft, ItemFormData, ItemPreview, ItemSheet, OtherIte
 /** An article: its family, then only the characteristics of that family. HYDRA writes the name and the code, and says when it exists already (CA1, CA5). */
 @Component({
   selector: 'app-item-form',
-  imports: [ButtonComponent, ErrorComponent, FieldComponent, IconComponent, PickComponent],
+  imports: [ButtonComponent, ErrorComponent, FieldComponent, IconComponent, NumberInputComponent, PickComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (unread()) { <hydra-error text="Impossible de lire les familles d'articles." (retry)="read()" /> }
@@ -32,7 +33,7 @@ import { CatalogueApi, ItemDraft, ItemFormData, ItemPreview, ItemSheet, OtherIte
                 </select>
               } @else if (t.kind === 'NUMBER') {
                 <span class="with">@if (t.before && t.before !== t.label) { <em>{{ t.before }}</em> }
-                  <input #n class="hy-input" type="number" inputmode="decimal" min="0" step="any" [id]="'it-' + t.id" [value]="values()[t.id!] || ''" (input)="set(t, n.value)" (wheel)="n.blur()" />
+                  <hydra-number-input [inputId]="'it-' + t.id" [value]="number(t)" (valueChange)="set(t, $event == null ? '' : '' + $event)" />
                   @if (t.after.trim()) { <em>{{ t.after.trim() }}</em> }</span>
               } @else {
                 <input #x class="hy-input" maxlength="120" autocomplete="off" [id]="'it-' + t.id" [value]="values()[t.id!] || ''" (input)="set(t, x.value)" />
@@ -83,7 +84,6 @@ import { CatalogueApi, ItemDraft, ItemFormData, ItemPreview, ItemSheet, OtherIte
     .traits { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); gap: var(--hy-3) var(--hy-4); align-items: start; }
     .hy-input { width: 100%; }
     .with { display: flex; align-items: center; gap: var(--hy-2); }
-    .with input { appearance: textfield; min-width: 0; }
     em { flex: none; font-style: normal; color: var(--hy-ink-2); }
     .tick { display: flex; align-items: center; gap: var(--hy-2); min-height: var(--hy-touch); font-weight: 600; }
     .result { display: grid; justify-items: start; gap: var(--hy-1); padding: var(--hy-3) var(--hy-4); border: 1px solid var(--hy-line); border-radius: var(--hy-r); background: var(--hy-ground); }
@@ -158,6 +158,7 @@ export class ItemFormComponent {
   }
 
   protected offered(t: Trait) { return t.choices.filter(c => !c.stopped || c.key === this.values()[t.id!]); }
+  protected number(t: Trait): number | null { const v = this.values()[t.id!]; return v ? Number(v) : null; }
   protected set(t: Trait, value: string): void { this.touched.set(true); this.values.update(v => ({ ...v, [t.id!]: value })); }
 
   protected choose(id: string | null): void {

@@ -6,6 +6,7 @@ import { MessageService } from 'primeng/api';
 import { serverMessage } from '@app/core/services/bank.service';
 import { CashService } from '@app/core/services/cash.service';
 import { Refusal, RefusalComponent } from '@app/shared/refusal.component';
+import { MoneyInputComponent } from '@app/shared/forms/money-input.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { EmptyComponent } from '@app/shared/ui/empty.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
@@ -24,7 +25,7 @@ interface Choice { from: string; amount: number | null }
  */
 @Component({
   selector: 'app-money-requests',
-  imports: [ButtonComponent, DatePipe, EmptyComponent, ErrorComponent, MoneyComponent, PageComponent, RefusalComponent, RouterLink, StatusComponent],
+  imports: [ButtonComponent, DatePipe, EmptyComponent, ErrorComponent, MoneyComponent, MoneyInputComponent, PageComponent, RefusalComponent, RouterLink, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page title="Demandes d'argent" sub="Le chantier demande depuis son téléphone. Votre réponse y revient.">
@@ -42,8 +43,8 @@ interface Choice { from: string; amount: number | null }
                     <option value="" [selected]="!choice(r).from">Choisir un compte…</option>
                     @for (p of sources(r); track p.id) { <option [value]="p.id" [selected]="p.id === choice(r).from">{{ p.name }}</option> }
                   </select></label>
-                <label>Montant (TND)
-                  <input type="number" inputmode="decimal" min="0.001" step="0.001" [value]="choice(r).amount" (input)="set(r, { amount: $any($event.target).valueAsNumber })" /></label>
+                <label>Montant
+                  <hydra-money-input [inputId]="'mr-' + r.id" [value]="choice(r).amount" (valueChange)="set(r, { amount: $event })" /></label>
               </div>
               @if (refusing() === r.id) { <app-refusal to="money" [busy]="busy() === r.id" (refused)="refuse(r, $event)" (back)="refusing.set('')" /> }
               @else {
@@ -81,7 +82,7 @@ interface Choice { from: string; amount: number | null }
     .who, small { color: var(--hy-ink-2); font-size: var(--hy-text-s); }
     .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--hy-3); }
     label { display: grid; gap: var(--hy-1); font-size: var(--hy-text-s); font-weight: 600; }
-    select, input { width: 100%; min-height: var(--hy-touch); padding: 0 var(--hy-3); border: 1px solid var(--hy-field-line); border-radius: var(--hy-r); background: var(--hy-surface); color: var(--hy-ink); font: 500 var(--hy-text) var(--hy-font); }
+    select { width: 100%; min-height: var(--hy-touch); padding: 0 var(--hy-3); border: 1px solid var(--hy-field-line); border-radius: var(--hy-r); background: var(--hy-surface); color: var(--hy-ink); font: 500 var(--hy-text) var(--hy-font); }
     .do { display: flex; flex-wrap: wrap; gap: var(--hy-2); }
     h2 { margin: var(--hy-5) 0 var(--hy-2); font-size: var(--hy-text-l); }
     ul { list-style: none; margin: 0; padding: 0; border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); background: var(--hy-surface); }

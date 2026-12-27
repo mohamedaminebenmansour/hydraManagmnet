@@ -23,7 +23,7 @@ import { PageComponent } from '@app/shared/ui/page.component';
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [PageComponent, ButtonComponent, FilterBarComponent, GridComponent, FieldEntryDialogComponent],
     template: `
-    <hydra-page class="field" [title]="onlyPapers ? 'Mes papiers' : 'Saisies de terrain'" sub="@if (onlyPapers) { Les papiers que vous avez envoyés, et ce qu'ils sont devenus. } @else { Livraisons, travaux, dépenses et papiers du chantier. Rien n'est compté avant la vérification du bureau. }">
+    <hydra-page class="field" [title]="onlyPapers ? 'Mes papiers' : 'Saisies de terrain'" [sub]="sub">
         <ng-container ngProjectAs="[action]">
           <hydra-button [label]="onlyPapers ? 'Déposer un papier' : 'Nouvelle saisie'" icon="add" kind="main" (press)="startWith.set(null); adding.set(true)" />
         </ng-container>
@@ -54,6 +54,8 @@ export class FieldListComponent {
   readonly money = moneyCell;
   /** T148: who hands in papers and nothing else. */
   readonly onlyPapers = !inject(AuthService).can(PERM.FIELD_CREATE);
+  readonly sub = this.onlyPapers ? 'Les papiers que vous avez envoyés, et ce qu\'ils sont devenus.'
+    : 'Livraisons, travaux, dépenses et papiers du chantier. Rien n\'est compté avant la vérification du bureau.';
   readonly views: ListView[] = [{ name: 'À vérifier', params: { status: 'PENDING' } }, { name: 'Papiers à classer', params: { status: 'PENDING', kind: 'PAPER' } }, { name: 'Refusées', params: { status: 'REFUSED' } }];
   readonly columns: GridColumn[] = [
     { key: 'capturedAt', label: 'Date', kind: 'date' },

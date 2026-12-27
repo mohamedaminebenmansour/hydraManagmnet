@@ -1,6 +1,6 @@
-.head { display: flex; justify-content: space-between; align-items: center;
+.head { display: flex; align-items: center;
   gap: var(--hy-3); margin-bottom: 18px; flex-wrap: wrap; }
-.head-left { display: flex; align-items: center; gap: var(--hy-3); flex-wrap: wrap; }
+.head-left { display: flex; flex-grow: 1; align-items: center; gap: var(--hy-3); flex-wrap: wrap; }
 .title { margin: 0; font-size: var(--hy-title); color: var(--hy-ink); }
 .ref { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--hy-text-s);
   font-weight: 600; color: var(--hy-brand); background: var(--hy-brand-soft); padding: 3px 9px; border-radius: var(--hy-r-s); }
@@ -46,5 +46,6 @@
 @media (max-width: 900px) {
   .grid2 { grid-template-columns: 1fr; }
   .rrow { grid-template-columns: 90px minmax(0, 1fr); } /* PHASE-B-DOC-ACTIONS-UX: widened for compact shared component */
-  .rrow .size, .rrow .note, .rrow .date { display: none; }
+  .rrow .size, .rrow .note, .rrow .date, .rthead span:nth-child(n + 3) { display: none; }
+  .act { grid-column: 1 / -1; justify-content: flex-start; } /* in the narrow first column, the two buttons went out of the frame */
 }

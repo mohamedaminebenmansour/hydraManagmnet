@@ -11,7 +11,8 @@ There is no list of exceptions: what exists on the base branch is accepted, noth
   4. more fixed sizes (text, spaces, corners) in the screens, when _tokens.scss has them;
   5. a second place for corner messages: each one draws every message again (T138);
   6. PrimeNG after 21, PrimeIcons after 7, its themes after 2: they are no longer free (T138, D261);
-  7. a button that shows only a sign and has no name: a screen reader says « button », and nobody can learn it (T138).
+  7. a button that shows only a sign and has no name: a screen reader says « button », and nobody can learn it (T138);
+  8. one more plain box for a number with decimals: `type="number"` turned 2.5 into 5. HYDRA has hydra-number-input and hydra-money-input (T312).
 """
 import json
 import re
@@ -21,7 +22,7 @@ import sys
 BACK = "backend/src/main/java/tn/hydra/"
 SCREENS = "frontend/src/app/features/"
 # Only pieces with a replacement. A new one is added here when HYDRA has its own. « dialog » waits for the owner: hydra-panel kind="window" replaces it, but a test says it is not counted.
-OWN = {"button": "hydra-button", "tag": "hydra-status", "select": "hydra-pick", "inputnumber": "hydra-money-input",
+OWN = {"button": "hydra-button", "tag": "hydra-status", "select": "hydra-pick", "inputnumber": "hydra-money-input ou hydra-number-input",
        "datepicker": "hydra-date-input", "inputtext": "<input class=\"hy-input\"> dans hydra-field",
        "confirmdialog": "AskService", "drawer": "hydra-panel"}
 PIECE = re.compile(r"""from ['"]primeng/(%s)['"]""" % "|".join(OWN))
@@ -33,6 +34,10 @@ NUMBER = re.compile(r"(?<![\w.-])(?!999px)(?:[4-9]|\d{2,})(?:\.\d+)?px")
 # A tag, its attributes (a « > » inside quotes is not its end), and for a button what is inside.
 SIGN_BUTTON = re.compile(r"""<(button|p-button)\b((?:"[^"]*"|'[^']*'|[^>"'])*)>(?:(.*?)</\1>)?""", re.S)
 NAMED = re.compile(r"aria-?label|(?:^|[\s\[])label\]?\s*=", re.I)
+
+# A box of a template. A whole number (days, hours) says inputmode="numeric" and stays a plain box.
+BOX = re.compile(r"""<input\b((?:"[^"]*"|'[^']*'|[^>"'])*)>""", re.S)
+DECIMAL = re.compile(r"""inputmode\]?=["']+decimal|type\]?=["']+number""")
 
 LAST_FREE = {"primeng": 21, "primeicons": 7, "@primeuix/themes": 2}
 TOAST_HOME = "frontend/src/app/shared/ui/corner.component.ts"
@@ -93,6 +98,11 @@ def nameless(text):
     return n
 
 
+def raw_numbers(text):
+    """How many plain boxes of a template take a number that may have decimals."""
+    return sum(bool(DECIMAL.search(a)) and 'inputmode="numeric"' not in a for a in BOX.findall(text))
+
+
 def not_free(package_json):
     """{package: version asked} for the packages of LAST_FREE that go past their last free major version."""
     asked = json.loads(package_json)
@@ -109,6 +119,7 @@ def measure(rev):
             "sizes": total(lines(rev, "[0-9]px", SCREENS), sizes),
             "toasts": {p for p, t in lines(rev, "<p-toast[ />]", "frontend/src/app/") if not p.endswith(".spec.ts") and not t.lstrip().startswith("*")},
             "nameless": {p: n for p in files_with(rev, "<(p-)?button") if (n := nameless(git("show", rev + ":" + p)))},
+            "numbers": {p: n for p in files_with(rev, "<input", SCREENS) if (n := raw_numbers(git("show", rev + ":" + p)))},
             "paid": not_free(git("show", rev + ":frontend/package.json"))}
 
 
@@ -123,6 +134,8 @@ def judge(before, now):
     out += [f"{k} {v} n'est plus gratuit. Gardez la version {LAST_FREE[k]}, écrite avec des chiffres (D261)." for k, v in sorted(now["paid"].items())]
     out += [f"{p} : {n} bouton(s) avec un signe et sans nom. Écrivez aria-label=\"ce que fait le bouton\"." for p, n in sorted(now["nameless"].items())
             if n > before["nameless"].get(p, 0)]
+    out += [f"{p} : une case simple pour un nombre à virgule. Quantité, taux : <hydra-number-input> ; montant : <hydra-money-input>. Nombre entier : inputmode=\"numeric\" (T312)."
+            for p, n in sorted(now.get("numbers", {}).items()) if n > before.get("numbers", {}).get(p, 0)]
     for key, words in (("pieces", "pièces PrimeNG utilisées directement dans les écrans. Utilisez celles de shared/ui et shared/forms : "
                                   + ", ".join(f"{k} → {v}" for k, v in OWN.items())),
                        ("sizes", "tailles fixes (texte, espaces, coins) dans les écrans. Utilisez les variables de frontend/src/styles/_tokens.scss")):
@@ -140,7 +153,7 @@ def main():
     before, now = measure(base), measure("HEAD")
     for key, words in (("pairs", "Modules liés dans les deux sens"), ("sql", "Contrôleurs qui lisent la base"),
                        ("pieces", "Pièces PrimeNG remplaçables dans les écrans"), ("sizes", "Tailles fixes dans les écrans"),
-                       ("nameless", "Boutons avec un signe et sans nom")):
+                       ("nameless", "Boutons avec un signe et sans nom"), ("numbers", "Cases simples pour un nombre à virgule")):
         a, b = (sum(m[key].values()) if isinstance(m[key], dict) else len(m[key]) for m in (before, now))
         print(f"{words} : {b}, {a} avant.")
     problems = judge(before, now)

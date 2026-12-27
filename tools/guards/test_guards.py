@@ -2,7 +2,7 @@
 """Tests of guards.py: python tools/guards/test_guards.py"""
 import unittest
 
-from guards import BACK, PIECE, TOAST_HOME, both_ways, judge, module_links, nameless, not_free, sizes
+from guards import BACK, PIECE, TOAST_HOME, both_ways, judge, module_links, nameless, not_free, raw_numbers, sizes
 
 NOTHING = {"pairs": set(), "sql": set(), "pieces": {}, "sizes": {}, "toasts": set(), "paid": {}, "nameless": {}}
 
@@ -42,6 +42,12 @@ class GuardsTest(unittest.TestCase):
         self.assertEqual(nameless('<button pButton icon="pi pi-times" [disabled]="a > 1" (click)="x()"></button><p-button icon="pi pi-plus" /><button (click)="y()">@if (a) { <i class="pi"></i> }</button>'), 3)
         self.assertEqual(nameless('<button pButton icon="pi pi-times" aria-label="Fermer"></button><p-button icon="a" ariaLabel="B" /><button pButton [label]="l()"></button><button><i class="pi"></i> Payer</button><button>{{ name }}</button>'), 0)
         self.assertIn("a.ts", judge(NOTHING, {**NOTHING, "nameless": {"a.ts": 1}})[0])
+
+    def test_a_plain_box_for_a_number_with_decimals_is_refused(self):
+        self.assertEqual(raw_numbers('<input #q type="number" step="any" (input)="set(a > 1)" /><input class="x"\n inputmode="decimal" [value]="v" /><input [type]="\'number\'" />'), 3)
+        self.assertEqual(raw_numbers('<input type="number" inputmode="numeric" /><input type="text" /><input type="checkbox" (change)="number(1)" /><hydra-number-input inputId="q" />'), 0)
+        self.assertIn("a.ts", judge({**NOTHING, "numbers": {"a.ts": 1}}, {**NOTHING, "numbers": {"a.ts": 2}})[0])
+        self.assertEqual(judge({**NOTHING, "numbers": {"a.ts": 1}}, {**NOTHING, "numbers": {"a.ts": 1}}), [])
 
     def test_refuses_the_versions_that_are_no_longer_free(self):
         self.assertEqual(not_free('{"dependencies": {"primeng": "21.1.10", "primeicons": "^7.0.0"}}'), {})

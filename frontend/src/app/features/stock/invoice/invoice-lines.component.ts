@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, model } from '@angular/core';
 import { MoneyInputComponent } from '@app/shared/forms/money-input.component';
+import { NumberInputComponent } from '@app/shared/forms/number-input.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { moneyText } from '@app/shared/ui/money.component';
@@ -9,7 +10,7 @@ import { qtyText } from './match.api';
 /** The lines of an invoice being typed. A line of the order says beside it what was ordered and received. */
 @Component({
   selector: 'app-invoice-lines',
-  imports: [ButtonComponent, IconComponent, MoneyInputComponent],
+  imports: [ButtonComponent, IconComponent, MoneyInputComponent, NumberInputComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (lines().length) {
@@ -27,8 +28,7 @@ import { qtyText } from './match.api';
             </div>
             <div class="qty">
               <label [for]="'l-qty-' + i">Quantité</label>
-              <input #q class="hy-input num" type="number" inputmode="decimal" min="0" step="any" [id]="'l-qty-' + i" [value]="l.qty ?? ''"
-                     (input)="set(i, { qty: q.value === '' ? null : +q.value })" (wheel)="q.blur()" />
+              <hydra-number-input [inputId]="'l-qty-' + i" [value]="l.qty" (valueChange)="set(i, { qty: $event })" />
             </div>
             <div class="uom">
               @if (l.from) { <span class="as-label">Unité</span><span class="fixed">{{ l.uom }}</span> }
@@ -61,7 +61,6 @@ import { qtyText } from './match.api';
     .name { display: grid; gap: 2px; overflow-wrap: anywhere; }
     em { font-size: var(--hy-text-s); font-style: normal; color: var(--hy-ink-2); }
     label, .as-label { display: block; margin-bottom: var(--hy-1); font-size: var(--hy-text-s); color: var(--hy-ink-2); }
-    .num { text-align: right; font-variant-numeric: tabular-nums; appearance: textfield; } /* no small arrows, and the wheel never changes a quantity */
     .fixed, .sum strong { display: flex; align-items: center; min-height: var(--hy-touch); overflow-wrap: anywhere; }
     .sum { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .sum strong { justify-content: flex-end; }

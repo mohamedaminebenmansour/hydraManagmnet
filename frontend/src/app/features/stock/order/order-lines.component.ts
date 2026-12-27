@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, model } from '@angular/core';
 import { StockItem } from '@app/core/models/stock.model';
 import { MoneyInputComponent } from '@app/shared/forms/money-input.component';
+import { NumberInputComponent } from '@app/shared/forms/number-input.component';
 import { PickComponent, PickOption } from '@app/shared/forms/pick.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
@@ -10,7 +11,7 @@ import { KnownPrice, OrderDraft, amountOf, emptyLine, priceNote } from './order-
 /** The lines of an order being typed. The unit comes from the article; another price of the same supplier is said beside the price. */
 @Component({
   selector: 'app-order-lines',
-  imports: [ButtonComponent, IconComponent, MoneyInputComponent, PickComponent],
+  imports: [ButtonComponent, IconComponent, MoneyInputComponent, NumberInputComponent, PickComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ul>
@@ -23,8 +24,7 @@ import { KnownPrice, OrderDraft, amountOf, emptyLine, priceNote } from './order-
           </div>
           <div>
             <label [for]="'o-qty-' + i">Quantité</label>
-            <input #q class="hy-input num" type="number" inputmode="decimal" min="0" step="any" [id]="'o-qty-' + i" [value]="l.qty ?? ''"
-                   (input)="set(i, { qty: q.value === '' ? null : +q.value })" (wheel)="q.blur()" />
+            <hydra-number-input [inputId]="'o-qty-' + i" [value]="l.qty" (valueChange)="set(i, { qty: $event })" />
           </div>
           <div>
             <label [for]="'o-uom-' + i">Unité</label>
@@ -52,7 +52,6 @@ import { KnownPrice, OrderDraft, amountOf, emptyLine, priceNote } from './order-
       border: 1px solid var(--hy-line); border-radius: var(--hy-r); background: var(--hy-surface); }
     .name, .note { grid-column: 1 / -1; }
     label, .as-label { display: block; margin-bottom: var(--hy-1); font-size: var(--hy-text-s); color: var(--hy-ink-2); }
-    .num { text-align: right; font-variant-numeric: tabular-nums; appearance: textfield; }
     .sum { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .sum strong { display: flex; align-items: center; justify-content: flex-end; min-height: var(--hy-touch); }
     .note { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hy-2); margin: 0; font-size: var(--hy-text-s); color: var(--hy-ink-2); }

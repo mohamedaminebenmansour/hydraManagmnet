@@ -48,7 +48,7 @@
     <div class="two">
       <hydra-field label="Total HT écrit sur le devis" for="q-printed" [optional]="true" help="HYDRA le compare avec le total des lignes."><hydra-money-input inputId="q-printed" [value]="printed()" (valueChange)="printed.set($event)" /></hydra-field>
       <hydra-field label="Remise sur le total (%)" for="q-discount" [optional]="true">
-        <input #r id="q-discount" class="hy-input num" type="number" min="0" max="99" step="any" inputmode="decimal" [value]="discount() ?? ''" (input)="discount.set(num(r.value))" (wheel)="r.blur()" />
+        <hydra-number-input inputId="q-discount" [value]="discount()" (valueChange)="discount.set($event)" />
       </hydra-field>
     </div>
     <hydra-field [label]="kept()?.documentId ? 'Remplacer le papier' : 'Le papier du devis'" for="q-paper" [optional]="true"><hydra-file-input inputId="q-paper" [file]="file()" (fileChange)="file.set($event); touched.set(true)" /></hydra-field>

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { DateInputComponent } from '@app/shared/forms/date-input.component';
+import { NumberInputComponent } from '@app/shared/forms/number-input.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { PaperChoicesComponent } from './paper-choices.component';
 import { ControlPoint } from '@app/core/services/control.service';
@@ -32,7 +33,7 @@ const NEW_STORE = 'new';
 @Component({
     selector: 'app-field-decision',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [ButtonComponent, ControlPointsComponent, PaperChoicesComponent, DateInputComponent, FormsModule, InputNumberModule, InputTextModule, RefusalComponent, SelectModule],
+    imports: [ButtonComponent, ControlPointsComponent, PaperChoicesComponent, DateInputComponent, FormsModule, InputNumberModule, InputTextModule, NumberInputComponent, RefusalComponent, SelectModule],
     template: `
     @if (options(); as o) {
       @switch (form()) {
@@ -62,8 +63,7 @@ const NEW_STORE = 'new';
                 }
               </div>
               <div class="f qty"><label [for]="'fd-q' + i">Quantité {{ l.uom ? '(' + l.uom + ')' : '' }} <span class="req">*</span></label>
-                <p-inputnumber locale="fr-FR" [inputId]="'fd-q' + i" [ngModel]="l.quantity" (ngModelChange)="patch(i, { quantity: $event })" mode="decimal"
-                               [maxFractionDigits]="3" [min]="0" styleClass="w-100" [inputStyle]="{ width: '100%', minWidth: '0' }" /></div>
+                <hydra-number-input [inputId]="'fd-q' + i" [value]="l.quantity" (valueChange)="patch(i, { quantity: $event })" /></div>
             </div>
           }
           <hydra-button label="Ajouter un article" icon="add" kind="quiet" (press)="addLine()" />
@@ -99,8 +99,7 @@ const NEW_STORE = 'new';
                         placeholder="Choisir un article" [filter]="true" appendTo="body" styleClass="w-100" />
               @if (chosen(); as a) { <small>{{ a.lot }} — déjà fait {{ num(a.done) }} sur {{ num(a.market) }} {{ a.unit }}</small> }</div>
             <div class="f"><label for="fd-w">Quantité retenue <span class="req">*</span></label>
-              <p-inputnumber locale="fr-FR" inputId="fd-w" [ngModel]="quantity()" (ngModelChange)="quantity.set($event)" mode="decimal" [maxFractionDigits]="3"
-                             [min]="0" styleClass="w-100" [inputStyle]="{ width: '100%', minWidth: '0' }" /></div>
+              <hydra-number-input inputId="fd-w" [value]="quantity()" (valueChange)="quantity.set($event)" /></div>
             <div class="f"><label for="fd-u">Unité</label>
               @if (chosen()?.unit; as u) { <span class="fixed">{{ u }}</span> }
               @else { <input pInputText id="fd-u" maxlength="20" [ngModel]="uom()" (ngModelChange)="uom.set($event)" /> }</div>
