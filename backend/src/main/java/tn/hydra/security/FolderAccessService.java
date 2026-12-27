@@ -30,6 +30,8 @@ import java.util.stream.Collectors;
  *   2. a company-role grant  (folder_access.role_code in my role codes)
  *   3. bypass: org OWNER     (app_user.is_owner)
  *   4. bypass: project ADMIN (project_member.project_role = 'ADMIN')
+ * A folder never opens wider than its chantier: a door that gives or takes a paper asks {@link #assertAccess} or
+ * {@link #mayOpen}, which first ask who sees the chantier (hydra_sees_project, D133).
  *
  * Inheritance (V46): a folder with no folder_access rows of its own uses the
  * rows of its nearest ancestor. Template sub-folders get no rows (they inherit);
@@ -137,7 +139,21 @@ public class FolderAccessService {
 
     // ══════════════════ ENFORCEMENT ══════════════════
 
-    /** True if the user may perform {@code action} on the folder. */
+    /** The chantier first, then the rights written on the folder: the question of every door that gives a paper. */
+    public boolean mayOpen(UUID userId, UUID folderId, FolderAction action) {
+        return sees(userId, folderTarget(folderId).projectId(), "DOCUMENT_READ") && canAccessFolder(userId, folderId, action);
+    }
+
+    /** For a list of papers: a chantier the person does not see does not exist for them. */
+    public void assertSeesChantier(UUID userId, UUID projectId) {
+        if (!sees(userId, projectId, "DOCUMENT_READ")) throw new ResourceNotFoundException("PROJECT_NOT_FOUND", "Chantier introuvable");
+    }
+
+    private boolean sees(UUID userId, UUID projectId, String permission) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("select hydra_sees_project(?, ?, ?)", Boolean.class, projectId, userId, permission));
+    }
+
+    /** Only the rights written on the folder, without the chantier: a door asks {@link #mayOpen}. */
     public boolean canAccessFolder(UUID userId, UUID folderId, FolderAction action) {
         FolderTarget folder = folderTarget(folderId);
         if (isOwner(userId)) return true;
@@ -192,7 +208,7 @@ public class FolderAccessService {
      * (404 FOLDER_NOT_FOUND, no existence leak); other actions -> 403.
      */
     public void assertAccess(UUID userId, UUID folderId, FolderAction action) {
-        if (canAccessFolder(userId, folderId, action)) return;
+        if (mayOpen(userId, folderId, action)) return;
         if (action == FolderAction.READ)
             throw new ResourceNotFoundException("FOLDER_NOT_FOUND", "Dossier introuvable");
         throw new org.springframework.security.access.AccessDeniedException(
@@ -258,7 +274,7 @@ public class FolderAccessService {
     public boolean canReadDocument(Authentication auth, UUID documentId) {
         AppUser me = requireUser(auth);
         return jdbc.queryForList("select folder_id from document where id = ? and deleted_at is null", UUID.class, documentId)
-                .stream().findFirst().map(f -> canAccessFolder(me.getId(), f, FolderAction.READ)).orElse(false);
+                .stream().findFirst().map(f -> mayOpen(me.getId(), f, FolderAction.READ)).orElse(false);
     }
 
     // ══════════════════ ACL MANAGEMENT ══════════════════
@@ -382,14 +398,14 @@ public class FolderAccessService {
         return t;
     }
 
-    /** Owner, project ADMIN, or holder of PERM_FOLDER_MANAGE may change ACLs. */
+    /** Owner, project ADMIN, or holder of PERM_FOLDER_MANAGE who sees the chantier may change ACLs. */
     private void assertCanManage(AppUser me, UUID projectId) {
         if (Boolean.TRUE.equals(me.getIsOwner())) return;
         if (isProjectAdmin(projectId, me.getId())) return;
         var auth = SecurityContextHolder.getContext().getAuthentication();
         boolean hasPerm = auth != null && auth.getAuthorities().stream()
                 .anyMatch(a -> "PERM_FOLDER_MANAGE".equals(a.getAuthority()));
-        if (!hasPerm)
+        if (!hasPerm || !sees(me.getId(), projectId, "FOLDER_MANAGE"))
             throw new AccessDeniedException("Seul un administrateur peut modifier les accès du dossier");
     }
 
