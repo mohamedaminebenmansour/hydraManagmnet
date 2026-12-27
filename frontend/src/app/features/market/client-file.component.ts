@@ -24,12 +24,12 @@ const WORDS: Record<Code, string> = { TESTS: 'Essais conformes', AGREEMENTS: 'Ma
       @if (failed()) { <hydra-error text="Impossible de préparer le dossier." (retry)="load()" /> }
       @else if (data(); as d) {
         <p>@if (d.files) { <strong>{{ d.files }} fichier{{ d.files > 1 ? 's' : '' }}</strong> et leur liste Excel. } @else { <strong>Aucun fichier à donner pour le moment.</strong> }
-          @if (d.missing) { <span class="bad">{{ d.missing }} ligne{{ d.missing > 1 ? 's n\\'ont' : ' n\\'a' }} pas {{ d.missing > 1 ? 'leur' : 'son' }} papier.</span> }</p>
+          @if (d.missing) { &ngsp;<span class="bad">{{ d.missing }} ligne{{ d.missing > 1 ? 's n\\'ont' : ' n\\'a' }} pas {{ d.missing > 1 ? 'leur' : 'son' }} papier.</span> }</p>
         @for (p of full(); track p.code) {
           <section><h3>{{ words[p.code] }} ({{ p.items.length }})</h3>
             <ul>@for (i of p.items; track $index) { <li [class.bad]="!i.hasFile"><hydra-icon [name]="i.hasFile ? 'ok' : 'late'" /><span>{{ i.name }}<small>{{ i.detail }}{{ i.detail && i.day ? ' · ' : '' }}{{ i.day ? day(i.day) : '' }}{{ i.hasFile ? '' : ' · papier absent' }}</small></span></li> }</ul></section>
         }
-        @if (empty().length) { <p class="hint">Rien encore pour : {{ empty().join(', ').toLowerCase() }}.</p> }
+        @if (empty().length) { <p class="hint">Rien encore pour : {{ empty().join(', ') }}.</p> }
         <p class="hint">Regardez le dossier avant de l'envoyer : c'est vous qui l'envoyez, HYDRA n'envoie rien.</p>
       } @else { <p role="status">Chargement…</p> }
       <ng-container ngProjectAs="[foot]">@if (data()?.files) { <a class="get" [href]="url() + '/zip'" download><hydra-icon name="export" /> Télécharger le dossier</a> }</ng-container>
@@ -61,7 +61,7 @@ export class ClientFileComponent {
   protected readonly data = signal<ClientFilePage | null>(null);
   protected readonly url = computed(() => `/api/markets/${this.market()}/client-file`);
   protected readonly full = computed(() => this.data()?.parts.filter(p => p.items.length) ?? []);
-  protected readonly empty = computed(() => this.data()?.parts.filter(p => !p.items.length).map(p => WORDS[p.code]) ?? []);
+  protected readonly empty = computed(() => this.data()?.parts.filter(p => !p.items.length).map(p => p.code === 'RECORDS' ? WORDS.RECORDS : WORDS[p.code].toLowerCase()) ?? []);
 
   constructor() { effect(() => { this.market(); untracked(() => { this.open.set(false); this.data.set(null); }); }); }
 

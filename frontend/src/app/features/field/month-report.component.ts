@@ -29,7 +29,7 @@ export interface MonthReport {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page [title]="'Rapport de ' + name(month())" [sub]="data()?.project ?? ''">
-      <hydra-button ngProjectAs="[action]" kind="main" icon="document" label="Imprimer ou PDF" [disabled]="!data()" (press)="print()" />
+      <hydra-button ngProjectAs="[action]" class="noprint" kind="main" icon="document" label="Imprimer ou PDF" [disabled]="!data()" (press)="print()" />
       <nav aria-label="Changer de mois">
         <hydra-button icon="back" label="Mois d'avant" (press)="go(-1)" />
         @if (month() < now) { <hydra-button icon="open" label="Mois d'après" (press)="go(1)" /> }
