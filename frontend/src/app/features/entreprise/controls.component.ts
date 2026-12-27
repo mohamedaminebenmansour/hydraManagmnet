@@ -17,6 +17,7 @@ const LISTS: { key: ListKind; label: string; help: string; add: string }[] = [
   { key: 'LOSS_CAUSE', label: 'Causes d\'une perte de matériel', help: 'Le magasinier en choisit une quand du matériel est cassé, volé ou introuvable.', add: 'Ajouter une cause' },
   { key: 'EXTRA_CAUSE', label: 'Causes d\'un travail en plus', help: 'Le chef de chantier en choisit une quand il note un travail qui n\'est pas dans le marché.', add: 'Ajouter une cause' },
   { key: 'WEEK_CAUSE', label: 'Causes d\'un travail pas fait', help: 'Demandées dans « La semaine » quand un travail promis n\'est pas fait, ou en partie.', add: 'Ajouter une cause' },
+  { key: 'LINE_STEP', label: 'Étapes d\'une ligne', help: 'Demandées dans « Avancement » quand le chantier dit jusqu\'où il est arrivé. Une étape arrêtée garde ce qui est déjà noté.', add: 'Ajouter une étape' },
   { key: 'BRAND_REASON', label: 'Raisons d\'une marque imposée', help: 'Demandées quand la marque fait partie d\'un article : un autre fournisseur ne peut pas la remplacer.', add: 'Ajouter une raison' },
 ];
 const SIZE = 10;
@@ -139,7 +140,7 @@ export class ControlsComponent {
   protected of(group: string): ControlSetting[] { return this.byGroup()[group] ?? []; }
   /** A question for the company's adviser never stops anybody: only two choices. */
   protected choices(c: ControlSetting) { return c.warnOnly ? MODES.slice(0, 2) : MODES; }
-  protected items(list: ListKind): ListItem[] { const p = this.page(); return (list === 'TEST' ? p?.tests : list === 'CLAUSE' ? p?.clauses : list === 'LOSS_CAUSE' ? p?.lossCauses : list === 'EXTRA_CAUSE' ? p?.extraCauses : list === 'WEEK_CAUSE' ? p?.weekCauses : p?.brandReasons) ?? []; }
+  protected items(list: ListKind): ListItem[] { const p = this.page(); return (list === 'TEST' ? p?.tests : list === 'CLAUSE' ? p?.clauses : list === 'LINE_STEP' ? p?.lineSteps : list === 'LOSS_CAUSE' ? p?.lossCauses : list === 'EXTRA_CAUSE' ? p?.extraCauses : list === 'WEEK_CAUSE' ? p?.weekCauses : p?.brandReasons) ?? []; }
   protected text(v: number): string { return String(v).replace('.', ','); }
   protected number(s: string): number { return Number(s.replace(/\s/g, '').replace(',', '.')); }
 

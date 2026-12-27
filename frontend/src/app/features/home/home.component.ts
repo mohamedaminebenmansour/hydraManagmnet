@@ -17,6 +17,8 @@ import { HomeShortcutsComponent } from './shortcuts.component';
 import { HomeTicketsComponent } from './tickets-card.component';
 import { HomeWatchComponent } from './watch-card.component';
 import { HomeYesterdayComponent } from './yesterday-card.component';
+import { EveningCardComponent } from '@app/features/place/evening-card.component';
+import { ReachedCardComponent } from '@app/features/place/reached-card.component';
 import { WeekTodayComponent } from '@app/features/field/week/today-card.component';
 
 /** T69: decided in the line, above the list. */
@@ -32,7 +34,7 @@ const FIRST = 5;
 @Component({
   selector: 'app-home',
   imports: [ButtonComponent, DecisionsComponent, EmptyComponent, ErrorComponent, ListRowComponent, LoadingComponent, PageComponent, HomeMoneyComponent, HomeShortcutsComponent, HomeTicketsComponent,
-    HomeWatchComponent, HomeYesterdayComponent, WeekTodayComponent],
+    HomeWatchComponent, HomeYesterdayComponent, EveningCardComponent, ReachedCardComponent, WeekTodayComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page title="À faire aujourd'hui" [sub]="day">
@@ -40,6 +42,7 @@ const FIRST = 5;
         <div class="card start"><hydra-list-row icon="start" title="Mise en route" [detail]="s.done + ' sur ' + s.total + ' : ce qui manque pour bien démarrer.'" link="/mise-en-route" /></div>
       }
       @if (acts.tiles.length) { <app-home-shortcuts [tiles]="acts.tiles" [rest]="acts.rest" /> }
+      @if (says) { <app-reached-card class="reached" /> }
       <div class="cols">
         <section class="todo" aria-label="À faire" [attr.aria-busy]="loading()">
           @if (error()) {
@@ -64,7 +67,7 @@ const FIRST = 5;
         </section>
         <div class="side">
           @if (seesDays) { <app-week-today /> }
-          @if (seesSites()) { <app-home-yesterday /> }
+          @if (seesSites()) { <app-evening-card /><app-home-yesterday /> }
           @if (home()?.tickets; as t) { <app-home-tickets [tickets]="t" /> }
           @if (watching()) { <app-home-watch [alerts]="home()?.alerts ?? []" [others]="home()?.othersWatch ?? 0" /> }
           @if (home()?.money; as m) { @if (showsMoney(m)) { <app-home-money [money]="m" /> } }
@@ -82,6 +85,7 @@ const FIRST = 5;
   styles: `
     .start { margin-bottom: var(--hy-4); }
     app-home-shortcuts { margin-bottom: var(--hy-5); }
+    .reached { margin-bottom: var(--hy-4); }
     .cols { display: grid; grid-template-columns: minmax(0, 1fr) 340px; align-items: start; gap: var(--hy-4); }
     .todo, .side { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hy-4); }
     .todo > hydra-button { justify-self: start; }
@@ -111,6 +115,8 @@ export class HomeComponent {
   }
   /** T219: the gérant, and who checks the work of their own chantiers. Not the office: it has other work first. */
   protected readonly seesDays = this.auth.can(PERM.SITE_DAY_READ);
+  /** T253: who writes on site and reads its days; the gérant has « Ce soir » instead. */
+  protected readonly says = this.seesDays && this.auth.can(PERM.FIELD_CREATE) && !this.auth.me()?.isOwner;
   protected readonly seesSites = computed(() => this.auth.me()?.isOwner || (!!this.home()?.sites && this.auth.can(PERM.FIELD_CHECK) && this.auth.can(PERM.SITE_DAY_READ)));
   protected readonly loading = signal(true);
   protected readonly error = signal(false);
