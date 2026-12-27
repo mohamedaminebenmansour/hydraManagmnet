@@ -28,18 +28,18 @@ public class Evening {
     /** exact: written with a quantity. Not exact: seen on a photo or on the line, « environ ». */
     public record Work(String what, BigDecimal quantity, String unit, boolean exact) {}
 
-    /** kind: MACHINE, STOP, REQUEST, DELIVERY, STOCK, PROBLEM. days: since how many days it waits, or how many days of stock are left. */
+    /** kind: MACHINE, STOP, REQUEST, DELIVERY, STOCK, PROBLEM, HOLE, SPECIAL. days: since how many days it waits; for STOCK and SPECIAL, how many are left. */
     public record Alert(String kind, UUID id, String what, Integer days, boolean late) {}
 
     /** Somebody of the chantier waits for an answer or for a thing. turn: DECIDE = nobody answered; SERVE = said yes, not brought yet. */
     public record Waiting(UUID id, String who, String what, LocalDate asked, LocalDate answered, LocalDate needed, String turn, int days) {}
 
-    /** lastNews null: never. alerts: three at most, more = how many others. voices null = this person does not listen to this chantier. */
+    /** lat, lng null: nobody said where the chantier is. lastNews null: never. alerts: three at most, more = how many others. voices null = this person does not listen to this chantier. */
     public record Site(UUID projectId, String name, boolean news, Instant lastNews, boolean sheet, BigDecimal people, BigDecimal hours, List<Work> works, int photos, List<String> deliveries, Integer voices, List<Alert> alerts,
-                       int more, List<Waiting> waiting) {}
+                       int more, List<Waiting> waiting, BigDecimal lat, BigDecimal lng) {}
 
     /** silent: chantiers without any news on that day. */
-    public record Report(LocalDate day, boolean today, int total, int silent, List<Site> sites) {}
+    public record Report(LocalDate day, boolean today, int total, int silent, boolean background, List<Site> sites) {}
 
     static final int ALERTS = 3, WORKS = 6, WAITING = 5;
 
@@ -52,13 +52,15 @@ public class Evening {
     private final WeekBlocks blocks;
     private final StockDays stock;
     private final SiteMap map;
+    private final LineAlerts lines;
 
-    public Evening(JdbcTemplate jdbc, PlaceAccess access, WeekBlocks blocks, StockDays stock, SiteMap map) {
+    public Evening(JdbcTemplate jdbc, PlaceAccess access, WeekBlocks blocks, StockDays stock, SiteMap map, LineAlerts lines) {
         this.jdbc = jdbc;
         this.access = access;
         this.blocks = blocks;
         this.stock = stock;
         this.map = map;
+        this.lines = lines;
     }
 
     @Transactional(readOnly = true)
@@ -91,7 +93,10 @@ public class Evening {
         Map<UUID, Integer> voices = one("select m.project_id, count(*) filter (where m.status = 'OPEN' and m.sender_id is distinct from ?) from site_message m where m.org_id = ? and hydra_sees_message(m.id, ?) group by m.project_id",
                 (rs, i) -> rs.getInt(2), who, org, who);
         Map<UUID, List<Waiting>> waiting = now ? waiting(me, today) : Map.of();
-        Map<UUID, List<StockDays.Left>> low = now ? stock.under(me, today, map.setting(me).stockDays()) : Map.of();
+        SiteMap.Setting set = map.setting(me);
+        Map<UUID, List<StockDays.Left>> low = now ? stock.under(me, today, set.stockDays()) : Map.of();
+        Map<UUID, List<Alert>> along = now ? lines.of(me, sites.stream().map(PlaceAccess.Choice::id).collect(Collectors.toSet()), today, set) : Map.of();
+        Map<UUID, SiteMap.Position> places = one("select id, lat, lng from project where org_id = ? and lat is not null", (rs, i) -> new SiteMap.Position(rs.getBigDecimal(2), rs.getBigDecimal(3)), org);
         Map<UUID, List<Alert>> problems = now ? problems(me, today) : Map.of();
         List<Site> out = new ArrayList<>();
         for (PlaceAccess.Choice s : sites) {
@@ -99,23 +104,25 @@ public class Evening {
             if (now) {
                 blocks.of(me, s.id(), today, today).stream().filter(b -> b.late() && !b.kind().equals("REQUEST")).map(b -> new Alert(b.kind(), b.id(), b.what(), b.since() == null ? null : days(b.since(), today), true)).forEach(alerts::add);
                 low.getOrDefault(s.id(), List.of()).forEach(l -> alerts.add(new Alert("STOCK", l.itemId(), l.item(), l.left(), l.left() == 0)));
+                alerts.addAll(along.getOrDefault(s.id(), List.of()));
             }
             alerts.sort(Comparator.comparingInt(Evening::rank));
             Crew c = crews.getOrDefault(s.id(), new Crew(false, BigDecimal.ZERO, BigDecimal.ZERO));
             List<Work> done = works.getOrDefault(s.id(), List.of());
             Instant at = last.get(s.id());
+            SiteMap.Position where = places.getOrDefault(s.id(), new SiteMap.Position(null, null));
             int shots = photos.getOrDefault(s.id(), 0);
             boolean news = c.sheet() || !done.isEmpty() || shots > 0 || now && at != null && LocalDate.ofInstant(at, PlaceAccess.TUNIS).equals(day);
             out.add(new Site(s.id(), s.name(), news, at, c.sheet(), c.people(), c.hours(), done.stream().limit(WORKS).toList(), shots, deliveries.getOrDefault(s.id(), List.of()), now ? voices.get(s.id()) : null,
-                    alerts.stream().limit(ALERTS).toList(), Math.max(0, alerts.size() - ALERTS), waiting.getOrDefault(s.id(), List.of())));
+                    alerts.stream().limit(ALERTS).toList(), Math.max(0, alerts.size() - ALERTS), waiting.getOrDefault(s.id(), List.of()), where.lat(), where.lng()));
         }
         out.sort(Comparator.comparing((Site s) -> s.alerts().isEmpty() && s.waiting().isEmpty()).thenComparing(Site::news).thenComparing(Site::name, String.CASE_INSENSITIVE_ORDER));
-        return new Report(day, now, out.size(), (int) out.stream().filter(s -> !s.news()).count(), out);
+        return new Report(day, now, out.size(), (int) out.stream().filter(s -> !s.news()).count(), set.background(), out);
     }
 
     /** What a person must see first: what stops the work, then what is going to stop it. */
     private static int rank(Alert a) {
-        return switch (a.kind()) { case "PROBLEM" -> 0; case "MACHINE" -> 1; case "STOP" -> 2; case "STOCK" -> a.late() ? 1 : 4; case "DELIVERY" -> 3; default -> 5; };
+        return switch (a.kind()) { case "PROBLEM" -> 0; case "MACHINE" -> 1; case "STOP" -> 2; case "STOCK" -> a.late() ? 1 : 4; case "DELIVERY" -> 3; case "SPECIAL" -> a.late() ? 1 : 3; default -> 5; };
     }
 
     /** Exact quantities first, then what was only seen. Metres of a line: only what that day added. */
@@ -128,8 +135,8 @@ public class Evening {
                 """, (rs, i) -> new Work(rs.getString(2), rs.getBigDecimal(3), rs.getString(4), true), org, Date.valueOf(day));
         record Said(UUID line, String name, String step, LocalDate on, LineMath.Span span) {}
         Map<UUID, List<Said>> seen = many("""
-                select s.project_id, s.line_id, l.name, s.step, s.seen_on, s.from_pk, s.to_pk from lin_seen s join lin_line l on l.id = s.line_id where s.org_id = ? and s.cancelled_at is null and s.seen_on <= ?
-                   and exists (select 1 from lin_seen t where t.line_id = s.line_id and t.step = s.step and t.org_id = s.org_id and t.seen_on = ? and t.cancelled_at is null) order by l.name, s.step
+                select s.project_id, s.line_id, l.name, s.step, s.seen_on, s.from_pk, s.to_pk from lin_seen s join lin_line l on l.id = s.line_id where s.org_id = ? and s.cancelled_at is null and s.implied_by is null and s.seen_on <= ?
+                   and exists (select 1 from lin_seen t where t.line_id = s.line_id and t.step = s.step and t.org_id = s.org_id and t.seen_on = ? and t.cancelled_at is null and t.implied_by is null) order by l.name, s.step
                 """, (rs, i) -> new Said(rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4), rs.getDate(5).toLocalDate(), new LineMath.Span(rs.getDouble(6), rs.getDouble(7))), org, Date.valueOf(day), Date.valueOf(day));
         seen.forEach((site, said) -> said.stream().collect(Collectors.groupingBy(x -> x.name() + " — " + x.step(), java.util.LinkedHashMap::new, Collectors.toList())).forEach((what, all) -> {
             double added = LineMath.added(all.stream().filter(x -> x.on().isBefore(day)).map(Said::span).toList(), all.stream().filter(x -> x.on().equals(day)).map(Said::span).toList());

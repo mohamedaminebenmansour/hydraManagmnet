@@ -34,6 +34,7 @@
 /api/controle/validations/{key} = 'VOISIN'
 /api/controls/lists/{list} = 'CLAUSE'
 /api/controls/lists/{list}/{id} = company_list_item
+/api/controls/lists/{list}/{id}/up = company_list_item
 /api/controls/{code} = 'TEST_MISSING'
 /api/costs/key/{kind} = 'FACTURE'
 /api/costs/key/{kind}/{id} = facture
@@ -164,6 +165,12 @@
 /api/places/lines/{id}/near = lin_line
 /api/places/lines/{id}/seen = lin_line
 /api/places/lines/{id}/measures = lin_line
+/api/places/lines/{id}/ahead = lin_line
+/api/places/lines/{id}/story = lin_line
+/api/places/lines/{id}/specials = lin_line
+/api/places/specials/{id} = lin_special
+/api/places/needs/{id} = lin_special_need
+/api/places/problems/{id} = ticket
 /api/places/seen/{id} = lin_seen
 /api/places/pieces/{id} = pce_piece
 /api/places/steps/{id} = pce_step

@@ -899,8 +899,40 @@ entry_id = -
 lat = -
 lng = -
 accuracy_m = -
+implied_by = -
+why = Pourquoi
 cancelled_by = Retiré par | ref:app_user
 cancelled_at = Retiré le | time
+
+[lin_special] Endroit difficile (title = kind)
+line_id = Ligne | ref:lin_line
+kind = Sorte
+from_pk = Depuis (m) | number
+to_pk = Jusqu'à (m) | number
+note = Note
+archived_by = Retiré par | ref:app_user
+archived_at = Retiré le | time
+
+[lin_special_need] À préparer (title = label)
+special_id = Endroit | ref:lin_special
+position = -
+label = Quoi
+ready_by = Prêt, dit par | ref:app_user
+ready_at = Prêt le | time
+
+[plc_problem] Problème, lieu et chiffres (title = kind)
+ticket_id = -
+kind = Sorte
+line_id = Ligne | ref:lin_line
+step = Étape
+from_pk = Depuis (m) | number
+to_pk = Jusqu'à (m) | number
+party_id = Qui est concerné | ref:party
+happened_at = Arrivé le | time
+solved_at = Réglé le | time
+lost_hours = Heures perdues | number
+cost = -
+counted_by = -
 
 [pce_plan] Ouvrage en morceaux (title = shape)
 ouvrage_id = Ouvrage | ref:ouvrage
@@ -923,6 +955,10 @@ lng = Longitude | number
 
 [place_setting] Carte et compte rendu du jour
 background = Fond de carte OpenStreetMap | bool
+cover_rule = Avant de couvrir | OFF:Ne rien dire, WARN:Prévenir, REASON:Demander un motif
+hole_days = Un trou se dit après (jours) | number
+warn_days = Prévenir avant un endroit difficile (jours) | number
+warn_metres = Prévenir à cette distance (m) | number
 stock_days = Prévenir quand il reste moins de (jours) | number
 changed_by = Changé par | ref:app_user
 changed_at = Changé le | time
@@ -1254,10 +1290,11 @@ can_approve = Approuver | bool
 can_delete = Supprimer | bool
 
 [company_list_item] Liste de l'entreprise (title = label)
-list = Liste | TEST:Essais, CLAUSE:Clauses des contrats, LOSS_CAUSE:Causes de perte de matériel, EXTRA_CAUSE:Causes de travail en plus, WEEK_CAUSE:Causes d'un travail pas fait, LINE_STEP:Étapes d'une ligne, BRAND_REASON:Raisons d'une marque imposée
+list = Liste | TEST:Essais, CLAUSE:Clauses des contrats, LOSS_CAUSE:Causes de perte de matériel, EXTRA_CAUSE:Causes de travail en plus, WEEK_CAUSE:Causes d'un travail pas fait, LINE_STEP:Étapes d'une ligne, JUMP_REASON:Raisons de sauter un morceau, PROBLEM_KIND:Sortes de problème, SPECIAL_KIND:Endroits difficiles, BRAND_REASON:Raisons d'une marque imposée
 label = Nom
 words = Mots reconnus
 sort_order = -
+nature = Nature de l'étape | WORK:Travail, PROOF:Essai, COVER:Couvre le reste
 stopped_at = Retiré le | time
 
 [number_format] Numéro des commandes

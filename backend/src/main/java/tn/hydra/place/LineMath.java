@@ -45,6 +45,45 @@ final class LineMath {
         return union(spans).stream().mapToDouble(x -> Math.max(0, Math.min(x.to(), s.to()) - Math.max(x.from(), s.from()))).sum();
     }
 
+    /** What is left of a part when what was already said is taken out: pieces of a decimetre are noise. */
+    static List<Span> minus(Span s, List<Span> said) {
+        List<Span> out = new ArrayList<>();
+        double at = s.from();
+        for (Span x : union(said)) {
+            if (x.to() <= at) continue;
+            if (x.from() >= s.to()) break;
+            if (x.from() - at >= 0.1) out.add(new Span(at, x.from()));
+            at = Math.max(at, x.to());
+        }
+        if (s.to() - at >= 0.1) out.add(new Span(at, s.to()));
+        return out;
+    }
+
+    /** SQ6: between two parts said, one metre at least. Before the first and after the last there is no hole: the work may have started there. */
+    static List<Span> holes(List<Span> said) {
+        List<Span> all = union(said), out = new ArrayList<>();
+        for (int i = 1; i < all.size(); i++) if (all.get(i).from() - all.get(i - 1).to() >= 1) out.add(new Span(all.get(i - 1).to(), all.get(i).from()));
+        return out;
+    }
+
+    /** Metres from a place to the nearest end of what was said; 0 = the work is there. Null: nothing was said. */
+    static Double toReach(List<Span> said, Span place) {
+        if (said.isEmpty()) return null;
+        return union(said).stream().mapToDouble(x -> Math.max(0, Math.max(place.from() - x.to(), x.from() - place.to()))).min().orElseThrow();
+    }
+
+    /** The position of a distance on the line. Null: the two points around it have none. */
+    static double[] at(List<Point> points, double pk) {
+        for (int i = 1; i < points.size(); i++) {
+            Point a = points.get(i - 1), b = points.get(i);
+            if (pk > b.pk() + 0.01 && i < points.size() - 1) continue;
+            if (a.lat() == null || b.lat() == null) return null;
+            double t = b.pk() == a.pk() ? 0 : Math.clamp((pk - a.pk()) / (b.pk() - a.pk()), 0.0, 1.0);
+            return new double[] {a.lat() + t * (b.lat() - a.lat()), a.lng() + t * (b.lng() - a.lng())};
+        }
+        return null;
+    }
+
     /** Metres between two positions of the earth; exact enough for a chantier. */
     static double metres(double lat1, double lng1, double lat2, double lng2) {
         double x = Math.toRadians(lng2 - lng1) * Math.cos(Math.toRadians((lat1 + lat2) / 2)), y = Math.toRadians(lat2 - lat1);

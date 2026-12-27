@@ -23,6 +23,7 @@ import java.util.UUID;
  *   GET  /api/controls              the checks, the lists, the number format
  *   PUT  /api/controls/{code}       what the company does with one check
  *   POST /api/controls/lists/{list} add an item · PUT …/{id} change or stop it
+ *   POST /api/controls/lists/{list}/{id}/up  one place higher
  *   PUT  /api/controls/order-number the look of the BC number
  *   GET  /api/controls/passes       who went on, and why
  */
@@ -41,11 +42,12 @@ public class ControlController {
         this.formats = formats;
     }
 
-    public record Page(List<ControlRules.Setting> controls, List<CompanyLists.Item> tests, List<CompanyLists.Item> clauses, NumberFormats.Look orderNumber, List<CompanyLists.Item> lossCauses, List<CompanyLists.Item> extraCauses, List<CompanyLists.Item> brandReasons, List<CompanyLists.Item> weekCauses, List<CompanyLists.Item> lineSteps) {}
+    public record Page(List<ControlRules.Setting> controls, List<CompanyLists.Item> tests, List<CompanyLists.Item> clauses, NumberFormats.Look orderNumber, List<CompanyLists.Item> lossCauses, List<CompanyLists.Item> extraCauses, List<CompanyLists.Item> brandReasons, List<CompanyLists.Item> weekCauses, List<CompanyLists.Item> lineSteps,
+                       List<CompanyLists.Item> jumpReasons, List<CompanyLists.Item> problemKinds, List<CompanyLists.Item> specialKinds) {}
 
     public record RuleBody(Control.Mode mode, BigDecimal fromAmount, BigDecimal limit) {}
 
-    public record ItemBody(String label, String words, Boolean stopped) {}
+    public record ItemBody(String label, String words, Boolean stopped, CompanyLists.Nature nature) {}
 
     public record PatternBody(String pattern) {}
 
@@ -55,7 +57,8 @@ public class ControlController {
     public Page page(Authentication auth) {
         AppUser me = rules.me(auth);
         return new Page(rules.settings(me), lists.open(me.getOrgId(), CompanyLists.Kind.TEST), lists.open(me.getOrgId(), CompanyLists.Kind.CLAUSE), formats.look(me.getOrgId()),
-                lists.open(me.getOrgId(), CompanyLists.Kind.LOSS_CAUSE), lists.open(me.getOrgId(), CompanyLists.Kind.EXTRA_CAUSE), lists.open(me.getOrgId(), CompanyLists.Kind.BRAND_REASON), lists.open(me.getOrgId(), CompanyLists.Kind.WEEK_CAUSE), lists.open(me.getOrgId(), CompanyLists.Kind.LINE_STEP));
+                lists.open(me.getOrgId(), CompanyLists.Kind.LOSS_CAUSE), lists.open(me.getOrgId(), CompanyLists.Kind.EXTRA_CAUSE), lists.open(me.getOrgId(), CompanyLists.Kind.BRAND_REASON), lists.open(me.getOrgId(), CompanyLists.Kind.WEEK_CAUSE), lists.open(me.getOrgId(), CompanyLists.Kind.LINE_STEP),
+                lists.open(me.getOrgId(), CompanyLists.Kind.JUMP_REASON), lists.open(me.getOrgId(), CompanyLists.Kind.PROBLEM_KIND), lists.open(me.getOrgId(), CompanyLists.Kind.SPECIAL_KIND));
     }
 
     @PutMapping("/{code}")
@@ -66,13 +69,19 @@ public class ControlController {
 
     @PostMapping("/lists/{list}")
     public ResponseEntity<Void> add(@PathVariable CompanyLists.Kind list, @RequestBody ItemBody body, Authentication auth) {
-        lists.save(rules.me(auth), list, null, body.label(), body.words(), false);
+        lists.save(rules.me(auth), list, null, body.label(), body.words(), false, body.nature());
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/lists/{list}/{id}/up")
+    public ResponseEntity<Void> raise(@PathVariable CompanyLists.Kind list, @PathVariable UUID id, Authentication auth) {
+        lists.raise(rules.me(auth), list, id);
         return ResponseEntity.noContent().build();
     }
 
     @PutMapping("/lists/{list}/{id}")
     public ResponseEntity<Void> change(@PathVariable CompanyLists.Kind list, @PathVariable UUID id, @RequestBody ItemBody body, Authentication auth) {
-        lists.save(rules.me(auth), list, id, body.label(), body.words(), Boolean.TRUE.equals(body.stopped()));
+        lists.save(rules.me(auth), list, id, body.label(), body.words(), Boolean.TRUE.equals(body.stopped()), body.nature());
         return ResponseEntity.noContent().build();
     }
 

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, linkedSignal, output, signal, viewChild } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MessageService } from 'primeng/api';
@@ -9,30 +9,42 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
 import { EmptyComponent } from '@app/shared/ui/empty.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
 import { StatusComponent } from '@app/shared/ui/status.component';
-import { Marker, SiteMapComponent, Track } from './site-map.component';
-import { PlaceApi, PlacePage, Spot, WorkLine } from './place.api';
-import { count, freshness, readSpot, ticketTone } from './place-words';
+import { LAYERS, Layer, counts, firstLayers, furthest, keepLayers, markersOf, tracksOf } from './map-layers';
+import { Place, alongLine } from './mercator';
+import { SiteMapComponent } from './site-map.component';
+import { PlaceApi, PlacePage, Special, Spot } from './place.api';
+import { count, readSpot, ticketTone } from './place-words';
+import { ProblemFormComponent } from './problem-form.component';
+import { SpecialFormComponent } from './special-form.component';
+import { StoryComponent } from './story.component';
 
 /** T250, T251 (docs/modules/place/README.md): what was seen, where, and a message left on the place it is about. */
 @Component({
   selector: 'app-place-map',
-  imports: [ButtonComponent, DatePipe, EmptyComponent, FieldComponent, PanelComponent, SiteMapComponent, StatusComponent],
+  imports: [ButtonComponent, DatePipe, EmptyComponent, FieldComponent, PanelComponent, ProblemFormComponent, SiteMapComponent, SpecialFormComponent, StatusComponent, StoryComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (start() || markers().length || tracks().length) {
+    @if (start() || page().photos.length || page().spots?.length || drawn()) {
+      <div class="layers" role="group" aria-label="Montrer sur la carte">
+        @for (l of layers(); track l.key) { <button type="button" [attr.aria-pressed]="open().includes(l.key)" [class.on]="open().includes(l.key)" (click)="flip(l.key)">{{ l.label }} <b>{{ l.n }}</b></button> }
+        @if (open().includes('work') && steps().length) { <label>Étape <select #e class="hy-input" (change)="step.set(e.value)"><option value="">La plus avancée</option>@for (s of steps(); track s) { <option [value]="s" [selected]="s === step()">{{ s }}</option> }</select></label> }
+        <label>Depuis <select #d class="hy-input" (change)="days.set(+d.value)">@for (x of ages; track x.n) { <option [value]="x.n" [selected]="x.n === days()">{{ x.say }}</option> }</select></label>
+      </div>
       @if (page().mayMessage) {
         <div class="bar">@if (aiming()) { <strong role="status">Touchez l'endroit sur la carte.</strong><hydra-button kind="quiet" icon="close" label="Annuler" (press)="aiming.set(false)" /> }
           @else { <hydra-button kind="main" icon="problem" label="Laisser un message ici" (press)="aiming.set(true)" /> }</div>
       }
-      <app-site-map [markers]="markers()" [tracks]="tracks()" [start]="start()" [background]="page().setting.background" [chosen]="chosen()" [aiming]="aiming()" [aimed]="spot()" (pick)="pick($event)" (touched)="aim($event)" />
-      <p class="key"><span><i class="new"></i> photo récente (2 jours)</span><span><i class="week"></i> de la semaine</span><span><i class="old"></i> plus ancienne</span><span><i class="bad"></i> problème</span><span><i class="info"></i> message</span></p>
+      <app-site-map [markers]="markers()" [tracks]="tracks()" [start]="start()" [background]="page().setting.background" [chosen]="chosen()" [aiming]="aiming()" [aimed]="spot()" (pick)="pick($event)" (touched)="aim($event)" (several)="together.set($event)" (ground)="touch($event)" />
+      @if (list().length) { <section class="card" aria-label="Au même endroit"><h2>Au même endroit</h2><ul>@for (m of list(); track m.id) { <li><button type="button" (click)="together.set([]); pick(m.id)">{{ m.say }}</button></li> }</ul></section> }
+      <p class="key"><span><i class="new"></i> photo récente (2 jours)</span><span><i class="week"></i> de la semaine</span><span><i class="old"></i> plus ancienne</span><span><i class="bad"></i> problème</span><span><i class="info"></i> message</span><span><i class="wait"></i> à préparer</span>@if (drawn()) { <span><i class="hole"></i> trou laissé</span><span>Touchez la ligne : son histoire s'ouvre.</span> }</p>
       @if (photo(); as p) { <section class="card shown" aria-label="Photo choisie"><a [href]="p.url" target="_blank" rel="noopener"><img [src]="p.url" [alt]="p.title || 'Photo du chantier'" /></a>
         <div><b>{{ p.title || 'Photo du chantier' }}</b><small>{{ p.at | date: 'dd/MM/yyyy, HH:mm' }}, {{ p.who }}{{ p.accuracy ? ' · position à ' + near(p.accuracy) + ' m près' : '' }}</small><hydra-button icon="document" label="Ouvrir la saisie" [link]="'/terrain/' + p.entryId" /></div></section> }
+      @if (special(); as s) { <section class="card shown" aria-label="Endroit choisi"><div><b>{{ s.kind }}</b><small>{{ s.where }} · {{ s.ready }} sur {{ s.needs.length }} prêt</small><hydra-button icon="history" label="Son histoire" (press)="history(s)" /></div></section> }
     } @else { <hydra-empty icon="map" [text]="page().mayPlan ? 'Dites où est le chantier : la carte s\\'ouvre au bon endroit.' : 'Pas encore de position. Les photos prises avec l\\'application du téléphone apparaissent ici.'" /> }
     @if (!page().position && page().proposed && page().mayPlan) { <p class="tip">La carte s'ouvre sur la dernière photo. <hydra-button icon="ok" label="C'est bien le chantier" [busy]="busy()" (press)="place(page().proposed!)" /></p> }
     @if (page().unplaced) { <p class="muted">{{ hidden() }} : le téléphone n'a pas donné de position. Elles restent dans les saisies.</p> }
-    @if (page().spots?.length) {
-      <section class="card" aria-label="Messages sur la carte"><h2>Messages sur la carte</h2><ul>@for (m of page().spots!; track m.ticketId) {
+    @if (spots().length) {
+      <section class="card" aria-label="Ouverts sur la carte"><h2>Problèmes et messages ouverts</h2><ul>@for (m of spots(); track m.ticketId) {
         <li><button type="button" (click)="chosen.set(m.ticketId)"><b><bdi>{{ m.title }}</bdi></b><small>{{ m.at | date: 'dd/MM' }}{{ m.forWhom ? ', pour ' + m.forWhom : ', pour personne encore' }}</small></button>
           <hydra-status [tone]="tone(m)" [label]="m.open ? 'Ouvert' : 'Réglé'" /><hydra-button label="Ouvrir" icon="open" [link]="'/tickets/' + m.ticketId" /></li> }</ul></section>
     }
@@ -41,6 +53,7 @@ import { count, freshness, readSpot, ticketTone } from './place-words';
       @if (page().setting.canSwitch) { <hydra-button kind="quiet" icon="map" [label]="page().setting.background ? 'Enlever les rues' : 'Montrer les rues'" (press)="streets()" /> }
     </div>
 
+    <app-problem-form [page]="page()" (saved)="changed.emit()" /><app-special-form [page]="page()" (saved)="changed.emit()" /><app-place-story (problem)="form().show($event)" (special)="plan().show($event)" />
     <hydra-panel title="Où est le chantier ?" [(open)]="typing" kind="window">
       <hydra-field label="Latitude et longitude" for="pm-spot" help="Sur la carte de votre téléphone, appuyez longtemps sur l'endroit puis copiez les deux nombres." [error]="wrong()"><input #i id="pm-spot" class="hy-input" autocomplete="off" placeholder="36.8065, 10.1815" (keydown.enter)="type(i.value)" /></hydra-field>
       <hydra-button foot label="Annuler" (press)="typing.set(false)" /><hydra-button foot kind="main" icon="ok" label="Enregistrer" [busy]="busy()" (press)="type(i.value)" />
@@ -61,6 +74,10 @@ import { count, freshness, readSpot, ticketTone } from './place-words';
     p { margin: 0; } .key, .muted, small { color: var(--hy-ink-2); font-size: var(--hy-text-s); }
     .key span { display: inline-flex; align-items: center; gap: var(--hy-1); } .key i { width: 14px; height: 14px; border: 2px solid var(--hy-brand); border-radius: 50%; }
     .new { background: var(--hy-brand); } .key .old { border-color: var(--hy-field-line); } .key .bad { border-color: var(--hy-bad); border-radius: 3px; background: var(--hy-bad); } .key .info { border-color: var(--hy-info); border-radius: 3px; background: var(--hy-info); }
+    .key .wait { border-color: var(--hy-wait); border-radius: 3px; background: var(--hy-wait); } .key .hole { border: 2px dashed var(--hy-wait); border-radius: 3px; }
+    .layers { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hy-2); }
+    .layers button { min-height: var(--hy-touch); padding: 0 var(--hy-3); border: 1px solid var(--hy-field-line); border-radius: var(--hy-r); background: var(--hy-surface); color: var(--hy-ink-2); font: 600 var(--hy-text)/1.2 var(--hy-font); cursor: pointer; } .layers .on { border-color: var(--hy-brand); background: var(--hy-brand-soft); color: var(--hy-brand-strong); }
+    .layers label { display: flex; align-items: center; gap: var(--hy-2); color: var(--hy-ink-2); font-size: var(--hy-text-s); font-weight: 600; }
     .tip { padding: var(--hy-3); border-radius: var(--hy-r); background: var(--hy-info-soft); }
     .card { border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); background: var(--hy-surface); overflow: hidden; }
     .shown { display: flex; flex-wrap: wrap; gap: var(--hy-4); padding: var(--hy-3); } .shown img { display: block; max-width: 260px; max-height: 200px; border-radius: var(--hy-r); } .shown div { display: grid; align-content: start; justify-items: start; gap: var(--hy-2); }
@@ -97,13 +114,36 @@ export class PlaceMapComponent {
   protected readonly start = computed(() => this.page().position ?? this.page().proposed);
   protected readonly photo = computed(() => this.page().photos.find(p => p.entryId === this.chosen()));
   protected readonly hidden = computed(() => `${count(this.page().unplaced, 'photo n\'est pas', 'photos ne sont pas')} sur la carte`);
-  protected readonly tracks = computed(() => this.page().lines.flatMap(tracksOf));
-  protected readonly markers = computed<Marker[]>(() => [
-    ...[...this.page().photos].reverse().map(p => ({ id: p.entryId, lat: p.lat, lng: p.lng, icon: 'photo' as const, look: freshness(p.at), say: `Photo de ${p.who}${p.title ? ' : ' + p.title : ''}` })),
-    ...(this.page().spots ?? []).map(m => ({ id: m.ticketId, lat: m.lat, lng: m.lng, icon: 'problem' as const, look: ticketTone(m) as 'bad' | 'info' | 'ok', say: `Message : ${m.title}` })),
-    ...(this.page().position ? [{ id: 'site', ...this.page().position!, icon: 'site' as const, look: 'site' as const, say: 'Le chantier' }] : []),
-  ]);
+  /** CA2: the layers, kept on this device; how old a photo or a solved problem may be. */
+  protected readonly open = linkedSignal<string | null, Layer[]>({ source: () => this.page().projectId, computation: (_, had) => had?.value ?? firstLayers(this.page()) });
+  protected readonly step = signal('');
+  protected readonly days = signal(31);
+  protected readonly ages = [{ n: 2, say: '2 jours' }, { n: 7, say: '7 jours' }, { n: 31, say: '31 jours' }];
+  protected readonly together = signal<string[]>([]);
+  protected readonly form = viewChild.required(ProblemFormComponent);
+  protected readonly plan = viewChild.required(SpecialFormComponent);
+  protected readonly story = viewChild.required(StoryComponent);
+  protected readonly layers = computed(() => { const n = counts(this.page()); return LAYERS.map(l => ({ ...l, n: n[l.key] })).filter(l => l.n); });
+  protected readonly steps = computed(() => [...new Set(this.page().lines.flatMap(l => l.steps.map(s => s.label)))]);
+  protected readonly drawn = computed(() => this.page().lines.some(l => tracksOf(l, '').length));
+  protected readonly special = computed(() => this.page().specials.find(s => s.id === this.chosen()));
+  /** What is solved is in « Problèmes »: under the map, only what still waits. */
+  protected readonly spots = computed(() => (this.page().spots ?? []).filter(m => m.open || m.ticketId === this.chosen()));
+  protected readonly list = computed(() => this.markers().filter(m => this.together().includes(m.id)));
+  protected readonly tracks = computed(() => this.open().includes('work') ? this.page().lines.flatMap(l => tracksOf(l, this.step())) : []);
+  protected readonly markers = computed(() => markersOf(this.page(), this.open(), this.days()));
 
+  protected flip(l: Layer): void { this.open.update(o => o.includes(l) ? o.filter(x => x !== l) : [...o, l]); keepLayers(this.open()); }
+  protected history(s: Special): void { const line = this.page().lines.find(l => l.id === s.lineId); if (line) this.story().show(this.page(), { line, from: s.from, to: s.to }); }
+  /** CA5: a touch near a line opens the part, the hole or the metres under the finger. */
+  protected touch(e: { at: Place; reach: number }): void {
+    if (!this.open().includes('work')) return;
+    const best = this.page().lines.map(l => ({ l, hit: alongLine(l.points, e.at) })).filter(x => x.hit && x.hit.away <= e.reach).sort((a, b) => a.hit!.away - b.hit!.away)[0];
+    if (!best) return;
+    const { l, hit } = best, s = l.steps.find(x => x.label === this.step()) ?? furthest(l), around = Math.max(5, e.reach);
+    const on = [...s?.holes ?? [], ...[...s?.parts ?? []].sort((a, b) => a.to - a.from - b.to + b.from)].find(p => hit!.pk >= p.from && hit!.pk <= p.to);
+    this.story().show(this.page(), { line: l, from: Math.max(l.from, on?.from ?? hit!.pk - around), to: Math.min(l.to, on?.to ?? hit!.pk + around) });
+  }
   protected pick(id: string): void { this.chosen.set(this.chosen() === id ? '' : id); }
   protected aim(p: Spot): void { this.spot.set({ lat: round(p.lat), lng: round(p.lng) }); this.aiming.set(false); this.message = crypto.randomUUID(); this.words.set(''); this.who.set(''); this.urgent.set(false); this.writing.set(true); }
   protected type(text: string): void { const s = readSpot(text); this.wrong.set(s ? '' : 'Deux nombres : la latitude puis la longitude, comme 36.8065, 10.1815.'); if (s) this.place(s); }
@@ -127,13 +167,3 @@ export class PlaceMapComponent {
 }
 
 const round = (d: number) => Math.round(d * 1e6) / 1e6;
-
-/** The line, and on it what was seen for the step that went furthest. A line without positions is not drawn. */
-function tracksOf(l: WorkLine): Track[] {
-  const pts = l.points.filter(p => p.lat !== null).map(p => ({ pk: p.pk, lat: p.lat!, lng: p.lng! }));
-  if (pts.length < 2) return [];
-  const at = (pk: number) => { const i = Math.max(1, pts.findIndex(p => p.pk >= pk)), a = pts[i - 1], b = pts[i], t = Math.max(0, Math.min(1, (pk - a.pk) / (b.pk - a.pk || 1))); return { lat: a.lat + t * (b.lat - a.lat), lng: a.lng + t * (b.lng - a.lng) }; };
-  const cut = (from: number, to: number) => [at(from), ...pts.filter(p => p.pk > from && p.pk < to), at(to)];
-  const best = [...l.steps].sort((a, b) => b.seen + b.accepted - a.seen - a.accepted)[0];
-  return [{ id: l.id, points: pts, look: 'plan' }, ...(best?.parts ?? []).filter(p => p.state !== 'PENDING').map(p => ({ id: `${l.id}:${p.id}`, points: cut(p.from, p.to), look: p.state === 'SEEN' ? 'seen' as const : 'done' as const })).sort((a, b) => b.look.localeCompare(a.look))];
-}

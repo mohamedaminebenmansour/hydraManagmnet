@@ -11,8 +11,8 @@ import java.util.Set;
 public enum RecordKind {
 
     PROJECT(Set.of("PROJECT_READ"), "project", "project_member", "project_role_assignee", "project_start_skip", "article_test_need", "quality_test", "item_need", "material_approval", "crew_week_check", "site_week_task", "site_meeting", "site_meeting_decision", "lin_line", "lin_seen",
-            "lin_point < lin_line", "lin_measure < lin_line", "pce_plan", "pce_piece < pce_plan"),
-    TICKET(Set.of("TICKET_READ"), "ticket", "ticket_attachment", "ticket_spot"),
+            "lin_point < lin_line", "lin_measure < lin_line", "lin_special", "lin_special_need < lin_special", "pce_plan", "pce_piece < pce_plan"),
+    TICKET(Set.of("TICKET_READ"), "ticket", "ticket_attachment", "ticket_spot", "plc_problem"),
     DOCUMENT(Set.of("DOCUMENT_READ"), "document", "document_revision"),
     ORDER(Set.of("PURCHASE_READ"), "purchase_order", "purchase_order_line"),
     RECEIPT(Set.of("STOCK_VIEW"), "bon_livraison", "bon_livraison_line", "bon_livraison_share < bon_livraison_line"),

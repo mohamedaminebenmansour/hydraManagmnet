@@ -1,0 +1,61 @@
+package tn.hydra.place;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.math.BigDecimal;
+import java.util.UUID;
+
+/** One place of a line (docs/modules/place/suite.md): what follows from a step, what happened there, what must be ready before the work arrives. No amount. */
+@RestController
+@RequestMapping("/api/places")
+@PreAuthorize("hasAuthority('PERM_SITE_DAY_READ')")
+public class LinePlaceController {
+
+    private final PlaceAccess access;
+    private final LineWork work;
+    private final PlaceStory story;
+    private final SpecialPlaces specials;
+
+    public LinePlaceController(PlaceAccess access, LineWork work, PlaceStory story, SpecialPlaces specials) {
+        this.access = access;
+        this.work = work;
+        this.story = story;
+        this.specials = specials;
+    }
+
+    /** Before « Enregistrer »: the work deduced, the hole left, what is about to be covered. */
+    @GetMapping("/lines/{id}/ahead")
+    @PreAuthorize("hasAuthority('PERM_FIELD_CREATE')")
+    public StepOrder.Look ahead(@PathVariable UUID id, @RequestParam String step, @RequestParam(required = false) BigDecimal from, @RequestParam BigDecimal to, Authentication auth) { return work.ahead(access.me(auth), id, step, from, to); }
+
+    @GetMapping("/lines/{id}/story")
+    public PlaceStory.Story story(@PathVariable UUID id, @RequestParam BigDecimal from, @RequestParam BigDecimal to, Authentication auth) { return story.of(access.me(auth), id, from, to); }
+
+    @PutMapping("/lines/{id}/specials")
+    @PreAuthorize("hasAuthority('PERM_FIELD_CHECK')")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void plan(@PathVariable UUID id, @RequestBody SpecialPlaces.Write body, Authentication auth) { specials.plan(access.me(auth), id, body); }
+
+    @DeleteMapping("/specials/{id}")
+    @PreAuthorize("hasAuthority('PERM_FIELD_CHECK')")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void remove(@PathVariable UUID id, Authentication auth) { specials.remove(access.me(auth), id); }
+
+    public record Ready(boolean ready) {}
+
+    @PutMapping("/needs/{id}")
+    @PreAuthorize("hasAnyAuthority('PERM_FIELD_CREATE', 'PERM_FIELD_CHECK')")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void ready(@PathVariable UUID id, @RequestBody Ready body, Authentication auth) { specials.ready(access.me(auth), id, body.ready()); }
+}

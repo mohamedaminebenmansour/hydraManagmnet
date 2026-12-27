@@ -44,7 +44,7 @@ class WrongPersonTest extends WebCompany {
     private static final Set<String> ENDS = Set.of("POST /api/auth/logout", "POST /api/auth/change-password", "POST /api/mobile/sign-out");
 
     /** Records of one table that cannot be both: a box of a chantier and a bank account, a voice typed and spoken… Their other forms are tried in the tests of their module. */
-    private static final Set<String> CANNOT_OPEN = Set.of("GET /api/company/takeout/{id}/file", "GET /api/cash/advances/{partyId}", "GET /api/cash/pots/{id}/bank", "GET /api/field-entries/{id}/answer-voice", "GET /api/mobile/answers/{id}/voice", "GET /api/projects/{projectId}/bordereau/compare",
+    private static final Set<String> CANNOT_OPEN = Set.of("GET /api/company/takeout/{id}/file", "GET /api/cash/advances/{partyId}", "GET /api/cash/pots/{id}/bank", "GET /api/field-entries/{id}/answer-voice", "GET /api/mobile/answers/{id}/voice", "GET /api/places/lines/{id}/ahead" /* asks a step that exists: SiteProblemTest tries the other chantier */, "GET /api/projects/{projectId}/bordereau/compare",
             "GET /api/site-days/photos/{id}", "GET /api/site-requests/{id}/voice", "GET /api/stock/holders/{id}", "GET /api/stock/holders/{id}/papers/{documentId}", "GET /api/troubles/{id}/voice", "GET /api/withholdings/{month}");
 
     @Autowired @Qualifier("requestMappingHandlerMapping") private RequestMappingHandlerMapping routes;

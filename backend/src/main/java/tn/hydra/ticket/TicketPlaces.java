@@ -19,7 +19,7 @@ import java.util.UUID;
 @Service
 public class TicketPlaces {
 
-    public record Spot(UUID ticketId, String title, String type, String status, boolean open, String forWhom, Instant at, BigDecimal lat, BigDecimal lng) {}
+    public record Spot(UUID ticketId, String title, String type, String status, boolean open, String forWhom, Instant at, BigDecimal lat, BigDecimal lng, String kind) {}
 
     /** id is made by the sender: sent twice = one message. problem: true = something is wrong; false = something to do or to answer. */
     public record NewSpot(UUID id, UUID projectId, BigDecimal lat, BigDecimal lng, String text, UUID assignedToId, boolean problem, boolean urgent) {}
@@ -37,11 +37,11 @@ public class TicketPlaces {
         List<Object> args = new ArrayList<>(List.of(me.getOrgId(), site));
         String seen = tickets.readVisibilityFragment(me, args);
         return jdbc.query("""
-                select t.id, t.title, t.type, t.status, coalesce(a.full_name, a.email), t.created_at, coalesce(s.lat, x.lat), coalesce(s.lng, x.lng)
-                  from ticket t left join ticket_spot s on s.ticket_id = t.id left join site_problem x on x.ticket_id = t.id and not x.position_mocked left join app_user a on a.id = t.assigned_to
+                select t.id, t.title, t.type, t.status, coalesce(a.full_name, a.email), t.created_at, coalesce(s.lat, x.lat), coalesce(s.lng, x.lng), q.kind
+                  from ticket t left join ticket_spot s on s.ticket_id = t.id left join plc_problem q on q.ticket_id = t.id left join site_problem x on x.ticket_id = t.id and not x.position_mocked left join app_user a on a.id = t.assigned_to
                  where t.org_id = ? and t.project_id = ? and coalesce(s.lat, x.lat) is not null and (t.status not in ('RESOLVED', 'CLOSED', 'CANCELLED') or t.created_at > now() - interval '30 days')
                 """ + (seen == null ? "" : seen) + " order by t.created_at desc limit 200", (rs, i) -> new Spot(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4),
-                !List.of("RESOLVED", "CLOSED", "CANCELLED").contains(rs.getString(4)), rs.getString(5), rs.getTimestamp(6).toInstant(), rs.getBigDecimal(7), rs.getBigDecimal(8)), args.toArray());
+                !List.of("RESOLVED", "CLOSED", "CANCELLED").contains(rs.getString(4)), rs.getString(5), rs.getTimestamp(6).toInstant(), rs.getBigDecimal(7), rs.getBigDecimal(8), rs.getString(9)), args.toArray());
     }
 
     @Transactional
