@@ -115,6 +115,17 @@ describe('the words of the problems and of the order', () => {
     expect(specialState(special({ ready: 2 }))).toBe('Prêt');
   });
 
+  it('speaks of the level under for a piece of a reservoir, and never puts it on the map of a line', () => {
+    const wall = special({ lineId: null, pieceId: 'c', from: null, to: null, metres: null, days: null, perDay: null, where: 'Réservoir, Voile 2', state: 'SOON' });
+    expect(arrivalSay(wall)).toBe('Le travail peut arriver ici maintenant');
+    expect(arrivalSay({ ...wall, state: 'FAR' })).toBe('Rien n\'a commencé juste dessous');
+    expect(arrivalSay({ ...wall, state: 'THERE' })).toContain('tout n\'est pas prêt');
+    expect(arrivalSay({ ...wall, state: 'THERE', ready: 2 })).toBe('Le travail a commencé ici');
+    const p = page({ specials: [special(), wall] });
+    expect(counts(p).specials).toBe(1);
+    expect(markersOf(p, ['specials'], 31, NOW).length).toBe(1);
+  });
+
   it('reads an hour of Tunis', () => {
     expect(instant('2026-12-27', '14:30')).toBe('2026-12-27T13:30:00.000Z');
     expect(instant('2026-12-27', '9h')).toBe('2026-12-27T08:00:00.000Z');

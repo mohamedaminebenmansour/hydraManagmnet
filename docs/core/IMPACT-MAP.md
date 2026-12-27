@@ -8,7 +8,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 
 | Table | Créée | Écrite par | Lue par | Risque |
 |---|---|---|---|---|
-| `answer_voice` | V142 | answer, voice | field, mobile, need, takeout, trial | ⚠ |
+| `answer_voice` | V142 | answer, voice | field, mobile, need, takeout, ticket, trial | ⚠ |
 | `app_user` | V1 | auth, config, user | audit, cash, check, controle, dossier, event, field, guard, history, letter, machine, market, mobile, need, notice, opening, period, place, process, project, purchase, quality, role, security, start, stock, subcontract, takeout, tax, ticket, timeline, trial, voice | ⚠ |
 | `article_test_need` | V119 | quality | — |  |
 | `bank_import_profile` | V67 | cash | — |  |
@@ -136,14 +136,14 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `payment_voucher` | V77 | cash | dossier |  |
 | `payment_voucher_setting` | V77 | cash | — |  |
 | `payment_withholding` | V116 | cash, withholding | purchase | ⚠ |
-| `pce_piece` | V192 | place | — |  |
-| `pce_plan` | V192 | place | — |  |
+| `pce_piece` | V192 | place | ticket |  |
+| `pce_plan` | V192 | place | ticket |  |
 | `pce_step` | V192 | place | — |  |
 | `period_close` | V65 | period | check |  |
 | `permission` | V1 | — | role, security |  |
 | `phone_code` | V143 | auth | — |  |
 | `place_setting` | V190 | place | — |  |
-| `plc_problem` | V193 | ticket | — |  |
+| `plc_problem` | V193 | ticket | place |  |
 | `price_request` | V144 | purchase | — |  |
 | `price_request_line` | V144 | purchase | stock |  |
 | `process_instance` | V17 | config, process, purchase | cash, check, dossier, market, need, period, subcontract, withholding | ⚠ |
@@ -247,6 +247,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `ticket` | V1 | config, process, ticket | cash, field, market, mobile, place, user, voice | ⚠ |
 | `ticket_attachment` | V49 | mobile, ticket | — | ⚠ |
 | `ticket_comment` | V50 | ticket | config |  |
+| `ticket_heard` | V194 | ticket | — |  |
 | `ticket_spot` | V190 | ticket | — |  |
 | `toxic_pair_override` | V1 | user | — |  |
 | `trial_setting` | V175 | trial | — |  |

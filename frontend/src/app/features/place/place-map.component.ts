@@ -5,15 +5,18 @@ import { MessageService } from 'primeng/api';
 import { serverMessage } from '@app/core/services/bank.service';
 import { FieldComponent } from '@app/shared/forms/field.component';
 import { AskService } from '@app/shared/ui/ask.service';
+import { TicketVoiceComponent } from '@app/shared/ticket-voice.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { EmptyComponent } from '@app/shared/ui/empty.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
 import { StatusComponent } from '@app/shared/ui/status.component';
+import { VoiceRecorderComponent } from '@app/shared/voice-recorder.component';
 import { LAYERS, Layer, counts, firstLayers, furthest, keepLayers, markersOf, tracksOf } from './map-layers';
 import { Place, alongLine } from './mercator';
 import { SiteMapComponent } from './site-map.component';
 import { PlaceApi, PlacePage, Special, Spot } from './place.api';
 import { count, readSpot, ticketTone } from './place-words';
+import { heardSay } from './problem-words';
 import { ProblemFormComponent } from './problem-form.component';
 import { SpecialFormComponent } from './special-form.component';
 import { StoryComponent } from './story.component';
@@ -21,7 +24,7 @@ import { StoryComponent } from './story.component';
 /** T250, T251 (docs/modules/place/README.md): what was seen, where, and a message left on the place it is about. */
 @Component({
   selector: 'app-place-map',
-  imports: [ButtonComponent, DatePipe, EmptyComponent, FieldComponent, PanelComponent, ProblemFormComponent, SiteMapComponent, SpecialFormComponent, StatusComponent, StoryComponent],
+  imports: [ButtonComponent, DatePipe, EmptyComponent, FieldComponent, PanelComponent, ProblemFormComponent, SiteMapComponent, SpecialFormComponent, StatusComponent, StoryComponent, TicketVoiceComponent, VoiceRecorderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (start() || page().photos.length || page().spots?.length || drawn()) {
@@ -39,13 +42,16 @@ import { StoryComponent } from './story.component';
       <p class="key"><span><i class="new"></i> photo récente (2 jours)</span><span><i class="week"></i> de la semaine</span><span><i class="old"></i> plus ancienne</span><span><i class="bad"></i> problème</span><span><i class="info"></i> message</span><span><i class="wait"></i> à préparer</span>@if (drawn()) { <span><i class="hole"></i> trou laissé</span><span>Touchez la ligne : son histoire s'ouvre.</span> }</p>
       @if (photo(); as p) { <section class="card shown" aria-label="Photo choisie"><a [href]="p.url" target="_blank" rel="noopener"><img [src]="p.url" [alt]="p.title || 'Photo du chantier'" /></a>
         <div><b>{{ p.title || 'Photo du chantier' }}</b><small>{{ p.at | date: 'dd/MM/yyyy, HH:mm' }}, {{ p.who }}{{ p.accuracy ? ' · position à ' + near(p.accuracy) + ' m près' : '' }}</small><hydra-button icon="document" label="Ouvrir la saisie" [link]="'/terrain/' + p.entryId" /></div></section> }
+      @if (message(); as m) { <section class="card shown" aria-label="Message choisi"><div class="said"><b><bdi>{{ m.title }}</bdi></b><small>{{ m.at | date: 'dd/MM/yyyy, HH:mm' }}{{ m.forWhom ? ', pour ' + m.forWhom : '' }}</small>
+        @if (m.voice; as v) { <app-ticket-voice [ticketId]="m.ticketId" [erased]="v.erased" /><small>{{ heardBy(v) }}</small> }
+        <hydra-button icon="open" label="Ouvrir" [link]="'/tickets/' + m.ticketId" /></div></section> }
       @if (special(); as s) { <section class="card shown" aria-label="Endroit choisi"><div><b>{{ s.kind }}</b><small>{{ s.where }} · {{ s.ready }} sur {{ s.needs.length }} prêt</small><hydra-button icon="history" label="Son histoire" (press)="history(s)" /></div></section> }
     } @else { <hydra-empty icon="map" [text]="page().mayPlan ? 'Dites où est le chantier : la carte s\\'ouvre au bon endroit.' : 'Pas encore de position. Les photos prises avec l\\'application du téléphone apparaissent ici.'" /> }
     @if (!page().position && page().proposed && page().mayPlan) { <p class="tip">La carte s'ouvre sur la dernière photo. <hydra-button icon="ok" label="C'est bien le chantier" [busy]="busy()" (press)="place(page().proposed!)" /></p> }
     @if (page().unplaced) { <p class="muted">{{ hidden() }} : le téléphone n'a pas donné de position. Elles restent dans les saisies.</p> }
     @if (spots().length) {
       <section class="card" aria-label="Ouverts sur la carte"><h2>Problèmes et messages ouverts</h2><ul>@for (m of spots(); track m.ticketId) {
-        <li><button type="button" (click)="chosen.set(m.ticketId)"><b><bdi>{{ m.title }}</bdi></b><small>{{ m.at | date: 'dd/MM' }}{{ m.forWhom ? ', pour ' + m.forWhom : ', pour personne encore' }}</small></button>
+        <li><button type="button" (click)="chosen.set(m.ticketId)"><b><bdi>{{ m.title }}</bdi></b><small>{{ m.at | date: 'dd/MM' }}{{ m.forWhom ? ', pour ' + m.forWhom : ', pour personne encore' }}{{ m.voice ? (m.voice.heard.length ? ' · voix écoutée' : ' · voix pas encore écoutée') : '' }}</small></button>
           <hydra-status [tone]="tone(m)" [label]="m.open ? 'Ouvert' : 'Réglé'" /><hydra-button label="Ouvrir" icon="open" [link]="'/tickets/' + m.ticketId" /></li> }</ul></section>
     }
     <div class="bar">
@@ -58,14 +64,15 @@ import { StoryComponent } from './story.component';
       <hydra-field label="Latitude et longitude" for="pm-spot" help="Sur la carte de votre téléphone, appuyez longtemps sur l'endroit puis copiez les deux nombres." [error]="wrong()"><input #i id="pm-spot" class="hy-input" autocomplete="off" placeholder="36.8065, 10.1815" (keydown.enter)="type(i.value)" /></hydra-field>
       <hydra-button foot label="Annuler" (press)="typing.set(false)" /><hydra-button foot kind="main" icon="ok" label="Enregistrer" [busy]="busy()" (press)="type(i.value)" />
     </hydra-panel>
-    <hydra-panel title="Message sur la carte" [(open)]="writing" [dirty]="!!words()">
+    <hydra-panel title="Message sur la carte" [(open)]="writing" [dirty]="!!words() || !!voice()">
       <div class="form">
         <div role="radiogroup" aria-label="Quoi" class="two"><button type="button" role="radio" [attr.aria-checked]="problem()" [class.on]="problem()" (click)="problem.set(true)">Un problème</button><button type="button" role="radio" [attr.aria-checked]="!problem()" [class.on]="!problem()" (click)="problem.set(false)">À faire ou à répondre</button></div>
-        <hydra-field label="Message" for="pm-text"><textarea #t id="pm-text" class="hy-input" rows="4" maxlength="1000" placeholder="Ex. : reprendre la clôture ici avant demain" [value]="words()" (input)="words.set(t.value)"></textarea></hydra-field>
+        @if (writing()) { <app-voice-recorder (recorded)="voice.set($event)" (recording)="speaking.set($event)" /> }
+        <hydra-field [label]="voice() ? 'Quelques mots avec la voix' : 'Ou écrivez le message'" for="pm-text" [optional]="!!voice()"><textarea #t id="pm-text" class="hy-input" rows="4" maxlength="1000" placeholder="Ex. : reprendre la clôture ici avant demain" [value]="words()" (input)="words.set(t.value)"></textarea></hydra-field>
         <hydra-field label="Pour qui" for="pm-who" help="Seulement les personnes qui voient ce chantier."><select #w id="pm-who" class="hy-input" (change)="who.set(w.value)"><option value="">Le bureau choisira</option>@for (r of page().readers ?? []; track r.id) { <option [value]="r.id" [selected]="r.id === who()">{{ r.name }}</option> }</select></hydra-field>
         <label class="check"><input #u type="checkbox" [checked]="urgent()" (change)="urgent.set(u.checked)" /> C'est urgent</label>
       </div>
-      <hydra-button foot kind="main" icon="send" label="Envoyer" [busy]="busy()" [disabled]="words().trim().length < 3" (press)="send()" />
+      <hydra-button foot kind="main" icon="send" label="Envoyer" [busy]="busy()" [disabled]="speaking() || (voice() ? !!words().trim() && words().trim().length < 3 : words().trim().length < 3)" (press)="send()" />
     </hydra-panel>
   `,
   styles: `
@@ -81,6 +88,7 @@ import { StoryComponent } from './story.component';
     .tip { padding: var(--hy-3); border-radius: var(--hy-r); background: var(--hy-info-soft); }
     .card { border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); background: var(--hy-surface); overflow: hidden; }
     .shown { display: flex; flex-wrap: wrap; gap: var(--hy-4); padding: var(--hy-3); } .shown img { display: block; max-width: 260px; max-height: 200px; border-radius: var(--hy-r); } .shown div { display: grid; align-content: start; justify-items: start; gap: var(--hy-2); }
+    .shown .said { flex: 1 1 260px; justify-items: stretch; } .said hydra-button { justify-self: start; }
     h2 { margin: 0; padding: var(--hy-3) var(--hy-4); font-size: var(--hy-text-l); }
     ul { margin: 0; padding: 0; list-style: none; } li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hy-2); padding: var(--hy-1) var(--hy-4); border-top: 1px solid var(--hy-line); }
     li button { flex: 1 1 200px; min-height: var(--hy-touch); padding: var(--hy-1) 0; border: 0; background: none; color: var(--hy-ink); font: 400 var(--hy-text)/1.3 var(--hy-font); text-align: left; cursor: pointer; } small { display: block; }
@@ -109,8 +117,13 @@ export class PlaceMapComponent {
   protected readonly urgent = signal(false);
   protected readonly busy = signal(false);
   protected readonly tone = ticketTone;
+  protected readonly heardBy = heardSay;
   protected readonly near = Math.round;
-  private message = '';
+  /** Base64, from the recorder. */
+  protected readonly voice = signal<string | null>(null);
+  protected readonly speaking = signal(false);
+  private id = '';
+  protected readonly message = computed(() => (this.page().spots ?? []).find(m => m.ticketId === this.chosen()));
   protected readonly start = computed(() => this.page().position ?? this.page().proposed);
   protected readonly photo = computed(() => this.page().photos.find(p => p.entryId === this.chosen()));
   protected readonly hidden = computed(() => `${count(this.page().unplaced, 'photo n\'est pas', 'photos ne sont pas')} sur la carte`);
@@ -134,7 +147,7 @@ export class PlaceMapComponent {
   protected readonly markers = computed(() => markersOf(this.page(), this.open(), this.days()));
 
   protected flip(l: Layer): void { this.open.update(o => o.includes(l) ? o.filter(x => x !== l) : [...o, l]); keepLayers(this.open()); }
-  protected history(s: Special): void { const line = this.page().lines.find(l => l.id === s.lineId); if (line) this.story().show(this.page(), { line, from: s.from, to: s.to }); }
+  protected history(s: Special): void { const line = this.page().lines.find(l => l.id === s.lineId); if (line) this.story().show(this.page(), { line, from: s.from!, to: s.to! }); }
   /** CA5: a touch near a line opens the part, the hole or the metres under the finger. */
   protected touch(e: { at: Place; reach: number }): void {
     if (!this.open().includes('work')) return;
@@ -145,11 +158,11 @@ export class PlaceMapComponent {
     this.story().show(this.page(), { line: l, from: Math.max(l.from, on?.from ?? hit!.pk - around), to: Math.min(l.to, on?.to ?? hit!.pk + around) });
   }
   protected pick(id: string): void { this.chosen.set(this.chosen() === id ? '' : id); }
-  protected aim(p: Spot): void { this.spot.set({ lat: round(p.lat), lng: round(p.lng) }); this.aiming.set(false); this.message = crypto.randomUUID(); this.words.set(''); this.who.set(''); this.urgent.set(false); this.writing.set(true); }
+  protected aim(p: Spot): void { this.spot.set({ lat: round(p.lat), lng: round(p.lng) }); this.aiming.set(false); this.id = crypto.randomUUID(); this.voice.set(null); this.speaking.set(false); this.words.set(''); this.who.set(''); this.urgent.set(false); this.writing.set(true); }
   protected type(text: string): void { const s = readSpot(text); this.wrong.set(s ? '' : 'Deux nombres : la latitude puis la longitude, comme 36.8065, 10.1815.'); if (s) this.place(s); }
   protected place(s: Spot): void { this.run(this.api.place(this.page().projectId!, { lat: round(s.lat), lng: round(s.lng) }), 'Position enregistrée', () => this.typing.set(false)); }
   protected send(): void {
-    this.run(this.api.message({ ...this.spot()!, id: this.message, projectId: this.page().projectId!, text: this.words(), assignedToId: this.who() || null, problem: this.problem(), urgent: this.urgent() }), 'Message laissé sur la carte', () => { this.writing.set(false); this.spot.set(null); });
+    this.run(this.api.message({ ...this.spot()!, id: this.id, projectId: this.page().projectId!, text: this.words().trim() || null, voice: this.voice(), assignedToId: this.who() || null, problem: this.problem(), urgent: this.urgent() }), 'Message laissé sur la carte', () => { this.writing.set(false); this.spot.set(null); });
   }
   protected async streets(): Promise<void> {
     const on = !this.page().setting.background;

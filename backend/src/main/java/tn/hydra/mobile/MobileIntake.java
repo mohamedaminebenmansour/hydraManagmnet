@@ -20,6 +20,7 @@ import tn.hydra.mobile.MobileEntry.Position;
 import tn.hydra.mobile.MobileEntry.Result;
 import tn.hydra.mobile.MobileEntry.Results;
 import tn.hydra.voice.VoiceIntake;
+import tn.hydra.place.PhoneWork;
 import tn.hydra.voice.VoicePhone;
 
 import java.time.Duration;
@@ -40,8 +41,10 @@ public class MobileIntake {
     private final MobileTeam team;
     private final MoneyRequestService money;
     private final VoicePhone voices;
+    private final PhoneWork places;
 
-    public MobileIntake(SiteEntryIntake entries, MobileProblems problems, MobileTeam team, MoneyRequestService money, VoicePhone voices) {
+    public MobileIntake(SiteEntryIntake entries, MobileProblems problems, MobileTeam team, MoneyRequestService money, VoicePhone voices, PhoneWork places) {
+        this.places = places;
         this.entries = entries;
         this.problems = problems;
         this.team = team;
@@ -87,8 +90,9 @@ public class MobileIntake {
         require(auth, "PAPER".equals(e.kind()) ? "PERM_PAPER_SEND" : "PERM_FIELD_CREATE");
         if ("TEAM".equals(e.kind())) return team.receive(auth, e, from);
         if ("MONEY".equals(e.kind())) return money.ask(auth, new MoneyRequestService.Ask(e.id(), e.boxId(), e.amount(), e.note(), e.projectId(), from.phoneId(), e.capturedAt()));
-        return entries.receive(auth, new NewEntry(e.id(), e.projectId(), e.kind(), e.capturedAt(), null, e.note(), e.partyName(), e.paperRef(),
-                e.quantity(), e.uom(), e.amount(), e.correctsId(), e.articleId()), from);
+        NewEntry said = new NewEntry(e.id(), e.projectId(), e.kind(), e.capturedAt(), null, e.note(), e.partyName(), e.paperRef(),
+                e.quantity(), e.uom(), e.amount(), e.correctsId(), e.articleId());
+        return e.place() != null && "WORK".equals(e.kind()) && e.projectId() != null ? places.say(auth, said, from, e.place()) : entries.receive(auth, said, from);
     }
 
     private static VoicePhone.Sent message(Entry e) {

@@ -19,7 +19,7 @@ import { Stretch } from './where.component';
   imports: [ArabicComponent, ButtonComponent, DatePipe, ErrorComponent, IconComponent, LoadingComponent, PanelComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <hydra-panel [title]="at()?.line?.name ?? 'Cet endroit'" [(open)]="open">
+    <hydra-panel [title]="piece()?.name ?? at()?.line?.name ?? 'Cet endroit'" [(open)]="open">
       @if (failed()) { <hydra-error text="Impossible de lire l'histoire de cet endroit." (retry)="load()" /> }
       @else if (story(); as s) {
         <p class="where"><strong>{{ s.where }}</strong></p>
@@ -31,10 +31,10 @@ import { Stretch } from './where.component';
         } @empty { <li><span>Rien n'est encore noté ici.</span></li> }</ol>
         @if (s.left) { <p class="where"><small>Les 100 derniers sont montrés, {{ s.left }} plus anciens ne le sont pas. Touchez un morceau plus court.</small></p> }
       } @else { <hydra-loading /> }
-      <div foot class="acts">
+      @if (!piece()) { <div foot class="acts">
         @if (page()?.mayMessage) { <hydra-button icon="problem" label="Signaler un problème" (press)="go('problem')" /> }
         @if (page()?.mayPlan) { <hydra-button icon="start" label="Endroit difficile" (press)="go('special')" /> }
-      </div>
+      </div> }
     </hydra-panel>
   `,
   styles: `
@@ -58,17 +58,20 @@ export class StoryComponent {
   protected readonly open = signal(false);
   protected readonly page = signal<PlacePage | null>(null);
   protected readonly at = signal<Stretch | null>(null);
+  /** T277: a piece of a structure. Its actions are on its own panel. */
+  protected readonly piece = signal<{ id: string; name: string } | null>(null);
   protected readonly story = signal<PlaceStory | null>(null);
   protected readonly failed = signal(false);
   protected readonly look = (k: keyof typeof EVENTS) => EVENTS[k];
   protected readonly near = Math.round;
 
-  show(page: PlacePage, at: Stretch): void { this.page.set(page); this.at.set(at); this.open.set(true); this.load(); }
+  show(page: PlacePage, at: Stretch): void { this.page.set(page); this.piece.set(null); this.at.set(at); this.open.set(true); this.load(); }
+  showPiece(piece: { id: string; name: string }): void { this.at.set(null); this.piece.set(piece); this.open.set(true); this.load(); }
   protected load(): void {
-    const at = this.at()!;
+    const at = this.at(), piece = this.piece();
     this.failed.set(false); this.story.set(null);
     this.request?.unsubscribe();
-    this.request = this.api.story(at.line.id, at.from, at.to).pipe(takeUntilDestroyed(this.gone)).subscribe({ next: s => this.story.set(s), error: () => this.failed.set(true) });
+    this.request = (piece ? this.api.pieceStory(piece.id) : this.api.story(at!.line.id, at!.from, at!.to)).pipe(takeUntilDestroyed(this.gone)).subscribe({ next: s => this.story.set(s), error: () => this.failed.set(true) });
   }
   protected go(what: 'problem' | 'special'): void { this.open.set(false); this[what].emit(this.at()!); }
 }

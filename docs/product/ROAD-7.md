@@ -81,10 +81,10 @@ Read on 27/12/2026, partly pages of sellers and summaries: they say what exists,
 | 10 | T274 | **The map by layers**, near points grouped, filters | All | built, `feature/route-7` |
 | 11 | T275 | **The control tower**: all the chantiers on one map, inside « Ce soir » | Gérant | built, `feature/route-7` |
 | 12 | T231 | Three people, five timed tasks, faults corrected | All | needs people. **Before more code** |
-| 13 | T259 | The phone app: « Jusqu'où ? », problem, pieces, without network (`hors-ligne.md`) | Chef | the phone project |
-| 14 | T276 | The voice of the owner on a place of the map | Gérant | after 13 |
+| 13 | T259 | The phone app: « Jusqu'où ? », problem, pieces, without network (`hors-ligne.md`) | Chef | built, `hydra_v0` `feature/site-place`; not on a real phone |
+| 14 | T276 | The voice of the owner on a place of the map | Gérant | built, `feature/road-7-site` |
 | 15 | T232 | One real month beside the Excel | Company | the real server and the agreement |
-| 16 | T277 | A problem and a difficult place on a **reservoir**: on its piece | Conducteur | T267 used |
+| 16 | T277 | A problem and a difficult place on a **reservoir**: on its piece | Conducteur | built, `feature/road-7-site` |
 | 17 | T278 | One page of strategy: every choice of the follow-up, « simple » or « strict » in one touch | Gérant | after 15: which choices are really changed? |
 | 18 | T279 | Material needed for the metres that come, against the stock of the chantier | Magasin | needs « Besoins » for each article |
 | 19 | T263 | The attachement with its coloured line, printed | Métreur, client | T254 used |

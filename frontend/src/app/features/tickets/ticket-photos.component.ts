@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output, si
 import { MessageService } from 'primeng/api';
 import { PhotoResponse, TicketService } from '@app/core/services/ticket.service';
 import { compressImage } from '@app/shared/image-compress';
+import { TicketVoiceComponent } from '@app/shared/ticket-voice.component';
 import { AskService } from '@app/shared/ui/ask.service';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
@@ -9,7 +10,7 @@ import { PanelComponent } from '@app/shared/ui/panel.component';
 /** T131: the photos of a signalement, before and after the work, and the papers delivered. A photo opens in large; removing one asks first. */
 @Component({
   selector: 'app-ticket-photos',
-  imports: [IconComponent, PanelComponent],
+  imports: [IconComponent, PanelComponent, TicketVoiceComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @for (g of groups(); track g.phase) {
@@ -36,7 +37,7 @@ import { PanelComponent } from '@app/shared/ui/panel.component';
     @if (voices().length) {
       <section>
         <h2>Message vocal</h2>
-        @for (v of voices(); track v.id) { <audio controls preload="none" [src]="v.downloadUrl" aria-label="Message vocal"></audio> }
+        @for (v of voices(); track v.id) { @if (v.id === ticketId()) { <app-ticket-voice [ticketId]="v.id" [erased]="!v.downloadUrl" /> } @else { <audio controls preload="none" [src]="v.downloadUrl" aria-label="Message vocal"></audio> } }
       </section>
     }
     @if (papers().length) {

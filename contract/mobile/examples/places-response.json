@@ -1,0 +1,193 @@
+{
+  "sites": [
+    {
+      "id": "00000000-0000-4000-8000-0000000000a1",
+      "says": true,
+      "lines": [
+        {
+          "id": "00000000-0000-4000-8000-0000000000d1",
+          "name": "Conduite 1",
+          "from": 0,
+          "to": 200,
+          "points": [
+            {
+              "label": "P1",
+              "pk": 0,
+              "lat": 36.8,
+              "lng": 10.18
+            },
+            {
+              "label": "P2",
+              "pk": 100,
+              "lat": 36.8009,
+              "lng": 10.18
+            },
+            {
+              "label": "P3",
+              "pk": 200,
+              "lat": 36.8018,
+              "lng": 10.18
+            }
+          ],
+          "steps": [
+            {
+              "label": "Tranchée",
+              "nature": "WORK",
+              "next": 60,
+              "done": [
+                {
+                  "from": 0,
+                  "to": 60
+                }
+              ],
+              "holes": []
+            },
+            {
+              "label": "Pose",
+              "nature": "WORK",
+              "next": 60,
+              "done": [
+                {
+                  "from": 0,
+                  "to": 20
+                },
+                {
+                  "from": 40,
+                  "to": 60
+                }
+              ],
+              "holes": [
+                {
+                  "from": 20,
+                  "to": 40
+                }
+              ]
+            },
+            {
+              "label": "Essai",
+              "nature": "PROOF",
+              "next": 0,
+              "done": [],
+              "holes": []
+            },
+            {
+              "label": "Remblai",
+              "nature": "COVER",
+              "next": 0,
+              "done": [],
+              "holes": []
+            }
+          ]
+        }
+      ],
+      "structures": [
+        {
+          "id": "00000000-0000-4000-8000-0000000000e0",
+          "name": "Réservoir exemple",
+          "pieces": [
+            {
+              "id": "00000000-0000-4000-8000-0000000000e1",
+              "label": "Radier",
+              "level": 0,
+              "done": [
+                "STEEL"
+              ],
+              "beforePour": [
+                "STEEL_PHOTO"
+              ]
+            },
+            {
+              "id": "00000000-0000-4000-8000-0000000000e2",
+              "label": "Voile 1",
+              "level": 1,
+              "done": [],
+              "beforePour": [
+                "STEEL_PHOTO",
+                "BELOW"
+              ]
+            }
+          ]
+        }
+      ],
+      "difficult": [
+        {
+          "id": "00000000-0000-4000-8000-0000000000f1",
+          "lineId": "00000000-0000-4000-8000-0000000000d1",
+          "pieceId": null,
+          "from": 120,
+          "to": 130,
+          "kind": "Traversée de route",
+          "where": "Conduite 1, de P2 + 20 m à P2 + 30 m",
+          "note": "Bus scolaire à 7 h",
+          "missing": [
+            "Autorisation"
+          ]
+        },
+        {
+          "id": "00000000-0000-4000-8000-0000000000f2",
+          "lineId": null,
+          "pieceId": "00000000-0000-4000-8000-0000000000e2",
+          "from": null,
+          "to": null,
+          "kind": "Eau dans le sol",
+          "where": "Réservoir exemple — Voile 1",
+          "note": null,
+          "missing": [
+            "Pompe"
+          ]
+        }
+      ],
+      "problems": [
+        {
+          "id": "00000000-0000-4000-8000-000000000033",
+          "lineId": "00000000-0000-4000-8000-0000000000d1",
+          "pieceId": null,
+          "from": 60,
+          "to": 60,
+          "kind": "Météo",
+          "where": "Conduite 1, à P1 + 60 m",
+          "text": "Eau au fond",
+          "urgent": true,
+          "happenedAt": "2026-12-27T15:30:00Z"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000034",
+          "lineId": null,
+          "pieceId": "00000000-0000-4000-8000-0000000000e1",
+          "from": null,
+          "to": null,
+          "kind": "Autre",
+          "where": "Réservoir exemple — Radier",
+          "text": "Eau sous le radier",
+          "urgent": false,
+          "happenedAt": "2026-12-27T15:40:00Z"
+        }
+      ],
+      "solved": [
+        {
+          "kind": "Rocher",
+          "where": "Conduite 1, à P2",
+          "text": "Rocher au fond",
+          "solution": "Brise-roche le matin"
+        }
+      ]
+    }
+  ],
+  "messages": [
+    {
+      "id": "00000000-0000-4000-8000-000000000041",
+      "projectId": "00000000-0000-4000-8000-0000000000a1",
+      "title": "Message vocal",
+      "text": null,
+      "from": "Gérant Exemple",
+      "forMe": true,
+      "problem": false,
+      "at": "2026-12-27T14:00:00Z",
+      "lat": 36.8009,
+      "lng": 10.18,
+      "voice": true,
+      "erased": false,
+      "heard": false
+    }
+  ]
+}

@@ -51,5 +51,8 @@ public class PlacePhotos {
                 .stream().findFirst().orElseThrow(() -> new ResourceNotFoundException("PHOTO_NOT_FOUND", "Photo introuvable."));
     }
 
+    /** T259: the photo of the step, or the one of the entry of the phone that said it. */
+    static String url(UUID documentId, UUID mediaId) { return documentId != null || mediaId == null ? url(documentId) : "/api/site-days/photos/" + mediaId; }
+
     static String url(UUID documentId) { return documentId == null ? null : "/api/places/photos/" + documentId; }
 }

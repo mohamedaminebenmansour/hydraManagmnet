@@ -115,6 +115,7 @@ export class ProblemsComponent {
 
   /** « , T1 de P5 à P6 ». A line of another chantier is not in this page: its distances are said. */
   protected where(p: Problem): string {
+    if (p.piece) return ` · ${p.piece}`;
     if (!p.line || p.from === null) return '';
     const l = this.page().lines.find(x => x.id === p.lineId), to = p.to ?? p.from;
     return ` · ${p.line}, ${l ? stretchSay(l.points, p.from, to) : `au mètre ${qty(Math.round(p.from))}`}${p.step ? ` (${p.step.toLowerCase()})` : ''}`;

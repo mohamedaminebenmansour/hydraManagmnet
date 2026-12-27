@@ -11,6 +11,8 @@ import tn.hydra.exception.BadRequestException;
 import tn.hydra.field.SiteEntryFiles;
 import tn.hydra.field.SiteEntryIntake.FromPhone;
 import tn.hydra.mobile.MobileEntry.Entry;
+import tn.hydra.place.PhoneWork;
+import tn.hydra.ticket.TicketProblems;
 import tn.hydra.ticket.TicketService;
 import tn.hydra.ticket.TicketType;
 import tn.hydra.user.AppUser;
@@ -27,13 +29,16 @@ import java.util.UUID;
 public class MobileProblems {
 
     private static final int TITLE = 90;
+    private static final String GONE = "(L'endroit choisi au téléphone n'existe plus.)";
 
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
     private final TicketService tickets;
     private final SiteEntryFiles store;
+    private final PhoneWork places;
 
-    public MobileProblems(JdbcTemplate jdbc, AppUserRepository users, TicketService tickets, SiteEntryFiles store) {
+    public MobileProblems(JdbcTemplate jdbc, AppUserRepository users, TicketService tickets, SiteEntryFiles store, PhoneWork places) {
+        this.places = places;
         this.jdbc = jdbc;
         this.users = users;
         this.tickets = tickets;
@@ -54,8 +59,9 @@ public class MobileProblems {
         String kind = TicketType.PROBLEME.categoryLabel(e.category());
         if (kind == null) throw new BadRequestException("PROBLEM_KIND", "Choisissez le type de problème.");
         String note = e.note() == null || e.note().isBlank() ? null : e.note().trim();
+        TicketProblems.At at = e.place() == null ? null : places.where(me, e.projectId(), e.place());
         String title = note == null ? kind : kind + " : " + note.lines().findFirst().orElse("");
-        TicketService.TicketResponse t = tickets.create(auth, title.length() <= TITLE ? title : title.substring(0, TITLE - 1) + "…", note, e.projectId(), null,
+        TicketService.TicketResponse t = tickets.create(auth, title.length() <= TITLE ? title : title.substring(0, TITLE - 1) + "…", e.place() == null || at != null ? note : (note == null ? "" : note + "\n") + GONE, e.projectId(), null,
                 Boolean.TRUE.equals(e.blocking()) ? "HIGH" : "MEDIUM", null, null, null, TicketType.PROBLEME.name(), e.category(), null, null, null, null);
         Instant captured = e.capturedAt() == null ? Instant.now() : e.capturedAt();
         jdbc.update("""
@@ -64,6 +70,7 @@ public class MobileProblems {
                 values (?, ?, ?, ?, ?, least(?, now()), ?, ?, ?, ?, ?, ?, ?)
                 """, e.id(), me.getOrgId(), t.id(), from.phoneId(), me.getId(), Timestamp.from(captured), from.clockGap(), from.lat(), from.lng(),
                 from.accuracyM(), from.positionAt() == null ? null : Timestamp.from(from.positionAt()), from.mocked(), from.files());
+        if (at != null) places.problem(me, t.id(), e.projectId(), kind, at, e.capturedAt());
         return true;
     }
 

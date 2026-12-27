@@ -23,8 +23,8 @@ import java.util.UUID;
 @Service
 public class SiteProblems {
 
-    /** Three questions: kind, where, a few words (PB2). lineId with fromPk (and toPk), or lat and lng, or no place. happenedAt null: now. */
-    public record Say(UUID id, UUID projectId, String kind, String text, UUID lineId, String step, BigDecimal fromPk, BigDecimal toPk, BigDecimal lat, BigDecimal lng, UUID partyId, Instant happenedAt, UUID assignedToId, boolean urgent) {}
+    /** Three questions: kind, where, a few words (PB2). lineId with fromPk (and toPk), or pieceId, or lat and lng, or no place. happenedAt null: now. */
+    public record Say(UUID id, UUID projectId, String kind, String text, UUID lineId, String step, BigDecimal fromPk, BigDecimal toPk, UUID pieceId, BigDecimal lat, BigDecimal lng, UUID partyId, Instant happenedAt, UUID assignedToId, boolean urgent) {}
 
     /** solvedAt null: now. lostHours, cost null: « je ne sais pas ». */
     public record Solve(String solution, Instant solvedAt, BigDecimal lostHours, BigDecimal cost) {}
@@ -61,10 +61,23 @@ public class SiteProblems {
         Instant now = Instant.now(), happened = s.happenedAt() == null ? now : s.happenedAt();
         if (happened.isAfter(now.plusSeconds(300))) throw new BadRequestException("PROBLEM_WHEN", "Cette heure n'est pas encore arrivée.");
         if (happened.isBefore(now.minus(Duration.ofDays(60)))) throw new BadRequestException("PROBLEM_WHEN", "Trop ancien : 60 jours au plus.");
+        TicketProblems.At at = where(me, s.projectId(), new TicketProblems.At(s.lineId(), s.step(), s.fromPk(), s.toPk(), s.pieceId(), s.lat(), s.lng()));
+        if (problems.say(auth, me, new TicketProblems.Write(s.id(), s.projectId(), kind, text, at, s.partyId(), happened.isAfter(now) ? now : happened, s.assignedToId(), s.urgent()))) {
+            audit.log("PROBLEM_SAID", "ticket", s.id(), "{}");
+        }
+        return s.id();
+    }
+
+    /** The place as it is written: on the line, on a piece of this chantier, or nowhere. A half position is left out. */
+    TicketProblems.At where(AppUser me, UUID site, TicketProblems.At s) {
+        if (s.lineId() != null && s.pieceId() != null) throw new BadRequestException("PROBLEM_PLACE", "Un problème est sur une ligne ou sur un ouvrage, pas les deux.");
         BigDecimal lat = s.lat(), lng = s.lng(), from = null, to = null;
         String step = null;
+        if (s.pieceId() != null && jdbc.queryForList("select 1 from pce_piece i join pce_plan p on p.id = i.plan_id where i.id = ? and i.org_id = ? and p.project_id = ?", s.pieceId(), me.getOrgId(), site).isEmpty()) {
+            throw new BadRequestException("PIECE_NOT_FOUND", "Ce morceau n'existe plus : rechargez la page.");
+        }
         if (s.lineId() != null) {
-            Lines.Line line = lines.of(me, s.projectId(), s.lineId()).stream().findFirst().orElseThrow(() -> new BadRequestException("LINE_NOT_FOUND", "Cette ligne n'existe plus : rechargez la page."));
+            Lines.Line line = lines.of(me, site, s.lineId()).stream().findFirst().orElseThrow(() -> new BadRequestException("LINE_NOT_FOUND", "Cette ligne n'existe plus : rechargez la page."));
             if (s.fromPk() == null) throw new BadRequestException("LINE_WHERE", "Dites à quel point de la ligne.");
             from = s.fromPk();
             to = s.toPk() == null || s.toPk().compareTo(from) < 0 ? from : s.toPk();
@@ -73,11 +86,8 @@ public class SiteProblems {
             double[] at = lat != null && lng != null ? null : LineMath.at(line.points(), (from.doubleValue() + to.doubleValue()) / 2);
             if (at != null) { lat = degrees(at[0]); lng = degrees(at[1]); }
         }
-        if (lat == null || lng == null || lat.abs().doubleValue() > 90 || lng.abs().doubleValue() > 180) { lat = null; lng = null; }
-        if (problems.say(auth, me, new TicketProblems.Write(s.id(), s.projectId(), kind, text, s.lineId(), step, from, to, lat, lng, s.partyId(), happened.isAfter(now) ? now : happened, s.assignedToId(), s.urgent()))) {
-            audit.log("PROBLEM_SAID", "ticket", s.id(), "{}");
-        }
-        return s.id();
+        boolean known = lat != null && lng != null && lat.abs().doubleValue() <= 90 && lng.abs().doubleValue() <= 180;
+        return new TicketProblems.At(s.lineId(), step, from, to, s.pieceId(), known ? lat : null, known ? lng : null);
     }
 
     @Transactional

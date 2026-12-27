@@ -48,7 +48,7 @@ import { placeSay, span, stepSay, ticks } from './place-words';
           }
           <div class="step ruler" aria-hidden="true"><b></b><div class="marks">@for (t of marks(l); track t.label) { <span [style.left.%]="t.left">{{ t.label }}</span> }</div></div>
         </div>
-        <app-specials [specials]="specials(l)" [mayPlan]="page().mayPlan" [maySay]="page().maySay || page().mayPlan" (edit)="special().show({ line: l, from: $event.from, to: $event.to }, $event)" (changed)="changed.emit()" />
+        <app-specials [specials]="specials(l)" [mayPlan]="page().mayPlan" [maySay]="page().maySay || page().mayPlan" (edit)="special().show({ line: l, from: $event.from!, to: $event.to! }, $event)" (changed)="changed.emit()" />
         @if (said(l).length) {
           <details><summary>Ce qui a été dit ({{ said(l).length }})</summary>
             <ul>@for (x of said(l); track x.part.id) {
@@ -90,7 +90,7 @@ export class LinesComponent {
   protected readonly busy = signal('');
   protected readonly say = stepSay;
   protected readonly day = dateText;
-  protected readonly at = (l: WorkLine, p: { from: number; to: number }) => span(l, p.from, p.to);
+  protected readonly at = (l: WorkLine, p: { from: number | null; to: number | null }) => span(l, p.from ?? l.from, p.to ?? l.to);
   protected readonly hole = (l: WorkLine, h: Hole) => `Trou : ${holeSay(l.points, h)}${h.why ? ` (${h.why})` : ''}`;
   protected readonly specials = (l: WorkLine): Special[] => this.page().specials.filter(s => s.lineId === l.id);
   protected readonly marks = (l: WorkLine) => ticks(l, 9);

@@ -39,7 +39,7 @@ We found no product that joins the metres of a pipe, the photo with its place, t
 | 8 | T256 | **Ferraillé, coffré, coulé**: the photo of the steel before the concrete | Chef, bureau | built, `feature/route-6` |
 | 9 | T257 | **Days of stock left** on the chantier | Magasin, chef | built, `feature/route-6` |
 | 10 | T258 | **Three alerts at most, and « Qui attend quoi »** with its days | Site and subcontractor | built, `feature/route-6` |
-| 11 | T259 | « Jusqu'où ? » and the pieces **in the phone app, without network** | Chef | needs the phone project |
+| 11 | T259 | « Jusqu'où ? » and the pieces **in the phone app, without network** | Chef | built, `hydra_v0` `feature/site-place`; not on a real phone |
 | 12 | T231 | **Three people, five timed tasks**, faults corrected | All | needs people |
 | 13 | T232 | **One real month** beside the Excel | Company | the real server, and the agreement (O6, O9, O12) |
 | 14 | T260 | « Ce soir » sent as a notice at an hour chosen by the gérant | Gérant | after 13: is it read? |

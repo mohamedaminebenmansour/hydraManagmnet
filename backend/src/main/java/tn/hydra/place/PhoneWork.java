@@ -1,0 +1,98 @@
+package tn.hydra.place;
+
+import org.springframework.security.core.Authentication;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import tn.hydra.common.BusinessRuleException;
+import tn.hydra.exception.BadRequestException;
+import tn.hydra.exception.ResourceNotFoundException;
+import tn.hydra.field.SiteEntryIntake;
+import tn.hydra.field.SiteEntryIntake.FromPhone;
+import tn.hydra.field.SiteEntryService.NewEntry;
+import tn.hydra.ticket.TicketProblems;
+import tn.hydra.user.AppUser;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.UUID;
+
+/**
+ * T259 (hors-ligne.md HL5 to HL7): the place of what a phone says, often hours later. The entry and its place are written together, or neither. What was said without network is never asked again:
+ * a missing reason is written as missing, a step that somebody else said meanwhile counts once.
+ */
+@Service
+public class PhoneWork {
+
+    /** On a line: lineId, step, fromPk and toPk. On a structure: pieceId and step (STEEL, FORM, POUR, DONE). pictured: a photo comes with the entry. why: the reason, when the phone asked one. */
+    public record Place(UUID lineId, UUID pieceId, String step, BigDecimal fromPk, BigDecimal toPk, Boolean pictured, String why) {}
+
+    static final String UNSAID = "Dit au téléphone, sans raison";
+
+    private final PlaceAccess access;
+    private final SiteEntryIntake entries;
+    private final Lines lines;
+    private final LineWork work;
+    private final Pieces pieces;
+    private final SiteProblems problems;
+    private final TicketProblems tickets;
+
+    public PhoneWork(PlaceAccess access, SiteEntryIntake entries, Lines lines, LineWork work, Pieces pieces, SiteProblems problems, TicketProblems tickets) {
+        this.access = access;
+        this.entries = entries;
+        this.lines = lines;
+        this.work = work;
+        this.pieces = pieces;
+        this.problems = problems;
+        this.tickets = tickets;
+    }
+
+    /** False: this person sent it before. The words of the place are the first line of the note: the office reads them where it reads the entry. */
+    @Transactional
+    public boolean say(Authentication auth, NewEntry e, FromPhone from, Place p) {
+        AppUser me = access.me(auth);
+        if ((p.lineId() == null) == (p.pieceId() == null) || p.step() == null) throw new BadRequestException("LINE_WHERE", "Dites jusqu'où le travail est arrivé.");
+        access.require(me, e.projectId(), PlaceAccess.SAY);
+        String words = p.lineId() != null ? onLine(me, e.projectId(), p) : onPiece(me, e.projectId(), p);
+        NewEntry said = new NewEntry(e.id(), e.projectId(), e.kind(), e.capturedAt(), e.reportedBy(), e.note() == null || e.note().isBlank() ? words : words + "\n" + e.note().trim(), e.partyName(), e.paperRef(),
+                e.quantity(), e.uom(), e.amount(), e.correctsId(), e.articleId());
+        if (!entries.receive(auth, said, from)) return false;
+        LocalDate today = PlaceAccess.today(), day = e.capturedAt() == null ? today : LocalDate.ofInstant(e.capturedAt(), PlaceAccess.TUNIS);
+        if (day.isAfter(today)) day = today;                                                   // a clock in front: the gap is written on the entry
+        UUID photo = Boolean.TRUE.equals(p.pictured()) && from.files() > 0 ? e.id() : null;
+        boolean placed = from.lat() != null && !from.mocked();
+        if (p.lineId() != null) {
+            if (e.correctsId() != null && work.said(me, e.correctsId())) work.cancel(me, e.correctsId());
+            work.seen(auth, me, p.lineId(), new LineWork.Seen(e.id(), p.step(), p.fromPk(), p.toPk(), day, photo, placed ? from.lat() : null, placed ? from.lng() : null, placed ? from.accuracyM() : null, true, p.why()), null, UNSAID);
+        } else {
+            if (e.correctsId() != null && pieces.said(me, e.correctsId())) pieces.cancel(me, e.correctsId());
+            if (!pieces.already(me, p.pieceId(), p.step())) pieces.finish(auth, me, p.pieceId(), new Pieces.Finish(e.id(), p.step(), day, p.why(), photo), null, UNSAID);
+        }
+        return true;
+    }
+
+    private String onLine(AppUser me, UUID site, Place p) {
+        Lines.Line line = lines.of(me, site, p.lineId()).stream().findFirst().orElseThrow(() -> new ResourceNotFoundException("LINE_NOT_FOUND", "Cette ligne n'existe plus."));
+        if (p.toPk() == null) throw new BadRequestException("LINE_WHERE", "Dites jusqu'où le travail est arrivé.");
+        return line.name() + " — " + p.step() + (p.fromPk() == null ? " jusqu'à " + Lines.place(line.points(), p.toPk().doubleValue()) : " " + Lines.stretch(line.points(), p.fromPk().doubleValue(), p.toPk().doubleValue()));
+    }
+
+    private String onPiece(AppUser me, UUID site, Place p) { return pieces.name(me, site, p.pieceId()) + " : " + Pieces.word(p.step()); }
+
+    /** Null: the line or the piece is no longer there. A problem is never refused for its place: it is kept, and says so. */
+    @Transactional(readOnly = true, noRollbackFor = RuntimeException.class)
+    public TicketProblems.At where(AppUser me, UUID site, Place p) {
+        try {
+            return problems.where(me, site, new TicketProblems.At(p.lineId(), p.step(), p.fromPk(), p.toPk(), p.pieceId(), null, null));
+        } catch (BadRequestException | BusinessRuleException | ResourceNotFoundException x) {
+            return null;
+        }
+    }
+
+    /** The ticket is already written by this person. */
+    @Transactional
+    public void problem(AppUser me, UUID ticket, UUID site, String kind, TicketProblems.At at, Instant happened) {
+        Instant now = Instant.now();
+        tickets.place(me, new TicketProblems.Write(ticket, site, kind, null, at, null, happened == null || happened.isAfter(now) ? now : happened, null, false));
+    }
+}

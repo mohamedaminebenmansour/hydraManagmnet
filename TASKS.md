@@ -200,7 +200,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T256 | **Road 6, step 8.** Steel, form, concrete, with the photo of the steel (`docs/product/ROAD-6.md`) | claude | review | `feature/route-6` | — |
 | T257 | **Road 6, step 9.** Days of stock left on the chantier (`docs/product/ROAD-6.md`) | claude | review | `feature/route-6` | — |
 | T258 | **Road 6, step 10.** Three alerts at most, and « Qui attend quoi » (`docs/product/ROAD-6.md`) | claude | review | `feature/route-6` | — |
-| T259 | **Road 6, step 11.** « Jusqu'où ? » and the pieces in the phone app, without network (`docs/product/ROAD-6.md`) | — | todo | — | T253, T256 |
+| T259 | **Road 6, step 11.** « Jusqu'où ? » and the pieces in the phone app, without network (`docs/product/ROAD-6.md`) | claude account2 | review | `feature/road-7-site` + `hydra_v0` `feature/site-place` | T253, T256 |
 | T260 | **Road 6, step 14.** « Ce soir » sent as a notice at an hour chosen (`docs/product/ROAD-6.md`) | — | todo | — | T232 |
 | T261 | **Road 6, step 15.** Trucks counted with one touch (`docs/product/ROAD-6.md`) | — | todo | — | asked by one site |
 | T262 | **Road 6, step 16.** Concrete delivered against the plan of the piece (`docs/product/ROAD-6.md`) | — | todo | — | T256 used |
@@ -217,8 +217,8 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T273 | **Road 7, step 9.** Touch a place: all its history (`docs/product/ROAD-7.md`) | claude | review | `feature/route-7` | — |
 | T274 | **Road 7, step 10.** The map by layers, grouped, filtered (`docs/product/ROAD-7.md`) | claude | review | `feature/route-7` | — |
 | T275 | **Road 7, step 11.** The control tower: « Ce soir » on a map (`docs/product/ROAD-7.md`) | claude | review | `feature/route-7` | — |
-| T276 | **Road 7, step 14.** A voice left on the map (`docs/product/ROAD-7.md`) | — | todo | — | T231 |
-| T277 | **Road 7, step 16.** A problem on a piece of a reservoir (`docs/product/ROAD-7.md`) | — | todo | — | T231 |
+| T276 | **Road 7, step 14.** A voice left on the map (`docs/product/ROAD-7.md`) | claude account2 | review | `feature/road-7-site` + `hydra_v0` `feature/site-place` | T231 |
+| T277 | **Road 7, step 16.** A problem on a piece of a reservoir (`docs/product/ROAD-7.md`) | claude account2 | review | `feature/road-7-site` | T231 |
 | T278 | **Road 7, step 17.** The strategy of the company on one page (`docs/product/ROAD-7.md`) | — | todo | — | T231 |
 | T279 | **Road 7, step 18.** Material needed for the metres to come (`docs/product/ROAD-7.md`) | — | todo | — | T231 |
 | T280 | **Road 7, step 20.** The money of a metre (`docs/product/ROAD-7.md`) | — | todo | — | T231 |
@@ -424,6 +424,8 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 
 ## Handoff notes
 
+- **T259, T276, T277 (claude account2, 27/12/2026), asked by the owner.** Branch `feature/road-7-site` here (V194, D341 to D343) and `feature/site-place` in `hydra_v0`: **merge the one here first**, the phone works with both servers. Documents `docs/modules/place/voix-carte.md`, `hors-ligne.md`, `pieces.md` PC7 to PC9. Not tried on a real phone.
+  Left: small pictures offline, a notice for a new voice, the Arabic words read by a person. Next useful step: three people (T231).
 - **Road 7 (claude account2, 27/12/2026): T265 to T275, asked by the owner.** Plan and research `docs/product/ROAD-7.md`, start page `docs/modules/place/README.md`, branch `feature/route-7`, migration V193 only, decisions D335 to D340, questions Y-19 to Y-21. Tried in a browser with the demo company; no real site, phone or person yet.
   Left: steps 12 to 30. The next useful one is not code: three people try it (T231). Offline is written (`hors-ligne.md`) and not built: it belongs to the phone app (T259).
 - **Road 6 (claude account2, 27/12/2026): T249 to T258, asked by the owner.** Plan `docs/product/ROAD-6.md`, start page `docs/modules/place/README.md`, branch `feature/route-6`, migrations V190 to V192, decisions D329 to D334. Tried in a browser with the demo company, not on a real phone.

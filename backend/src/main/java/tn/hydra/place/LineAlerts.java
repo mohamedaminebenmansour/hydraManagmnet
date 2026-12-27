@@ -42,8 +42,9 @@ public class LineAlerts {
                 """, (rs, i) -> new Said(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4),
                 new Lines.Part(null, "SEEN", rs.getBigDecimal(5), rs.getBigDecimal(6), rs.getDate(7).toLocalDate(), null, null, false, false, false, rs.getString(8))), me.getOrgId(), me.getOrgId())
                 .stream().filter(s -> sites.contains(s.site())).toList();
-        if (said.isEmpty()) return Map.of();                                                 // no work said: nothing left behind, nothing that comes
         Map<UUID, List<Evening.Alert>> out = new HashMap<>();
+        pieces(me, sites, out);
+        if (said.isEmpty()) return out;                                                      // no work said: nothing left behind, nothing that comes
         Map<UUID, List<Point>> points = new HashMap<>();
         Map<String, Nature> order = lines.natures(me.getOrgId());
         said.stream().filter(s -> order.getOrDefault(s.step(), Nature.WORK) != Nature.PROOF).collect(Collectors.groupingBy(s -> s.line() + s.step())).values().forEach(all -> {
@@ -62,6 +63,24 @@ public class LineAlerts {
                     + p.missing() + (p.missing() > 1 ? " choses à préparer" : " chose à préparer") + (there || a.days() != null ? "" : ", à " + a.metres() + " m"), there ? Integer.valueOf(0) : a.days(), there));
         }
         return out;
+    }
+
+    /** SQ11: on a piece, the work is there or the level under has started. The same rule as {@link SpecialPlaces#arrival(List, Pieces.Piece)}, asked for all the chantiers at once. */
+    private void pieces(AppUser me, Set<UUID> sites, Map<UUID, List<Evening.Alert>> out) {
+        jdbc.query("""
+                select * from (select s.project_id, s.piece_id, s.kind, o.name || ' — ' || i.label as name, (select count(*) from lin_special_need n where n.special_id = s.id and n.ready_at is null) as missing,
+                              exists (select 1 from pce_step x where x.piece_id = i.id and x.cancelled_at is null) as there, u.level is null or exists (select 1 from pce_piece j join pce_step x on x.piece_id = j.id and x.cancelled_at is null
+                                where j.plan_id = i.plan_id and j.level = u.level) as soon, s.created_at
+                         from lin_special s join pce_piece i on i.id = s.piece_id join pce_plan p on p.id = i.plan_id join ouvrage o on o.id = p.ouvrage_id
+                         left join lateral (select max(j.level) as level from pce_piece j where j.plan_id = i.plan_id and j.level < i.level) u on true
+                        where s.org_id = ? and s.archived_at is null) q where missing > 0 and (there or soon) order by created_at
+                """, rs -> {
+            UUID site = rs.getObject(1, UUID.class);
+            int missing = rs.getInt(5);
+            boolean there = rs.getBoolean(6);
+            if (sites.contains(site)) out.computeIfAbsent(site, k -> new ArrayList<>()).add(new Evening.Alert("SPECIAL", rs.getObject(2, UUID.class), rs.getString(3) + ", " + rs.getString(4) + " : " + missing + (missing > 1 ? " choses à préparer" : " chose à préparer"),
+                    there ? Integer.valueOf(0) : null, there));
+        }, me.getOrgId());
     }
 
     /** Only those where something is not ready. */

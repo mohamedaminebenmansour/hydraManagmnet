@@ -36,15 +36,15 @@ public class SiteProblemController {
     }
 
     @GetMapping
-    public TicketProblems.Page page(@RequestParam(required = false) UUID projectId, @RequestParam(required = false) String state, @RequestParam(required = false) String kind, @RequestParam(required = false) UUID lineId,
+    public TicketProblems.Page page(@RequestParam(required = false) UUID projectId, @RequestParam(required = false) String state, @RequestParam(required = false) String kind, @RequestParam(required = false) UUID lineId, @RequestParam(required = false) UUID pieceId,
                                     @RequestParam(defaultValue = "12") int months, @RequestParam(defaultValue = "0") int page, Authentication auth) {
-        return read.page(access.me(auth), new TicketProblems.Filter(projectId, state, kind, lineId, months), page);
+        return read.page(access.me(auth), new TicketProblems.Filter(projectId, state, kind, lineId, pieceId, months), page);
     }
 
     @GetMapping("/export")
-    public ResponseEntity<byte[]> export(@RequestParam(required = false) UUID projectId, @RequestParam(required = false) String state, @RequestParam(required = false) String kind, @RequestParam(required = false) UUID lineId,
+    public ResponseEntity<byte[]> export(@RequestParam(required = false) UUID projectId, @RequestParam(required = false) String state, @RequestParam(required = false) String kind, @RequestParam(required = false) UUID lineId, @RequestParam(required = false) UUID pieceId,
                                          @RequestParam(defaultValue = "12") int months, Authentication auth) {
-        return ExcelTable.file("problemes.xlsx", read.excel(access.me(auth), new TicketProblems.Filter(projectId, state, kind, lineId, months)));
+        return ExcelTable.file("problemes.xlsx", read.excel(access.me(auth), new TicketProblems.Filter(projectId, state, kind, lineId, pieceId, months)));
     }
 
     /** « Déjà vu »: what solved this kind of problem before. */

@@ -66,10 +66,11 @@ public class Lines {
         UUID org = me.getOrgId();
         Map<UUID, List<Point>> points = points(org, site);
         List<Row> rows = new ArrayList<>(jdbc.query("""
-                select s.line_id, s.step, s.id, s.from_pk, s.to_pk, s.seen_on, coalesce(u.full_name, u.email), s.document_id, s.created_by = ?, s.implied_by is not null, s.document_id is not null or s.entry_id is not null, s.why from lin_seen s join app_user u on u.id = s.created_by
+                select s.line_id, s.step, s.id, s.from_pk, s.to_pk, s.seen_on, coalesce(u.full_name, u.email), s.document_id, s.created_by = ?, s.implied_by is not null, s.document_id is not null or s.entry_id is not null, s.why,
+                       (select m.id from site_media m join document_revision r on r.document_id = m.document_id and r.mime_type like 'image/%' where s.document_id is null and m.org_id = s.org_id and m.entry_id = s.entry_id order by m.created_at limit 1) from lin_seen s join app_user u on u.id = s.created_by
                  where s.org_id = ? and s.project_id = ? and s.cancelled_at is null order by s.seen_on, s.created_at
                 """, (rs, i) -> new Row(rs.getObject(1, UUID.class), rs.getString(2), new Part(rs.getObject(3, UUID.class), "SEEN", rs.getBigDecimal(4), rs.getBigDecimal(5), rs.getDate(6).toLocalDate(),
-                rs.getString(7), PlacePhotos.url(rs.getObject(8, UUID.class)), rs.getBoolean(9), rs.getBoolean(10), rs.getBoolean(11), rs.getString(12))), me.getId(), org, site));
+                rs.getString(7), PlacePhotos.url(rs.getObject(8, UUID.class), rs.getObject(13, UUID.class)), rs.getBoolean(9), rs.getBoolean(10), rs.getBoolean(11), rs.getString(12))), me.getId(), org, site));
         rows.addAll(jdbc.query("select m.line_id, m.step, m.entry_id, m.from_pk, m.to_pk, e.captured_at, coalesce(u.full_name, u.email), e.status" + MEASURED + " and e.project_id = ? order by e.captured_at",
                 (rs, i) -> new Row(rs.getObject(1, UUID.class), rs.getString(2), new Part(rs.getObject(3, UUID.class), "ACCEPTED".equals(rs.getString(8)) ? "ACCEPTED" : "PENDING", rs.getBigDecimal(4), rs.getBigDecimal(5),
                         day(rs.getTimestamp(6)), rs.getString(7), null, false, false, false, null)), org, site));

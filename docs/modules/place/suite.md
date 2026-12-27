@@ -12,6 +12,7 @@
 | **SQ8** A hole that lasts | After ten days (setting) it is one of the alerts of « Ce soir » |
 | **SQ9** A difficult place is planned | Road, river, rock, existing network, water, connection, block. « À préparer » is proposed by the list of the company and can be changed. Each line is ticked by who made it ready |
 | **SQ10** The warning is a division | Distance from the nearest end of the first step, divided by the metres of one working day (last 14 days, two days at least). Seven days before (setting), « Ce soir » says it. Without speed: under 200 m (setting). Ready = silent |
+| **SQ11** On a reservoir | A difficult place may also be a piece: rule PC8 of [`pieces.md`](pieces.md) |
 
 **Click budget**: « Jusqu'où ? » does not grow: the work before is ticked, one line of text. A jump: 2 touches more.
 **Not said by HYDRA**: that a trench is safe, that a test is good, that a place has no network under it.

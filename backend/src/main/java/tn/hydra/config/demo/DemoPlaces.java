@@ -79,7 +79,7 @@ class DemoPlaces {
         }
         as(ctx, CHIEF, a -> lines.measure(a, people.me(a), line, new LineWork.Measure(UUID.randomUUID(), "Pose", n("0"), n("240"), article, n("238.5"), "Mesuré au ruban, avec le chef d'équipe")));
         for (int[] p : new int[][] {{2, 9}, {5, 4}, {8, 1}, {8, 0}}) taken(ctx, p[0], p[1]);
-        as(ctx, BOSS, a -> tickets.leave(a, people.me(a), new TicketPlaces.NewSpot(UUID.randomUUID(), ctx.projectId(), at(LAT, 6.4 * NORTH), at(LNG, 6.4 * EAST), "Reprendre la clôture avant la route", ctx.userId(CHIEF), true, false)));
+        as(ctx, BOSS, a -> tickets.leave(a, people.me(a), new TicketPlaces.NewSpot(UUID.randomUUID(), ctx.projectId(), at(LAT, 6.4 * NORTH), at(LNG, 6.4 * EAST), "Reprendre la clôture avant la route", ctx.userId(CHIEF), true, false, null)));
         reservoir(ctx);
     }
 
@@ -110,7 +110,7 @@ class DemoPlaces {
             UUID piece = all.get(i).id();
             for (String step : steps) {
                 long before = i == 0 ? 6 : i < 3 ? 2 : 0;
-                as(ctx, CHIEF, a -> { pieces.finish(a, people.me(a), piece, new Pieces.Finish(UUID.randomUUID(), step, ctx.today().minusDays(before), null), step.equals("STEEL") ? photo("Ferraillage") : null); return null; });
+                as(ctx, CHIEF, a -> { pieces.finish(a, people.me(a), piece, new Pieces.Finish(UUID.randomUUID(), step, ctx.today().minusDays(before), null, null), step.equals("STEEL") ? photo("Ferraillage") : null); return null; });
             }
         }
     }

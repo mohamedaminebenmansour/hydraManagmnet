@@ -1,6 +1,6 @@
-# The map and the site without network: the rules for the phone app (T259, T284, D340)
+# The map and the site without network: the rules for the phone app (T259, T284, D340, D342)
 
-Written before the code of the phone, so that every AI follows the same rules. **Nothing of this page is built in the phone yet.** What exists there: entries and problems that wait and leave when the network comes back (`docs/modules/terrain-mobile.md`).
+The rules were written before the code. Built on 27/12/2026 (T259, repository `hydra_v0`, branch `feature/site-place`): « Jusqu'où ? », the steps of a piece, a problem at its place, « à savoir ici », « Déjà vu », the voices of the map. Tried with tests and invented data, **not on a real phone**.
 
 | Rule | |
 |---|---|
@@ -14,3 +14,16 @@ Written before the code of the phone, so that every AI follows the same rules. *
 | **HL8** How old is what I see | « À jour de 07:40 » is always written. After 3 days, the app says it in orange |
 | **HL9** A phone lost | The session is closed from « Appareils »; the copy is encrypted by the system of the phone. To check with the phone project |
 | **HL10** Battery | The position is asked at the photo and at « Où je suis ». Never in the background |
+
+## How it works
+| | |
+|---|---|
+| Read | `GET /api/mobile/places` (ETag): 4 chantiers at most, the last used first; for each step of a line, where it goes on and its holes; pieces; difficult places; 100 open problems; 20 solved; messages for this person |
+| Write | The normal entry of the phone (`POST /api/mobile/entries`) with one more field, `place`. The entry and the place are written together, once |
+| Two entries without network | The phone starts the second where the first ended; the server counts metres said twice once |
+| Work before (SQ3) | Always written too, marked « déduit »: there is nobody to ask |
+| A reason that is missing (jump, before covering, before the concrete) | The phone warns, does not ask. The reason is written « Dit au téléphone, sans raison » |
+| The place is gone when the entry arrives | Work: refused with a sentence, it stays on the phone. A problem: always kept, and it says that the place is gone |
+| Correction | The new entry takes back the metres of the first |
+
+**Not built**: small pictures without network (second half of HL2), the refresh in the morning on Wi-Fi (the phone reads at each contact), the map drawn on the phone, streets (T284), « Mesurer ». HL9: closing from « Appareils » exists; the encryption is the one of Android, not checked here.

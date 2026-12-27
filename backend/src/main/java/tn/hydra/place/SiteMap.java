@@ -8,11 +8,13 @@ import tn.hydra.common.BusinessRuleException;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.guard.CompanyLists;
 import tn.hydra.ticket.TicketPlaces;
+import tn.hydra.ticket.TicketProblems;
 import tn.hydra.user.AppUser;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /** T250, T251 (docs/modules/place/README.md): where the chantier is, its photos, its messages, its lines and its structures, on one page. */
@@ -30,10 +32,10 @@ public class SiteMap {
 
     public record Position(BigDecimal lat, BigDecimal lng) {}
 
-    /** proposed: the last photo with a position, when nobody said where the chantier is. tickets, readers null: this person does not see the « signalements ». */
+    /** proposed: the last photo with a position, when nobody said where the chantier is. tickets, readers null: this person does not see the « signalements ». stuck: how many problems are open on each piece. */
     public record Page(List<PlaceAccess.Choice> sites, UUID projectId, Position position, Position proposed, List<Photo> photos, long unplaced, List<TicketPlaces.Spot> spots, List<TicketPlaces.Reader> readers,
                        List<Lines.Line> lines, List<String> steps, List<Pieces.Structure> structures, List<PlaceAccess.Choice> free, Setting setting, boolean mayPlan, boolean maySay, boolean mayMessage,
-                       List<SpecialPlaces.Special> specials, Words words) {}
+                       List<SpecialPlaces.Special> specials, Words words, Map<UUID, Integer> stuck) {}
 
     public record Change(Boolean background, Integer stockDays, String coverRule, Integer holeDays, Integer warnDays, Integer warnMetres) {}
 
@@ -42,16 +44,18 @@ public class SiteMap {
     private final Lines lines;
     private final Pieces pieces;
     private final TicketPlaces tickets;
+    private final TicketProblems problems;
     private final SpecialPlaces specials;
     private final CompanyLists lists;
     private final EventLogService audit;
 
-    public SiteMap(JdbcTemplate jdbc, PlaceAccess access, Lines lines, Pieces pieces, TicketPlaces tickets, SpecialPlaces specials, CompanyLists lists, EventLogService audit) {
+    public SiteMap(JdbcTemplate jdbc, PlaceAccess access, Lines lines, Pieces pieces, TicketPlaces tickets, TicketProblems problems, SpecialPlaces specials, CompanyLists lists, EventLogService audit) {
         this.jdbc = jdbc;
         this.access = access;
         this.lines = lines;
         this.pieces = pieces;
         this.tickets = tickets;
+        this.problems = problems;
         this.specials = specials;
         this.lists = lists;
         this.audit = audit;
@@ -61,17 +65,19 @@ public class SiteMap {
     public Page page(AppUser me, UUID projectId) {
         List<PlaceAccess.Choice> sites = access.sites(me);
         UUID site = projectId != null ? access.site(me, projectId) : sites.isEmpty() ? null : sites.getFirst().id();
-        if (site == null) return new Page(sites, null, null, null, List.of(), 0, null, null, List.of(), List.of(), List.of(), List.of(), setting(me), false, false, false, List.of(), new Words(List.of(), List.of(), List.of(), List.of()));
+        if (site == null) return new Page(sites, null, null, null, List.of(), 0, null, null, List.of(), List.of(), List.of(), List.of(), setting(me), false, false, false, List.of(), new Words(List.of(), List.of(), List.of(), List.of()), Map.of());
         boolean reads = access.may(me, site, "TICKET_READ"), plan = access.may(me, site, PlaceAccess.PLAN);
         Setting set = setting(me);
         List<Lines.Line> drawn = lines.of(me, site);
+        List<Pieces.Structure> structures = pieces.of(me, site);
         List<Photo> photos = photos(me, site);
         Position said = jdbc.query("select lat, lng from project where id = ? and org_id = ? and lat is not null", (rs, i) -> new Position(rs.getBigDecimal(1), rs.getBigDecimal(2)), site, me.getOrgId()).stream().findFirst().orElse(null);
         long unplaced = jdbc.queryForObject("select count(*) from site_media m join site_entry e on e.id = m.entry_id where e.org_id = ? and e.project_id = ? and e.kind = 'WORK' and e.status <> 'REFUSED' and m.kind = 'PHOTO' "
                 + "and (e.lat is null or e.position_mocked) and e.captured_at > now() - interval '60 days'", Long.class, me.getOrgId(), site);
         return new Page(sites, site, said, said == null && !photos.isEmpty() ? new Position(photos.getFirst().lat(), photos.getFirst().lng()) : null, photos, unplaced, reads ? tickets.of(me, site) : null,
-                reads ? tickets.readers(me, site) : null, drawn, lines.steps(me.getOrgId()), pieces.of(me, site), plan ? pieces.free(me, site) : List.of(), set, plan,
-                access.may(me, site, PlaceAccess.SAY), reads && access.may(me, site, "TICKET_WRITE"), specials.of(me, site, drawn, new SpecialPlaces.Limits(set.warnDays(), set.warnMetres())), words(me, site));
+                reads ? tickets.readers(me, site) : null, drawn, lines.steps(me.getOrgId()), structures, plan ? pieces.free(me, site) : List.of(), set, plan,
+                access.may(me, site, PlaceAccess.SAY), reads && access.may(me, site, "TICKET_WRITE"), specials.of(me, site, drawn, structures, new SpecialPlaces.Limits(set.warnDays(), set.warnMetres())), words(me, site),
+                reads ? problems.stuck(me, site) : Map.of());
     }
 
     private Words words(AppUser me, UUID site) {

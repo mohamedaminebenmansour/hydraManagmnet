@@ -525,6 +525,12 @@ The days late on our side are proposed with the sheets of these days, and a pers
 
 **D340 (27/12/2026, T274, T275)**: the map shows layers and groups what is nearer than a finger; no library, no real-time position of a person. « Ce soir » has the map of all the chantiers.
 
+**D341 (27/12/2026, T276)**: the owner leaves his voice on the map. It is a ticket with a sound; « écouté par » is written when it is played, and means only that. The sound goes with the delay of the company.
+
+**D342 (27/12/2026, T259)**: without network the phone warns and never asks a reason: a question that blocks in a trench is answered with anything. The missing reason is written as missing. What is said on the phone is « seen », never a quantity to pay.
+
+**D343 (27/12/2026, T277)**: a problem or a difficult place is on one line or on one piece. For a piece the warning looks at the level under, because a reservoir has no metres a day.
+
 **D254 (24/12/2026, owner's yes to small fixes before the trial, recommended option taken, T127)**: on the phone of the site, the act done most is first and wide, everything else stays one press away; every form of the site has the same panel, photo button,
 save button over the whole width and sentences in French; a form says what is missing when it is pressed, instead of a grey button. « Recevoir » is one press and proposes what is left of the order. In the browser nothing is promised without network: the application of the
 phone will do it. `docs/modules/purchase/receptions.md` RC5 to RC8, `docs/modules/field/README.md`.
