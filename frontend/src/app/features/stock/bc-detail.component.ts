@@ -5,6 +5,10 @@ import { DialogModule } from 'primeng/dialog';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CostKeyCardComponent } from '@app/features/costs/cost-key-card.component';
+import { AskService } from '@app/shared/ui/ask.service';
+import { moneyText } from '@app/shared/ui/money.component';
+import { localDay } from '@app/core/models/payable.model';
+import { totalOf } from './order/order-line';
 import { HistoryComponent } from '@app/shared/history/history.component';
 import { MessageService } from 'primeng/api';
 import { PurchaseService } from '@app/core/services/purchase.service';
@@ -181,6 +185,7 @@ export class BcDetailComponent implements OnInit {
   sv = bcStatusVisual;
 
   // F8: « Corriger » opens the new draft on the same page, so the page follows the route parameter.
+  private readonly asker = inject(AskService);
   private params = this.route.paramMap.pipe(takeUntilDestroyed());
 
   ngOnInit(): void {
@@ -210,8 +215,14 @@ export class BcDetailComponent implements OnInit {
     });
   }
 
-  confirm(): void {
+  /** T318: what leaves is said once more before it is final. */
+  async confirm(): Promise<void> {
     const bc = this.bc(); if (!bc) return;
+    const total = totalOf((bc.lines ?? []).map(l => ({ qty: l.qtyOrdered, price: l.unitPrice ?? null })));
+    const past = !!bc.expectedAt && bc.expectedAt.slice(0, 10) < localDay(new Date());
+    if (!await this.asker.ask({ title: 'Confirmer cette commande ?', yes: 'Oui, confirmer', no: 'Pas encore', text: `${bc.supplierName || 'Sans fournisseur'}, ${bc.projectName ?? ''} : `
+      + `${total == null ? 'total inconnu, une ligne n\'a pas de prix' : moneyText(total) + '\u00a0TND HT'}. ${past ? 'La livraison prévue le ' + formatDate(bc.expectedAt!) + ' est déjà passée. ' : ''}`
+      + 'Une fois confirmée, la commande ne change plus.' })) return;
     this.purchase.confirmBc(bc.id, bc.edition, this.reason().trim() || null).subscribe(updated => { if (updated) { this.bc.set(updated); this.msgs.add(updated.status === 'PENDING_APPROVAL'
         ? { severity: 'info', summary: 'BC envoyé au visa', detail: 'Montant au-dessus du seuil : le chef de projet puis la Direction doivent le viser.' }
         : { severity: 'success', summary: 'BC confirmé' }); } });
@@ -232,8 +243,9 @@ export class BcDetailComponent implements OnInit {
     });
   }
 
-  cancel(): void {
+  async cancel(): Promise<void> {
     const bc = this.bc(); if (!bc) return;
+    if (!await this.asker.ask({ title: 'Annuler cette commande ?', yes: 'Oui, annuler la commande', no: 'La garder', danger: true, text: `${bc.number ?? 'Le brouillon'}, ${bc.supplierName || 'sans fournisseur'} : elle ne pourra plus être confirmée ni reçue.` })) return;
     this.purchase.cancelBc(bc.id, 'Annulé depuis le détail', bc.edition).subscribe(updated => { if (updated) { this.bc.set(updated); this.msgs.add({ severity: 'info', summary: 'BC annulé' }); } });
   }
 

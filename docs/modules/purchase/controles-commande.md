@@ -5,6 +5,7 @@
 ## 1. Rules
 - **OC1 — The number.** Given by HYDRA when the order is confirmed (D136), never typed. Its look is a setting: `{ANNEE}` and `{NUMERO}` always, `{CHANTIER}` if wanted. One counter per company and year; an old number never changes.
 - **OC2 — What is missing.** No supplier, a line without price, no approval circuit that covers this order (from 1 000 TND on the first day; the visa from 5 000 TND of D135 stays as it is).
+- **OC2 b — A delivery day already gone** (T318): `ORDER_PAST_DATE`, said on the draft and in the question before « Confirmer », which repeats the supplier, the chantier and the total.
 - **OC3 — Ordered twice.** Same chantier, same item, same quantity, in an order in visa, confirmed or closed, within 30 days (setting). The message names the other order.
 - **OC4 — More than needed.** « Besoins du chantier »: how much of an item, as a quantity, or so much for one unit of an article of the bordereau (an avenant then changes the need by itself). Everything ordered + this order > need + accepted % → it is
   said. No need written = HYDRA says it cannot tell. Orders in another unit are not added.

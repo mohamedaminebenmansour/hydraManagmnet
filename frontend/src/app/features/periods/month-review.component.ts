@@ -12,6 +12,7 @@ import { MonthCompareComponent } from './month-compare.component';
 import { MonthProofsComponent } from './month-proofs.component';
 import { LoadErrorComponent } from '@app/shared/load-error.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
+import { AskService } from '@app/shared/ui/ask.service';
 import { PageComponent } from '@app/shared/ui/page.component';
 
 /** Where to fix a check, or null. Pure: tested in month-review.spec.ts. */
@@ -43,6 +44,9 @@ function lastDay(month: string): string {
   const [y, m] = month.split('-').map(Number);
   return `${month}-${new Date(Date.UTC(y, m, 0)).getUTCDate()}`;
 }
+
+/** What a close does, said before the press (T318). */
+export const CLOSED_FOR_GOOD = 'Plus rien ne change jusqu\'à la fin de ce mois, mois d\'avant compris. Rouvrir un mois demande un motif, qui reste écrit.';
 
 /** The person writes a reason: something blocks (gérant alone), or a control of the company asks one (T42). */
 export function asksReason(r: Pick<MonthReview, 'blocks' | 'warnings' | 'canForce'>): boolean {
@@ -174,6 +178,7 @@ export class MonthReviewComponent {
   private route = inject(ActivatedRoute);
   private msgs = inject(MessageService);
   private destroyRef = inject(DestroyRef);
+  private readonly asker = inject(AskService);
 
   private month = '';
   projectId: string | null = null;
@@ -207,7 +212,12 @@ export class MonthReviewComponent {
     });
   }
 
-  close(r: MonthReview): void {
+  /** T318: final for everybody, so the month and its money are said once more. */
+  async close(r: MonthReview): Promise<void> {
+    const end = r.pots.reduce((m, p) => m + Math.round(p.closing * 1000), 0) / 1000, left = r.blocks.length + r.warnings.length;
+    if (!await this.asker.ask({ title: `Clôturer ${r.state.label} ?`, yes: `Oui, clôturer ${r.state.label}`, danger: r.blocks.length > 0,
+      text: `${r.pots.length ? `Solde de fin des caisses et comptes : ${formatAmount(end)}. ` : ''}${left ? `${left} point${left > 1 ? 's' : ''} encore à régler ou à regarder. ` : ''}`
+        + CLOSED_FOR_GOOD })) return;
     this.busy.set(true);
     this.periods.close(this.month, this.projectId, this.asks(r) ? this.reason().trim() : null)
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({

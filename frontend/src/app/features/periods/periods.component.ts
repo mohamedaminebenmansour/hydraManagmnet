@@ -11,6 +11,8 @@ import { ProjectService } from '@app/core/services/project.service';
 import { MonthState, PeriodService } from '@app/core/services/period.service';
 import { LoadErrorComponent } from '@app/shared/load-error.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
+import { AskService } from '@app/shared/ui/ask.service';
+import { CLOSED_FOR_GOOD } from './month-review.component';
 import { PageComponent } from '@app/shared/ui/page.component';
 
 /** What the gérant / Direction may do on a month. Pure: tested in periods.component.spec.ts. */
@@ -152,6 +154,7 @@ export class PeriodsComponent {
   private auth = inject(AuthService);
   private msgs = inject(MessageService);
   private destroyRef = inject(DestroyRef);
+  private readonly asker = inject(AskService);
 
   year = signal(new Date().getFullYear());
   projectId = signal<string | null>(null);
@@ -209,7 +212,9 @@ export class PeriodsComponent {
     if (m && this.forceReason.trim()) this.closeMonth(m, this.forceReason.trim());
   }
 
-  closeMonth(m: MonthState, force: string | null = null): void {
+  async closeMonth(m: MonthState, force: string | null = null): Promise<void> {
+    // With a reason, the window « Clôturer quand même ? » was the question.
+    if (!force && !await this.asker.ask({ title: `Clôturer ${m.label} ?`, yes: `Oui, clôturer ${m.label}`, text: CLOSED_FOR_GOOD })) return;
     this.busy.set(m.month);
     this.periods.close(m.month, this.projectId(), force).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: s => {
