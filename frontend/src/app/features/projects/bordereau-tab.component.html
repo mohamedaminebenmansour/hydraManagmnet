@@ -71,7 +71,7 @@
                 [attr.aria-pressed]="warningsOnly()" (press)="warningsOnly.set(!warningsOnly())" />
       @if (isDraft() && canWrite()) {
         <span class="bt-selected">{{ selectedIds().size }} ligne(s) sélectionnée(s)</span>
-        <hydra-button label="Affecter à…" icon="site" (press)="openAssign()" [disabled]="!selectedIds().size" />
+        <hydra-button label="Affecter à…" icon="site" (press)="openAssign()" [disabled]="!selectedIds().size" why="Cochez au moins un article." />
       }
     </div>
     @for (group of groupedLines(); track group.section) {
@@ -305,7 +305,7 @@
   </div>
   <ng-template pTemplate="footer">
     <hydra-button label="Annuler" kind="quiet" (press)="showNewVersionDialog = false" />
-    <hydra-button label="Créer" icon="approve" kind="main" [disabled]="!newVersionLabel.trim()" (press)="createNewVersion()" />
+    <hydra-button label="Créer" icon="approve" kind="main" [disabled]="!newVersionLabel.trim()" why="Écrivez le nom de la version." (press)="createNewVersion()" />
   </ng-template>
 </p-dialog>
 
@@ -325,7 +325,7 @@
                   placeholder="Choisir…" styleClass="w100" />
       </div>
     </div>
-    <hydra-button label="Comparer" icon="transfer" kind="main" [busy]="compareLoading()" [disabled]="!compareOldId || !compareNewId || compareOldId === compareNewId" (press)="runCompare()" />
+    <hydra-button label="Comparer" icon="transfer" kind="main" [busy]="compareLoading()" [disabled]="!compareOldId || !compareNewId || compareOldId === compareNewId" why="Choisissez deux versions différentes." (press)="runCompare()" />
     @if (diffs().length) {
       <div class="bt-diffs">
         @for (d of diffs(); track $index) {

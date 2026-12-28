@@ -125,9 +125,8 @@ const NEW_STORE = 'new';
         <hydra-control-points [points]="points()" [(reason)]="goOn" (correct)="meant($event)" />
         <div class="actions">
           @if (isInvoice()) { <hydra-button kind="main" icon="document" label="Créer la facture" link="/stock/factures/new" [params]="{ paper: entry().id }" /> }
-          @else { <hydra-button [label]="yes()" icon="approve" kind="main" [busy]="busy()" [disabled]="!body() || !mayGoOn()" (press)="accept()" /> }
+          @else { <hydra-button [label]="yes()" icon="approve" kind="main" [busy]="busy()" [disabled]="!body() || !mayGoOn()" [why]="body() ? 'Écrivez le motif demandé, ou réglez ce qui bloque.' : 'Complétez les champs marqués *.'" (press)="accept()" /> }
           <hydra-button label="Refuser…" icon="close" [disabled]="busy()" (press)="refusing.set(true)" />
-          @if (!body() && !isInvoice()) { <small>Complétez les champs marqués *.</small> }
         </div>
         @if (entry().kind === 'PAPER') { <app-paper-choices [entry]="entry()" [joins]="o.joins ?? []" [busy]="busy()" (joined)="join($event)" (moved)="moved.emit()" /> }
       }

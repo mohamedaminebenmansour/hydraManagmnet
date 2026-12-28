@@ -28,7 +28,7 @@ import { CrewApi, CrewPeople, CrewPerson } from './crew.api';
               <li>Vos employés seulement, pas les ouvriers d'un sous-traitant.</li><li>Un nom s'efface pour toujours quand vous le demandez.</li></ul>
             @if (p.canSwitch) {
               <label class="told"><input type="checkbox" [checked]="told()" (change)="told.set($any($event.target).checked)" /> Mes employés sont prévenus, et la déclaration de données personnelles est faite.</label>
-              <div><hydra-button kind="main" icon="ok" label="Utiliser les noms" [disabled]="!told()" [busy]="busy()" (press)="turn(true)" /></div>
+              <div><hydra-button kind="main" icon="ok" label="Utiliser les noms" [disabled]="!told()" why="Cochez d'abord la phrase ci-dessus." [busy]="busy()" (press)="turn(true)" /></div>
             } @else { <p class="hint">Le gérant peut l'activer ici.</p> }
           } @else {
             <div class="find">

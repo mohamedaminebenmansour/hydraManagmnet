@@ -41,7 +41,7 @@ interface Row {
           <hydra-field [label]="ask()" for="in-qty"><input #q id="in-qty" class="hy-input" inputmode="decimal" [value]="typed()" (input)="typed.set(q.value)" /></hydra-field>
         } @else { <p role="status">Chargement…</p> }
       </div>
-      <hydra-button foot kind="main" icon="add" label="Ajouter ce besoin" [busy]="busy()" [disabled]="!item() || !(amount() > 0)" (press)="add()" />
+      <hydra-button foot kind="main" icon="add" label="Ajouter ce besoin" [busy]="busy()" [disabled]="!item() || !(amount() > 0)" why="Choisissez l'article et la quantité." (press)="add()" />
     </hydra-panel>
   `,
   styles: `

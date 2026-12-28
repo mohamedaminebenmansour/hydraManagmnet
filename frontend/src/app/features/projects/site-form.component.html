@@ -225,9 +225,9 @@
       }
       <div class="wf-right">
         @if (step() < 4) {
-          <hydra-button label="Suivant" icon="open" kind="main" [disabled]="!formName.trim()" (press)="wNext()" />
+          <hydra-button label="Suivant" icon="open" kind="main" [disabled]="!formName.trim()" why="Écrivez le nom du chantier." (press)="wNext()" />
         } @else {
-          <hydra-button [label]="mode === 'edit' ? 'Enregistrer' : 'Créer le chantier'" icon="approve" kind="main" [busy]="busy()" [disabled]="!formName.trim()" (press)="submit()" />
+          <hydra-button [label]="mode === 'edit' ? 'Enregistrer' : 'Créer le chantier'" icon="approve" kind="main" [busy]="busy()" [disabled]="!formName.trim()" why="Écrivez le nom du chantier." (press)="submit()" />
         }
       </div>
     </div>

@@ -79,7 +79,7 @@ const day = (d: string | null) => d ? d.split('-').reverse().join('/') : '—';
             <hydra-number-input inputId="l-factor" [decimals]="6" [value]="factor()" (valueChange)="factor.set($event)" /></hydra-field> }
           <p class="note">HYDRA s'en souviendra pour les prochains devis de {{ q.supplierName }}.</p>
           @if (failed()) { <p class="say bad" role="alert"><hydra-icon name="refused" /> <span>{{ failed() }}</span></p> }
-          <hydra-button kind="main" icon="approve" label="C'est cet article" [busy]="busy()" [disabled]="!chosen() || (asks() && !factor())" (press)="link(l)" />
+          <hydra-button kind="main" icon="approve" label="C'est cet article" [busy]="busy()" [disabled]="!chosen() || (asks() && !factor())" [why]="chosen() ? 'Dites combien l\\'unité du devis en fait.' : 'Choisissez l\\'article.'" (press)="link(l)" />
         </div>
       }
     </hydra-panel>

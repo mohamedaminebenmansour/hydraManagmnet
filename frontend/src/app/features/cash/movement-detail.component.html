@@ -331,7 +331,7 @@
         </div>
         <ng-template pTemplate="footer">
           <hydra-button label="Retour" kind="quiet" (press)="voidVisible = false" />
-          <hydra-button label="Confirmer l'annulation" icon="stop" kind="danger" [busy]="acting()" [disabled]="!voidReason.trim()" (press)="confirmVoid()" />
+          <hydra-button label="Confirmer l'annulation" icon="stop" kind="danger" [busy]="acting()" [disabled]="!voidReason.trim()" why="Écrivez le motif." (press)="confirmVoid()" />
         </ng-template>
       </p-dialog>
 
@@ -347,7 +347,7 @@
         </div>
         <ng-template pTemplate="footer">
           <hydra-button label="Retour" kind="quiet" (press)="reverseVisible = false" />
-          <hydra-button label="Contre-passer" icon="redo" kind="danger" [busy]="acting()" [disabled]="!reverseReason.trim()" (press)="confirmReverse()" />
+          <hydra-button label="Contre-passer" icon="redo" kind="danger" [busy]="acting()" [disabled]="!reverseReason.trim()" why="Écrivez le motif." (press)="confirmReverse()" />
         </ng-template>
       </p-dialog>
 
@@ -366,7 +366,7 @@
         </div>
         <ng-template pTemplate="footer">
           <hydra-button label="Retour" kind="quiet" (press)="partialVisible = false" />
-          <hydra-button label="Enregistrer" icon="approve" kind="main" [busy]="acting()" [disabled]="partialAmount == null" (press)="confirmReceived(partialAmount)" />
+          <hydra-button label="Enregistrer" icon="approve" kind="main" [busy]="acting()" [disabled]="partialAmount == null" why="Écrivez le montant reçu." (press)="confirmReceived(partialAmount)" />
         </ng-template>
       </p-dialog>
     </section>

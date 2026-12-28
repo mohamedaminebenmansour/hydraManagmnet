@@ -110,7 +110,7 @@ export function canForceClose(err: unknown, isOwner: boolean): boolean {
         <textarea id="reopen-reason" class="reason" rows="3" [(ngModel)]="reopenReason"></textarea>
         <ng-template pTemplate="footer">
           <hydra-button label="Annuler" kind="quiet" (press)="reopenVisible.set(false)" />
-          <hydra-button label="Rouvrir" icon="private" kind="main" [busy]="busy() === reopenTarget()?.month" [disabled]="!reopenReason.trim()" (press)="confirmReopen()" />
+          <hydra-button label="Rouvrir" icon="private" kind="main" [busy]="busy() === reopenTarget()?.month" [disabled]="!reopenReason.trim()" why="Écrivez le motif." (press)="confirmReopen()" />
         </ng-template>
       </p-dialog>
 
@@ -120,7 +120,7 @@ export function canForceClose(err: unknown, isOwner: boolean): boolean {
         <textarea id="force-reason" class="reason" rows="3" [(ngModel)]="forceReason"></textarea>
         <ng-template pTemplate="footer">
           <hydra-button label="Retour" kind="quiet" (press)="forceVisible.set(false)" />
-          <hydra-button label="Clôturer quand même" icon="private" kind="main" [busy]="busy() === forceTarget()?.month" [disabled]="!forceReason.trim()" (press)="confirmForce()" />
+          <hydra-button label="Clôturer quand même" icon="private" kind="main" [busy]="busy() === forceTarget()?.month" [disabled]="!forceReason.trim()" why="Écrivez le motif." (press)="confirmForce()" />
         </ng-template>
       </p-dialog>
     </hydra-page>

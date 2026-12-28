@@ -138,7 +138,7 @@ export function asksReason(r: Pick<MonthReview, 'blocks' | 'warnings' | 'canForc
               <p class="muted">Réglez les points bloquants. Seul le gérant peut clôturer malgré eux.</p>
             }
             <p class="muted">Après la clôture, plus rien ne change jusqu'à la fin de ce mois, mois d'avant compris. Une erreur se corrige par « Contre-passer » dans un mois ouvert.</p>
-            <hydra-button [label]="r.blocks.length ? 'Clôturer quand même' : 'Valider et clôturer ' + r.state.label" icon="private" kind="main" [busy]="busy()" [disabled]="r.blocks.length > 0 && !r.canForce || asks(r) && reason().trim().length < 3" (press)="close(r)" />
+            <hydra-button [label]="r.blocks.length ? 'Clôturer quand même' : 'Valider et clôturer ' + r.state.label" icon="private" kind="main" [busy]="busy()" [disabled]="r.blocks.length > 0 && !r.canForce || asks(r) && reason().trim().length < 3" [why]="r.blocks.length && !r.canForce ? '' : 'Écrivez le motif.'" (press)="close(r)" />
           </div>
         }
       } @else if (error()) {

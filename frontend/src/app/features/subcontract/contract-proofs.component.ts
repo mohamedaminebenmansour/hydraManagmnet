@@ -43,7 +43,7 @@ import { readNumber } from './subcontract-words';
             <div class="acts">
               <hydra-field label="Signé le" for="cp-day"><hydra-date-input inputId="cp-day" [value]="signedOn()" (valueChange)="signedOn.set($event)" /></hydra-field>
               @if (askReason()) { <hydra-field label="Motif pour signer avec des questions ouvertes" for="cp-open"><input #w id="cp-open" class="hy-input" maxlength="300" [value]="reason()" (input)="reason.set(w.value)" /></hydra-field> }
-              <hydra-button icon="sign" label="Marquer signé" [busy]="busy()" [disabled]="!signedOn()" (press)="sign()" />
+              <hydra-button icon="sign" label="Marquer signé" [busy]="busy()" [disabled]="!signedOn()" why="Écrivez la date de signature." (press)="sign()" />
             </div>
           }
         }
@@ -94,7 +94,7 @@ import { readNumber } from './subcontract-words';
         }
         <p class="hint">Comparé seulement pour les lignes reliées à un article du bordereau, dans la même unité.</p>
       </section>
-      @if (p.canWrite) { <div><hydra-button icon="ok" label="Enregistrer" [busy]="busy()" [disabled]="!dirty()" (press)="save()" /></div> }
+      @if (p.canWrite) { <div><hydra-button icon="ok" label="Enregistrer" [busy]="busy()" [disabled]="!dirty()" why="Rien n'a changé." (press)="save()" /></div> }
     } @else { <p role="status">Chargement…</p> }
   `,
   styles: `

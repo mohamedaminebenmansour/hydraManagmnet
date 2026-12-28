@@ -85,7 +85,7 @@ import { ItemFormComponent } from './item-form.component';
           <p class="hint">L'ancien code retrouve toujours cet article et n'est jamais donné à un autre.</p>
           @if (refused()) { <p class="bad" role="alert"><hydra-icon name="refused" /> {{ refused() }}</p> }</div>
         <hydra-button foot label="Annuler" (press)="coding.set(false)" />
-        <hydra-button foot kind="main" icon="approve" label="Changer" [busy]="busy()" [disabled]="code().trim().length < 2" (press)="act(api.code(i.id, code()), 'Code changé')" />
+        <hydra-button foot kind="main" icon="approve" label="Changer" [busy]="busy()" [disabled]="code().trim().length < 2" why="Écrivez au moins 2 lettres." (press)="act(api.code(i.id, code()), 'Code changé')" />
       </hydra-panel>
       <hydra-panel [title]="'Historique : ' + i.name" [(open)]="history"><hydra-history kind="ITEM" [id]="i.id" [open]="history()" /></hydra-panel>
     } @else { <p role="status">Chargement…</p> }

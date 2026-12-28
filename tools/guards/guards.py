@@ -12,7 +12,8 @@ There is no list of exceptions: what exists on the base branch is accepted, noth
   5. a second place for corner messages: each one draws every message again (T138);
   6. PrimeNG after 21, PrimeIcons after 7, its themes after 2: they are no longer free (T138, D261);
   7. a button that shows only a sign and has no name: a screen reader says « button », and nobody can learn it (T138);
-  8. one more plain box for a number with decimals: `type="number"` turned 2.5 into 5. HYDRA has hydra-number-input and hydra-money-input (T312).
+  8. one more plain box for a number with decimals: `type="number"` turned 2.5 into 5. HYDRA has hydra-number-input and hydra-money-input (T312);
+  9. more grey buttons that do not say why: `why` on hydra-button (T356). Busy and next/previous page buttons are not counted.
 """
 import json
 import re
@@ -38,6 +39,11 @@ NAMED = re.compile(r"aria-?label|(?:^|[\s\[])label\]?\s*=", re.I)
 # A box of a template. A whole number (days, hours) says inputmode="numeric" and stays a plain box.
 BOX = re.compile(r"""<input\b((?:"[^"]*"|'[^']*'|[^>"'])*)>""", re.S)
 DECIMAL = re.compile(r"""inputmode\]?=["']+decimal|type\]?=["']+number""")
+
+HYDRA_BUTTON = re.compile(r"""<hydra-button\b((?:"[^"]*"|'[^']*'|[^>"'])*)>""", re.S)
+GREY = re.compile(r"""\[disabled\]="([^"]*)\"""")
+# At work, or at the first or last page: the button says it by itself.
+PLAIN_GREY = re.compile(r"!?\w*(?:busy|acting|saving|sending|loading|uploading|posting|linking|trying|opening)\w*\(\)(?: [!=]== [^&|]+)?|.*\b[pP]age\b.*|.*>= (?:now|max)|.*<= min|\$first|\$last|i === .*|true", re.S)
 
 LAST_FREE = {"primeng": 21, "primeicons": 7, "@primeuix/themes": 2}
 TOAST_HOME = "frontend/src/app/shared/ui/corner.component.ts"
@@ -103,6 +109,15 @@ def raw_numbers(text):
     return sum(bool(DECIMAL.search(a)) and 'inputmode="numeric"' not in a for a in BOX.findall(text))
 
 
+def silent_grey(text):
+    """How many hydra-button of a template can be grey without a word that says why."""
+    n = 0
+    for a in HYDRA_BUTTON.findall(text):
+        grey = GREY.search(a)
+        n += bool(grey) and not re.search(r"""[\s\["]why\]?=""", a) and not PLAIN_GREY.fullmatch(grey.group(1).strip())
+    return n
+
+
 def not_free(package_json):
     """{package: version asked} for the packages of LAST_FREE that go past their last free major version."""
     asked = json.loads(package_json)
@@ -120,6 +135,7 @@ def measure(rev):
             "toasts": {p for p, t in lines(rev, "<p-toast[ />]", "frontend/src/app/") if not p.endswith(".spec.ts") and not t.lstrip().startswith("*")},
             "nameless": {p: n for p in files_with(rev, "<(p-)?button") if (n := nameless(git("show", rev + ":" + p)))},
             "numbers": {p: n for p in files_with(rev, "<input", SCREENS) if (n := raw_numbers(git("show", rev + ":" + p)))},
+            "grey": {p: n for p in files_with(rev, "<hydra-button", SCREENS) if (n := silent_grey(git("show", rev + ":" + p)))},
             "paid": not_free(git("show", rev + ":frontend/package.json"))}
 
 
@@ -138,7 +154,9 @@ def judge(before, now):
             for p, n in sorted(now.get("numbers", {}).items()) if n > before.get("numbers", {}).get(p, 0)]
     for key, words in (("pieces", "pièces PrimeNG utilisées directement dans les écrans. Utilisez celles de shared/ui et shared/forms : "
                                   + ", ".join(f"{k} → {v}" for k, v in OWN.items())),
-                       ("sizes", "tailles fixes (texte, espaces, coins) dans les écrans. Utilisez les variables de frontend/src/styles/_tokens.scss")):
+                       ("sizes", "tailles fixes (texte, espaces, coins) dans les écrans. Utilisez les variables de frontend/src/styles/_tokens.scss"),
+                       ("grey", "boutons gris qui ne disent pas pourquoi. Écrivez ce qu'il faut faire : why=\"Écrivez le motif.\" sur hydra-button (T356)")):
+        before.setdefault(key, {}), now.setdefault(key, {})
         a, b = sum(before[key].values()), sum(now[key].values())
         if b > a:
             up = [f"{p} (+{n - before[key].get(p, 0)})" for p, n in sorted(now[key].items()) if n > before[key].get(p, 0)]
@@ -153,7 +171,8 @@ def main():
     before, now = measure(base), measure("HEAD")
     for key, words in (("pairs", "Modules liés dans les deux sens"), ("sql", "Contrôleurs qui lisent la base"),
                        ("pieces", "Pièces PrimeNG remplaçables dans les écrans"), ("sizes", "Tailles fixes dans les écrans"),
-                       ("nameless", "Boutons avec un signe et sans nom"), ("numbers", "Cases simples pour un nombre à virgule")):
+                       ("nameless", "Boutons avec un signe et sans nom"), ("numbers", "Cases simples pour un nombre à virgule"),
+                       ("grey", "Boutons gris sans raison")):
         a, b = (sum(m[key].values()) if isinstance(m[key], dict) else len(m[key]) for m in (before, now))
         print(f"{words} : {b}, {a} avant.")
     problems = judge(before, now)

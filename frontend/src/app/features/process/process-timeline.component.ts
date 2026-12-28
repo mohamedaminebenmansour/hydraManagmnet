@@ -183,7 +183,7 @@ import { PageComponent } from '@app/shared/ui/page.component';
                       placeholder="Motif du rejet (obligatoire)"
                       class="action-text"></textarea>
             <div class="action-buttons">
-              <hydra-button label="Confirmer le rejet" icon="close" kind="danger" [busy]="acting()" [disabled]="!actionComment.trim()" (press)="confirmReject(cs)" />
+              <hydra-button label="Confirmer le rejet" icon="close" kind="danger" [busy]="acting()" [disabled]="!actionComment.trim()" why="Écrivez le motif." (press)="confirmReject(cs)" />
             </div>
           </div>
         }

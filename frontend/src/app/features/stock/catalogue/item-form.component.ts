@@ -72,7 +72,7 @@ import { CatalogueApi, ItemDraft, ItemFormData, ItemPreview, ItemSheet, OtherIte
         </div>
         @if (refused()) { <p class="bad" role="alert"><hydra-icon name="refused" /> {{ refused() }}</p> }
         <div class="acts">
-          <hydra-button kind="main" icon="approve" [label]="item() ? 'Enregistrer' : 'Créer l\\'article'" [busy]="busy()" [disabled]="!!preview()?.same" (press)="save()" />
+          <hydra-button kind="main" icon="approve" [label]="item() ? 'Enregistrer' : 'Créer l\\'article'" [busy]="busy()" [disabled]="!!preview()?.same" why="Cet article existe déjà : prenez-le." (press)="save()" />
           <hydra-button label="Annuler" (press)="cancelled.emit()" />
         </div>
       }

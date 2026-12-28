@@ -32,7 +32,7 @@ import { instant, numberOf } from './problem-words';
         </div>
         <small>Heures d'équipe : quatre personnes arrêtées trois heures font 12. Le coût est une note pour comprendre : il n'entre dans aucun compte.</small>
       </div>
-      <hydra-button foot kind="main" icon="ok" [label]="ended() ? 'Enregistrer' : 'C\\'est réglé'" [busy]="busy()" [disabled]="!ended() && solution().trim().length < 5" (press)="save()" />
+      <hydra-button foot kind="main" icon="ok" [label]="ended() ? 'Enregistrer' : 'C\\'est réglé'" [busy]="busy()" [disabled]="!ended() && solution().trim().length < 5" why="Écrivez ce qui a été fait." (press)="save()" />
     </hydra-panel>
   `,
   styleUrl: './place-form.scss',

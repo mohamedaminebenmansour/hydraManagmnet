@@ -60,7 +60,7 @@
         </tbody>
       </table>
       @if (canManage) {
-        <hydra-button label="Enregistrer les rôles" icon="save" kind="main" [busy]="savingRoles()" [disabled]="!rolesDirty()" (press)="saveRoles()" />
+        <hydra-button label="Enregistrer les rôles" icon="save" kind="main" [busy]="savingRoles()" [disabled]="!rolesDirty()" why="Rien n'a changé." (press)="saveRoles()" />
       }
     }
   </div>
@@ -140,7 +140,7 @@
                       placeholder="Choisir une date" [inline]="true" />
         <div class="absence-actions">
           <hydra-button label="Annuler" kind="quiet" (press)="absencePickerUserId.set(null)" />
-          <hydra-button label="Confirmer" kind="main" [disabled]="!absenceDate" (press)="confirmAbsence()" />
+          <hydra-button label="Confirmer" kind="main" [disabled]="!absenceDate" why="Choisissez la date de retour." (press)="confirmAbsence()" />
         </div>
         @if (absenceError()) {
           <div class="absence-error">{{ absenceError() }}</div>

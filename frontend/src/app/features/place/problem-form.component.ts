@@ -42,7 +42,7 @@ import { Stretch, WhereComponent } from './where.component';
           </div></details>
         <label class="check"><input #u type="checkbox" [checked]="urgent()" (change)="urgent.set(u.checked)" /> Le travail est arrêté</label>
       </div>
-      <hydra-button foot kind="main" icon="send" label="Signaler" [busy]="busy()" [disabled]="!kind() || where() === undefined" (press)="save()" />
+      <hydra-button foot kind="main" icon="send" label="Signaler" [busy]="busy()" [disabled]="!kind() || where() === undefined" [why]="kind() ? 'Dites où.' : 'Choisissez le problème.'" (press)="save()" />
     </hydra-panel>
   `,
   styleUrl: './place-form.scss',

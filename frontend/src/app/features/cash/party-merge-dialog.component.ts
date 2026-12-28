@@ -53,7 +53,7 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
             <div class="merge-row">
               <input pInputText [(ngModel)]="reasons[gi]" placeholder="Motif (obligatoire), ex. : même société saisie deux fois"
                      aria-label="Motif de la fusion" />
-              <hydra-button label="Fusionner" icon="link" kind="main" [busy]="merging() === gi" [disabled]="!reasons[gi]?.trim()" (press)="merge(gi)" />
+              <hydra-button label="Fusionner" icon="link" kind="main" [busy]="merging() === gi" [disabled]="!reasons[gi]?.trim()" why="Écrivez le motif." (press)="merge(gi)" />
             </div>
           </div>
         }

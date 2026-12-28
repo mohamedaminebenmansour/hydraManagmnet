@@ -59,17 +59,17 @@ type Step = '' | 'stamp' | 'file' | 'close' | 'cancel';
             }
             @case ('file') {
               <section class="step"><h3>Ajouter un fichier</h3><hydra-file-input inputId="lp-add" [(file)]="file" />
-                <div class="acts"><hydra-button kind="main" icon="ok" label="Ajouter" [disabled]="!file()" [busy]="busy()" (press)="run(api.addFile(l.id, file()!), 'Fichier ajouté')" /><hydra-button label="Retour" (press)="step.set('')" /></div></section>
+                <div class="acts"><hydra-button kind="main" icon="ok" label="Ajouter" [disabled]="!file()" why="Choisissez un fichier." [busy]="busy()" (press)="run(api.addFile(l.id, file()!), 'Fichier ajouté')" /><hydra-button label="Retour" (press)="step.set('')" /></div></section>
             }
             @case ('close') {
               <section class="step"><h3>Terminer sans courrier de réponse</h3>
                 <hydra-field label="Pourquoi ?" for="lp-why" help="Par exemple : réponse donnée par téléphone."><input #w id="lp-why" class="hy-input" maxlength="300" [value]="text()" (input)="text.set(w.value); typing.set(true)" /></hydra-field>
-                <div class="acts"><hydra-button kind="main" icon="ok" label="Terminer" [disabled]="text().trim().length < 3" [busy]="busy()" (press)="run(api.close(l.id, text().trim(), l.version), 'Courrier terminé')" /><hydra-button label="Retour" (press)="step.set('')" /></div></section>
+                <div class="acts"><hydra-button kind="main" icon="ok" label="Terminer" [disabled]="text().trim().length < 3" why="Écrivez le motif." [busy]="busy()" (press)="run(api.close(l.id, text().trim(), l.version), 'Courrier terminé')" /><hydra-button label="Retour" (press)="step.set('')" /></div></section>
             }
             @case ('cancel') {
               <section class="step"><h3>Annuler ce courrier</h3>
                 <hydra-field label="Pourquoi ?" for="lp-why2" [help]="cancelHelp(l)"><input #x id="lp-why2" class="hy-input" maxlength="300" [value]="text()" (input)="text.set(x.value); typing.set(true)" /></hydra-field>
-                <div class="acts"><hydra-button kind="danger" icon="remove" label="Annuler le courrier" [disabled]="text().trim().length < 3" [busy]="busy()" (press)="run(api.cancel(l.id, text().trim(), l.version), 'Courrier annulé')" /><hydra-button label="Garder" (press)="step.set('')" /></div></section>
+                <div class="acts"><hydra-button kind="danger" icon="remove" label="Annuler le courrier" [disabled]="text().trim().length < 3" why="Écrivez le motif." [busy]="busy()" (press)="run(api.cancel(l.id, text().trim(), l.version), 'Courrier annulé')" /><hydra-button label="Garder" (press)="step.set('')" /></div></section>
             }
           }
           <hydra-history kind="LETTER" [id]="l.id" [mark]="l" />

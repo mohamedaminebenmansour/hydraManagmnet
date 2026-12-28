@@ -51,7 +51,7 @@ const KINDS: { code: PieceKind; label: string }[] = [{ code: 'BASE', label: 'Rad
         @if (rows().length || shape() === 'FREE') { <div><hydra-button icon="add" label="Ajouter un morceau" (press)="add()" /></div> }
         @if (problem()) { <p class="bad" role="alert">{{ problem() }}</p> }
       </div>
-      <hydra-button foot kind="main" icon="ok" label="Enregistrer" [busy]="busy()" [disabled]="!rows().length" (press)="save()" />
+      <hydra-button foot kind="main" icon="ok" label="Enregistrer" [busy]="busy()" [disabled]="!rows().length" why="Ajoutez au moins un morceau." (press)="save()" />
     </hydra-panel>
   `,
   styles: `

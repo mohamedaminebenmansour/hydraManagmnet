@@ -51,7 +51,7 @@ interface Choice { from: string; amount: number | null }
               @if (refusing() === r.id) { <app-refusal to="money" [busy]="busy() === r.id" (refused)="refuse(r, $event)" (back)="refusing.set('')" /> }
               @else {
                 <div class="do">
-                  <hydra-button kind="main" icon="send" label="Envoyer l'argent" [busy]="busy() === r.id" [disabled]="!ready(r)" (press)="send(r)" />
+                  <hydra-button kind="main" icon="send" label="Envoyer l'argent" [busy]="busy() === r.id" [disabled]="!ready(r)" why="Choisissez le compte et le montant." (press)="send(r)" />
                   <hydra-button label="Refuser" [disabled]="busy() === r.id" (press)="refusing.set(r.id)" />
                 </div>
               }

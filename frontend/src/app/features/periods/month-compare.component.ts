@@ -61,7 +61,7 @@ export function compareSentence(p: MonthComparePage): string {
             <section class="top"><h3>Ce qui revient le plus souvent</h3><p class="hint">Tous les mois ensemble. À corriger dans cet ordre.</p>
               <ol>@for (c of p.causes; track c.cause) { <li>{{ c.cause }} <b>{{ c.times }}</b></li> }</ol></section>
           }
-          <div class="save"><hydra-button kind="main" icon="ok" label="Enregistrer la comparaison" [busy]="busy()" [disabled]="!toSend().length" (press)="save()" /></div>
+          <div class="save"><hydra-button kind="main" icon="ok" label="Enregistrer la comparaison" [busy]="busy()" [disabled]="!toSend().length" why="Écrivez au moins un chiffre de votre Excel." (press)="save()" /></div>
         }
       }
     }

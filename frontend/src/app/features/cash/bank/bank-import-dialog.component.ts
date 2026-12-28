@@ -105,9 +105,9 @@ type Step = 'file' | 'columns' | 'done';
         <hydra-button label="Fermer" kind="quiet" (press)="visible.set(false)" />
         @if (step() === 'columns') {
           @if (gap() && isOwner()) {
-            <hydra-button label="Importer quand même" icon="late" kind="main" [busy]="busy()" [disabled]="!forceReason.trim()" (press)="run(true)" />
+            <hydra-button label="Importer quand même" icon="late" kind="main" [busy]="busy()" [disabled]="!forceReason.trim()" why="Écrivez pourquoi vous importez malgré l'écart." (press)="run(true)" />
           }
-          <hydra-button label="Importer" icon="upload" kind="main" [busy]="busy()" [disabled]="!usable()" (press)="run(false)" />
+          <hydra-button label="Importer" icon="upload" kind="main" [busy]="busy()" [disabled]="!usable()" why="Il manque une colonne." (press)="run(false)" />
         }
       </ng-template>
     </p-dialog>

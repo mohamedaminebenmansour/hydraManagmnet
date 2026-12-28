@@ -156,7 +156,7 @@ import { BatchLineDialogComponent } from './line-dialog.component';
           }
         </div>
       }
-      <hydra-button foot kind="main" icon="approve" label="Valider" [disabled]="!d()?.canValidate" [busy]="busy() === 'validate'" (press)="validate()" />
+      <hydra-button foot kind="main" icon="approve" label="Valider" [disabled]="!d()?.canValidate" [why]="!d() ? '' : bad().length ? 'Réglez les points marqués ci-dessus.' : 'Votre rôle ne valide pas les relevés.'" [busy]="busy() === 'validate'" (press)="validate()" />
     </hydra-panel>
 
     <hydra-panel title="Abandonner ce relevé" [(open)]="cancelOpen">

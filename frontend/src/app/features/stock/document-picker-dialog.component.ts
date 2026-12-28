@@ -68,7 +68,7 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
       </div>
       <ng-template pTemplate="footer">
         <hydra-button label="Annuler" kind="quiet" (press)="cancel()" />
-        <hydra-button label="Lier ce document" icon="link" kind="main" [disabled]="!selectedId()" (press)="confirm()" />
+        <hydra-button label="Lier ce document" icon="link" kind="main" [disabled]="!selectedId()" why="Choisissez un document." (press)="confirm()" />
       </ng-template>
     </p-dialog>
   `,

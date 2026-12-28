@@ -88,14 +88,6 @@
 .or-divider::before, .or-divider::after { content: ''; flex: 1; height: 1px; background: var(--hy-line); }
 
 /* Validation error */
-.mf-error {
-  background: var(--hy-bad-soft); border: 1px solid var(--hy-bad); border-radius: var(--hy-r-s);
-  padding: 10px 14px;
-  color: var(--hy-bad); font-size: var(--hy-text-s); font-weight: 600;
-  display: flex; align-items: center; gap: var(--hy-2);
-}
-.mf-error i { color: var(--hy-bad); }
-
 /* Submit */
 .mf-actions { display: flex; justify-content: flex-end; gap: var(--hy-2); }
 

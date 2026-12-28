@@ -168,18 +168,10 @@
       }
     </div>
 
-    <!-- Validation summary -->
-    @if (validationError()) {
-      <div class="mf-error">
-        <i class="pi pi-exclamation-triangle"></i>
-        {{ validationError() }}
-      </div>
-    }
-
-    <!-- Submit -->
+    <!-- Submit; grey, the button says what is missing -->
     <div class="mf-actions">
       <hydra-button label="Annuler" kind="quiet" link="/stock/mouvements" />
-      <hydra-button [label]="submitLabel()" icon="approve" kind="main" [busy]="submitting()" [disabled]="!canSubmit()" (press)="submit()" />
+      <hydra-button [label]="submitLabel()" icon="approve" kind="main" [busy]="submitting()" [disabled]="!canSubmit()" [why]="validationError()" (press)="submit()" />
     </div>
   </div>
 </hydra-page>

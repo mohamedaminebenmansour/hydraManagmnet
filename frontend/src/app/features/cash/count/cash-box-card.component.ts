@@ -87,7 +87,7 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
       </div>
       <div class="actions">
         <hydra-button label="Fermer" kind="quiet" (press)="settingsVisible.set(false)" />
-        <hydra-button label="Enregistrer" icon="save" kind="main" [busy]="busy()" [disabled]="days.wrong()" (press)="saveSettings()" />
+        <hydra-button label="Enregistrer" icon="save" kind="main" [busy]="busy()" [disabled]="days.wrong()" why="Corrigez le nombre de jours." (press)="saveSettings()" />
       </div>
     </p-dialog>
 

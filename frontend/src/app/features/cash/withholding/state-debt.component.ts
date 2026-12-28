@@ -61,7 +61,7 @@ import { dayText, monthText } from './withholding-words';
           } @else { <p role="status">Chargement…</p> }
         </div>
       }
-      <hydra-button foot kind="main" icon="ok" label="Lier ce paiement" [busy]="busy()" [disabled]="!picked() || !amount()" (press)="settle()" />
+      <hydra-button foot kind="main" icon="ok" label="Lier ce paiement" [busy]="busy()" [disabled]="!picked() || !amount()" why="Choisissez un paiement et sa part." (press)="settle()" />
     </hydra-panel>
   `,
   styles: `

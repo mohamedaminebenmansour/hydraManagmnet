@@ -2,6 +2,7 @@
 """Tests of guards.py: python tools/guards/test_guards.py"""
 import unittest
 
+import guards
 from guards import BACK, PIECE, TOAST_HOME, both_ways, judge, module_links, nameless, not_free, raw_numbers, sizes
 
 NOTHING = {"pairs": set(), "sql": set(), "pieces": {}, "sizes": {}, "toasts": set(), "paid": {}, "nameless": {}}
@@ -48,6 +49,13 @@ class GuardsTest(unittest.TestCase):
         self.assertEqual(raw_numbers('<input type="number" inputmode="numeric" /><input type="text" /><input type="checkbox" (change)="number(1)" /><hydra-number-input inputId="q" />'), 0)
         self.assertIn("a.ts", judge({**NOTHING, "numbers": {"a.ts": 1}}, {**NOTHING, "numbers": {"a.ts": 2}})[0])
         self.assertEqual(judge({**NOTHING, "numbers": {"a.ts": 1}}, {**NOTHING, "numbers": {"a.ts": 1}}), [])
+
+    def test_a_grey_button_says_why(self):
+        self.assertEqual(guards.silent_grey('<hydra-button label="Payer" [disabled]="!reason()" (press)="pay()" />'), 1)
+        self.assertEqual(guards.silent_grey("""<hydra-button label="Payer" [disabled]="a() > 0" [why]="x ? 'Choisissez.' : ''" />"""), 0)
+        self.assertEqual(guards.silent_grey('<hydra-button label="Payer" [disabled]="!reason()" why="Écrivez le motif." />'), 0)
+        for calm in ("busy()", "busy() === r.id", "page() === 0", "p.page + 1 >= pages(p)", "month() >= now"):
+            self.assertEqual(guards.silent_grey(f'<hydra-button label="Après" [disabled]="{calm}" />'), 0, calm)
 
     def test_refuses_the_versions_that_are_no_longer_free(self):
         self.assertEqual(not_free('{"dependencies": {"primeng": "21.1.10", "primeicons": "^7.0.0"}}'), {})

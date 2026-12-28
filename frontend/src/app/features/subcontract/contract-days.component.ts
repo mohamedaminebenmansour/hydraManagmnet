@@ -21,7 +21,7 @@ import { AddedDays, CAUSES, DayCause, FactPage, FactsApi } from './facts.api';
     @if (p.needsOrder && p.canWrite && (!p.orderOn || again())) {
       <div class="acts">
         <hydra-field label="Jour de l'ordre de commencer" for="cd-order"><hydra-date-input inputId="cd-order" [value]="order()" (valueChange)="order.set($event)" /></hydra-field>
-        <hydra-button icon="ok" label="Noter ce jour" [busy]="busy()" [disabled]="!order()" (press)="saveOrder()" />
+        <hydra-button icon="ok" label="Noter ce jour" [busy]="busy()" [disabled]="!order()" why="Choisissez le jour de l'ordre." (press)="saveOrder()" />
       </div>
     } @else if (p.needsOrder && p.orderOn) {
       <p class="hint">Ordre de commencer du {{ day(p.orderOn) }}. @if (p.canWrite) { <button type="button" class="link" (click)="order.set(p.orderOn!); again.set(true)">Corriger</button> }</p>
@@ -56,7 +56,7 @@ import { AddedDays, CAUSES, DayCause, FactPage, FactsApi } from './facts.api';
         </div>
         @if (warning(); as w) { <p class="hint wait">{{ w }}</p> }
         <div class="acts">
-          <hydra-button icon="ok" [label]="p.canValidate ? 'Ajouter ces jours' : 'Demander ces jours'" [busy]="busy()" [disabled]="!first() || !last() || note().trim().length < 3" (press)="add()" />
+          <hydra-button icon="ok" [label]="p.canValidate ? 'Ajouter ces jours' : 'Demander ces jours'" [busy]="busy()" [disabled]="!first() || !last() || note().trim().length < 3" [why]="first() && last() ? 'Écrivez le motif.' : 'Choisissez les deux dates.'" (press)="add()" />
           <hydra-button kind="quiet" label="Annuler" (press)="adding.set(false)" />
         </div>
       } @else { <div><hydra-button kind="quiet" icon="add" label="Jours à ajouter à son délai" (press)="adding.set(true)" /></div> }

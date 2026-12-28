@@ -33,7 +33,7 @@ import { MyBox, MyBoxApi, MyBoxTodo } from './my-box.api';
                 <hydra-field label="Ce qui s'est passé" [optional]="true" [for]="'mb-n-' + a.id">
                   <input #n class="hy-input" [id]="'mb-n-' + a.id" [value]="words()" (input)="words.set(n.value)" maxlength="300" /></hydra-field>
                 <div class="act">
-                  <hydra-button kind="main" icon="approve" label="Confirmer ce montant" [busy]="busy()" [disabled]="amount() === null"
+                  <hydra-button kind="main" icon="approve" label="Confirmer ce montant" [busy]="busy()" [disabled]="amount() === null" why="Écrivez le montant reçu."
                                 (press)="receive(a.id, amount())" />
                   <hydra-button kind="quiet" label="Annuler" (press)="toggle(null)" />
                 </div>
@@ -53,7 +53,7 @@ import { MyBox, MyBoxApi, MyBoxTodo } from './my-box.api';
                 <hydra-field label="Pourquoi vous n'êtes pas d'accord" [for]="'mb-s-' + c.id">
                   <input #sw class="hy-input" [id]="'mb-s-' + c.id" [value]="words()" (input)="words.set(sw.value)" maxlength="300" /></hydra-field>
                 <div class="act">
-                  <hydra-button kind="main" icon="send" label="Envoyer mon désaccord" [busy]="busy()" [disabled]="!words().trim()" (press)="sign(c.id, false)" />
+                  <hydra-button kind="main" icon="send" label="Envoyer mon désaccord" [busy]="busy()" [disabled]="!words().trim()" why="Écrivez vos raisons." (press)="sign(c.id, false)" />
                   <hydra-button kind="quiet" label="Annuler" (press)="toggle(null)" />
                 </div>
               } @else {
@@ -75,7 +75,7 @@ import { MyBox, MyBoxApi, MyBoxTodo } from './my-box.api';
                 <hydra-field label="Votre explication" [for]="'mb-g-' + g.id">
                   <input #gw class="hy-input" [id]="'mb-g-' + g.id" [value]="words()" (input)="words.set(gw.value)" maxlength="300" /></hydra-field>
                 <div class="act">
-                  <hydra-button kind="main" icon="send" label="Envoyer au gérant" [busy]="busy()" [disabled]="!words().trim()" (press)="explain(g.id)" />
+                  <hydra-button kind="main" icon="send" label="Envoyer au gérant" [busy]="busy()" [disabled]="!words().trim()" why="Écrivez vos raisons." (press)="explain(g.id)" />
                   <hydra-button kind="quiet" label="Annuler" (press)="toggle(null)" />
                 </div>
               } @else {

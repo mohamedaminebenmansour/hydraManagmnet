@@ -69,7 +69,7 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
         <textarea id="plp-force" rows="2" class="plp-reason" [(ngModel)]="forceReason" maxlength="300"></textarea>
         <div class="plp-holder">
           <hydra-button label="Retour" kind="quiet" (press)="forceVisible.set(false)" />
-          <hydra-button label="Changer quand même" icon="sign" kind="main" [disabled]="!forceReason.trim()" (press)="saveHolder(forceReason.trim())" />
+          <hydra-button label="Changer quand même" icon="sign" kind="main" [disabled]="!forceReason.trim()" why="Écrivez le motif." (press)="saveHolder(forceReason.trim())" />
         </div>
       </p-dialog>
     }

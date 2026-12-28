@@ -37,7 +37,7 @@
             <textarea #c id="td-comment" class="hy-input" rows="2" maxlength="2000" placeholder="Ex. : le mécanicien passe demain matin" [value]="commentBody()"
                       (input)="commentBody.set(c.value)" (keydown.control.enter)="sendComment()"></textarea>
           </hydra-field>
-          <hydra-button class="first" icon="send" label="Envoyer le message" [busy]="commenting()" [disabled]="!commentBody().trim()" (press)="sendComment()" />
+          <hydra-button class="first" icon="send" label="Envoyer le message" [busy]="commenting()" [disabled]="!commentBody().trim()" why="Écrivez un message." (press)="sendComment()" />
         </section>
       </div>
     </div>

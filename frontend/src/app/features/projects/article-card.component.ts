@@ -35,8 +35,8 @@ import { ArticleHandApi, ArticleMark, HandResult, qtyText } from './article-hand
               <p class="hint">{{ m.provisional ? 'Le client ne l\\'a pas encore signé : son montant reste hors du marché.' : 'Les décomptes déjà émis gardent leur prix.' }}</p>
               <hydra-field label="Prix unitaire HT" for="art-card-price"><hydra-money-input inputId="art-card-price" [(value)]="price" (unreadable)="badPrice.set($event)" /></hydra-field>
               <div class="row">
-                <hydra-button [kind]="m.provisional ? 'main' : 'plain'" icon="sign" [label]="m.provisional ? 'Prix signé par le client' : 'Changer le prix'" [disabled]="noPrice() || (!m.provisional && price() === l.unitPrice)" [busy]="busy()" (press)="setPrice(false)" />
-                <hydra-button [label]="m.provisional ? 'Garder provisoire' : 'Mettre en prix provisoire'" [disabled]="noPrice() || (m.provisional && price() === l.unitPrice)" [busy]="busy()" (press)="setPrice(true)" />
+                <hydra-button [kind]="m.provisional ? 'main' : 'plain'" icon="sign" [label]="m.provisional ? 'Prix signé par le client' : 'Changer le prix'" [disabled]="noPrice() || (!m.provisional && price() === l.unitPrice)" [why]="noPrice() ? 'Écrivez un prix.' : 'Le prix n\\'a pas changé.'" [busy]="busy()" (press)="setPrice(false)" />
+                <hydra-button [label]="m.provisional ? 'Garder provisoire' : 'Mettre en prix provisoire'" [disabled]="noPrice() || (m.provisional && price() === l.unitPrice)" [why]="noPrice() ? 'Écrivez un prix.' : 'Le prix n\\'a pas changé.'" [busy]="busy()" (press)="setPrice(true)" />
               </div>
             </section>
             <section>
@@ -48,7 +48,7 @@ import { ArticleHandApi, ArticleMark, HandResult, qtyText } from './article-hand
                 <h3>Arrêter l'article</h3>
                 <p class="hint">Il a une histoire, donc il ne se supprime pas. Arrêté : tout reste compté et facturable, mais il n'est plus proposé pour une saisie, une dépense ou un contrat.</p>
                 <hydra-field label="Pourquoi" for="art-stop"><input id="art-stop" class="hy-input" maxlength="300" placeholder="Ex. : supprimé par le client" [value]="reason()" (input)="reason.set($any($event.target).value)" /></hydra-field>
-                <hydra-button icon="refused" label="Arrêter l'article" [disabled]="reason().trim().length < 3" [busy]="busy()" (press)="stop()" />
+                <hydra-button icon="refused" label="Arrêter l'article" [disabled]="reason().trim().length < 3" why="Écrivez le motif." [busy]="busy()" (press)="stop()" />
               } @else {
                 <h3>Retirer l'article</h3>
                 <p class="hint">{{ active() ? 'Il n\\'a jamais servi. Il sort du prochain bordereau, préparé en brouillon ; l\\'ancienne version le garde.' : 'Il n\\'a jamais servi. Il sort de ce brouillon.' }}</p>

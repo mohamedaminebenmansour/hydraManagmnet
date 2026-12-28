@@ -58,7 +58,7 @@ type Level = 'contract' | 'site' | 'company';
       @if (p.canEdit) {
         <hydra-pick inputId="supply-item" [options]="items()" placeholder="Ajouter un article à part (ciment, sable…)" emptyText="Aucun article du stock." (picked)="$event && add($event.id)" />
         <div class="acts">
-          <hydra-button icon="ok" label="Enregistrer le tableau" [busy]="busy()" [disabled]="!dirty()" (press)="save()" />
+          <hydra-button icon="ok" label="Enregistrer le tableau" [busy]="busy()" [disabled]="!dirty()" why="Rien n'a changé." (press)="save()" />
           @if (p.own && !p.onPaper) { <hydra-button kind="quiet" icon="redo" [label]="backWord()" [busy]="busy()" (press)="clear()" /> }
         </div>
       }

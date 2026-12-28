@@ -18,7 +18,7 @@ import { PanelComponent } from '@app/shared/ui/panel.component';
       <input id="cad-name" class="hy-input" maxlength="60" autocomplete="off" [value]="name()" (input)="name.set($any($event.target).value)" (keyup.enter)="save()" />
       @if (failed()) { <p class="bad" role="alert">Le compte n'a pas été ajouté. Réessayez.</p> }
       <hydra-button foot kind="quiet" label="Annuler" (press)="visible.set(false)" />
-      <hydra-button foot kind="main" icon="add" label="Ajouter" [busy]="busy()" [disabled]="!name().trim()" (press)="save()" />
+      <hydra-button foot kind="main" icon="add" label="Ajouter" [busy]="busy()" [disabled]="!name().trim()" why="Écrivez le nom." (press)="save()" />
     </hydra-panel>
   `,
   styles: [`

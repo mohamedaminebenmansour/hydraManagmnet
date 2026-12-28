@@ -45,7 +45,7 @@ const TYPES: ChoiceOption[] = [
         }
       </div>
       <div foot>
-        <hydra-button [label]="found().length ? 'Créer quand même' : 'Créer'" icon="approve" kind="main" [busy]="busy()" [disabled]="found().length > 0 && (sameTaxId() || !why().trim())" (press)="save()" />
+        <hydra-button [label]="found().length ? 'Créer quand même' : 'Créer'" icon="approve" kind="main" [busy]="busy()" [disabled]="found().length > 0 && (sameTaxId() || !why().trim())" [why]="sameTaxId() ? 'Prenez le tiers déjà enregistré.' : 'Écrivez le motif.'" (press)="save()" />
       </div>
     </hydra-panel>
   `,

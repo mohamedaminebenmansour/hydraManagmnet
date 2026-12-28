@@ -63,7 +63,7 @@ import { CountTabsComponent } from './count-tabs.component';
             <label class="lbl" for="gap-why">Votre explication</label>
             <textarea id="gap-why" rows="2" [(ngModel)]="text" maxlength="500"></textarea>
             <div class="actions">
-              <hydra-button label="Envoyer l'explication" icon="claim" kind="main" [busy]="busy()" [disabled]="!text.trim()" (press)="explain(g)" />
+              <hydra-button label="Envoyer l'explication" icon="claim" kind="main" [busy]="busy()" [disabled]="!text.trim()" why="Écrivez l'explication." (press)="explain(g)" />
             </div>
           }
           @if (g.state === 'OPEN' && canDecide && (!g.mine || isOwner)) {
@@ -85,7 +85,7 @@ import { CountTabsComponent } from './count-tabs.component';
             <label class="lbl" for="dec-note">Motif{{ needsNote(decision()) ? '' : ' (facultatif)' }}</label>
             <textarea id="dec-note" rows="2" [(ngModel)]="note" maxlength="500"></textarea>
             <div class="actions">
-              <hydra-button label="Enregistrer la décision" icon="approve" kind="main" [busy]="busy()" [disabled]="!decision() || (needsNote(decision()) && !note.trim())" (press)="decide(g)" />
+              <hydra-button label="Enregistrer la décision" icon="approve" kind="main" [busy]="busy()" [disabled]="!decision() || (needsNote(decision()) && !note.trim())" [why]="decision() ? 'Écrivez le motif.' : 'Choisissez une décision.'" (press)="decide(g)" />
             </div>
           }
         }

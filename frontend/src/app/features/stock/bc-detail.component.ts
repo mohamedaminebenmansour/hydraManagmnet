@@ -70,7 +70,7 @@ import { PageComponent } from '@app/shared/ui/page.component';
           @if (bc()!.status === 'DRAFT') { <app-order-checks [order]="bc()!" [(reason)]="reason" [(ready)]="ready" /> }
           <div class="actions">
             @if (bc()?.status === 'DRAFT' && canMove()) {
-              <hydra-button label="Confirmer" icon="approve" kind="main" [disabled]="!ready()" (press)="confirm()" />
+              <hydra-button label="Confirmer" icon="approve" kind="main" [disabled]="!ready()" why="Écrivez le motif demandé, ou réglez ce qui bloque." (press)="confirm()" />
               <hydra-button label="Modifier" icon="sign" [link]="'/stock/commandes/' + bc()!.id + '/' + 'modifier'" />
               <hydra-button label="Annuler" icon="close" kind="quiet" (press)="cancel()" />
             }
@@ -113,7 +113,7 @@ import { PageComponent } from '@app/shared/ui/page.component';
         <textarea id="correct-reason" class="reason" rows="3" [(ngModel)]="correctReason"></textarea>
         <ng-template pTemplate="footer">
           <hydra-button label="Annuler" kind="quiet" (press)="correctVisible.set(false)" />
-          <hydra-button label="Corriger" icon="sign" kind="main" [busy]="correcting()" [disabled]="!correctReason.trim()" (press)="confirmCorrect()" />
+          <hydra-button label="Corriger" icon="sign" kind="main" [busy]="correcting()" [disabled]="!correctReason.trim()" why="Écrivez le motif." (press)="confirmCorrect()" />
         </ng-template>
       </p-dialog>
       <p-dialog header="Clôturer la commande" [(visible)]="closeVisible" [modal]="true" [style]="{ width: '420px' }">
