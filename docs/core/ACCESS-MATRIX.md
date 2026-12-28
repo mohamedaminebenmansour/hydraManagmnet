@@ -32,6 +32,7 @@ Migration V78 and step S0 (T16) apply §3 and the rules SE-01, SE-02, SE-05. The
 | A copied role with « Chantiers affectés » never reads another chantier, on any address | `RoleScopeTest` |
 | Each default role receives only its folders | `AccessMatrixTest.eachRole_seesOnlyItsFolders` |
 | The folder of the client's prices, and the choice of each company on its folders (D247) | `FolderDefaultsTest` |
+| The sub-folders of each work, accepted by the gérant of a company already there (D352) | `FolderEditionTest` |
 | A member opens the team of the chantier; another chantier is unknown | `AccessMatrixTest.aMemberOpensTheTeamOfTheChantier_andAnotherChantierIsUnknown` |
 | Order to receive: no price, no draft, no history | `AccessMatrixTest.whoReceivesGoods_seesTheOrderToReceive_withoutPrice_andNoDraft` |
 | A payment form offers the accounts by name, without balance or bank details | `AccessMatrixTest.whoPreparesAPayment_choosesTheBankByName_withoutItsDetails` |

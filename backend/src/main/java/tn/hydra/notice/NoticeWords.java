@@ -72,6 +72,7 @@ final class NoticeWords {
             word("SITE_TEST_BACK", "Essai à corriger", "Essais à corriger"),
             word("SITE_TEST_RESULT", "Résultat d'essai pas encore reçu", "Résultats d'essai pas encore reçus"),
             word("LETTER_ANSWER", "Courrier reçu, à répondre", "Courriers reçus, à répondre"),
+            word("FOLDER_RIGHTS", "Accès aux dossiers, à accepter", "Accès aux dossiers, à accepter"),
             word("PAPER_ENDS", "Papier à renouveler", "Papiers à renouveler"),
             word("REMIND", "Relance à envoyer ou à refaire", "Relances à envoyer ou à refaire"),
             word("LETTER_CHASE", "Courrier envoyé, sans cachet ou sans réponse", "Courriers envoyés, sans cachet ou sans réponse"),
