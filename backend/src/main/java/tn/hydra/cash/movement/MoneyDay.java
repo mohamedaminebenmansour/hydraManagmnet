@@ -6,7 +6,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 
-/** T297: money that leaves or arrives is never written years ahead. A post-dated cheque keeps its place; a draft keeps any date. */
+/** T297: a payment is never posted years ahead. A post-dated cheque keeps its place; a draft keeps any date. */
 public final class MoneyDay {
 
     /** The longest post-dated cheque. Under a year, so that the next year typed by mistake is always seen. */

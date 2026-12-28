@@ -487,6 +487,7 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 
 ## Handoff notes
 
+**28/12/2026, ROAD-10 steps 1 to 10.** Merge in this order: `fix/approval-rules-one-place` (T347), `fix/road-10-a` (steps 1 to 5), `fix/road-10-b` (steps 6 to 10, V199, D352, D353). Coded, tested and played; not tried on a real phone. Next: step 11 of `docs/product/ROAD-10.md`, only after the yes of the owner. Left: a receipt of money dated years ahead is only warned (T297 refuses payments).
 **28/12/2026, T347 (`fix/approval-rules-one-place`, to merge before `fix/road-10-a`).** Done: the rules of D351 on the server, V196, the names to confirm in « Mes actions » and « Règles ». Left: the page « Lancer un processus » disappears with ROAD-10 step 4.
 - **ROAD-9 and the first repairs (claude account2, 27/12/2026), asked by the owner.** Branch `fix/documents-of-the-chantier`, no migration, no screen. Done: T330, T290, T294, T291a, D348 to D350, each with a test that failed before.
   The four review documents of PR 320 to 323 are in this branch, and the `TASKS.md` conflict of 322 is solved here. Merged (PR 325). Left: T291b.

@@ -25,7 +25,7 @@ import { OperationState } from './operation.state';
       <span>Plus d'options</span><em>{{ summary() }}</em><hydra-icon name="more" [class.up]="open()" />
     </button>
     <div id="op-more" class="in" [hidden]="!open()">
-      <hydra-field label="Date" for="op-date" [error]="far(s.date()) || (s.tried() ? s.problems().date : '')">
+      <hydra-field label="Date" for="op-date" [error]="(s.kind() === 'OUT' && far(s.date())) || (s.tried() ? s.problems().date : '')">
         <hydra-date-input inputId="op-date" quick="past" [value]="s.date()" (valueChange)="s.date.set($event)" />
       </hydra-field>
 

@@ -95,8 +95,8 @@ public class MovementPosting {
                     "Seul un mouvement DRAFT peut être comptabilisé (POST). Statut actuel: " + status);
         }
 
-        MoneyDay.require(((Date) row.get("movement_date")).toLocalDate());
         String type = (String) row.get("movement_type");
+        if ("OUT".equals(type)) MoneyDay.require(((Date) row.get("movement_date")).toLocalDate());
         UUID fromPotId = (UUID) row.get("from_pot_id");
         UUID toPotId = (UUID) row.get("to_pot_id");
         BigDecimal amount = (BigDecimal) row.get("amount");

@@ -135,7 +135,8 @@ public class OperationPreview {
                 me.getOrgId(), a.projectId(), a.fromPotId(), a.toPotId(), a.date()))) {
             out.add(new Line("BLOCK", "month", "Le mois du " + a.date().format(DAY) + " est clôturé : choisissez une date dans un mois ouvert."));
         }
-        farDate(a.date()).ifPresent(out::add);
+        if ("OUT".equals(kind) && MoneyDay.tooFar(a.date())) out.add(new Line("BLOCK", "late", MoneyDay.words(a.date())));
+        else farDate(a.date()).ifPresent(out::add);
         boolean noSource = false;
         boolean mayPost = has(auth, "PERM_CASH_POST");
         if ("OUT".equals(kind)) {
@@ -187,11 +188,10 @@ public class OperationPreview {
         return new Preview(out, out.stream().noneMatch(l -> "BLOCK".equals(l.level())), mayPost, noSource, tax, !"OUT".equals(a.kind()) || "ADVANCE".equals(a.moneyKind()) || a.partyId() == null && a.factureId() == null ? List.of() : withholdings.rules(me.getOrgId(), a.date()), asked);
     }
 
-    /** A year typed wrong goes unseen: beyond six months it is refused (T297), before that it is only said. Two months ahead leaves room for post-dated cheques. */
+    /** A year typed wrong goes unseen: it is said here; a payment beyond six months is refused (T297). Two months ahead leaves room for post-dated cheques. */
     static Optional<Line> farDate(LocalDate day) {
         if (day == null) return Optional.empty();
         LocalDate today = LocalDate.now();
-        if (MoneyDay.tooFar(day)) return Optional.of(new Line("BLOCK", "late", MoneyDay.words(day)));
         boolean ahead = day.isAfter(today.plusMonths(2));
         return !ahead && !day.isBefore(today.minusYears(1)) ? Optional.empty() : Optional.of(new Line("WARN", "late", "La date du " + day.format(DAY)
                 + (ahead ? " est loin dans l'avenir" : " a plus d'un an") + " : vérifiez l'année."));
