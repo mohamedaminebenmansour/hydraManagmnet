@@ -7,7 +7,7 @@ Update this file **in the same branch** as the work. Newest handoff note first.
 **Current phase (27/12/2026): repair, then one real month.** Five reviews on one day say the same: stop adding.
 **The order of work is `docs/product/ROAD-10.md`** (owner, 28/12/2026): twenty steps in order, the test by three people after step 13. ROAD-9 keeps the detail of its tasks and its gate, no longer their order; ROAD.md to ROAD-7.md are history.
 **Next**: the first `todo` of ROAD-10. Then the real data protected (O6, O9 to O12) and one real month beside the Excel (T12). No new module before.
-Next free on 28/12/2026: task **T349**, decision **D355**, migration **V201**.
+Next free on 28/12/2026: task **T349**, decision **D355**, migration **V202**.
 
 ## Road (what we build, and when; the detail is in each task)
 
@@ -488,7 +488,7 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 
 ## Handoff notes
 
-**28/12/2026, T348 (`fix/payment-order-approval-rules`).** Done: the rules of D354 on the server, V200, one new limit in « Règles de la trésorerie » (5 000 TND to a partner's account in 30 days). Left: nothing of this task. Choices the owner may change: the limit; an order without a price takes the longest circuit; the difference accepted on an invoice asks nobody.
+**28/12/2026, T348 (`fix/payment-order-approval-rules`).** Done: the rules of D354 on the server, V200, one new limit in « Règles de la trésorerie » (5 000 TND to a partner's account in 30 days). Review: an invoice in another unit than the order was multiplied by the wrong quantity, repaired (V201). Left: nothing of this task. Choices the owner may change: the limit; an order without a price takes the longest circuit; the difference accepted on an invoice asks nobody.
 **28/12/2026, ROAD-10 steps 1 to 10.** All merged on 28/12: `fix/approval-rules-one-place` (T347), `fix/road-10-a` (steps 1 to 5), `fix/road-10-b` (steps 6 to 10, V199, D352, D353). Coded, tested and played; not tried on a real phone. Next: step 11 of `docs/product/ROAD-10.md`, only after the yes of the owner. Left: a receipt of money dated years ahead is only warned (T297 refuses payments).
 **28/12/2026, T347 (`fix/approval-rules-one-place`, merged).** Done: the rules of D351 on the server, V196, the names to confirm in « Mes actions » and « Règles ». Left: the page « Lancer un processus » disappears with ROAD-10 step 4.
 - **ROAD-9 and the first repairs (claude account2, 27/12/2026), asked by the owner.** Branch `fix/documents-of-the-chantier`, no migration, no screen. Done: T330, T290, T294, T291a, D348 to D350, each with a test that failed before.

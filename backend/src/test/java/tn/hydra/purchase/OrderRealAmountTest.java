@@ -88,6 +88,20 @@ class OrderRealAmountTest extends WebCompany {
         assertThat(status(order)).isEqualTo("CONFIRMED");
     }
 
+    /** 1 000 pieces ordered, 10 rolls invoiced: the price of a roll is not the price of a piece. What the invoice says in money still counts. */
+    @Test
+    void anInvoiceInAnotherUnit_isComparedInMoney_notByItsPrice() {
+        String order = confirmed("2", 1000);
+        deliver(order, 1000);
+        ok(validate(invoice(order, 10, "200", "rouleau")));
+        assertThat(asked(order)).isZero();
+
+        String dearer = confirmed("2", 900);
+        deliver(dearer, 900);
+        refused(validate(invoice(dearer, 9, "700", "rouleau")), 409, "ORDER_PRICE_TO_APPROVE");
+        assertThat(running(dearer)).isEqualByComparingTo("6300");
+    }
+
     @Test
     void aRefusedPrice_keepsTheInvoiceInDraft() {
         String order = confirmed("400", 10);
@@ -181,10 +195,12 @@ class OrderRealAmountTest extends WebCompany {
         assertThat(put(buyer, "/api/purchase-orders/to-price/" + deliveryLine, "{\"unitPrice\":" + price + "}").statusCode()).isEqualTo(204);
     }
 
-    private String invoice(String order, int quantity, String price) {
+    private String invoice(String order, int quantity, String price) { return invoice(order, quantity, price, "u"); }
+
+    private String invoice(String order, int quantity, String price, String unit) {
         BigDecimal ht = new BigDecimal(price).multiply(BigDecimal.valueOf(quantity));
         return text(ok(post(finance, "/api/factures", "{\"projectId\":\"" + site + "\",\"supplierPartyId\":\"" + supplier + "\",\"bcId\":\"" + order + "\",\"reference\":\"FA-" + UUID.randomUUID() + "\",\"amountHt\":" + ht
-                + ",\"amountTva\":0,\"amountTtc\":" + ht + ",\"lines\":[{\"bcLineId\":\"" + line(order) + "\",\"description\":\"Tuyau\",\"qty\":" + quantity + ",\"uom\":\"u\",\"unitPrice\":" + price + "}]}")), "$.id");
+                + ",\"amountTva\":0,\"amountTtc\":" + ht + ",\"lines\":[{\"bcLineId\":\"" + line(order) + "\",\"description\":\"Tuyau\",\"qty\":" + quantity + ",\"uom\":\"" + unit + "\",\"unitPrice\":" + price + "}]}")), "$.id");
     }
 
     private java.net.http.HttpResponse<String> validate(String invoice) { return validateWith(invoice, "Le fournisseur a changé son prix"); }
