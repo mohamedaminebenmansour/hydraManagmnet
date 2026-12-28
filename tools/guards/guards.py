@@ -43,7 +43,7 @@ DECIMAL = re.compile(r"""inputmode\]?=["']+decimal|type\]?=["']+number""")
 HYDRA_BUTTON = re.compile(r"""<hydra-button\b((?:"[^"]*"|'[^']*'|[^>"'])*)>""", re.S)
 GREY = re.compile(r"""\[disabled\]="([^"]*)\"""")
 # At work, or at the first or last page: the button says it by itself.
-PLAIN_GREY = re.compile(r"!?\w*(?:busy|acting|saving|sending|loading|uploading|posting|linking|trying|opening)\w*\(\)(?: [!=]== [^&|]+)?|.*\b[pP]age\b.*|.*>= (?:now|max)|.*<= min|\$first|\$last|i === .*|true", re.S)
+PLAIN_GREY = re.compile(r"!?\w*(?:busy|acting|saving|sending|loading|uploading|posting|linking|trying|opening)\w*\(\)(?: [!=]== [^&|]+)?|.*\b[pP]age\b.*|.*>= (?:now|max)|.*<= min|\$first|\$last|i === .*|true|.*\b(?:p\.)?month(?:\(\))? ?[<>]=? ?.*", re.S)
 
 LAST_FREE = {"primeng": 21, "primeicons": 7, "@primeuix/themes": 2}
 TOAST_HOME = "frontend/src/app/shared/ui/corner.component.ts"
