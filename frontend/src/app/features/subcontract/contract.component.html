@@ -129,6 +129,7 @@
             }
           </section>
         }
+        @case ('chantier') { <section aria-label="Sur le chantier"><app-contract-site [contract]="d.contract.id" /></section> }
         @case ('attachements') {
           <section aria-label="Attachements">
             @if (invoices(); as i) {

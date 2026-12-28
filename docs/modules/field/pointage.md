@@ -42,4 +42,4 @@ On a phone the month is a list of days, the newest first: 31 columns cannot be r
 **Table** (V183): `crew_week_check`. **Code**: `CrewPersons`, `CrewWeeks`; front `crew-persons`, `crew-weeks`. Test: `CrewWeekTest`.
 
 ## « Hier sur vos chantiers » on Accueil (T219)
-**PT-17** The last working day (on Monday: Saturday) for each active chantier that wrote a sheet in the last 30 days: people, hours, the first quantity said. A chantier without a sheet comes first and opens the form of that day. Shown to the gérant and to who checks the work of their own chantiers; nothing to say = no card. **Code**: `CrewYesterday`, front `home/yesterday-card`. Test: `CrewYesterdayTest`.
+**PT-17** The last working day (on Monday: Saturday) for each active chantier that wrote a sheet in the last 30 days: our people and hours, each subcontractor apart (T353, SC5), the first quantity said. A chantier without a sheet comes first and opens the form of that day. Shown to the gérant and to who checks the work of their own chantiers; nothing to say = no card. **Code**: `CrewYesterday`, front `home/yesterday-card`. Test: `CrewYesterdayTest`.

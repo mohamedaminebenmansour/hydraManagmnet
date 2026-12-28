@@ -11,6 +11,7 @@ Who gains: the gérant, who asks for the news of the day every evening by phone.
 | **CS5** Days of stock left | What is in the store of the chantier ÷ what left it for the work, for one day, over 21 days. Said only after exits on three different days: before, it would be a guess. Under 5 days by default (`place_setting.stock_days`) |
 | **CS6** « Qui attend quoi » | Facts with days, the same words for both sides: asked on, answered on, waits for n days. Never who is wrong. After one day of waiting |
 | **CS7** Nothing leaves alone | « Copier pour WhatsApp » copies a text; the person pastes it where they want. HYDRA sends nothing |
+| **CS9** Ours and his apart | « Nous : 4 personnes, 32 h », then one line for each subcontractor; « prévu, personne vu » follows `docs/modules/subcontract/sur-le-chantier.md` SC5 (T353) |
 | **CS8** The control tower | « Voir la carte »: one sign for each chantier (T275, `carte.md` CA8) |
 
 The clock of late material of a subcontractor is another page, already built: `docs/modules/subcontract/horloge-du-materiel.md`.
