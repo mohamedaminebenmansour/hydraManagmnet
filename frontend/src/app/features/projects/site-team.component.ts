@@ -15,11 +15,12 @@ import { SiteTeamsComponent } from '../field/site-teams.component';
 import { MemberPanelComponent, ROLE_ICONS } from './member-panel.component';
 import { SiteCheckerComponent } from './site-checker.component';
 import { SitePlacesComponent } from './site-places.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /** Tab « Équipe » of a chantier: who is responsible, the teams (T162), who sees it and with which role. The server refuses a change to who may not make it; here the buttons are absent. */
 @Component({
   selector: 'app-site-team',
-  imports: [ButtonComponent, EmptyComponent, ErrorComponent, IconComponent, MemberPanelComponent, SiteCheckerComponent, SitePlacesComponent, SiteTeamsComponent],
+  imports: [LoadingComponent, ButtonComponent, EmptyComponent, ErrorComponent, IconComponent, MemberPanelComponent, SiteCheckerComponent, SitePlacesComponent, SiteTeamsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (members(); as all) { <app-site-places class="part" [siteId]="siteId()" [members]="all" [canManage]="places()" />
@@ -46,7 +47,7 @@ import { SitePlacesComponent } from './site-places.component';
           </li>
         } @empty { <hydra-empty icon="person" text="Personne n'est encore dans l'équipe." /> }
       </ul>
-    } @else { <p role="status">Chargement…</p> }
+    } @else { <hydra-loading shape="small" /> }
     @if (canManage()) { <app-member-panel [siteId]="siteId()" [members]="members() ?? []" [target]="target()" [(open)]="open" (saved)="load()" /> }
   `,
   styles: `

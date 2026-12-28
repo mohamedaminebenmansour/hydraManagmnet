@@ -16,6 +16,7 @@ import { LoadErrorComponent } from '@app/shared/load-error.component';
 import { moneyCell } from '@app/shared/list/grid.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { PageComponent } from '@app/shared/ui/page.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 const LAST_PROJECT = 'hydra.costs.lastProject';
 
@@ -26,7 +27,7 @@ const LAST_PROJECT = 'hydra.costs.lastProject';
 @Component({
     selector: 'app-costs',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [PageComponent, ButtonComponent, FormsModule, SelectModule, LoadErrorComponent],
+    imports: [LoadingComponent, PageComponent, ButtonComponent, FormsModule, SelectModule, LoadErrorComponent],
     template: `
     <hydra-page class="costs" title="Coûts par lot" sub="Ce que chaque lot a déjà coûté. Cliquez sur une ligne pour voir ses dépenses.">
       <div class="bar">
@@ -108,7 +109,7 @@ const LAST_PROJECT = 'hydra.costs.lastProject';
           </table>
         </div>
         <p class="legend">Montants hors TVA. Un paiement sans facture compte pour son montant entier : sa TVA n'est pas connue.</p>
-      } @else if (loading()) { <p class="empty"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i> Chargement…</p> }
+      } @else if (loading()) { <hydra-loading shape="page" /> }
       }
     </hydra-page>
   `,

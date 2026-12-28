@@ -22,7 +22,7 @@
   }
 
   @if (loading()) {
-    <div class="loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
+    <hydra-loading shape="small" />
   } @else if (loadError()) {
     <div class="load-error" role="alert">
       <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>

@@ -14,6 +14,7 @@ import { LoadErrorComponent } from '@app/shared/load-error.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { AskService } from '@app/shared/ui/ask.service';
 import { PageComponent } from '@app/shared/ui/page.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /** Where to fix a check, or null. Pure: tested in month-review.spec.ts. */
 export function checkLink(code: string, month = '', target: string | null = null): { path: string; query: Record<string, string>; label: string } | null {
@@ -60,7 +61,7 @@ export function asksReason(r: Pick<MonthReview, 'blocks' | 'warnings' | 'canForc
 @Component({
     selector: 'app-month-review',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [PageComponent, ButtonComponent, FormsModule, RouterLink, LoadErrorComponent, MonthCompareComponent, MonthProofsComponent],
+    imports: [LoadingComponent, PageComponent, ButtonComponent, FormsModule, RouterLink, LoadErrorComponent, MonthCompareComponent, MonthProofsComponent],
     template: `
     <section class="page">
       <hydra-button label="Clôtures" icon="back" kind="quiet" link="/clotures" />
@@ -144,7 +145,7 @@ export function asksReason(r: Pick<MonthReview, 'blocks' | 'warnings' | 'canForc
       } @else if (error()) {
         <app-load-error message="Impossible de charger ce mois." (retry)="load()" />
       } @else {
-        <p class="muted"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i> Chargement…</p>
+        <hydra-loading shape="page" />
       }
     </section>
   `,

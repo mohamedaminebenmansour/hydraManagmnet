@@ -8,11 +8,12 @@ import { ErrorComponent } from '@app/shared/ui/error.component';
 import { PageComponent } from '@app/shared/ui/page.component';
 import { MyBox, MyBoxApi } from './my-box.api';
 import { MyBoxCardComponent } from './my-box-card.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /** T68 « Ma caisse » (docs/modules/field/ma-caisse.md): what I hold, what is on its way, what came in and out. Nothing about another box. */
 @Component({
   selector: 'app-my-box',
-  imports: [ButtonComponent, EmptyComponent, ErrorComponent, PageComponent, MyBoxCardComponent],
+  imports: [LoadingComponent, ButtonComponent, EmptyComponent, ErrorComponent, PageComponent, MyBoxCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page title="Ma caisse" sub="L'argent que vous tenez, et chaque entrée ou sortie.">
@@ -23,7 +24,7 @@ import { MyBoxCardComponent } from './my-box-card.component';
         @for (b of list; track b.id) { <app-my-box-card [box]="b" [cashPages]="cashPages" (changed)="load()" /> }
         @empty { <hydra-empty icon="money" text="Aucune caisse n'est à votre nom. Le bureau peut vous en confier une." /> }
       } @else {
-        <p role="status">Chargement…</p>
+        <hydra-loading shape="page" />
       }
     </hydra-page>
   `,

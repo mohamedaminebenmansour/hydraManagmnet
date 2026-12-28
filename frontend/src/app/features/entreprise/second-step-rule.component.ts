@@ -9,6 +9,7 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
 import { StatusComponent, Tone } from '@app/shared/ui/status.component';
 import { PhonesComponent } from './phones.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 const CHOICES: { who: Who; label: string; help: string }[] = [
   { who: 'NOBODY', label: 'Chacun choisit', help: "Personne n'est obligé. Chacun peut l'activer dans « Mon compte »." },
@@ -20,7 +21,7 @@ const DAYS = [0, 7, 14, 30, 60, 90];
 /** T121: « Connexion » of the page Entreprise: who must sign in with a code, and who already does. */
 @Component({
   selector: 'app-second-step-rule',
-  imports: [ButtonComponent, ErrorComponent, FieldComponent, PhonesComponent, StatusComponent],
+  imports: [LoadingComponent, ButtonComponent, ErrorComponent, FieldComponent, PhonesComponent, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (failed()) { <hydra-error text="Impossible de lire le réglage de la connexion." (retry)="load()" /> }
@@ -53,7 +54,7 @@ const DAYS = [0, 7, 14, 30, 60, 90];
         </ul>
       </section>
       @if (mayReset) { <app-phones /> }
-    } @else { <p role="status">Chargement…</p> }
+    } @else { <hydra-loading shape="small" /> }
   `,
   styles: `
     :host { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: var(--hy-5); align-items: start; }

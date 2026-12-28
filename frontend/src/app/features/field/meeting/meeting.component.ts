@@ -18,11 +18,12 @@ import { RESULTS, blockLine, mondayOf, weekSay } from '../week/week-words';
 import { DecideComponent } from './decide.component';
 import { DecisionsComponent } from './decisions.component';
 import { Decision, MeetingApi, MeetingPage } from './meeting.api';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /** T229 « Réunion de chantier » (docs/modules/field/reunion.md): one page, in the order people speak: what was decided, the week, what blocks, the reserves, what we decide now. */
 @Component({
   selector: 'app-meeting',
-  imports: [ButtonComponent, DecideComponent, DecisionsComponent, EmptyComponent, ErrorComponent, FieldComponent, ListRowComponent, PageComponent, StatusComponent],
+  imports: [LoadingComponent, ButtonComponent, DecideComponent, DecisionsComponent, EmptyComponent, ErrorComponent, FieldComponent, ListRowComponent, PageComponent, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page title="Réunion de chantier" sub="Une page pour la réunion. Chaque décision a une personne et une date.">
@@ -53,7 +54,7 @@ import { Decision, MeetingApi, MeetingPage } from './meeting.api';
               } @else { <p>Rien d'écrit pour cette semaine.</p> }
               @for (b of blocks(); track b.id) { <hydra-list-row [icon]="b.icon" [title]="b.title" [detail]="b.detail" [late]="b.late" [link]="b.link" /> }
               <div class="link"><hydra-button kind="quiet" icon="month" label="Ouvrir la semaine" link="/semaine" [params]="{ chantier: p.projectId, semaine: w.week }" /></div>
-            } @else { <p>{{ weekFailed() ? 'La semaine ne se lit pas maintenant.' : 'Chargement…' }}</p> }</section>
+            } @else if (weekFailed()) { <p>La semaine ne se lit pas maintenant.</p> } @else { <hydra-loading shape="small" /> }</section>
 
           @if (p.problems) {
             <section class="card" aria-labelledby="mt-3"><h2 id="mt-3">3. Réserves et problèmes ouverts</h2>
@@ -77,7 +78,7 @@ import { Decision, MeetingApi, MeetingPage } from './meeting.api';
             <p class="read" [class.only]="!p.mayWrite"><b>Présents :</b> {{ present() || '…' }}</p><p class="read notes" [class.only]="!p.mayWrite">{{ notes() }}</p></section>
           <p class="sign">Signatures :</p>
         }
-      } @else { <p role="status">Chargement…</p> }
+      } @else { <hydra-loading shape="page" /> }
     </hydra-page>
   `,
   styleUrl: './meeting.component.scss',

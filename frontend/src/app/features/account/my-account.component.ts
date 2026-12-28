@@ -14,10 +14,11 @@ import { SecondStepComponent } from './second-step.component';
 import { roleVisual, projectRoleVisual, avatarGradient, initials } from '@app/shared/hydra-design';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { PageComponent } from '@app/shared/ui/page.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 @Component({
     selector: 'app-my-account',
-    imports: [PageComponent, ButtonComponent, FormsModule, InputTextModule, DatePickerModule, DialogModule, NoticeChoiceComponent, PasswordFieldComponent, PhoneCodeComponent, PushChoiceComponent, SecondStepComponent],
+    imports: [LoadingComponent, PageComponent, ButtonComponent, FormsModule, InputTextModule, DatePickerModule, DialogModule, NoticeChoiceComponent, PasswordFieldComponent, PhoneCodeComponent, PushChoiceComponent, SecondStepComponent],
     templateUrl: './my-account.component.html',
     styleUrl: './my-account.component.scss'
 })

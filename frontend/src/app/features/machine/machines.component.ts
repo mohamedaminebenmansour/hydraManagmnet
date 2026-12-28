@@ -11,11 +11,12 @@ import { PageComponent } from '@app/shared/ui/page.component';
 import { StatusComponent } from '@app/shared/ui/status.component';
 import { BreakdownPanelComponent } from './breakdown-panel.component';
 import { MachineApi, MachinePage, days, owner } from './machine.api';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /** T171 (EN1 to EN5) « Engins »: the stopped ones first, what is missing, « Réparé ». The one screen of the mechanic: no amount. */
 @Component({
   selector: 'app-machines',
-  imports: [BreakdownPanelComponent, ButtonComponent, ErrorComponent, IconComponent, PageComponent, RouterLink, StatusComponent],
+  imports: [LoadingComponent, BreakdownPanelComponent, ButtonComponent, ErrorComponent, IconComponent, PageComponent, RouterLink, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page title="Engins" [sub]="sub()">
@@ -67,7 +68,7 @@ import { MachineApi, MachinePage, days, owner } from './machine.api';
             } @empty { <li class="empty">{{ p.machines.length ? 'Aucun autre engin.' : 'Aucun engin. Un engin entre dans la liste avec la première fiche du jour qui le nomme.' }}</li> }
           </ul>
         </section>
-      } @else { <p role="status">Chargement…</p> }
+      } @else { <hydra-loading shape="page" /> }
     </hydra-page>
     <app-breakdown-panel [machines]="page()?.machines ?? []" [sites]="page()?.sites ?? []" (changed)="load()" />
   `,

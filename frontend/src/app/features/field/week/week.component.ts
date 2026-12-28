@@ -19,11 +19,12 @@ import { todayInTunis } from '../site-day-words';
 import { WeekApi, WeekPage, WeekResult, WeekTask } from './week.api';
 import { WeekTaskComponent } from './week-task.component';
 import { DAYS, RESULTS, blockLine, byWho, daysSay, hasDay, keptSay, mondayOf, quantitySay, weekName, weekSay } from './week-words';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /** T228, T234, T235 « La semaine » (docs/modules/field/semaine.md): what the chantier promises, what can stop it, what was done. The paper of the Monday meeting. */
 @Component({
   selector: 'app-week',
-  imports: [ArabicComponent, ButtonComponent, EmptyComponent, ErrorComponent, FieldComponent, IconComponent, ListRowComponent, PageComponent, StatusComponent, WeekTaskComponent],
+  imports: [LoadingComponent, ArabicComponent, ButtonComponent, EmptyComponent, ErrorComponent, FieldComponent, IconComponent, ListRowComponent, PageComponent, StatusComponent, WeekTaskComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page title="La semaine" sub="Ce que le chantier va faire, ce qui bloque, ce qui a été fait.">
@@ -84,7 +85,7 @@ import { DAYS, RESULTS, blockLine, byWho, daysSay, hasDay, keptSay, mondayOf, qu
           }
           <app-week-task [page]="p" (saved)="load()" />
         }
-      } @else { <p role="status">Chargement…</p> }
+      } @else { <hydra-loading shape="page" /> }
     </hydra-page>
   `,
   styleUrl: './week.component.scss',

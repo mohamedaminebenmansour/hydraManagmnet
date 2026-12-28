@@ -14,6 +14,7 @@ import {
 } from '@app/core/models/process.model';
 import { AlertComponent } from '@app/shared/ui/alert.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /**
  * ProjectRulesTabComponent — the "Règles" tab on the chantier page.
@@ -22,7 +23,7 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
  */
 @Component({
     selector: 'app-project-rules-tab',
-    imports: [AlertComponent, ButtonComponent, FormsModule, InputTextModule, SelectModule, ToggleSwitchModule, DatePickerModule, LoadErrorComponent],
+    imports: [LoadingComponent, AlertComponent, ButtonComponent, FormsModule, InputTextModule, SelectModule, ToggleSwitchModule, DatePickerModule, LoadErrorComponent],
     templateUrl: './project-rules-tab.component.html',
     styleUrl: './project-rules-tab.component.scss'
 })

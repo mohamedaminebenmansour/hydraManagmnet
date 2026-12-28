@@ -83,4 +83,4 @@
 
   <app-document-picker-dialog [projectId]="f.projectId" kind="FACTURE" [(visible)]="picking" (picked)="link($event)" />
   <app-pay-panel [factureId]="f.id" [(open)]="paying" (paid)="load()" />
-} @else if (!failed()) { <p>Chargement…</p> }
+} @else if (!failed()) { <hydra-loading shape="page" /> }

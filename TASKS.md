@@ -298,7 +298,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T354 | Phone: add the people of a subcontractor who was not there yesterday (`docs/product/ROAD-11.md`, step 11) | claude account2 | done | `feature/road-11-b` |  |
 | T355 | Phone: machines by touch, ours or his (`docs/product/ROAD-11.md`, step 12) | claude account2 | done | `feature/road-11-b` | T354 |
 | T356 | A grey button says why (`docs/product/ROAD-11.md`, step 18) | claude account2 | done | `feature/road-11-c` |  |
-| T357 | One way to wait (`docs/product/ROAD-11.md`, step 21) | — | todo | — |  |
+| T357 | One way to wait (`docs/product/ROAD-11.md`, step 21) | claude account2 | done | `feature/road-11-c` |  |
 | T42 | **Road step 34.** What is missing: before the work of a subcontractor (G0), before the month closes (G7) | claude | done | `feature/what-is-missing-before` | T200 |
 | T66 | **New « Prévision »**: picture of the 13 weeks, minimum and lowest week, a line tried in another week by drag or buttons, nothing stored (`docs/modules/cash/prevision-13-semaines.md` PV11, D186). No migration | claude | done (PR #176) | `claude/project-thread-b5p9kp` | T31, T45 |
 | T67 | **Design study, step 1**: menu that can be narrowed, « Bon de caisse » button on site, right main button for finance, header number (`docs/product/design-study-2026-12/README.md`). Front only. Left: the five pages of the site manager | account2 | done (PR #191) | `feature/design-step-1` | T56, T58, T60 |

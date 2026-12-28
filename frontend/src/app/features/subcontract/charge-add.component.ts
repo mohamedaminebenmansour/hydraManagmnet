@@ -9,6 +9,7 @@ import { PanelComponent } from '@app/shared/ui/panel.component';
 import { StatusComponent } from '@app/shared/ui/status.component';
 import { Candidate, SubcontractApi } from './subcontract.api';
 import { DECISIONS, SOURCES, SOURCE_ICONS, priceMissing, qtyText, readNumber } from './subcontract-words';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /**
  * « Ajouter une déduction » (spec ST6): « pour qui ? » asked from the account. The stock exits of the chantier (those given to this subcontractor
@@ -16,12 +17,12 @@ import { DECISIONS, SOURCES, SOURCE_ICONS, priceMissing, qtyText, readNumber } f
  */
 @Component({
   selector: 'app-charge-add',
-  imports: [ButtonComponent, EmptyComponent, PanelComponent, StatusComponent],
+  imports: [LoadingComponent, ButtonComponent, EmptyComponent, PanelComponent, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-panel title="Ajouter une déduction" [(open)]="open">
       <p class="hint">Ce que vous lui avez fourni, ou payé pour lui. Selon son contrat, la ligne est déduite, offerte, ou reste à décider : HYDRA ne déduit jamais seul.</p>
-      @if (loading()) { <p role="status">Chargement…</p> }
+      @if (loading()) { <hydra-loading shape="small" /> }
       @else if (!list().length) { <hydra-empty icon="empty" text="Aucune sortie de stock, aucun prêt ni aucun paiement de ce chantier à relier." /> }
       <ul class="list">
         @for (c of list(); track c.refId) {

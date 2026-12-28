@@ -9,6 +9,7 @@ import { IconComponent } from '@app/shared/ui/icon.component';
 import { moneyText } from '@app/shared/ui/money.component';
 import { SUPPLY_FROM, SUPPLY_KINDS, SUPPLY_WHO, SupplyApi, SupplyKind, SupplyModel, SupplyPage, SupplyPlace, SupplyTerm, SupplyWho } from './supply.api';
 import { readNumber } from './subcontract-words';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 interface Row { kind: SupplyKind; itemId: string | null; label: string; who: SupplyWho; price: string; unit: string }
 type Level = 'contract' | 'site' | 'company';
@@ -16,7 +17,7 @@ type Level = 'contract' | 'site' | 'company';
 /** T165 (QA-1 to QA-6) « Qui apporte quoi »: six lines, four ready tables, and an article apart when its price is agreed. The same table for the contract, the chantier and the company. */
 @Component({
   selector: 'app-supply-table',
-  imports: [ButtonComponent, ErrorComponent, IconComponent, PickComponent],
+  imports: [LoadingComponent, ButtonComponent, ErrorComponent, IconComponent, PickComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h2>Qui apporte quoi</h2>
@@ -62,7 +63,7 @@ type Level = 'contract' | 'site' | 'company';
           @if (p.own && !p.onPaper) { <hydra-button kind="quiet" icon="redo" [label]="backWord()" [busy]="busy()" (press)="clear()" /> }
         </div>
       }
-    } @else { <p role="status">Chargement…</p> }
+    } @else { <hydra-loading shape="small" /> }
   `,
   styles: `
     :host { display: grid; gap: var(--hy-3); }

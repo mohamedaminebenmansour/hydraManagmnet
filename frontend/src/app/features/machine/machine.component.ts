@@ -13,11 +13,12 @@ import { PageComponent } from '@app/shared/ui/page.component';
 import { StatusComponent } from '@app/shared/ui/status.component';
 import { BreakdownPanelComponent } from './breakdown-panel.component';
 import { MachineApi, MachineDay, MachineExpense, MachineYear, WHAT, days, ended, owner } from './machine.api';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /** T171: one machine, one year: hours, driver of the day, litres, breakdowns, and what it cost for who may see it. */
 @Component({
   selector: 'app-machine',
-  imports: [BreakdownPanelComponent, ButtonComponent, ErrorComponent, HistoryComponent, PageComponent, RouterLink, StatusComponent],
+  imports: [LoadingComponent, BreakdownPanelComponent, ButtonComponent, ErrorComponent, HistoryComponent, PageComponent, RouterLink, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (failed()) { <hydra-error text="Impossible d'ouvrir cet engin." (retry)="load()" /> }
@@ -72,7 +73,7 @@ import { MachineApi, MachineDay, MachineExpense, MachineYear, WHAT, days, ended,
         <hydra-history kind="MACHINE" [id]="o.machine.id" [mark]="o" />
       </hydra-page>
       <app-breakdown-panel [machines]="[o.machine]" [sites]="o.sites" (changed)="load()" />
-    } @else { <p role="status">Chargement…</p> }
+    } @else { <hydra-loading shape="page" /> }
   `,
   styles: `
     section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hy-2); justify-items: start; margin: 0 0 var(--hy-4); padding: var(--hy-4); border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); background: var(--hy-surface); }

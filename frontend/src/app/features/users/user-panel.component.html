@@ -97,7 +97,7 @@
       @if (tab() === 'activite') {
         <div class="activity">
           @if (activityLoading()) {
-            <p class="loading">Chargement…</p>
+            <hydra-loading shape="small" />
           } @else if (activity().length === 0) {
             <p class="empty">Aucune activité récente.</p>
           } @else {

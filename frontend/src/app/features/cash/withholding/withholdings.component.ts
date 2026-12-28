@@ -15,13 +15,14 @@ import { ReceivedCertificatesComponent } from './received-certificates.component
 import { StateDebtComponent } from './state-debt.component';
 import { ClientBoard, Register, WithholdingApi } from './withholding.api';
 import { dayText, monthText } from './withholding-words';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 const PAGE = '/tresorerie/retenues';
 
 /** « Retenues à la source » (docs/modules/cash/retenue-a-la-source.md): what we owe the State, and the papers to give and to receive. */
 @Component({
   selector: 'app-withholdings',
-  imports: [ErrorComponent, GivenCertificatesComponent, PageComponent, ReceivedCertificatesComponent, StateDebtComponent, TabsComponent],
+  imports: [LoadingComponent, ErrorComponent, GivenCertificatesComponent, PageComponent, ReceivedCertificatesComponent, StateDebtComponent, TabsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page title="Retenues à la source" sub="L'impôt gardé sur les paiements : à verser à l'État, avec une attestation pour chaque fournisseur.">
@@ -34,7 +35,7 @@ const PAGE = '/tresorerie/retenues';
         } @else if (register(); as r) {
           @if (tab() === 'donner') { <app-given-certificates [lines]="r.lines" [wrong]="r.wrong" [query]="query()" [canWrite]="canWrite" [exporting]="exporting()" (queryChange)="go($event)" (exportClick)="exportExcel()" (changed)="load()" /> }
           @else { <app-state-debt [months]="r.months" [canWrite]="canWrite" (changed)="load()" /> }
-        } @else { <p role="status">Chargement…</p> }
+        } @else { <hydra-loading shape="page" /> }
       </div>
     </hydra-page>
   `,

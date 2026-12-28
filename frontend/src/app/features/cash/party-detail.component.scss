@@ -14,11 +14,6 @@
   i.pi-angle-right { font-size: var(--hy-text-s); color: var(--hy-ink-2); }
 }
 
-.pd-loading {
-  text-align: center; padding: 50px;
-  i { font-size: 30px; color: var(--hy-brand); }
-}
-
 /* HERO */
 .pd-hero {
   display: grid;
@@ -78,7 +73,7 @@
   }
 }
 
-.pdm-loading, .pdm-empty {
+.pdm-empty {
   text-align: center; padding: 30px;
   background: var(--hy-ground); border: 1px dashed var(--hy-line);
   border-radius: var(--hy-r-l);

@@ -20,12 +20,13 @@ import { ProjectFolder } from '@app/core/models/project.model';
 import { roleVisual, avatarGradient, initials } from '@app/shared/hydra-design';
 import { LoadErrorComponent } from '@app/shared/load-error.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 const D = [false, false, false, false, false];
 
 @Component({
     selector: 'app-folder-access-dialog',
-    imports: [ButtonComponent, FormsModule, DialogModule, InputTextModule, TagModule, TooltipModule, ChipModule, BadgeModule, LoadErrorComponent],
+    imports: [LoadingComponent, ButtonComponent, FormsModule, DialogModule, InputTextModule, TagModule, TooltipModule, ChipModule, BadgeModule, LoadErrorComponent],
     templateUrl: './folder-access-dialog.component.html',
     styleUrl: './folder-access-dialog.component.scss'
 })

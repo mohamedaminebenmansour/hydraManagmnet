@@ -16,6 +16,7 @@ import { BatchApi, BatchDetail, BatchLine, Change } from './batch.api';
 import { BatchLinesComponent } from './batch-lines.component';
 import { REFILL_LOOK, STATUS_LOOK, afterRefill, day } from './batch-words';
 import { BatchLineDialogComponent } from './line-dialog.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /**
  * T25 one relevé (docs/modules/cash/caisse-chantier.md §4.2): the tickets of one box (or of one person's advance) checked together,
@@ -23,7 +24,7 @@ import { BatchLineDialogComponent } from './line-dialog.component';
  */
 @Component({
   selector: 'app-cash-batch',
-  imports: [HistoryComponent, BatchLineDialogComponent, BatchLinesComponent, ButtonComponent, ErrorComponent, FieldComponent, IconComponent, MoneyComponent,
+  imports: [LoadingComponent, HistoryComponent, BatchLineDialogComponent, BatchLinesComponent, ButtonComponent, ErrorComponent, FieldComponent, IconComponent, MoneyComponent,
     PageComponent, PanelComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -124,7 +125,7 @@ import { BatchLineDialogComponent } from './line-dialog.component';
         </div>
 
         <app-batch-line-dialog [batchId]="d.head.id" [cap]="d.cap" [natures]="d.natures" (saved)="d$.set($event)" />
-      } @else { <p role="status">Chargement…</p> }
+      } @else { <hydra-loading shape="page" /> }
     </hydra-page>
 
     <hydra-panel title="Valider le relevé" [(open)]="validateOpen">

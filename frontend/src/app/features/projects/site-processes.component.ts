@@ -9,6 +9,7 @@ import { EmptyComponent } from '@app/shared/ui/empty.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
 import { ListRowComponent } from '@app/shared/ui/list-row.component';
 import { ProjectRoleAssigneesComponent } from './project-role-assignees.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 const ORDER: Record<string, number> = { REJECTED: 0, RUNNING: 1, PENDING: 1 };
 const rank = (p: MyTask) => ORDER[p.status] ?? 2;
@@ -25,7 +26,7 @@ export function processDetail(p: MyTask): string {
 /** Tab « Processus » of a chantier: the refused ones first, then those that wait; the finished ones on demand. */
 @Component({
   selector: 'app-site-processes',
-  imports: [ButtonComponent, EmptyComponent, ErrorComponent, ListRowComponent, ProjectRoleAssigneesComponent],
+  imports: [LoadingComponent, ButtonComponent, EmptyComponent, ErrorComponent, ListRowComponent, ProjectRoleAssigneesComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stack">
@@ -37,7 +38,7 @@ export function processDetail(p: MyTask): string {
           } @empty { <hydra-empty icon="ok" text="Aucun processus en cours sur ce chantier." /> }
         </div>
         @if (finished() && !old()) { <div><hydra-button [label]="'Voir aussi les terminés (' + finished() + ')'" icon="history" kind="quiet" (press)="old.set(true)" /></div> }
-      } @else { <p role="status">Chargement…</p> }
+      } @else { <hydra-loading shape="small" /> }
       <app-project-role-assignees [projectId]="siteId()" />
     </div>
   `,

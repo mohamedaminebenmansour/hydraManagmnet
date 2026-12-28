@@ -12,6 +12,7 @@ import { ErrorComponent } from '@app/shared/ui/error.component';
 import { ListRowComponent } from '@app/shared/ui/list-row.component';
 import { PageComponent } from '@app/shared/ui/page.component';
 import { StatusComponent } from '@app/shared/ui/status.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /**
  * « Processus »: the approval circuits. T34: whoever may not manage models reads only the active ones
@@ -20,7 +21,7 @@ import { StatusComponent } from '@app/shared/ui/status.component';
 @Component({
   selector: 'app-process-hub',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PageComponent, ButtonComponent, ListRowComponent, StatusComponent, EmptyComponent, ErrorComponent],
+  imports: [LoadingComponent, PageComponent, ButtonComponent, ListRowComponent, StatusComponent, EmptyComponent, ErrorComponent],
   template: `
     <hydra-page title="Processus" sub="Les circuits d'approbation : paiement, achat, sous-traitance, réception">
       @if (canBuild) {
@@ -48,7 +49,7 @@ import { StatusComponent } from '@app/shared/ui/status.component';
 
       <h2>Modèles</h2>
       @if (loading()) {
-        <p class="wait">Chargement…</p>
+        <hydra-loading shape="page" />
       } @else if (failed()) {
         <hydra-error text="Impossible de charger les processus." (retry)="load()" />
       } @else if (!templates().length) {

@@ -13,7 +13,8 @@ There is no list of exceptions: what exists on the base branch is accepted, noth
   6. PrimeNG after 21, PrimeIcons after 7, its themes after 2: they are no longer free (T138, D261);
   7. a button that shows only a sign and has no name: a screen reader says « button », and nobody can learn it (T138);
   8. one more plain box for a number with decimals: `type="number"` turned 2.5 into 5. HYDRA has hydra-number-input and hydra-money-input (T312);
-  9. more grey buttons that do not say why: `why` on hydra-button (T356). Busy and next/previous page buttons are not counted.
+  9. more grey buttons that do not say why: `why` on hydra-button (T356). Busy and next/previous page buttons are not counted;
+ 10. a circle or a « Chargement… » made by hand in a page: hydra-loading is the one way to wait (T357).
 """
 import json
 import re
@@ -109,6 +110,9 @@ def raw_numbers(text):
     return sum(bool(DECIMAL.search(a)) and 'inputmode="numeric"' not in a for a in BOX.findall(text))
 
 
+HAND_WAIT = re.compile(r"<[a-z][^<>]*>[^<>{]*(<i[^>]*></i> *)?Chargement[^<{]*…|'Chargement[^']*…' *}}|pi-spin ")
+
+
 def silent_grey(text):
     """How many hydra-button of a template can be grey without a word that says why."""
     n = 0
@@ -136,6 +140,7 @@ def measure(rev):
             "nameless": {p: n for p in files_with(rev, "<(p-)?button") if (n := nameless(git("show", rev + ":" + p)))},
             "numbers": {p: n for p in files_with(rev, "<input", SCREENS) if (n := raw_numbers(git("show", rev + ":" + p)))},
             "grey": {p: n for p in files_with(rev, "<hydra-button", SCREENS) if (n := silent_grey(git("show", rev + ":" + p)))},
+            "waits": total(lines(rev, "Chargement|pi-spin ", SCREENS), lambda t: len(HAND_WAIT.findall(t))),
             "paid": not_free(git("show", rev + ":frontend/package.json"))}
 
 
@@ -155,7 +160,8 @@ def judge(before, now):
     for key, words in (("pieces", "pièces PrimeNG utilisées directement dans les écrans. Utilisez celles de shared/ui et shared/forms : "
                                   + ", ".join(f"{k} → {v}" for k, v in OWN.items())),
                        ("sizes", "tailles fixes (texte, espaces, coins) dans les écrans. Utilisez les variables de frontend/src/styles/_tokens.scss"),
-                       ("grey", "boutons gris qui ne disent pas pourquoi. Écrivez ce qu'il faut faire : why=\"Écrivez le motif.\" sur hydra-button (T356)")):
+                       ("grey", "boutons gris qui ne disent pas pourquoi. Écrivez ce qu'il faut faire : why=\"Écrivez le motif.\" sur hydra-button (T356)"),
+                       ("waits", "attentes faites à la main. Utilisez <hydra-loading /> : liste, shape=\"page\" ou shape=\"small\" (T357)")):
         before.setdefault(key, {}), now.setdefault(key, {})
         a, b = sum(before[key].values()), sum(now[key].values())
         if b > a:
@@ -172,7 +178,7 @@ def main():
     for key, words in (("pairs", "Modules liés dans les deux sens"), ("sql", "Contrôleurs qui lisent la base"),
                        ("pieces", "Pièces PrimeNG remplaçables dans les écrans"), ("sizes", "Tailles fixes dans les écrans"),
                        ("nameless", "Boutons avec un signe et sans nom"), ("numbers", "Cases simples pour un nombre à virgule"),
-                       ("grey", "Boutons gris sans raison")):
+                       ("grey", "Boutons gris sans raison"), ("waits", "Attentes faites à la main")):
         a, b = (sum(m[key].values()) if isinstance(m[key], dict) else len(m[key]) for m in (before, now))
         print(f"{words} : {b}, {a} avant.")
     problems = judge(before, now)

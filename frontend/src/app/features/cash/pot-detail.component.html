@@ -8,7 +8,7 @@
   </nav>
 
   @if (loading()) {
-    <div class="pd-loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
+    <hydra-loading shape="page" />
   } @else {
     @let p = pot();
     @if (p) {
@@ -62,7 +62,7 @@
       </header>
 
       @if (operations.loading()) {
-        <div class="pdm-loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
+        <hydra-loading shape="page" />
       } @else if (operations.failed() && !operations.rows().length) {
         <app-load-error message="Les opérations n'ont pas pu être lues." (retry)="operations.load()" />
       } @else if (operations.rows().length === 0) {

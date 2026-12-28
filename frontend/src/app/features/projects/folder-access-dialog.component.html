@@ -10,7 +10,7 @@
   <ng-template pTemplate="content">
     <div class="fa-panel">
       @if (loading() && !saveError()) {
-        <div class="fa-loading"><i class="pi pi-spin pi-spinner"></i> Chargement des accès…</div>
+        <hydra-loading shape="small" text="Chargement des accès…" />
       }
       @if (saveError()) {
         <div class="fa-error">{{ saveError() }}</div>

@@ -9,20 +9,21 @@ import { StatusComponent, Tone } from '@app/shared/ui/status.component';
 import { Compared, Quote, QuoteApi, QuoteState, quoteLook } from './quote.api';
 import { QuoteFormComponent } from './quote-form.component';
 import { QuoteSheetComponent } from './quote-sheet.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 const TONES: Record<QuoteState, Tone> = { DRAFT: 'wait', CHECKED: 'ok', REPLACED: 'off', CANCELLED: 'off' };
 
 /** A quote (T135): the form while it is a draft, the sheet once it is checked. `?besoin=` starts a new one from a need. */
 @Component({
   selector: 'app-quote',
-  imports: [ErrorComponent, PageComponent, QuoteFormComponent, QuoteSheetComponent, StatusComponent],
+  imports: [LoadingComponent, ErrorComponent, PageComponent, QuoteFormComponent, QuoteSheetComponent, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(window:beforeunload)': 'dirty() && $event.preventDefault()' },
   template: `
     <hydra-page [title]="title()" [sub]="writes() ? 'Recopiez le papier du fournisseur. Rien n\\'est comparé avant « Vérifier ».' : ''">
       @if (quote(); as q) { <hydra-status action [tone]="tones[q.state]" [label]="look(q.state).label" /> }
       @if (failed()) { <hydra-error text="Impossible de lire ce devis." (retry)="again()" /> }
-      @else if (!ready()) { <p role="status">Chargement…</p> }
+      @else if (!ready()) { <hydra-loading shape="page" /> }
       @else if (writes()) { <app-quote-form [quote]="quote()" [need]="need()" (saved)="done($event)" /> }
       @else if (quote(); as q) { <app-quote-sheet [quote]="q" (changed)="quote.set($event)" /> }
     </hydra-page>

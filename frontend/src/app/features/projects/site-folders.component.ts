@@ -12,11 +12,12 @@ import { EmptyComponent } from '@app/shared/ui/empty.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
 import { ListRowComponent } from '@app/shared/ui/list-row.component';
 import { FolderAccessDialogComponent } from './folder-access-dialog.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /** Tab « Dossiers » of a chantier: the main folders; the sub-folders are inside. Who manages the chantier also sets who may open each one. */
 @Component({
   selector: 'app-site-folders',
-  imports: [ButtonComponent, EmptyComponent, ErrorComponent, FolderAccessDialogComponent, ListRowComponent],
+  imports: [LoadingComponent, ButtonComponent, EmptyComponent, ErrorComponent, FolderAccessDialogComponent, ListRowComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (failed()) { <hydra-error text="Impossible de lire les dossiers du chantier." (retry)="load()" /> }
@@ -29,7 +30,7 @@ import { FolderAccessDialogComponent } from './folder-access-dialog.component';
           </div>
         } @empty { <hydra-empty icon="folder" text="Aucun dossier dans ce chantier." /> }
       </div>
-    } @else { <p role="status">Chargement…</p> }
+    } @else { <hydra-loading shape="small" /> }
     @if (target(); as f) {
       <app-folder-access-dialog [visible]="open()" (visibleChange)="open.set($event)" [projectId]="siteId()" [folder]="f" (saved)="open.set(false); target.set(null); loadRules()" />
     }

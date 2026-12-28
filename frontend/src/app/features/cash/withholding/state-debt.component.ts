@@ -12,11 +12,12 @@ import { PanelComponent } from '@app/shared/ui/panel.component';
 import { StatusComponent, Tone } from '@app/shared/ui/status.component';
 import { Candidate, DebtMonth, Settlement, WithholdingApi } from './withholding.api';
 import { dayText, monthText } from './withholding-words';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /** « À verser à l'État » (RS10): one card per month; nobody types the debt. The payment to the State is a payment like the others, linked here to its month. */
 @Component({
   selector: 'app-state-debt',
-  imports: [ButtonComponent, EmptyComponent, FieldComponent, MoneyComponent, MoneyInputComponent, PanelComponent, RouterLink, StatusComponent],
+  imports: [LoadingComponent, ButtonComponent, EmptyComponent, FieldComponent, MoneyComponent, MoneyInputComponent, PanelComponent, RouterLink, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ul class="months">
@@ -58,7 +59,7 @@ import { dayText, monthText } from './withholding-words';
             @if (picked()) {
               <hydra-field label="Part de la retenue" for="wd-part"><hydra-money-input inputId="wd-part" [value]="amount()" (valueChange)="amount.set($event)" /></hydra-field>
             }
-          } @else { <p role="status">Chargement…</p> }
+          } @else { <hydra-loading shape="small" /> }
         </div>
       }
       <hydra-button foot kind="main" icon="ok" label="Lier ce paiement" [busy]="busy()" [disabled]="!picked() || !amount()" why="Choisissez un paiement et sa part." (press)="settle()" />

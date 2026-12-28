@@ -12,6 +12,7 @@ import { ErrorComponent } from '@app/shared/ui/error.component';
 import { moneyText } from '@app/shared/ui/money.component';
 import { ArticleGapsComponent, QuantitiesApi, QuantityPage, QuantityRow } from './article-gaps.component';
 import { qtyText } from './article-hand.api';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 const PAGE = 40;
 
@@ -25,7 +26,7 @@ export function rowStates(r: QuantityRow): string[] {
 /** T158 (docs/modules/project/quantites.md) « Quantités »: bordereau, done, due to the subcontractors and billed to the client, with each gap in words. It only reads. */
 @Component({
   selector: 'app-quantities',
-  imports: [ArticleGapsComponent, ButtonComponent, ErrorComponent, FilterBarComponent, RouterLink],
+  imports: [LoadingComponent, ArticleGapsComponent, ButtonComponent, ErrorComponent, FilterBarComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (failed()) { <hydra-error [text]="failed()" (retry)="load()" /> }
@@ -61,7 +62,7 @@ export function rowStates(r: QuantityRow): string[] {
           </dl>
         }
       }
-    } @else { <p role="status">Chargement…</p> }
+    } @else { <hydra-loading shape="small" /> }
   `,
   styles: `
     :host { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hy-4); }

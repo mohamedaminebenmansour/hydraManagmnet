@@ -16,11 +16,12 @@ import { moneyText } from '@app/shared/ui/money.component';
 import { StatusComponent } from '@app/shared/ui/status.component';
 import { Proofs, SubcontractApi } from './subcontract.api';
 import { readNumber } from './subcontract-words';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /** « Contrat » (docs/modules/subcontract/contrat-signe.md SG1–SG5): signed or not, the buyer's approval, the clauses, who is paid, the price against the client's. */
 @Component({
   selector: 'app-contract-proofs',
-  imports: [ButtonComponent, ControlPointsComponent, DateInputComponent, DocumentFileActionsComponent, ErrorComponent, FieldComponent, PickComponent, ReasonButtonComponent, StatusComponent],
+  imports: [LoadingComponent, ButtonComponent, ControlPointsComponent, DateInputComponent, DocumentFileActionsComponent, ErrorComponent, FieldComponent, PickComponent, ReasonButtonComponent, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (failed()) { <hydra-error text="Impossible de lire les papiers du contrat." (retry)="load()" /> }
@@ -95,7 +96,7 @@ import { readNumber } from './subcontract-words';
         <p class="hint">Comparé seulement pour les lignes reliées à un article du bordereau, dans la même unité.</p>
       </section>
       @if (p.canWrite) { <div><hydra-button icon="ok" label="Enregistrer" [busy]="busy()" [disabled]="!dirty()" why="Rien n'a changé." (press)="save()" /></div> }
-    } @else { <p role="status">Chargement…</p> }
+    } @else { <hydra-loading shape="small" /> }
   `,
   styles: `
     :host { display: grid; gap: var(--hy-5); max-width: 860px; }

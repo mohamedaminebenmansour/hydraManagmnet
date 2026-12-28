@@ -19,11 +19,12 @@ import { CLOCK_TONE, ORDERS, STOP_STATES, clockText, clockWhy, days, orderEffect
 import { OrderFormComponent } from './order-form.component';
 import { StopFormComponent } from './stop-form.component';
 import { StopPanelComponent } from './stop-panel.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /** T94, tab « Délai » of a market: the end of the contract first, then the papers that made it, then the stops. */
 @Component({
   selector: 'app-delay-tab',
-  imports: [ButtonComponent, CardFormComponent, DateInputComponent, ErrorComponent, FieldComponent, IconComponent, OrderFormComponent, PanelComponent, StatusComponent, StopFormComponent, StopPanelComponent, RouterLink],
+  imports: [LoadingComponent, ButtonComponent, CardFormComponent, DateInputComponent, ErrorComponent, FieldComponent, IconComponent, OrderFormComponent, PanelComponent, StatusComponent, StopFormComponent, StopPanelComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './delay-tab.component.html',
   styleUrl: './delay-tab.component.scss',

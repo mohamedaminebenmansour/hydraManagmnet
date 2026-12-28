@@ -9,11 +9,12 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { CatalogueApi, ItemDraft, ItemFormData, ItemPreview, ItemSheet, OtherItem, Trait, UNITS } from './catalogue.api';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /** An article: its family, then only the characteristics of that family. HYDRA writes the name and the code, and says when it exists already (CA1, CA5). */
 @Component({
   selector: 'app-item-form',
-  imports: [ButtonComponent, ErrorComponent, FieldComponent, IconComponent, NumberInputComponent, PickComponent],
+  imports: [LoadingComponent, ButtonComponent, ErrorComponent, FieldComponent, IconComponent, NumberInputComponent, PickComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (unread()) { <hydra-error text="Impossible de lire les familles d'articles." (retry)="read()" /> }
@@ -76,7 +77,7 @@ import { CatalogueApi, ItemDraft, ItemFormData, ItemPreview, ItemSheet, OtherIte
           <hydra-button label="Annuler" (press)="cancelled.emit()" />
         </div>
       }
-    } @else { <p role="status">Chargement…</p> }
+    } @else { <hydra-loading shape="small" /> }
   `,
   styles: `
     :host { display: grid; gap: var(--hy-4); min-width: 0; }

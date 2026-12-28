@@ -9,6 +9,7 @@ import { PartyDuplicateGroup } from '@app/core/models/cash.model';
 import { EmptyStateComponent } from '@app/shared/empty-state.component';
 import { LoadErrorComponent } from '@app/shared/load-error.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /**
  * F4 (CEN-01) — « Doublons probables » (owner only). Each group: choose the record to keep, give a reason,
@@ -17,12 +18,12 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
  */
 @Component({
     selector: 'app-party-merge-dialog',
-    imports: [ButtonComponent, FormsModule, KeyValuePipe, DialogModule, InputTextModule, EmptyStateComponent, LoadErrorComponent],
+    imports: [LoadingComponent, ButtonComponent, FormsModule, KeyValuePipe, DialogModule, InputTextModule, EmptyStateComponent, LoadErrorComponent],
     template: `
     <p-dialog header="Doublons probables" [visible]="visible" (visibleChange)="visibleChange.emit($event)"
               [modal]="true" [style]="{ width: '640px' }" (onShow)="load()">
       @if (loading()) {
-        <div class="state"><i class="pi pi-spin pi-spinner"></i> Recherche des doublons…</div>
+        <hydra-loading shape="small" text="Recherche des doublons…" />
       } @else if (error()) {
         <app-load-error message="Impossible de chercher les doublons." (retry)="load()" />
       } @else if (!groups().length) {

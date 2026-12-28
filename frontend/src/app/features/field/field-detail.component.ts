@@ -17,12 +17,13 @@ import { serverMessage } from '@app/core/services/bank.service';
 import { ReasonButtonComponent } from '@app/shared/forms/reason-button.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { PageComponent } from '@app/shared/ui/page.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /** V1.8 (D148) — one entry: the paper on the left, the decision on the right, so nobody types from memory. */
 @Component({
     selector: 'app-field-detail',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [PageComponent, ButtonComponent, ReasonButtonComponent, EntryMediaComponent, HistoryComponent, RouterLink, LoadErrorComponent, FieldDecisionComponent, FieldEntryDialogComponent, DossierLinkComponent, HeldByComponent],
+    imports: [LoadingComponent, PageComponent, ButtonComponent, ReasonButtonComponent, EntryMediaComponent, HistoryComponent, RouterLink, LoadErrorComponent, FieldDecisionComponent, FieldEntryDialogComponent, DossierLinkComponent, HeldByComponent],
     template: `
         @if (data(); as d) {
       @let e = d.entry;
@@ -89,7 +90,7 @@ import { PageComponent } from '@app/shared/ui/page.component';
     } @else if (error()) {
       <app-load-error (retry)="load()" />
     } @else {
-      <p><i class="pi pi-spin pi-spinner" aria-hidden="true"></i> Chargement…</p>
+      <hydra-loading shape="page" />
     }
   `,
     styles: [`

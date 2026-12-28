@@ -21,6 +21,7 @@ import { balanceText,
   movementTypeVisual, movementStatusVisual, movementPending, potDirection, potTypeVisual, isBox } from '@app/core/models/cash.model';
 import { HistoryComponent } from '@app/shared/history/history.component';
 import { StartMarkComponent } from '@app/features/depart/start-mark.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /**
  * PotDetailComponent — /tresorerie/caisses/:potId
@@ -30,7 +31,7 @@ import { StartMarkComponent } from '@app/features/depart/start-mark.component';
  */
 @Component({
     selector: 'app-pot-detail',
-    imports: [ButtonComponent, LoadErrorComponent, StartMarkComponent, HistoryComponent, RouterLink, FormsModule, DatePickerModule, TooltipModule, PotLedgerPanelComponent, CashBoxCardComponent, BankAccountCardComponent],
+    imports: [LoadingComponent, ButtonComponent, LoadErrorComponent, StartMarkComponent, HistoryComponent, RouterLink, FormsModule, DatePickerModule, TooltipModule, PotLedgerPanelComponent, CashBoxCardComponent, BankAccountCardComponent],
     styleUrl: './pot-detail.component.scss',
     templateUrl: './pot-detail.component.html'
 })

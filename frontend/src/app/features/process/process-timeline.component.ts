@@ -12,14 +12,15 @@ import {
 } from '@app/shared/process-visual';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { PageComponent } from '@app/shared/ui/page.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 @Component({
     selector: 'app-process-timeline',
-    imports: [PageComponent, ButtonComponent, Textarea, FormsModule, DatePipe],
+    imports: [LoadingComponent, PageComponent, ButtonComponent, Textarea, FormsModule, DatePipe],
     styleUrl: './process-timeline.component.scss',
     template: `
     @if (loading()) {
-      <div class="tl-loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
+      <hydra-loading shape="page" />
     } @else {
       @let inst = timeline();
       @if (inst) {

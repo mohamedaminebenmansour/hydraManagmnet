@@ -10,11 +10,12 @@ import { EmptyStateComponent } from '@app/shared/empty-state.component';
 import { LoadErrorComponent } from '@app/shared/load-error.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { PageComponent } from '@app/shared/ui/page.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /** Owner-only "Journal des événements": business events (GET /api/events), newest first. */
 @Component({
     selector: 'app-events',
-    imports: [PageComponent, ButtonComponent, DatePipe, FormsModule, RouterLink, SelectModule, DatePickerModule,
+    imports: [LoadingComponent, PageComponent, ButtonComponent, DatePipe, FormsModule, RouterLink, SelectModule, DatePickerModule,
         EmptyStateComponent, LoadErrorComponent],
     template: `
     <hydra-page title="Journal des événements" sub="Ce qui s'est passé dans l'entreprise : paiements, réceptions, factures, documents…" />
@@ -34,7 +35,7 @@ import { PageComponent } from '@app/shared/ui/page.component';
     </div>
 
     @if (loading()) {
-      <div class="ev-loading"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i> Chargement…</div>
+      <hydra-loading shape="page" />
     } @else if (loadError()) {
       <app-load-error message="Impossible de charger le journal des événements." (retry)="load(page())" />
     } @else if (!events().length) {
@@ -74,7 +75,6 @@ import { PageComponent } from '@app/shared/ui/page.component';
     styles: [`
     .ev-filters { display: flex; flex-wrap: wrap; gap: var(--hy-2); align-items: center; margin-bottom: var(--hy-4); }
     :host ::ng-deep .ev-f { min-width: 200px; }
-    .ev-loading { color: var(--hy-ink-2); padding: 30px; text-align: center; }
     .ev-table { background: var(--hy-surface); border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); overflow: hidden; }
     .ev-row { display: grid; grid-template-columns: 140px 1.3fr 1fr 1.2fr 1fr; gap: 10px;
       padding: 10px 14px; border-bottom: 1px solid var(--hy-line); align-items: center; font-size: var(--hy-text); }

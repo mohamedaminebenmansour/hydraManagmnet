@@ -8,6 +8,7 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
 import { qtyText } from '../invoice/match.api';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 interface Choice { id: string; label: string; unit: string }
 interface Row {
@@ -18,7 +19,7 @@ interface Row {
 /** How much of each stock item the chantier needs (OC4): a quantity, or so much for one unit of an article of the bordereau. An avenant then changes the need by itself. */
 @Component({
   selector: 'app-item-needs',
-  imports: [ButtonComponent, ErrorComponent, FieldComponent, PanelComponent, PickComponent],
+  imports: [LoadingComponent, ButtonComponent, ErrorComponent, FieldComponent, PanelComponent, PickComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-panel [title]="'Besoins du chantier ' + name()" [(open)]="open" [dirty]="!!typed()">
@@ -39,7 +40,7 @@ interface Row {
           <hydra-field label="Pour un article du bordereau" for="in-art" [optional]="true" help="Vide : vous écrivez la quantité totale.">
             <hydra-pick inputId="in-art" [options]="articles()" [chosen]="article()?.label ?? ''" (picked)="article.set(find(p.articles, $event?.id))" /></hydra-field>
           <hydra-field [label]="ask()" for="in-qty"><input #q id="in-qty" class="hy-input" inputmode="decimal" [value]="typed()" (input)="typed.set(q.value)" /></hydra-field>
-        } @else { <p role="status">Chargement…</p> }
+        } @else { <hydra-loading shape="small" /> }
       </div>
       <hydra-button foot kind="main" icon="add" label="Ajouter ce besoin" [busy]="busy()" [disabled]="!item() || !(amount() > 0)" why="Choisissez l'article et la quantité." (press)="add()" />
     </hydra-panel>

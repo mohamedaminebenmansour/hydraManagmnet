@@ -16,6 +16,7 @@ import { PageComponent } from '@app/shared/ui/page.component';
 import { StatusComponent } from '@app/shared/ui/status.component';
 import { MoneyRequest, RequestApi } from './request.api';
 import { answerLook } from './request-words';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /** What the person chose for one request; nothing typed = the amount asked, from the usual account. */
 interface Choice { from: string; amount: number | null }
@@ -26,7 +27,7 @@ interface Choice { from: string; amount: number | null }
  */
 @Component({
   selector: 'app-money-requests',
-  imports: [ButtonComponent, ControlPointsComponent, DatePipe, EmptyComponent, ErrorComponent, MoneyComponent, MoneyInputComponent, PageComponent, RefusalComponent, RouterLink, StatusComponent],
+  imports: [LoadingComponent, ButtonComponent, ControlPointsComponent, DatePipe, EmptyComponent, ErrorComponent, MoneyComponent, MoneyInputComponent, PageComponent, RefusalComponent, RouterLink, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page title="Demandes d'argent" sub="Le chantier demande depuis son téléphone. Votre réponse y revient.">
@@ -73,7 +74,7 @@ interface Choice { from: string; amount: number | null }
             }
           </ul>
         }
-      } @else { <p role="status">Chargement…</p> }
+      } @else { <hydra-loading shape="page" /> }
     </hydra-page>
   `,
   styles: `

@@ -5,7 +5,7 @@
     <p class="hint">Pour chaque rôle, choisissez la personne responsable et un remplaçant.
       Le remplaçant agit quand la personne principale est absente.</p>
     @if (loadingRoles()) {
-      <div class="loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
+      <hydra-loading shape="small" />
     } @else if (roles().length === 0) {
       <p class="empty">Aucun rôle défini pour ce chantier.</p>
     } @else {
@@ -74,7 +74,7 @@
     @if (rulesError()) {
       <app-load-error message="Impossible de charger les règles du chantier." (retry)="loadRules()" />
     } @else if (loadingRules()) {
-      <div class="loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
+      <hydra-loading shape="small" />
     } @else if (ruleConfigs.length === 0) {
       <p class="empty">Aucune règle d'entreprise disponible.</p>
     } @else {
@@ -104,7 +104,7 @@
   <div class="block">
     <h3><i class="pi pi-clock"></i> En attente</h3>
     @if (loadingPending()) {
-      <div class="loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
+      <hydra-loading shape="small" />
     } @else if (pendingError()) {
       <app-load-error message="Impossible de charger les approbations en attente." (retry)="loadPending()" />
     } @else if (pending().length === 0) {

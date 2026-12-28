@@ -19,11 +19,12 @@ import { PanelComponent } from '@app/shared/ui/panel.component';
 import { StatusComponent } from '@app/shared/ui/status.component';
 import { CatalogueApi, ItemSheet, OtherItem } from './catalogue.api';
 import { ItemFormComponent } from './item-form.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /** One article (T136): what it is, our code, what the suppliers call it. New, read or corrected on the same page. */
 @Component({
   selector: 'app-item',
-  imports: [ButtonComponent, ErrorComponent, HistoryComponent, IconComponent, ItemFormComponent, PageComponent, PanelComponent, StatusComponent],
+  imports: [LoadingComponent, ButtonComponent, ErrorComponent, HistoryComponent, IconComponent, ItemFormComponent, PageComponent, PanelComponent, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(window:beforeunload)': 'dirty() && $event.preventDefault()' },
   template: `
@@ -88,7 +89,7 @@ import { ItemFormComponent } from './item-form.component';
         <hydra-button foot kind="main" icon="approve" label="Changer" [busy]="busy()" [disabled]="code().trim().length < 2" why="Écrivez au moins 2 lettres." (press)="act(api.code(i.id, code()), 'Code changé')" />
       </hydra-panel>
       <hydra-panel [title]="'Historique : ' + i.name" [(open)]="history"><hydra-history kind="ITEM" [id]="i.id" [open]="history()" /></hydra-panel>
-    } @else { <p role="status">Chargement…</p> }
+    } @else { <hydra-loading shape="page" /> }
   `,
   styles: `
     .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hy-4); max-width: 900px; }

@@ -18,6 +18,7 @@ import { DayRowsComponent } from './day-rows.component';
 import { DayStart, NewDay, SiteDayApi, WHOLE } from './site-day.api';
 import { DraftRow, DraftWork, copiedConditions, linesOf, crewRows, mainArticle, notLent, num, qty, rowsOf, rowsProblem, todayInTunis } from './site-day-words';
 import { ArabicComponent } from '@app/shared/ui/arabic.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 const MAX_FILES = 5;
 /** On this phone: the chantier of the last sheet is proposed first. */
@@ -30,7 +31,7 @@ const LAST_SITE = 'hydra.fiche.chantier';
  */
 @Component({
   selector: 'app-day-form',
-  imports: [ArabicComponent, ButtonComponent, CrewPeopleComponent, DateInputComponent, DayConditionsComponent, DayRowsComponent, FieldComponent, IconComponent, PanelComponent, PhotosComponent],
+  imports: [LoadingComponent, ArabicComponent, ButtonComponent, CrewPeopleComponent, DateInputComponent, DayConditionsComponent, DayRowsComponent, FieldComponent, IconComponent, PanelComponent, PhotosComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-panel title="Fiche du jour" [(open)]="open" [dirty]="dirty() && !said()">
@@ -111,7 +112,7 @@ const LAST_SITE = 'hydra.fiche.chantier';
             }
           } @else if (failed()) {
             <p class="bad" role="alert"><hydra-icon name="late" /> Impossible de lire ce chantier. <button type="button" class="again" (click)="load()">Réessayer</button></p>
-          } @else if (site() && day()) { <p role="status">Chargement…</p> }
+          } @else if (site() && day()) { <hydra-loading shape="small" /> }
           @if (problem()) { <p class="bad" role="alert"><hydra-icon name="refused" /> {{ problem() }}</p> }
         </div>
       }

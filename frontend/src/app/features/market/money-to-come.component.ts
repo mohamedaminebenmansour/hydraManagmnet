@@ -7,11 +7,12 @@ import { StatusComponent } from '@app/shared/ui/status.component';
 import { CautionFormComponent } from './caution-form.component';
 import { CAUTIONS, Coming, ComingApi, When } from './coming.api';
 import { ExpectedDateComponent } from './expected-date.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /** T65, tab « À recevoir » of a market: the bills, the retention and the cautions still to come, each with its date or the reason there is none. */
 @Component({
   selector: 'app-money-to-come',
-  imports: [ButtonComponent, CautionFormComponent, ErrorComponent, ExpectedDateComponent, MoneyComponent, StatusComponent],
+  imports: [LoadingComponent, ButtonComponent, CautionFormComponent, ErrorComponent, ExpectedDateComponent, MoneyComponent, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (failed()) { <hydra-error text="Impossible de lire l'argent attendu." (retry)="load()" /> }
@@ -53,7 +54,7 @@ import { ExpectedDateComponent } from './expected-date.component';
         }
       </ul>
       <p class="hint">Avec une date, ces sommes sont dans « Argent, Prévision ». Sans date, la prévision les montre à part et ne les compte pas.</p>
-    } @else { <p role="status">Chargement…</p> }
+    } @else { <hydra-loading shape="small" /> }
     <app-expected-date (saved)="load()" />
     <app-caution-form (saved)="load()" />
   `,

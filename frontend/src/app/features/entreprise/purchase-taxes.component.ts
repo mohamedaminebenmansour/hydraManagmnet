@@ -9,20 +9,21 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
 import { StatusComponent } from '@app/shared/ui/status.component';
 import { PurchaseTaxFormComponent } from './purchase-tax-form.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Africa/Tunis' });
 
 /** T93 (docs/modules/purchase/taxes-achat.md): « Taxes sur les achats » of the page Entreprise → Taux: what the form of a supplier invoice proposes. */
 @Component({
   selector: 'app-purchase-taxes',
-  imports: [ButtonComponent, ErrorComponent, PurchaseTaxFormComponent, StatusComponent],
+  imports: [LoadingComponent, ButtonComponent, ErrorComponent, PurchaseTaxFormComponent, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section>
       <h2>Taxes sur les achats et retenues</h2>
       <p class="hint">Les taxes sont proposées quand on saisit une facture de fournisseur. Une facture prend la valeur en vigueur à sa date ; celles déjà saisies ne changent pas. Les retenues sont proposées quand on paie. À confirmer par votre comptable.</p>
       @if (failed()) { <hydra-error text="Impossible de lire les taxes." (retry)="load()" /> }
-      @else if (!taxes()) { <p role="status">Chargement…</p> }
+      @else if (!taxes()) { <hydra-loading shape="small" /> }
       @for (g of groups(); track g.title) {
       <div class="title"><h3>{{ g.title }}</h3><hydra-button icon="add" [label]="g.add" (press)="form().show(null, g.withholding)" /></div>
       <ul>

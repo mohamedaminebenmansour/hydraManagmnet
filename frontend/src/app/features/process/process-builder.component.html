@@ -212,7 +212,7 @@
 
       <div class="sentence-box">
         <i class="pi pi-comment"></i>
-        <p>{{ sentence() || 'Chargement…' }}</p>
+        @if (sentence(); as said) { <p>{{ said }}</p> } @else { <hydra-loading shape="small" /> }
       </div>
 
       <div class="test-box">

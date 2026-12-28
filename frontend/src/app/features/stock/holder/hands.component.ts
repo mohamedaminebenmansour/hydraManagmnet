@@ -13,11 +13,12 @@ import { PageComponent } from '@app/shared/ui/page.component';
 import { ItemNeedsComponent } from '../order/item-needs.component';
 import { HandsActComponent } from './hands-act.component';
 import { ACT_WORDS, HANDS_LOOK, Hands, HandsAct, HandsApi, HandsDetail, HandsRow, handsSentence, lendSentence, toLaySentence } from './hands.api';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /** T144 (EM5): the account of one subcontractor in quantities. Received − returned − laid − explained = to explain. */
 @Component({
   selector: 'app-hands',
-  imports: [ButtonComponent, ErrorComponent, HandsActComponent, IconComponent, ItemNeedsComponent, PageComponent, ReasonButtonComponent, RouterLink],
+  imports: [LoadingComponent, ButtonComponent, ErrorComponent, HandsActComponent, IconComponent, ItemNeedsComponent, PageComponent, ReasonButtonComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page [title]="page() ? 'Matériel chez ' + page()!.party : 'Matériel'" [sub]="page()?.project ?? ''">
@@ -85,7 +86,7 @@ import { ACT_WORDS, HANDS_LOOK, Hands, HandsAct, HandsApi, HandsDetail, HandsRow
         }
         <app-hands-act [hands]="p" (saved)="saved()" />
         <app-item-needs [project]="p.projectId" [name]="p.project" [(open)]="needs" (changed)="load()" />
-      } @else { <p role="status">Chargement…</p> }
+      } @else { <hydra-loading shape="page" /> }
     </hydra-page>
   `,
   styles: `

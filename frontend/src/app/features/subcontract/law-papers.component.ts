@@ -11,6 +11,7 @@ import { ErrorComponent } from '@app/shared/ui/error.component';
 import { StatusComponent } from '@app/shared/ui/status.component';
 import { GuaranteeAnswer, LawPapers, PapersApi, WageAnswer, WageSituation } from './papers.api';
 import { readNumber } from './subcontract-words';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 const FIRST = 5;
 /** argent-du-sous-traitant.md §8: asked, never answered by HYDRA. */
@@ -25,7 +26,7 @@ const QUESTIONS = [
 /** T166 (PL-1 to PL-5): the guarantee, and « ses ouvriers sont payés » for each situation. Asked before paying; it never stops a payment and never says what the law asks. */
 @Component({
   selector: 'app-law-papers',
-  imports: [ButtonComponent, DateInputComponent, DocumentFileActionsComponent, ErrorComponent, FieldComponent, StatusComponent],
+  imports: [LoadingComponent, ButtonComponent, DateInputComponent, DocumentFileActionsComponent, ErrorComponent, FieldComponent, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (failed()) { <hydra-error text="Impossible de lire la garantie et les réponses." (retry)="load()" /> }
@@ -83,7 +84,7 @@ const QUESTIONS = [
         <p class="hint">HYDRA ne connaît pas la réponse et n'affirme rien.</p>
         <ul class="questions">@for (q of questions; track q) { <li>{{ q }}</li> }</ul>
       </details>
-    } @else { <p role="status">Chargement…</p> }
+    } @else { <hydra-loading shape="small" /> }
   `,
   styles: `
     :host { display: grid; gap: var(--hy-5); max-width: 860px; margin-block: var(--hy-5); }

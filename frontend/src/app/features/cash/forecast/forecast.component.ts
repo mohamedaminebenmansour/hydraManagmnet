@@ -21,6 +21,7 @@ import { ForecastChartComponent } from './forecast-chart.component';
 import { LOW_LOOK, SOURCES, lowLook, day, lineLink, lineNote, lowNote, matches, toPayText, trialText, weekState, weekText, withMove } from './forecast-words';
 import { ForecastItemComponent } from './item-dialog.component';
 import { TaxCalendarComponent } from './tax-dialog.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 const KEYS = ['week', 'source', 'direction'];
 const NONE: StatusLook = { label: '—', icon: 'pi-minus', color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)' };
@@ -32,7 +33,7 @@ const NONE: StatusLook = { label: '—', icon: 'pi-minus', color: 'var(--hy-ink-
  */
 @Component({
   selector: 'app-forecast',
-  imports: [ButtonComponent, DashFigureComponent, ErrorComponent, FilterBarComponent, ForecastChartComponent, ForecastItemComponent, GridComponent, IconComponent, PageComponent, RouterLink,
+  imports: [LoadingComponent, ButtonComponent, DashFigureComponent, ErrorComponent, FilterBarComponent, ForecastChartComponent, ForecastItemComponent, GridComponent, IconComponent, PageComponent, RouterLink,
     TaxCalendarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -98,7 +99,7 @@ const NONE: StatusLook = { label: '—', icon: 'pi-minus', color: 'var(--hy-ink-
                         emptyText="Aucune ligne pour ces filtres." (rowClick)="openLine($event)" (pageChange)="go({ ...query(), page: $event })" />
           </section>
         </div>
-      } @else { <p role="status">Chargement…</p> }
+      } @else { <hydra-loading shape="page" /> }
     </hydra-page>
     <app-forecast-item (done)="load()" />
     <app-tax-calendar (done)="load()" />

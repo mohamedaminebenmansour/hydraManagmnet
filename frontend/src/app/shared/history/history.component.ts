@@ -5,6 +5,7 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
 import { EmptyComponent } from '@app/shared/ui/empty.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /**
  * T83: who changed this record, when, what it was before. One closed line at the bottom of the page; nothing is read before it is opened.
@@ -13,7 +14,7 @@ import { IconComponent } from '@app/shared/ui/icon.component';
  */
 @Component({
   selector: 'hydra-history',
-  imports: [ButtonComponent, EmptyComponent, ErrorComponent, IconComponent],
+  imports: [LoadingComponent, ButtonComponent, EmptyComponent, ErrorComponent, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (!open()) {
@@ -57,7 +58,7 @@ import { IconComponent } from '@app/shared/ui/icon.component';
           </ol>
         }
         @if (failed()) { <hydra-error text="Impossible de charger l'historique." (retry)="load()" /> }
-        @else if (loading()) { <p class="wait" role="status"><hydra-icon name="busy" /> Chargement de l'historique…</p> }
+        @else if (loading()) { <hydra-loading shape="small" text="Chargement de l'historique…" /> }
         @else if (more()) { <hydra-button label="Voir les changements plus anciens" icon="more" (press)="load()" /> }
         @else if (!saves().length) { <hydra-empty icon="history" text="Aucun changement enregistré pour cette fiche." /> }
       </div>

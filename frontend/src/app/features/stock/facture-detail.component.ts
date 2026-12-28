@@ -28,6 +28,7 @@ import { SubQuestion } from './invoice/sub-answer.api';
 import { MachinePaperCardComponent } from '@app/features/machine/machine-paper-card.component';
 import { SubInvoiceCardComponent } from './invoice/sub-invoice-card.component';
 import { InvoiceMatchComponent } from './invoice/invoice-match.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 const STATES: Record<Facture['status'], { tone: Tone; label: string }> = {
   DRAFT: { tone: 'wait', label: 'À valider' }, VALIDATED: { tone: 'ok', label: 'Validée' }, CANCELLED: { tone: 'off', label: 'Annulée' },
@@ -39,7 +40,7 @@ const PAYMENTS = {
 /** One invoice: what it says, what was received, and the decision. Once validated, what is paid and what is left. */
 @Component({
   selector: 'app-facture-detail',
-  imports: [HistoryComponent, DatePipe, RouterLink, RecordChainComponent, BankSeenMarkComponent, ButtonComponent, CostKeyCardComponent, DocumentFileActionsComponent, DocumentPickerDialogComponent, ErrorComponent,
+  imports: [LoadingComponent, HistoryComponent, DatePipe, RouterLink, RecordChainComponent, BankSeenMarkComponent, ButtonComponent, CostKeyCardComponent, DocumentFileActionsComponent, DocumentPickerDialogComponent, ErrorComponent,
     InvoiceMatchComponent, MoneyComponent, PageComponent, MachinePaperCardComponent, PayPanelComponent, StatusComponent, SubInvoiceCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './facture-detail.component.html',

@@ -50,5 +50,5 @@
 } @else if (problem()) {
   <hydra-error [text]="problem()" (retry)="loadAll()" />
 } @else {
-  <p role="status"><hydra-icon name="busy" /> Chargement…</p>
+  <hydra-loading shape="page" />
 }

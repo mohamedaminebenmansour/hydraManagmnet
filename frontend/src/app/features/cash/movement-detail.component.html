@@ -8,7 +8,7 @@
       </nav>
 
       @if (loading()) {
-        <div class="md-loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
+        <hydra-loading shape="page" />
       } @else {
         @let m = movement();
         @if (m) {

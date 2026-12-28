@@ -14,6 +14,7 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
 import { AskService } from '@app/shared/ui/ask.service';
 import { CLOSED_FOR_GOOD } from './month-review.component';
 import { PageComponent } from '@app/shared/ui/page.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /** What the gérant / Direction may do on a month. Pure: tested in periods.component.spec.ts. */
 export function monthAction(m: Pick<MonthState, 'month' | 'closed' | 'scope' | 'closedWith'>, today: Date, onChantier: boolean,
@@ -45,7 +46,7 @@ export function canForceClose(err: unknown, isOwner: boolean): boolean {
 @Component({
     selector: 'app-periods',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [PageComponent, ButtonComponent, FormsModule, RouterLink, DialogModule, SelectModule, LoadErrorComponent],
+    imports: [LoadingComponent, PageComponent, ButtonComponent, FormsModule, RouterLink, DialogModule, SelectModule, LoadErrorComponent],
     template: `
     <hydra-page class="periods" title="Clôtures" sub="Un mois clôturé est figé, avec tous les mois d'avant : plus aucune opération ou commande datée jusqu'à ce mois ne peut être créée, validée ou modifiée.">
 
@@ -65,7 +66,7 @@ export function canForceClose(err: unknown, isOwner: boolean): boolean {
       @if (error()) {
         <app-load-error message="Impossible de charger les clôtures." (retry)="load()" />
       } @else if (loading()) {
-        <p class="loading"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i> Chargement…</p>
+        <hydra-loading shape="page" />
       } @else {
         <div class="grid">
           @for (m of months(); track m.month) {
@@ -141,7 +142,6 @@ export function canForceClose(err: unknown, isOwner: boolean): boolean {
     .state.open { color: var(--hy-ok); }
     .state span { font-weight: 400; color: var(--hy-ink-2); }
     .who { margin: 0; font-size: var(--hy-text-s); color: var(--hy-ink-2); }
-    .loading { color: var(--hy-ink-2); }
     .see { color: var(--hy-brand-strong); font-weight: 600; font-size: var(--hy-text-s); }
     .hint { margin: 0; color: var(--hy-ink-2); font-size: var(--hy-text); }
     .reason-label { display: block; margin: var(--hy-3) 0 var(--hy-1); font-size: var(--hy-text-s); font-weight: 600; color: var(--hy-ink); }

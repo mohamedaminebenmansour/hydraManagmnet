@@ -15,6 +15,7 @@ import { ContractFormComponent } from './contract-form.component';
 import { ContractModelsComponent } from './contract-models.component';
 import { ContractRow, SubcontractApi } from './subcontract.api';
 import { STATES, stateLook } from './subcontract-words';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 const KEYS = ['project', 'party', 'state'];
 
@@ -24,7 +25,7 @@ const KEYS = ['project', 'party', 'state'];
  */
 @Component({
   selector: 'app-contracts',
-  imports: [ButtonComponent, ContractFormComponent, ContractModelsComponent, EmptyComponent, ErrorComponent, FilterBarComponent, GridComponent, PageComponent],
+  imports: [LoadingComponent, ButtonComponent, ContractFormComponent, ContractModelsComponent, EmptyComponent, ErrorComponent, FilterBarComponent, GridComponent, PageComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page title="Sous-traitants" sub="Ce que chaque sous-traitant a fait, ce qu'on lui a donné, ce qu'il a reçu, et ce qui reste à payer.">
@@ -46,7 +47,7 @@ const KEYS = ['project', 'party', 'state'];
                         (rowClick)="open($event)" (pageChange)="go({ ...query(), page: $event })" />
           </section>
         }
-      } @else { <p role="status">Chargement…</p> }
+      } @else { <hydra-loading shape="page" /> }
     </hydra-page>
     <app-contract-form (saved)="opened($event)" />
     <app-contract-models />

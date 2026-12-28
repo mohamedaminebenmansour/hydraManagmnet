@@ -22,6 +22,7 @@ import { localDay } from '@app/core/models/payable.model';
 import {
   AcceptBody, DraftLine, EntryOptions, SiteEntry, SiteEntryDetail, aboveOrder, linesOf, overMarket, receivedLines,
 } from '@app/core/models/site-entry.model';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 const NO_ORDER = { id: '', label: 'Sans commande' };
 /** T114: nobody guesses who did the work; the person who accepts says it. */
@@ -35,7 +36,7 @@ const NEW_STORE = 'new';
 @Component({
     selector: 'app-field-decision',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [ButtonComponent, ControlPointsComponent, PaperChoicesComponent, DateInputComponent, FieldWithholdingComponent, FormsModule, InputNumberModule, InputTextModule, NumberInputComponent, RefusalComponent, SelectModule],
+    imports: [LoadingComponent, ButtonComponent, ControlPointsComponent, PaperChoicesComponent, DateInputComponent, FieldWithholdingComponent, FormsModule, InputNumberModule, InputTextModule, NumberInputComponent, RefusalComponent, SelectModule],
     template: `
     @if (options(); as o) {
       @switch (form()) {
@@ -133,7 +134,7 @@ const NEW_STORE = 'new';
     } @else if (failed()) {
       <p class="warn">Impossible de charger les choix. <hydra-button label="Réessayer" kind="quiet" (press)="load(entry())" /></p>
     } @else {
-      <p><i class="pi pi-spin pi-spinner" aria-hidden="true"></i> Chargement…</p>
+      <hydra-loading shape="small" />
     }
   `,
     styles: [`

@@ -10,6 +10,7 @@ import { IconComponent } from '@app/shared/ui/icon.component';
 import { PageComponent } from '@app/shared/ui/page.component';
 import { qty, todayInTunis } from './site-day-words';
 import { monthName, monthPlus } from './workforce.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /** Mirrors tn.hydra.field.SiteMonth. */
 export interface MonthReport {
@@ -25,7 +26,7 @@ export interface MonthReport {
 /** T245 « Rapport du mois » (docs/modules/field/rapport-du-mois.md): the month of a chantier on paper, for the client or the direction. Read only, no amount. */
 @Component({
   selector: 'app-month-report',
-  imports: [ButtonComponent, ErrorComponent, IconComponent, PageComponent],
+  imports: [LoadingComponent, ButtonComponent, ErrorComponent, IconComponent, PageComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page [title]="'Rapport de ' + name(month())" [sub]="data()?.project ?? ''">
@@ -68,7 +69,7 @@ export interface MonthReport {
         @if (d.photos.length) {
           <section><h2>Photos</h2><div class="photos">@for (p of d.photos; track p.url) { <figure><img [src]="p.url" [alt]="p.title || 'Photo du chantier'" /><figcaption>{{ day(p.day) }}{{ p.title ? ' · ' + p.title : '' }}</figcaption></figure> }</div></section>
         }
-      } @else { <p role="status">Chargement…</p> }
+      } @else { <hydra-loading shape="page" /> }
     </hydra-page>
   `,
   styles: `

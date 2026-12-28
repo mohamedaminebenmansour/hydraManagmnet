@@ -4,6 +4,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ControleService, CtlArticleRow } from '@app/core/services/controle.service';
 import { ControleStore } from './controle.store';
 import { downloadCsv } from './controle-format';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /**
  * ControleArticlesComponent — « Regroupement des articles ».
@@ -14,7 +15,7 @@ import { downloadCsv } from './controle-format';
  */
 @Component({
     selector: 'app-controle-articles',
-    imports: [FormsModule],
+    imports: [LoadingComponent, FormsModule],
     template: `
     <div>
       <h1>Regroupement des articles</h1>
@@ -36,7 +37,7 @@ import { downloadCsv } from './controle-format';
       </div>
 
       @if (loading()) {
-        <div class="ctl-empty">Chargement…</div>
+        <hydra-loading shape="page" />
       } @else if (loadError()) {
         <div class="ctl-empty">
           Impossible de charger les articles.

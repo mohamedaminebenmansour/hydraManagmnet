@@ -10,11 +10,12 @@ import { ErrorComponent } from '@app/shared/ui/error.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
 import { ALERTS } from './alert-words';
 import { AlertRule, AlertRules, StateApi } from './state.api';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /** « Régler les alertes » (ORG_SETTINGS): minimum per account; for each alert: on or off, limit, who is warned. A small company changes nothing here. */
 @Component({
   selector: 'app-alert-rules',
-  imports: [ButtonComponent, ErrorComponent, MoneyInputComponent, PanelComponent],
+  imports: [LoadingComponent, ButtonComponent, ErrorComponent, MoneyInputComponent, PanelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-panel title="Régler les alertes" [(open)]="open" [dirty]="dirty()">
@@ -52,7 +53,7 @@ import { AlertRule, AlertRules, StateApi } from './state.api';
             }
           </section>
         }
-      } @else { <p role="status">Chargement…</p> }
+      } @else { <hydra-loading shape="small" /> }
       <hydra-button foot kind="main" icon="ok" label="Enregistrer les réglages" [busy]="busy()" [disabled]="!form()" (press)="save()" />
     </hydra-panel>
   `,

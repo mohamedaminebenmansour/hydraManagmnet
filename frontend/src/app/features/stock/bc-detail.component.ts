@@ -23,10 +23,11 @@ import { OrderTableComponent } from './order/order-table.component';
 import { RemindComponent } from '@app/features/letter/remind.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { PageComponent } from '@app/shared/ui/page.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 @Component({
     selector: 'app-bc-detail',
-    imports: [ButtonComponent, PageComponent, RemindComponent, RouterLink, RecordChainComponent, DialogModule, FormsModule, HistoryComponent,
+    imports: [LoadingComponent, ButtonComponent, PageComponent, RemindComponent, RouterLink, RecordChainComponent, DialogModule, FormsModule, HistoryComponent,
         DocumentFileActionsComponent, CostKeyCardComponent, OrderChecksComponent, OrderTableComponent], // PHASE-B-DOC-ACTIONS
     template: `
     <section class="bc-detail">
@@ -101,7 +102,7 @@ import { PageComponent } from '@app/shared/ui/page.component';
         </div>
         <hydra-history kind="ORDER" [id]="bc()!.id" [mark]="bc()" />
       } @else if (loading()) {
-        <div class="loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
+        <hydra-loading shape="page" />
       }
       <p-dialog header="Corriger le bon de commande" [(visible)]="correctVisible" [modal]="true" [style]="{ width: '460px' }">
         <div class="close-hint">
@@ -150,7 +151,6 @@ import { PageComponent } from '@app/shared/ui/page.component';
     .doc-link i { color: var(--hy-bad); }
     .doc-label { font-weight: 600; color: var(--hy-ink-2); margin-right: var(--hy-1); }
     .chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: var(--hy-text-s); font-weight: 700; background: var(--s); color: var(--c); }
-    .loading { text-align: center; padding: 40px; color: var(--hy-ink-2); }
     .close-hint { font-size: var(--hy-text); color: var(--hy-ink-2); line-height: 1.5; }
     .close-hint i { color: var(--hy-wait); margin-right: var(--hy-1); }
     .close-hint small { color: var(--hy-ink-2); }

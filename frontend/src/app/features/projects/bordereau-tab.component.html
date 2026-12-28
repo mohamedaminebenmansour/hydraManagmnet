@@ -50,13 +50,13 @@
   }
 
   @if (loading()) {
-    <div class="bt-loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
+    <hydra-loading shape="small" />
   } @else if (versionsError()) {
     <app-load-error message="Impossible de charger les versions du bordereau." (retry)="loadVersions()" />
   } @else if (linesError()) {
     <app-load-error message="Impossible de charger les lignes du bordereau." (retry)="reloadLines()" />
   } @else if (linesLoading()) {
-    <div class="bt-loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
+    <hydra-loading shape="small" />
   } @else if (!lines().length) {
     <app-empty-state icon="pi pi-file-excel"
                      message="Aucune ligne de bordereau. Importez un fichier Excel ou ajoutez un article." />

@@ -9,6 +9,7 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
 import { StatusComponent } from '@app/shared/ui/status.component';
 import { hour, moment, until } from '@app/shared/hour-words';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 interface Access {
   id: string; reason: string; role: string; project: string | null; openedBy: string; openedAt: string; endsAt: string; closedAt: string | null; closedBy: string | null;
@@ -20,7 +21,7 @@ const HOURS = [2, 4, 8, 24];
 /** T201 « Entreprise > Support »: the gérant opens the door for some hours, sees what was read, and closes. HYDRA closes alone at the hour. */
 @Component({
   selector: 'app-support-access',
-  imports: [ButtonComponent, ErrorComponent, FieldComponent, PickComponent, StatusComponent],
+  imports: [LoadingComponent, ButtonComponent, ErrorComponent, FieldComponent, PickComponent, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (failed()) { <hydra-error text="Impossible de lire l'accès du support." (retry)="load()" /> }
@@ -71,7 +72,7 @@ const HOURS = [2, 4, 8, 24];
           </ul>
         </section>
       }
-    } @else { <p role="status">Chargement…</p> }
+    } @else { <hydra-loading shape="small" /> }
   `,
   styles: `
     :host { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: var(--hy-5); align-items: start; }

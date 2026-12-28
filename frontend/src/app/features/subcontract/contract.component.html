@@ -244,7 +244,7 @@
       }
     </div>
     <hydra-history kind="CONTRACT" [id]="d.contract.id" [mark]="d" />
-  } @else { <p role="status">Chargement…</p> }
+  } @else { <hydra-loading shape="page" /> }
 </hydra-page>
 <app-contract-form (saved)="load()" />
 <app-attachment-form (done)="attached($event)" />

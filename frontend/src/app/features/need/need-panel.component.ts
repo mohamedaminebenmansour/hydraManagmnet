@@ -25,11 +25,12 @@ import { VoiceOriginComponent } from '@app/features/voice/voice-origin.component
 import { amountOf } from './need-ask.component';
 import { NeedAct, NeedApi, NeedChoice, NeedDetail, NeedRow, NeedStore } from './need.api';
 import { NEED_STATES, count, needTitle } from './need-words';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /** T164: one request. First where it is and who has it; then what this person can do now, and nothing else; then what was done. */
 @Component({
   selector: 'app-need-panel',
-  imports: [ButtonComponent, DateInputComponent, DossierLinkComponent, ErrorComponent, FieldComponent, HistoryComponent, IconComponent, PanelComponent, PickComponent, ReasonButtonComponent, StatusComponent, VoiceOriginComponent],
+  imports: [LoadingComponent, ButtonComponent, DateInputComponent, DossierLinkComponent, ErrorComponent, FieldComponent, HistoryComponent, IconComponent, PanelComponent, PickComponent, ReasonButtonComponent, StatusComponent, VoiceOriginComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-panel [title]="title()" [(open)]="open">
@@ -102,9 +103,9 @@ import { NEED_STATES, count, needTitle } from './need-words';
             @if (d.explanation) { <p><b>Pourquoi c'était urgent :</b> {{ d.explanation }}</p> }
             @if (d.may.cancel) { <div><hydra-button kind="quiet" icon="remove" label="Je n'en ai plus besoin" [busy]="busy()" (press)="cancel(r)" /></div> }
             <hydra-history kind="SITE_REQUEST" [id]="r.id" [mark]="d" />
-          } @else if (r.kind !== 'MONEY') { <p role="status">Chargement…</p> }
+          } @else if (r.kind !== 'MONEY') { <hydra-loading shape="small" /> }
         </div>
-      } @else { <p role="status">Chargement…</p> }
+      } @else { <hydra-loading shape="small" /> }
     </hydra-panel>
   `,
   styles: `

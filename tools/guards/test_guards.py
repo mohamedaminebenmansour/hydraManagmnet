@@ -57,6 +57,11 @@ class GuardsTest(unittest.TestCase):
         for calm in ("busy()", "busy() === r.id", "page() === 0", "p.page + 1 >= pages(p)", "month() >= now"):
             self.assertEqual(guards.silent_grey(f'<hydra-button label="Après" [disabled]="{calm}" />'), 0, calm)
 
+    def test_a_wait_made_by_hand(self):
+        for hand in ('<p role="status">Chargement…</p>', '<div><i class="pi pi-spin pi-spinner"></i> Lecture…</div>', "{{ s() || 'Chargement…' }}"):
+            self.assertEqual(len(guards.HAND_WAIT.findall(hand)), 1, hand)
+        self.assertEqual(len(guards.HAND_WAIT.findall('<hydra-loading shape="small" text="Chargement des lignes…" />')), 0)
+
     def test_refuses_the_versions_that_are_no_longer_free(self):
         self.assertEqual(not_free('{"dependencies": {"primeng": "21.1.10", "primeicons": "^7.0.0"}}'), {})
         self.assertEqual(not_free('{"dependencies": {"primeng": "^22.0.0"}, "devDependencies": {"primeicons": "latest"}}'), {"primeng": "^22.0.0", "primeicons": "latest"})

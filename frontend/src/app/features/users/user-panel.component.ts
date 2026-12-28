@@ -16,10 +16,11 @@ import { HistoryComponent } from '@app/shared/history/history.component';
 import { roleVisual, avatarGradient, initials, ROLE_OPTIONS } from '@app/shared/hydra-design';
 import { userStatusVisual } from './user-status';
 import { ButtonComponent } from '@app/shared/ui/button.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 @Component({
     selector: 'app-user-panel',
-    imports: [ButtonComponent, HistoryComponent, FormsModule, InputTextModule, DatePickerModule, DrawerModule, LeaveDialogComponent, PhoneCodeComponent],
+    imports: [LoadingComponent, ButtonComponent, HistoryComponent, FormsModule, InputTextModule, DatePickerModule, DrawerModule, LeaveDialogComponent, PhoneCodeComponent],
     templateUrl: './user-panel.component.html',
     styleUrl: './user-panel.component.scss'
 })

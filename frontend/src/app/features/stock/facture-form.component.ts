@@ -10,13 +10,14 @@ import { Unsaved } from '@app/shared/forms/leave.guard';
 import { ErrorComponent } from '@app/shared/ui/error.component';
 import { PageComponent } from '@app/shared/ui/page.component';
 import { InvoiceFormComponent } from './invoice/invoice-form.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 export { factureMissing } from './invoice/invoice-line';
 
 /** « Nouvelle facture ». Once saved, the invoice opens on its comparison, where it is validated. T148: with `?paper=`, the photo stays beside the form. */
 @Component({
   selector: 'app-facture-form',
-  imports: [DatePipe, EntryMediaComponent, ErrorComponent, InvoiceFormComponent, PageComponent, RouterLink],
+  imports: [LoadingComponent, DatePipe, EntryMediaComponent, ErrorComponent, InvoiceFormComponent, PageComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(window:beforeunload)': 'dirty() && $event.preventDefault()' },
   template: `
@@ -34,7 +35,7 @@ export { factureMissing } from './invoice/invoice-line';
           </div>
         } @else { <p>Ce papier n'attend plus de facture. <a [routerLink]="['/terrain', p.detail.entry.id]">Voir ce qu'il est devenu</a></p> }
       } @else if (failed()) { <hydra-error text="Impossible d'ouvrir ce papier." (retry)="load()" /> }
-      @else { <p>Chargement…</p> }
+      @else { <hydra-loading shape="page" /> }
     </hydra-page>
   `,
   styles: `

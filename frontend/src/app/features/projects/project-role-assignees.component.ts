@@ -5,6 +5,7 @@ import {
   RoleNeeded,
   roleLabel,
 } from '@app/core/models/process.model';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /**
  * ProjectRoleAssigneesComponent — "Qui valide quoi" section, now READ-ONLY.
@@ -14,7 +15,7 @@ import {
  */
 @Component({
     selector: 'app-project-role-assignees',
-    imports: [ButtonComponent],
+    imports: [LoadingComponent, ButtonComponent],
     template: `
     <section class="role-assignees">
       <header class="ra-head">
@@ -26,7 +27,7 @@ import {
       </header>
 
       @if (loading()) {
-        <div class="ra-loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
+        <hydra-loading shape="small" />
       } @else if (roles().length === 0) {
         <div class="ra-empty">
           <i class="pi pi-info-circle"></i>

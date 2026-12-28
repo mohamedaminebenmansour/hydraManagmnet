@@ -10,11 +10,12 @@ import { IconComponent } from '@app/shared/ui/icon.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
 import { VoiceKeepComponent } from './voice-keep.component';
 import { VoiceApi, VoicePerson, VoiceSettings } from './voice.api';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /** T176 « Qui écoute ? »: one person for the company, another one where a chantier needs it, and after how long a message is late. */
 @Component({
   selector: 'app-voice-settings',
-  imports: [ButtonComponent, ErrorComponent, FieldComponent, IconComponent, PanelComponent, VoiceKeepComponent],
+  imports: [LoadingComponent, ButtonComponent, ErrorComponent, FieldComponent, IconComponent, PanelComponent, VoiceKeepComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-panel title="Qui écoute ?" [(open)]="open" [dirty]="dirty()">
@@ -45,7 +46,7 @@ import { VoiceApi, VoicePerson, VoiceSettings } from './voice.api';
           @if (s.gerant) { <app-voice-keep (typed)="months = $event; monthsTyped = true; dirty.set(true)" /> }
           @if (problem()) { <p class="bad" role="alert"><hydra-icon name="refused" /> {{ problem() }}</p> }
         </div>
-      } @else { <p role="status">Chargement…</p> }
+      } @else { <hydra-loading shape="small" /> }
       @if (mayChange()) { <hydra-button foot kind="main" icon="ok" label="Enregistrer" [busy]="busy()" [disabled]="!dirty()" (press)="save()" /> }
     </hydra-panel>
   `,

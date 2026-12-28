@@ -18,6 +18,7 @@ import { PartyTermsCardComponent } from './party/party-terms-card.component';
 import { PartyRibCardComponent } from './rib/party-rib-card.component';
 import { HistoryComponent } from '@app/shared/history/history.component';
 import { avatarGradient, initials } from '@app/shared/hydra-design';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /**
  * PartyDetailComponent — /tresorerie/parties/:id
@@ -31,7 +32,7 @@ import { avatarGradient, initials } from '@app/shared/hydra-design';
  */
 @Component({
     selector: 'app-party-detail',
-    imports: [ButtonComponent, LoadErrorComponent, HistoryComponent, RouterLink, PartyAddressCardComponent, PartyTermsCardComponent, PartyRibCardComponent],
+    imports: [LoadingComponent, ButtonComponent, LoadErrorComponent, HistoryComponent, RouterLink, PartyAddressCardComponent, PartyTermsCardComponent, PartyRibCardComponent],
     styleUrl: './party-detail.component.scss',
     template: `
     <section class="party-detail">
@@ -44,7 +45,7 @@ import { avatarGradient, initials } from '@app/shared/hydra-design';
       </nav>
 
       @if (loading()) {
-        <div class="pd-loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
+        <hydra-loading shape="page" />
       } @else {
         @let p = party();
         @if (p) {
@@ -128,7 +129,7 @@ import { avatarGradient, initials } from '@app/shared/hydra-design';
           </header>
 
           @if (operations.loading()) {
-            <div class="pdm-loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
+            <hydra-loading shape="small" />
           } @else if (operations.failed() && !operations.rows().length) {
             <app-load-error message="Les opérations n'ont pas pu être lues." (retry)="operations.load()" />
           } @else if (operations.rows().length === 0) {

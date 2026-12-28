@@ -2,7 +2,7 @@
   <hydra-page title="Mon compte" />
 
   @if (loading()) {
-    <div class="loading">Chargement…</div>
+    <hydra-loading shape="page" />
   } @else if (error()) {
     <div class="app-load-error">
       <i class="pi pi-exclamation-triangle"></i> {{ error() }}

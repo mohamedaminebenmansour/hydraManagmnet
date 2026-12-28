@@ -40,4 +40,4 @@
 .act-time { font-size: var(--hy-text-s); color: var(--hy-ink-2); }
 .securite { display: flex; flex-direction: column; gap: var(--hy-2); }
 :host ::ng-deep .full-btn { width: 100%; }
-.empty, .loading { color: var(--hy-ink-2); font-size: var(--hy-text); }
+.empty { color: var(--hy-ink-2); font-size: var(--hy-text); }
