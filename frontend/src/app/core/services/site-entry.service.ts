@@ -42,6 +42,9 @@ export class SiteEntryService {
   }
 
   /** What the company's checks say of this decision; writes nothing. */
+  /** T338: « Vouliez-vous dire 20 TND ? », while the amount is typed. */
+  amount(projectId: string, amount: number): Observable<ControlPoint[]> { return this.http.get<ControlPoint[]>(`${API}/amount`, { params: { projectId, amount } }); }
+
   check(id: string, body: AcceptBody): Observable<ControlPoint[]> {
     return this.http.post<ControlPoint[]>(`${API}/${id}/check`, body);
   }

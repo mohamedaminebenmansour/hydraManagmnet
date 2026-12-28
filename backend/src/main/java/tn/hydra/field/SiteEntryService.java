@@ -129,6 +129,13 @@ public class SiteEntryService {
         return query.detail(me, id);
     }
 
+    /** T338: « Vouliez-vous dire 20 TND ? », while the person types. Nothing about a chantier where he may not write. */
+    @Transactional(readOnly = true)
+    public List<ControlGate.Point> typed(Authentication auth, UUID project, BigDecimal amount) {
+        AppUser me = query.me(auth);
+        return query.carriers(me).stream().anyMatch(c -> project.equals(c.id())) ? checks.typed(me, project, amount) : List.of();
+    }
+
     /** What the company's checks say of this decision, before it is taken. */
     @Transactional(readOnly = true)
     public List<ControlGate.Point> check(Authentication auth, UUID id, Accept a) {

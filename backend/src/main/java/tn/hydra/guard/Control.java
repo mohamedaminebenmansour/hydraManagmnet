@@ -57,6 +57,7 @@ public enum Control {
 
     PAY_SAME(Group.PAY, "Paiement qui ressemble à un autre", "Même bénéficiaire et même montant, à quelques jours près.", Mode.WARN, "Chercher sur", "jours", new BigDecimal("7")),
     PAY_CHEQUE(Group.PAY, "Chèque déjà utilisé", "Un autre paiement du même compte porte déjà ce numéro de chèque, pour une autre personne ou un autre jour.", Mode.REASON),
+    THOUSAND(Group.PAY, "Dinars ou millimes", "Un montant est bien plus grand que d'habitude, et redevient normal divisé par mille : 20 000 au lieu de 20.", Mode.WARN, "À partir de", "fois l'habitude", new BigDecimal("5")),
     PAY_CASH(Group.PAY, "Trop d'espèces", "Le total payé en espèces sur une facture atteint la limite de votre entreprise.", Mode.WARN),
 
     SITE_OVER(Group.SITE, "Plus que le bordereau", "La quantité acceptée dépasse de beaucoup celle du bordereau : souvent un zéro de trop.", Mode.REASON, "Dépassement accepté", "%", new BigDecimal("20")),
@@ -79,8 +80,8 @@ public enum Control {
     /** What a company has before it changes anything. */
     public Mode firstDay() { return mode; }
 
-    /** T166 (D281): questions for the company's adviser. HYDRA reminds, it never stops a payment for them, whatever the settings. */
-    public boolean warnOnly() { return this == SUB_GUARANTEE || this == SUB_WORKERS_PAID; }
+    /** T338 (MI2): the question about a thousand never stops anything either. T166 (D281): questions for the company's adviser. HYDRA reminds, it never stops a payment for them, whatever the settings. */
+    public boolean warnOnly() { return this == SUB_GUARANTEE || this == SUB_WORKERS_PAID || this == THOUSAND; }
 
     final Group group;
     final String label;

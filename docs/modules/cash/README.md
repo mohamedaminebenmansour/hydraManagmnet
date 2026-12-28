@@ -36,6 +36,7 @@ Money of the company: bank accounts and cash boxes, payments, bank statement mat
 - What a payment pays is decided in one place, the view `payment_source` (V101, D191); a missing document warns and never blocks; a reason is not a document (PS2, PS5, PS7).
 - A payment leaves with its own approval: same amount, person and chantier, once (D351, `movement/ApprovalOfPayment`).
 - A draft that pays an invoice stays money out (D350, `AllocationService.refuseIfPaysInvoice`).
+- An amount far above what is usual, that becomes usual divided by 1,000, asks « Vouliez-vous dire 20 TND ? » (`cash/UsualAmounts`, T338, `dinars-ou-millimes.md`). It never stops anything.
 - A request of money from a chantier (`cash/request/`, T130) moves nothing: the answer is an ordinary transfer (DA2, DA3, `demande-argent.md`).
 - Copy the layout of `cash/bank/`. `CashService` is a door: no rule in it, one-line calls to `cash/movement/` only.
 - (T100 to T102) A payment may keep a withholding tax: `cash_movement.amount` is the money that left, `payment_withholding` the tax kept. What is left on an invoice comes from `facture_balance`, the cost from `cost_part`. Code `withholding/`, page `/tresorerie/retenues`, spec `retenue-a-la-source.md`.

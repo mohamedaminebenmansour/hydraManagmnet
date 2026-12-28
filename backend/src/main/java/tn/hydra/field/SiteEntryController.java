@@ -31,6 +31,7 @@ import java.util.UUID;
  * V1.8 (D148) « Saisies de terrain ».
  *   GET  /api/field-entries(/export)?projectId&status&kind&source&q     my entries; with FIELD_CHECK, those of my chantiers
  *   GET  /api/field-entries/projects?paper=                             chantiers where I may add one, or hand in a paper
+ *   GET  /api/field-entries/amount?projectId&amount                     T338: « Vouliez-vous dire 20 TND ? »; FIELD_CREATE
  *   POST /api/field-entries                                             multipart: entry (JSON) + files; FIELD_CREATE, or PAPER_SEND for a paper
  *   POST /api/field-entries/{id}/paper-kind                             T148: the paper is something else; FIELD_CHECK
  *   GET  /api/field-entries/of-invoice/{factureId}                      T148: the papers an invoice comes from; INVOICE_READ
@@ -80,6 +81,11 @@ public class SiteEntryController {
                 .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
                 .body(query.export(query.me(auth), new SiteEntryQuery.Filter(projectId, status, kind, source, q)));
     }
+
+    /** T338: what is odd in this amount, before it is sent. */
+    @GetMapping("/amount")
+    @PreAuthorize("hasAuthority('PERM_FIELD_CREATE')")
+    public List<ControlGate.Point> amount(@RequestParam UUID projectId, @RequestParam java.math.BigDecimal amount, Authentication auth) { return service.typed(auth, projectId, amount); }
 
     @GetMapping("/projects")
     @PreAuthorize(SEND)

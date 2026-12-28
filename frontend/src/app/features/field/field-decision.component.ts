@@ -117,7 +117,7 @@ const NEW_STORE = 'new';
       @if (refusing()) {
         <app-refusal to="entry" [busy]="busy()" (refused)="refuse($event)" (back)="refusing.set(false)" />
       } @else {
-        <hydra-control-points [points]="points()" [(reason)]="goOn" />
+        <hydra-control-points [points]="points()" [(reason)]="goOn" (correct)="meant($event)" />
         <div class="actions">
           @if (isInvoice()) { <hydra-button kind="main" icon="document" label="Créer la facture" link="/stock/factures/new" [params]="{ paper: entry().id }" /> }
           @else { <hydra-button [label]="form() === 'PAPER' ? 'Classer' : 'Accepter'" icon="approve" kind="main" [busy]="busy()" [disabled]="!body() || !mayGoOn()" (press)="accept()" /> }
@@ -221,6 +221,9 @@ export class FieldDecisionComponent {
         return { work: { articleKey: this.article() || null, quantity: this.quantity()!, uom: this.uom().trim() || null, contractId: this.team() || null } };
     }
   });
+
+  /** T338: one press, and the reason of the difference is already written. */
+  meant(amount: number): void { this.amount.set(amount); this.difference.set(this.entry().amount == null ? '' : 'Montant écrit en millimes'); }
 
   constructor() {
     effect(() => { const e = this.entry(); untracked(() => this.load(e)); });
