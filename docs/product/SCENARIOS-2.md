@@ -595,6 +595,8 @@ Why, rules and how to play it again: `INVENTED-MONTH.md`. The clock of the serve
 | good | Gérante | 01/12 finds the door closed, and who read what | Fermé tout seul | OK |
 <!-- /199 -->
 
+**Played again on 28/12/2026 with the rules of ROAD-10 and ROAD-11 (T351)**: 96 lines, 50 mistakes, no fault, 22 totals equal; the new lines are in `INVENTED-MONTH.md`.
+
 **Totals beside `analyse.py`**: since T202, 22 figures, all equal: the 19 below, and the three balances added up from the data the gérante took away. The table is the month of T202, with the six steps after it (83 lines). Before: 19 figures, all equal to the millime since T200 (17 of 19 in T199: the money in and out of the bank was 480,000 TND too much, fault F1). The first play had 59 lines and 5 marked `fault`.
 
 **Faults found**: F1 to F8 in `INVENTED-MONTH.md`, corrected in T200. **Not tried**: a real phone; the design faults are in `design-study-2026-12/FAULTS-SEEN.md`.
