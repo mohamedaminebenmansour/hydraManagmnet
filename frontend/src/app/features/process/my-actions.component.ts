@@ -62,7 +62,7 @@ const AMOUNT = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 3, maximu
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [PageComponent, DecisionsComponent, FilterBarComponent, GridComponent, IconComponent],
     template: `
-    <hydra-page class="my-actions" title="Mes actions" sub="Tout ce qui vous attend, au même endroit : problèmes, voix, demandes, saisies, commandes et argent. Une action disparaît dès qu'une personne autorisée l'a faite.">
+    <hydra-page class="my-actions" title="Mes actions" sub="Ce qui attend votre décision : problèmes, voix, demandes, saisies, commandes et argent. Le reste de votre journée est sur l'Accueil. Une action disparaît dès qu'une personne autorisée l'a faite.">
 
       <div class="tabs" role="tablist" aria-label="Onglets de Mes actions">
         @for (t of tabs; track t.key) {

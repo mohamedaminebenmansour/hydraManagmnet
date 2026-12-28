@@ -32,6 +32,7 @@ import java.util.UUID;
  *   GET  /api/field-entries(/export)?projectId&status&kind&source&q     my entries; with FIELD_CHECK, those of my chantiers
  *   GET  /api/field-entries/projects?paper=                             chantiers where I may add one, or hand in a paper
  *   GET  /api/field-entries/amount?projectId&amount                     T338: « Vouliez-vous dire 20 TND ? »; FIELD_CREATE
+ *   GET  /api/field-entries/work-checker?projectId                      T315: who checks the work of this chantier; PROJECT_READ
  *   POST /api/field-entries                                             multipart: entry (JSON) + files; FIELD_CREATE, or PAPER_SEND for a paper
  *   POST /api/field-entries/{id}/paper-kind                             T148: the paper is something else; FIELD_CHECK
  *   GET  /api/field-entries/of-invoice/{factureId}                      T148: the papers an invoice comes from; INVOICE_READ
@@ -89,6 +90,11 @@ public class SiteEntryController {
     @GetMapping("/amount")
     @PreAuthorize("hasAuthority('PERM_FIELD_CREATE')")
     public List<ControlGate.Point> amount(@RequestParam UUID projectId, @RequestParam java.math.BigDecimal amount, Authentication auth) { return service.typed(auth, projectId, amount); }
+
+    /** T315: the one person who checks the work of this chantier. */
+    @GetMapping("/work-checker")
+    @PreAuthorize("hasAuthority('PERM_PROJECT_READ')")
+    public SiteEntryQuery.Checker checker(@RequestParam UUID projectId, Authentication auth) { return query.checker(query.me(auth), projectId); }
 
     @GetMapping("/projects")
     @PreAuthorize(SEND)

@@ -61,7 +61,10 @@ public class SiteEntryQuery {
     public record Batch(UUID id, String number, String status, UUID potId, String potName) {}
 
     /** canCancel (T292): « Annuler cette quantité » is for this person, and still possible. */
-    public record Detail(EntryRow entry, List<Media> media, Batch batch, boolean canCancel) {}
+    public record Detail(EntryRow entry, List<Media> media, Batch batch, boolean canCancel, Checker checker) {}
+
+    /** T315: who checks the work of the chantier today. named: chosen by the company, else by HYDRA. me: it is the reader. */
+    public record Checker(UUID id, String name, boolean named, boolean me) {}
 
     public record Choice(UUID id, String label) {}
 
@@ -132,7 +135,15 @@ public class SiteEntryQuery {
                 select m.id, m.imported, r.mime_type from site_media m join document_revision r on r.document_id = m.document_id
                  where m.entry_id = ? and m.org_id = ? order by m.created_at, m.id
                 """, (rs, i) -> new Media(rs.getObject(1, UUID.class), rs.getBoolean(2), rs.getString(3),
-                "/api/field-entries/" + id + "/media/" + rs.getObject(1, UUID.class)), id, me.getOrgId()), "CASH".equals(entry.kind()) ? batch(me, id) : null, cancellable(me, entry));
+                "/api/field-entries/" + id + "/media/" + rs.getObject(1, UUID.class)), id, me.getOrgId()), "CASH".equals(entry.kind()) ? batch(me, id) : null, cancellable(me, entry), "WORK".equals(entry.kind()) && "PENDING".equals(entry.status()) ? checker(me, entry.projectId()) : null);
+    }
+
+    /** Null: nobody of the company may check the work of this chantier today. */
+    public Checker checker(AppUser me, UUID project) {
+        return jdbc.query("""
+                select u.id, coalesce(u.full_name, u.email), exists (select 1 from project_role_named n where n.project_id = p.id and n.role_code = 'WORK_CHECK' and u.id in (n.user_id, n.substitute_user_id))
+                  from project p join app_user u on u.id = hydra_work_turn(p.id) where p.id = ? and p.org_id = ? and hydra_sees_project(p.id, ?, 'PROJECT_READ')
+                """, (rs, i) -> new Checker(rs.getObject(1, UUID.class), rs.getString(2), rs.getBoolean(3), me.getId().equals(rs.getObject(1, UUID.class))), project, me.getOrgId(), me.getId()).stream().findFirst().orElse(null);
     }
 
     private boolean cancellable(AppUser me, EntryRow e) {

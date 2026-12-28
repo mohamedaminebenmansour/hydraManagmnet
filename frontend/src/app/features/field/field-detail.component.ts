@@ -56,10 +56,11 @@ import { PageComponent } from '@app/shared/ui/page.component';
                 <a routerLink="/tresorerie/releves">relevé de caisse</a> : un seul visa et une recharge du même montant.</p>
             }
             <h2>Vérifier</h2>
+            @if (d.checker && !d.checker.me) { <p class="tip">C'est {{ d.checker.name }} qui vérifie les travaux de ce chantier. Vous pouvez aussi le faire.</p> }
             <app-field-decision [entry]="e" (decided)="data.set($event)" (moved)="again()" />
           } @else if (e.status === 'PENDING') {
             <h2>En attente</h2>
-            <p>@if (e.kind === 'PAPER') { Le papier est arrivé. Cette page vous dira ce qu'il est devenu. } @else { Cette saisie attend la vérification du bureau. Elle ne change encore rien. }</p>
+            <p>@if (e.kind === 'PAPER') { Le papier est arrivé. Cette page vous dira ce qu'il est devenu. } @else { Cette saisie attend {{ d.checker ? 'la vérification de ' + d.checker.name : 'la vérification du bureau' }}. Elle ne change encore rien. }</p>
           } @else {
             <h2>Décision</h2>
             <p>{{ e.cancels ? 'Annulée' : e.status === 'ACCEPTED' ? 'Acceptée' : 'Refusée' }} par {{ e.decidedByName }}, le {{ at(e.decidedAt) }}.

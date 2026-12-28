@@ -32,7 +32,7 @@ Status here is the only place that says it for the whole road. One detail per ta
 | 11 | T354 | Phone, « Équipe »: add the people of a subcontractor who was not there yesterday | Two touches, without network | done | §3 |
 | 12 | T355 | Phone, « Équipe »: the machines by touch, ours or his: a travaillé, en panne, en attente, pluie | The sheet of the web shows the same line | done | §3 |
 | 13 | T292 | « Annuler cette quantité » on an accepted entry | With a reason, never erased; the next paper takes it back | done | `ROAD-9.md` |
-| 14 | T315 | One named checker for the work of the site, one count | Same number on the home page, the bell and the e-mail | todo | `ROAD-9.md` |
+| 14 | T315 | One named checker for the work of the site, one count | Same number on the home page, the bell and the e-mail | done | `ROAD-9.md` |
 
 ### Part C — the same behaviour everywhere (`feature/road-11-c`, cut from B)
 | Step | Task | What | Finished when | Status | Detail |

@@ -47,6 +47,10 @@ final class MyActionsSql {
     }
 
     private static final String ITEMS = """
+            -- T315: the work of a chantier waits for one person; asked once per chantier, never once per person or per entry
+            , work_turn as materialized (
+              select t.project_id, hydra_work_turn(t.project_id) as person from (select distinct w.project_id from site_entry w
+               where w.org_id in (select org_id from me) and w.status = 'PENDING' and w.kind = 'WORK' offset 0) t)
             , mine as (
               select me.id as person_id, x.* from (
                 -- roles: read once per person, so the exact question (hydra_holds_role) is asked only for a role this person has
@@ -231,13 +235,16 @@ final class MyActionsSql {
                                     else 'Bon de caisse à vérifier' end,
                        case se.status when 'PENDING' then 'PENDING' when 'ACCEPTED' then 'DONE' else 'REJECTED' end, null::text,
                        se.received_at, se.decided_at, se.status = 'PENDING' and se.received_at < now() - interval '2 days',
-                       concat_ws(' — ', se.paper_ref, se.party_name, left(se.note, 80)), se.amount,
+                       concat_ws(' — ', case when se.quantity is not null then concat_ws(' ', trim(to_char(se.quantity, 'FM999999990.999'), '.'), se.uom) end,
+                                 coalesce(se.article_label, (select b.article_label from bordereau_article b where b.org_id = se.org_id and b.project_id = se.project_id and b.article_key = se.asked_article_id::text limit 1)),
+                                 se.paper_ref, se.party_name, left(se.note, 80)), se.amount,
                        case when se.status = 'PENDING' then 'TODO' else 'DONE' end
                   from site_entry se join project sj on sj.id = se.project_id
                  where se.org_id = me.org_id and (se.decided_by = me.id
-                                          or se.status = 'PENDING' and (se.project_id, coalesce('PAPER_' || se.paper_kind, se.kind)) in (
+                                          or se.status = 'PENDING' and se.kind = 'WORK' and (me.sees_all or me.all_visas or exists (select 1 from work_turn wt where wt.project_id = se.project_id and wt.person = me.id))
+                                          or se.status = 'PENDING' and se.kind <> 'WORK' and (se.project_id, coalesce('PAPER_' || se.paper_kind, se.kind)) in (
                                                select t.project_id, t.what from (select distinct w.project_id, coalesce('PAPER_' || w.paper_kind, w.kind) as what from site_entry w
-                                                                                  where w.org_id = me.org_id and w.status = 'PENDING' offset 0) t
+                                                                                  where w.org_id = me.org_id and w.status = 'PENDING' and w.kind <> 'WORK' offset 0) t
                                                 where hydra_can_check_entry(t.project_id, t.what, me.id)))
                 union all
                 -- T164: an accepted request of the chantier waits for the store, the buyer or the person who organises
@@ -296,7 +303,7 @@ final class MyActionsSql {
                 -- D351: a person of a circuit whose name no longer counts, until the gérant says yes or chooses somebody else
                 select na.id, null::uuid, na.project_id, nap.name, 'ROLE_TO_NAME', na.project_id, 'Règles du chantier',
                        'Personne à confirmer', 'PENDING', null::text, na.stopped_at, null::timestamptz, false,
-                       concat_ws(' : ', coalesce((select r.label from role r where r.code = upper(na.role_code) and (r.org_id is null or r.org_id = me.org_id) order by r.org_id nulls last limit 1), na.role_code),
+                       concat_ws(' : ', coalesce((select r.label from role r where r.code = upper(na.role_code) and (r.org_id is null or r.org_id = me.org_id) order by r.org_id nulls last limit 1), case na.role_code when 'WORK_CHECK' then 'Vérifie les travaux' else na.role_code end),
                                  nau.full_name), null::numeric, 'TODO'
                   from project_role_assignee na join project nap on nap.id = na.project_id join app_user nau on nau.id = na.user_id
                  where nap.org_id = me.org_id and na.stopped_at is not null and me.is_owner

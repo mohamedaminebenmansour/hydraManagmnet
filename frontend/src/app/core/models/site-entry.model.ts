@@ -63,7 +63,9 @@ export interface SiteEntryPage { items: SiteEntry[]; total: number; page: number
 export interface SiteMedia { id: string; imported: boolean; mimeType: string; url: string }
 /** T25: the relevé that holds this bon de caisse (id set), or the box whose relevé would take it (id null). */
 export interface EntryBatch { id: string | null; number: string | null; status: 'DRAFT' | 'VALIDATED' | 'CANCELLED' | null; potId: string; potName: string }
-export interface SiteEntryDetail { entry: SiteEntry; media: SiteMedia[]; batch?: EntryBatch | null; canCancel?: boolean }
+export interface SiteEntryDetail { entry: SiteEntry; media: SiteMedia[]; batch?: EntryBatch | null; canCancel?: boolean; checker?: WorkChecker | null }
+/** T315: the one person who checks the work of the chantier. named: chosen by the company, else by HYDRA. me: it is the reader. */
+export interface WorkChecker { id: string; name: string; named: boolean; me: boolean }
 export interface Choice { id: string; label: string }
 export interface OrderLine { id: string; itemId: string; item: string; uom: string; ordered: number; left: number }
 export interface EntryOrder { id: string; label: string; partyId: string | null; lines: OrderLine[] }
