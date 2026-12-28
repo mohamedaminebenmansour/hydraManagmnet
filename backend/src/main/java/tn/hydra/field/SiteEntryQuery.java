@@ -135,15 +135,18 @@ public class SiteEntryQuery {
                 select m.id, m.imported, r.mime_type from site_media m join document_revision r on r.document_id = m.document_id
                  where m.entry_id = ? and m.org_id = ? order by m.created_at, m.id
                 """, (rs, i) -> new Media(rs.getObject(1, UUID.class), rs.getBoolean(2), rs.getString(3),
-                "/api/field-entries/" + id + "/media/" + rs.getObject(1, UUID.class)), id, me.getOrgId()), "CASH".equals(entry.kind()) ? batch(me, id) : null, cancellable(me, entry), "WORK".equals(entry.kind()) && "PENDING".equals(entry.status()) ? checker(me, entry.projectId()) : null);
+                "/api/field-entries/" + id + "/media/" + rs.getObject(1, UUID.class)), id, me.getOrgId()), "CASH".equals(entry.kind()) ? batch(me, id) : null, cancellable(me, entry), "WORK".equals(entry.kind()) && "PENDING".equals(entry.status()) ? checker(me, entry.projectId(), id) : null);
     }
 
     /** Null: nobody of the company may check the work of this chantier today. */
-    public Checker checker(AppUser me, UUID project) {
+    public Checker checker(AppUser me, UUID project) { return checker(me, project, null); }
+
+    /** For what this author sent (T350); null: for the chantier. */
+    private Checker checker(AppUser me, UUID project, UUID entry) {
         return jdbc.query("""
                 select u.id, coalesce(u.full_name, u.email), exists (select 1 from project_role_named n where n.project_id = p.id and n.role_code = 'WORK_CHECK' and u.id in (n.user_id, n.substitute_user_id))
-                  from project p join app_user u on u.id = hydra_work_turn(p.id) where p.id = ? and p.org_id = ? and hydra_sees_project(p.id, ?, 'PROJECT_READ')
-                """, (rs, i) -> new Checker(rs.getObject(1, UUID.class), rs.getString(2), rs.getBoolean(3), me.getId().equals(rs.getObject(1, UUID.class))), project, me.getOrgId(), me.getId()).stream().findFirst().orElse(null);
+                  from project p join app_user u on u.id = hydra_work_turn(p.id, (select e.author_id from site_entry e where e.id = ?)) where p.id = ? and p.org_id = ? and hydra_sees_project(p.id, ?, 'PROJECT_READ')
+                """, (rs, i) -> new Checker(rs.getObject(1, UUID.class), rs.getString(2), rs.getBoolean(3), me.getId().equals(rs.getObject(1, UUID.class))), entry, project, me.getOrgId(), me.getId()).stream().findFirst().orElse(null);
     }
 
     private boolean cancellable(AppUser me, EntryRow e) {
@@ -275,7 +278,8 @@ public class SiteEntryQuery {
 
     /** T187: who may check, asked once per chantier and kind of entry, never per line. */
     private static final String MAY = """
-             left join (with once as materialized (select t.project_id, t.what, hydra_can_check_entry(t.project_id, t.what, me.id) as ok
+             left join (with once as materialized (select t.project_id, t.what, hydra_can_check_entry(t.project_id, t.what, me.id) as ok, me.id as me,
+                                 hydra_may_check_own((select z.org_id from app_user z where z.id = me.id), me.id) as own
                           from (select distinct w.project_id, coalesce('PAPER_' || w.paper_kind, w.kind) as what from site_entry w where w.org_id = ? and w.status = 'PENDING' offset 0) t,
                                (select ?::uuid as id) me) select * from once) may on may.project_id = e.project_id and may.what = coalesce('PAPER_' || e.paper_kind, e.kind)""";
 
@@ -283,7 +287,7 @@ public class SiteEntryQuery {
             select e.*, p.name as project_name, a.full_name as author_name, d.full_name as decided_name,
                    (select count(*) from site_media m where m.entry_id = e.id and m.kind = 'PHOTO') as photos,
                    av.content is not null as refuse_voice, av.erased_at is not null as refuse_voice_erased,
-                   e.status = 'PENDING' and coalesce(may.ok, false) as can_check,
+                   e.status = 'PENDING' and coalesce(may.ok and (e.author_id <> may.me or e.kind = 'PAPER' or may.own), false) as can_check,
                    coalesce(bl.reference, fc.reference, cm.number, cm.label) as result_ref, coalesce(bl.status, fc.status, cm.status) as result_status,
                    (select t.name from sub_contract s join party t on t.id = s.party_id where s.id = e.contract_id) as made_by,
                    (select c.id from site_entry c where c.corrects_id = e.id and c.status <> 'REFUSED' limit 1) as corrected_by,

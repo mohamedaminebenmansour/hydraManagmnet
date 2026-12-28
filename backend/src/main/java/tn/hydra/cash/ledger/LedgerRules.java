@@ -46,6 +46,11 @@ public class LedgerRules {
         return r.isEmpty() || r.get(0) == null ? DEFAULT_GAP_TOLERANCE : r.get(0);
     }
 
+    /** T350: total of 30 days of the small missing amounts accepted without a decision, for one box or one person (default 10 TND). */
+    public BigDecimal smallGapTotal(UUID orgId) {
+        return jdbc.queryForList("select cash_small_gap_total from company_profile where org_id = ?", BigDecimal.class, orgId).stream().findFirst().orElse(BigDecimal.TEN);
+    }
+
     /** The company's limit above which the author cannot post their own movement. */
     public BigDecimal selfPostLimit(UUID orgId) {
         List<BigDecimal> r = jdbc.queryForList(

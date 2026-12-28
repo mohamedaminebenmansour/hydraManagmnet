@@ -11,6 +11,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `answer_voice` | V142 | answer, voice | field, mobile, need, takeout, ticket, trial | ⚠ |
 | `app_user` | V1 | auth, config, user | audit, cash, check, controle, dossier, event, field, guard, history, letter, machine, market, mobile, need, notice, opening, period, place, process, project, proof, purchase, quality, role, security, start, stock, subcontract, takeout, tax, ticket, timeline, trial, voice | ⚠ |
 | `article_test_need` | V119 | quality | — |  |
+| `bank_check` | V209 | cash | — |  |
 | `bank_import_profile` | V67 | cash | — |  |
 | `bank_line` | V67 | cash | opening, period, process |  |
 | `bank_line_part` | V79 | cash | process |  |
@@ -159,7 +160,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `project` | V5 | config, place, project | article, auth, cash, check, common, cost, document, dossier, event, field, find, guard, home, letter, machine, market, need, opening, organization, period, process, purchase, quality, security, start, stock, subcontract, takeout, tax, ticket, timeline, trial, user, voice, withholding | ⚠ |
 | `project_article` | V105 | project | article, market, mobile, need, purchase, quality, stock, subcontract |  |
 | `project_member` | V8 | auth, config, project | document, field, mobile, process, role, security, ticket, user, voice | ⚠ |
-| `project_process_template` | V18 | process | — |  |
+| `project_process_template` | V18 | process | dossier |  |
 | `project_role_assignee` | V27 | process | — |  |
 | `project_start_skip` | V108 | project | — |  |
 | `purchase_order` | V32 | purchase | cash, config, cost, dossier, field, find, letter, need, notice, period, process, subcontract |  |

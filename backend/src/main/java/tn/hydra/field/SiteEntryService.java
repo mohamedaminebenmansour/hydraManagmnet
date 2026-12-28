@@ -140,7 +140,8 @@ public class SiteEntryService {
             default -> work(me, e, a == null ? null : a.work());
         }
         follow.follow(me.getOrgId(), id);
-        audit.log("SITE_ENTRY_ACCEPTED", "site_entry", id, "{\"kind\":\"" + e.kind() + "\"}");
+        boolean own = Boolean.TRUE.equals(jdbc.queryForObject("select author_id = decided_by from site_entry where id = ?", Boolean.class, id));
+        audit.log("SITE_ENTRY_ACCEPTED", "site_entry", id, "{\"kind\":\"" + e.kind() + "\"" + (own ? ",\"ownCheck\":true" : "") + "}");
         return query.detail(me, id);
     }
 
@@ -272,6 +273,7 @@ public class SiteEntryService {
      * Called inside the validation of the relevé, which checked the rights; the same single decision as {@link #accept} (R3).
      */
     public void decideInBatch(AppUser me, UUID entryId, UUID movementId, String refuseReason) {
+        if (movementId != null) checks.passInBatch(me, entryId);
         int done = movementId != null
                 ? jdbc.update("""
                         update site_entry set status = 'ACCEPTED', decided_by = ?, decided_at = now(), movement_id = ?

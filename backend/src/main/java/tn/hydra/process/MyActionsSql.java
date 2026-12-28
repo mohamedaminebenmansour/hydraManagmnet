@@ -51,6 +51,10 @@ final class MyActionsSql {
             , work_turn as materialized (
               select t.project_id, hydra_work_turn(t.project_id) as person from (select distinct w.project_id from site_entry w
                where w.org_id in (select org_id from me) and w.status = 'PENDING' and w.kind = 'WORK' offset 0) t)
+            -- T350: what this person sent waits for another one
+            , work_other as materialized (
+              select t.project_id, t.person as author, hydra_work_turn(t.project_id, t.person) as person from (select f.project_id, f.person from work_turn f
+               where exists (select 1 from site_entry w where w.project_id = f.project_id and w.author_id = f.person and w.status = 'PENDING' and w.kind = 'WORK') offset 0) t)
             , mine as (
               select me.id as person_id, x.* from (
                 -- roles: read once per person, so the exact question (hydra_holds_role) is asked only for a role this person has
@@ -104,7 +108,7 @@ final class MyActionsSql {
                                  and (au.is_active = false
                                       or (au.absent_until is not null and au.absent_until >= current_date))))
                       )
-                      and not (not me.is_owner and pi.created_by = me.id and psi.step_key not in ('DRAFT', 'POST', 'SERVICE')))
+                      and not (not me.is_owner and (pi.created_by = me.id or coalesce(po.created_by = me.id, false)) and psi.step_key not in ('DRAFT', 'POST', 'SERVICE')))
                      or (psi.status in ('DONE', 'REJECTED') and psi.completed_by = me.id)
                    )
                 union all
@@ -139,12 +143,13 @@ final class MyActionsSql {
                 select rl.id, null::uuid, null::uuid, rp.name, 'BANK_REVIEW', rl.id, 'Rapprochement bancaire',
                        'Opération créée depuis la banque à vérifier', 'PENDING', null::text,
                        rl.matched_at, null::timestamptz, rl.matched_at < now() - interval '2 days',
-                       coalesce(rm.number || ' — ', '') || rl.label, rl.amount, 'TODO'
+                       coalesce((select string_agg(rm.number, ', ' order by rm.number) from cash_movement rm where rm.id = rl.movement_id or rm.id in (select rx.movement_id from bank_line_part rx where rx.bank_line_id = rl.id)) || ' — ', '') || rl.label, rl.amount, 'TODO'
                   from bank_line rl
                   join cash_pot rp on rp.id = rl.pot_id
-                  join cash_movement rm on rm.id = rl.movement_id
-                 where rl.org_id = me.org_id and rl.review_needed and rl.reviewed_at is null and rm.status <> 'VOID'
-                   and (me.sees_all or rl.matched_by <> me.id)
+                 where rl.org_id = me.org_id and rl.review_needed and rl.reviewed_at is null and rl.status <> 'UNMATCHED'
+                   and not exists (select 1 from cash_movement rm where rm.status = 'VOID' and (rm.id = rl.movement_id or rm.id in (select rx.movement_id from bank_line_part rx where rx.bank_line_id = rl.id)))
+                   and (me.sees_all or rl.matched_by is distinct from me.id and not exists (
+                         select 1 from hydra_line_checks(rl.id) ck where ck.made_by = me.id))
                    and (me.is_owner or exists (
                          select 1 from user_role ur4 join role_permission rp4 on rp4.role_id = ur4.role_id
                           where ur4.user_id = me.id and rp4.permission_id = 'PERIOD_CLOSE'))
@@ -241,8 +246,9 @@ final class MyActionsSql {
                        case when se.status = 'PENDING' then 'TODO' else 'DONE' end
                   from site_entry se join project sj on sj.id = se.project_id
                  where se.org_id = me.org_id and (se.decided_by = me.id
-                                          or se.status = 'PENDING' and se.kind = 'WORK' and (me.sees_all or me.all_visas or exists (select 1 from work_turn wt where wt.project_id = se.project_id and wt.person = me.id))
-                                          or se.status = 'PENDING' and se.kind <> 'WORK' and (se.project_id, coalesce('PAPER_' || se.paper_kind, se.kind)) in (
+                                          or se.status = 'PENDING' and se.kind = 'WORK' and (me.sees_all or me.all_visas or exists (select 1 from work_turn wt where wt.project_id = se.project_id and wt.person = me.id and wt.person <> se.author_id)
+                                                               or exists (select 1 from work_other wo where wo.project_id = se.project_id and wo.author = se.author_id and wo.person = me.id))
+                                          or se.status = 'PENDING' and se.kind <> 'WORK' and (se.author_id <> me.id or se.kind = 'PAPER' or me.is_owner or hydra_may_check_own(me.org_id, me.id)) and (se.project_id, coalesce('PAPER_' || se.paper_kind, se.kind)) in (
                                                select t.project_id, t.what from (select distinct w.project_id, coalesce('PAPER_' || w.paper_kind, w.kind) as what from site_entry w
                                                                                   where w.org_id = me.org_id and w.status = 'PENDING' and w.kind <> 'WORK' offset 0) t
                                                 where hydra_can_check_entry(t.project_id, t.what, me.id)))

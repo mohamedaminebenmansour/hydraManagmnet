@@ -46,7 +46,7 @@ Controle_*.xlsx
 # The real names of the company, its sites and its subcontractors (docs/controle/NOMS-PRIVES.md)
 controle-noms*.json
 # Written by tools/controle/analyse.py
-/summary.json
+summary.json
 tools/controle/*.json
 data.json
 # Test fixtures stay tracked

@@ -41,9 +41,11 @@ public class MonthToSee {
 
     private final JdbcTemplate jdbc;
     private final DossierQuery people;
+    private final CircuitChanges circuits;
     private final Map<String, String> questions;
 
-    public MonthToSee(JdbcTemplate jdbc, DossierQuery people, List<Check> checks) {
+    public MonthToSee(JdbcTemplate jdbc, DossierQuery people, CircuitChanges circuits, List<Check> checks) {
+        this.circuits = circuits;
         this.jdbc = jdbc;
         this.people = people;
         this.questions = checks.stream().collect(Collectors.toMap(Check::code, Check::question));
@@ -102,38 +104,43 @@ public class MonthToSee {
         List<Change> all = jdbc.query("""
                 select l.occurred_at at time zone 'Africa/Tunis', l.table_name, l.op,
                        case l.table_name when 'control_rule' then coalesce(l.after ->> 'code', (select c.code from control_rule c where c.id::text = l.row_id))
-                                         when 'check_setting' then coalesce(l.after ->> 'code', (select c.code from check_setting c where c.id::text = l.row_id))
-                                         when 'process_template_step' then coalesce((select t.name || ', ' || s.name from process_template_step s join process_template t on t.id = s.template_id where s.id::text = l.row_id), l.after ->> 'name') end,
+                                         when 'check_setting' then coalesce(l.after ->> 'code', (select c.code from check_setting c where c.id::text = l.row_id)) end,
                        coalesce(u.full_name, u.email), k.key, l.before ->> k.key, l.after ->> k.key
                   from change_log l join app_user u on u.id = l.user_id
                   cross join lateral jsonb_object_keys(coalesce(l.after, '{}'::jsonb)) k(key)
                  where l.org_id = ? and l.occurred_at >= ?::timestamp at time zone 'Africa/Tunis' and l.occurred_at < ?::timestamp at time zone 'Africa/Tunis'
                    and ((l.table_name = 'control_rule' and k.key in ('mode', 'limit_value', 'from_amount')) or (l.table_name = 'check_setting' and k.key in ('limit_tnd', 'active'))
-                     or (l.op = 'UPDATE' and l.table_name = 'company_profile' and k.key in ('cash_self_post_limit', 'partner_transfer_limit')) or (l.op = 'UPDATE' and l.table_name = 'process_template_step' and k.key in ('decide_upto', 'assignee_role')))
+                     or (l.op = 'UPDATE' and l.table_name = 'company_profile' and k.key in ('cash_self_post_limit', 'partner_transfer_limit', 'cash_gap_tolerance', 'cash_small_gap_total', 'bank_create_control')))
                  order by l.id desc
                 """, (rs, i) -> new Change(rs.getTimestamp(1).toLocalDateTime(), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5), rs.getString(6), rs.getString(7), rs.getString(8)),
                 me.getOrgId(), from, to);
         Map<String, String> roles = new java.util.HashMap<>();
         jdbc.query("select code, label from role where org_id is null or org_id = ? order by org_id nulls first", rs -> { roles.put(rs.getString(1), rs.getString(2)); }, me.getOrgId());
+        List<Line> said = new ArrayList<>(circuits.of(me.getOrgId(), from, to, roles));
         for (Change c : all) {
             if (c.before() == null && c.after() == null) continue;                            // an empty field of a new line says nothing
             String title = switch (c.table()) {
                 case "control_rule" -> "Contrôle « " + control(c.name()) + " »";
                 case "check_setting" -> "Deux preuves : " + questions.getOrDefault(c.name(), c.name());
-                case "company_profile" -> "partner_transfer_limit".equals(c.key()) ? "Virement à un associé sans le gérant" : "Montant qu'on peut comptabiliser seul";
-                default -> "Circuit " + c.name();
+                default -> switch (c.key()) {
+                    case "partner_transfer_limit" -> "Virement à un associé sans le gérant";
+                    case "cash_gap_tolerance" -> "Écart de caisse accepté sans décision";
+                    case "cash_small_gap_total" -> "Total des petits manques acceptés en 30 jours";
+                    case "bank_create_control" -> "Opération créée depuis la banque";
+                    default -> "Montant qu'on peut comptabiliser seul";
+                };
             };
             String what = switch (c.key()) {
                 case "mode" -> "Ce que fait HYDRA";
                 case "from_amount" -> "À partir de";
                 case "active" -> "Actif";
-                case "assignee_role" -> "Qui décide";
-                case "decide_upto" -> "Décide jusqu'à";
+                case "bank_create_control" -> "Contrôle";
                 default -> "Limite";
             };
-            String before = c.before() == null ? "INSERT".equals(c.op()) ? "" : "aucune → " : value(c.key(), c.before(), roles) + " → ";
-            out.add(new Line("LIMIT", c.at(), title, what + " : " + before + value(c.key(), c.after(), roles), c.who(), null, null, null, null));
+            String before = c.before() == null ? "INSERT".equals(c.op()) ? "" : "aucune → " : value(c.key(), c.before()) + " → ";
+            said.add(new Line("LIMIT", c.at(), title, what + " : " + before + value(c.key(), c.after()), c.who(), null, null, null, null));
         }
+        said.stream().sorted(java.util.Comparator.comparing(Line::at).reversed()).forEach(out::add);
     }
 
     private void corrected(AppUser me, Date from, Date to, List<Line> out) {
@@ -176,11 +183,11 @@ public class MonthToSee {
         try { return Control.valueOf(code).words(); } catch (IllegalArgumentException | NullPointerException e) { return "ancien contrôle"; }
     }
 
-    private static String value(String key, String v, Map<String, String> roles) {
+    private static String value(String key, String v) {
         if (v == null) return "aucune";
         if ("mode".equals(key)) return MODES.getOrDefault(v, v);
         if ("active".equals(key)) return "true".equals(v) ? "oui" : "non";
-        if ("assignee_role".equals(key)) return "OWNER".equals(v) ? "Gérant" : roles.getOrDefault(v, v);
+        if ("bank_create_control".equals(key)) return Map.of("NONE", "aucun", "REVIEW", "une autre personne regarde après", "APPROVAL", "une autre personne valide avant").getOrDefault(v, v);
         java.text.NumberFormat f = java.text.NumberFormat.getInstance(java.util.Locale.FRANCE);
         f.setMaximumFractionDigits(3);
         return f.format(new BigDecimal(v));

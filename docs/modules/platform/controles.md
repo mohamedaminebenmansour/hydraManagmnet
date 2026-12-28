@@ -36,6 +36,7 @@ A company loses money when a bill, a subcontractor's work or an order leaves too
 | `FUEL_GAP` (T41) | warn, 20 % | closing the month: a machine took more litres than its hours ask, or litres left the store and are on no sheet |
 | `MONTH_EXCEL` (T42) | warn | closing the month: a difference with the Excel has no name |
 | `SITE_TWICE` | warn | the same work or the same ticket the same day on the same chantier |
+| `SITE_SELF` (T350) | block; never for the gérant | the person who accepts an entry of the site is the one who sent it (`docs/modules/saisies-terrain.md` R13) |
 | `DELIVERY_INVOICED` | warn | a delivery is cancelled after its invoice |
 | `SUB_GUARANTEE`, `SUB_WORKERS_PAID` (T166) | warn, never more | before paying a subcontractor: nobody said if there is a guarantee, or if his workers are paid for a situation. The two modes that stop a person do not exist for them |
 | `SUB_FACTS_OPEN` (T177) | warn | before « Marquer signé »: what nobody answered, and what is not written in the contract |

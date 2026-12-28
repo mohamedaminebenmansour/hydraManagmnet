@@ -116,7 +116,7 @@ public class TemplateSentence {
     }
 
     /** Build the condition clause (e.g. "à partir de 5 000,000 TND"), empty if none. */
-    private String conditionClause(Map<String, Object> conditions, UUID orgId) {
+    public String conditionClause(Map<String, Object> conditions, UUID orgId) {
         if (conditions == null || conditions.isEmpty()) return "";
         StringBuilder sb = new StringBuilder();
         BigDecimal min = TemplateConditions.toBdQuiet(conditions.get("amount_min"));

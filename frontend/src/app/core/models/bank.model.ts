@@ -162,6 +162,8 @@ export interface CashSettings {
   bankCreateControl: BankCreateControl;
   /** D144: a count gap up to this amount is written off at once. */
   gapTolerance: number;
+  /** T350: total of 30 days of the small missing amounts accepted without a decision, for one box or one person. */
+  smallGapTotal?: number;
   /** D145: a bank transfer needs an approved RIB. */
   requireRib: boolean;
   /** T92 (D219): ON at the start, the gérant can switch it off. */

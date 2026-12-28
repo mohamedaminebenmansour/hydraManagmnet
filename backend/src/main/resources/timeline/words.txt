@@ -93,6 +93,12 @@ unit_price = Prix unitaire | money | @PURCHASE_READ
 priced_by = Prix saisi par | ref:app_user | @PURCHASE_READ
 priced_at = Prix saisi le | time | @PURCHASE_READ
 
+[bank_check] Opération de la banque à vérifier (title = made_by)
+movement_id = -
+made_by = Créée par | ref:app_user
+seen_by = Vue par | ref:app_user
+seen_at = Vue le | time
+
 [bon_livraison_share] Partage (title = location_id)
 line_id = -
 location_id = Allé à | ref:stock_location
@@ -1196,6 +1202,7 @@ logo_content_type = -
 cash_self_post_limit = Montant qu'on peut comptabiliser seul | money
 bank_create_control = Opérations créées depuis la banque | NONE:Aucun contrôle, REVIEW:Vérification après, APPROVAL:Deuxième personne avant
 cash_gap_tolerance = Écart de caisse toléré | money
+cash_small_gap_total = Total des petits manques en 30 jours | money
 partner_transfer_limit = Limite vers le compte d'un associé | money
 require_rib = RIB obligatoire pour un virement | bool
 buyers_create_party = Les achats peuvent créer un fournisseur | bool
@@ -1302,7 +1309,7 @@ item = Ligne | RATES:Taux relus avec le comptable, MONEY:Rien à reprendre pour 
 reason = Texte
 
 [control_rule] Contrôle (title = code)
-code = Contrôle | TEST_MISSING:Essai manquant, ATTACHMENT_UNSIGNED:Attachement non signé, SIGNED_DIFFERENT:Quantité différente du papier signé, SIGNED_OTHER_NAME:Signé au nom d'une autre entreprise, SUB_NOT_SIGNED:Contrat pas signé, SUB_APPROVAL:Accord de l'acheteur public, SUB_CLAUSES:Clauses absentes, SUB_PAYEE_CERTIFIES:Celui qui est payé certifie, SUB_PRICE_RULE:Prix du sous-traitant, ORDER_SUPPLIER:Commande sans fournisseur, ORDER_PRICE:Ligne sans prix, ORDER_APPROVER:Commande sans visa, ORDER_PAST_DATE:Livraison dans le passé, ORDER_NOT_AGREED:Matériel pas accepté par le client, ORDER_DUPLICATE:Commande en double, ORDER_OVER_MARKET:Plus que le besoin du chantier, BILL_OVER:Plus que le marché, BILL_AFTER_ACCEPTANCE:Travaux après la réception, SUB_INVOICE_GAP:Facture différente de la situation, SUB_NO_INVOICE:Payer sans la facture, SUB_GUARANTEE:Payer sans réponse sur la garantie, SUB_WORKERS_PAID:Ses ouvriers sont-ils payés ?, DELIVERY_INVOICED:Réception annulée après la facture, DELIVERY_TO_CONFIRM:Livraison pas confirmée, INVOICE_CLOSED_MONTH:Facture d'un mois clôturé, PAY_SAME:Paiement qui ressemble à un autre, PAY_CHEQUE:Chèque déjà utilisé, PAY_PAPER:N° de bon papier déjà écrit, PAY_CASH:Trop d'espèces, SITE_OVER:Plus que le bordereau, SITE_TWICE:Saisie déjà faite, SUB_CONTESTED:Il conteste une ligne, SUB_NOT_ANSWERED:Relevé sans réponse, SUB_MATERIAL_LEFT:Matériel pas expliqué, MACHINE_HOURS:Heures d'engin pas sur les fiches, MACHINE_NOT_NAMED:Engin loué pas nommé
+code = Contrôle | TEST_MISSING:Essai manquant, ATTACHMENT_UNSIGNED:Attachement non signé, SIGNED_DIFFERENT:Quantité différente du papier signé, SIGNED_OTHER_NAME:Signé au nom d'une autre entreprise, SUB_NOT_SIGNED:Contrat pas signé, SUB_APPROVAL:Accord de l'acheteur public, SUB_CLAUSES:Clauses absentes, SUB_PAYEE_CERTIFIES:Celui qui est payé certifie, SUB_PRICE_RULE:Prix du sous-traitant, ORDER_SUPPLIER:Commande sans fournisseur, ORDER_PRICE:Ligne sans prix, ORDER_APPROVER:Commande sans visa, ORDER_PAST_DATE:Livraison dans le passé, ORDER_NOT_AGREED:Matériel pas accepté par le client, ORDER_DUPLICATE:Commande en double, ORDER_OVER_MARKET:Plus que le besoin du chantier, BILL_OVER:Plus que le marché, BILL_AFTER_ACCEPTANCE:Travaux après la réception, SUB_INVOICE_GAP:Facture différente de la situation, SUB_NO_INVOICE:Payer sans la facture, SUB_GUARANTEE:Payer sans réponse sur la garantie, SUB_WORKERS_PAID:Ses ouvriers sont-ils payés ?, DELIVERY_INVOICED:Réception annulée après la facture, DELIVERY_TO_CONFIRM:Livraison pas confirmée, INVOICE_CLOSED_MONTH:Facture d'un mois clôturé, PAY_SAME:Paiement qui ressemble à un autre, PAY_CHEQUE:Chèque déjà utilisé, PAY_PAPER:N° de bon papier déjà écrit, PAY_CASH:Trop d'espèces, SITE_OVER:Plus que le bordereau, SITE_TWICE:Saisie déjà faite, SITE_SELF:Vérifier sa propre saisie, SUB_CONTESTED:Il conteste une ligne, SUB_NOT_ANSWERED:Relevé sans réponse, SUB_MATERIAL_LEFT:Matériel pas expliqué, MACHINE_HOURS:Heures d'engin pas sur les fiches, MACHINE_NOT_NAMED:Engin loué pas nommé
 mode = Ce que fait HYDRA | OFF:Rien, WARN:Prévient, REASON:Demande un motif, BLOCK:Bloque
 from_amount = À partir de | money
 limit_value = Limite | number

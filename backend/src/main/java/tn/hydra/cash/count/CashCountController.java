@@ -33,9 +33,11 @@ public class CashCountController {
 
     private final CashCountService counts;
     private final CashGapService gaps;
+    private final SmallGaps small;
     private final CashCountQuery query;
 
-    public CashCountController(CashCountService counts, CashGapService gaps, CashCountQuery query) {
+    public CashCountController(CashCountService counts, CashGapService gaps, CashCountQuery query, SmallGaps small) {
+        this.small = small;
         this.counts = counts;
         this.gaps = gaps;
         this.query = query;
@@ -111,6 +113,14 @@ public class CashCountController {
             @RequestParam(required = false) LocalDate to, @RequestParam(required = false) String q,
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "50") int size, Authentication auth) {
         return query.gaps(auth, new CashCountQuery.Filter(potId, state, decision, from, to, q), page, size);
+    }
+
+    /** T350: the small missing amounts accepted without a decision, per box and per person. Without dates: the last 30 days. */
+    @GetMapping("/gaps/small")
+    @PreAuthorize("hasAuthority('PERM_CASH_READ')")
+    public SmallGaps.Page small(@RequestParam(required = false) UUID potId, @RequestParam(required = false) LocalDate from,
+                                @RequestParam(required = false) LocalDate to, Authentication auth) {
+        return small.page(auth, potId, from, to);
     }
 
     @GetMapping("/gaps/export")

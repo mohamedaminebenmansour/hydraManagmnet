@@ -4,6 +4,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import tn.hydra.field.SiteEntryService.Accept;
 import tn.hydra.cash.UsualAmounts;
+import tn.hydra.common.BusinessRuleException;
 import tn.hydra.cash.operation.PaperNumber;
 import tn.hydra.guard.Control;
 import tn.hydra.guard.ControlGate;
@@ -49,9 +50,23 @@ public class SiteEntryChecks {
     /** T338: said to the person who types, before anything is sent. A chantier where he writes nothing answers nothing. */
     List<ControlGate.Point> typed(AppUser me, UUID project, BigDecimal amount) { return gate.points(me.getOrgId(), UsualAmounts.found(amount, usual.ofSite(me.getOrgId(), project, null, amount))); }
 
+    /** T350 (R13): who sent it is not who accepts it. A paper that is only filed stays free; the gérant always may. */
+    private List<Found> own(AppUser me, UUID entry, boolean becomesDelivery) {
+        if (Boolean.TRUE.equals(me.getIsOwner()) || jdbc.queryForList("select 1 from site_entry where id = ? and org_id = ? and author_id = ? and (kind <> 'PAPER' or ?)",
+                entry, me.getOrgId(), me.getId(), becomesDelivery).isEmpty()) return List.of();
+        return List.of(new Found(Control.SITE_SELF, null, "Vous avez envoyé cette saisie : une autre personne la vérifie, ou le gérant."));
+    }
+
+    /** The tickets of a relevé are decided together: nobody writes a reason there, so only the refusal of the company counts. */
+    void passInBatch(AppUser me, UUID entry) {
+        if (gate.points(me.getOrgId(), own(me, entry, false)).stream().anyMatch(p -> p.mode() == Control.Mode.BLOCK)) {
+            throw new BusinessRuleException("CONTROL_BLOCKED", "Vous avez envoyé un ticket de ce relevé : une autre personne valide le relevé, ou le gérant.");
+        }
+    }
+
     private List<Found> found(AppUser me, UUID entry, Accept a) {
-        if (a == null) return List.of();
-        List<Found> out = new ArrayList<>();
+        List<Found> out = new ArrayList<>(own(me, entry, a != null && a.reception() != null));
+        if (a == null) return out;
         if (a.work() != null && a.work().quantity() != null && a.work().quantity().signum() > 0 && a.work().articleKey() != null && !a.work().articleKey().isBlank()) {
             over(me, entry, a.work(), out);
             twice(me, entry, "x.kind = 'WORK' and coalesce(x.article_key, x.asked_article_id::text) = ? and coalesce(x.done_quantity, x.quantity) = ?",

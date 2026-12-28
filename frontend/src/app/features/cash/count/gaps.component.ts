@@ -10,7 +10,7 @@ import { Observable, Subscription } from 'rxjs';
 import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
 import { formatAmount, formatDate, isBox } from '@app/core/models/cash.model';
-import { DECISION_LABELS, GapDecision, GapRow, countLook, decisionNeedsNote, decisionsFor } from '@app/core/models/cash-count.model';
+import { DECISION_LABELS, GapDecision, GapRow, SmallGaps, countLook, decisionNeedsNote, decisionsFor } from '@app/core/models/cash-count.model';
 import { localDay } from '@app/core/models/payable.model';
 import { UserOptionDto } from '@app/core/models/user.model';
 import { serverMessage } from '@app/core/services/bank.service';
@@ -41,6 +41,18 @@ import { CountTabsComponent } from './count-tabs.component';
                         searchPlaceholder="Référence, caisse ou personne…" [exporting]="exporting()"
                         (queryChange)="go($event)" (exportClick)="exportExcel()" />
       <p class="sum">Lignes filtrées — manquant : <strong>{{ fmt(missing()) }}</strong> · en trop : <strong>{{ fmt(surplus()) }}</strong></p>
+
+      @if (small(); as s) {
+        @if (s.items.length) {
+          <section class="small" aria-label="Petits manques acceptés sans décision">
+            <h2>Petits manques acceptés sans décision <b>{{ fmt(s.total) }}</b></h2>
+            <p class="muted">Du {{ date(s.from) }} au {{ date(s.to) }}. Au-delà de {{ fmt(s.limit) }} en 30 jours pour une caisse ou une personne, le suivant attend une décision.</p>
+            <ul>@for (r of s.items; track r.potId + r.holderId) {
+              <li><span>{{ r.potName }} — {{ r.holderName ?? 'sans détenteur' }}</span><span class="muted">{{ r.counts }} {{ r.counts > 1 ? 'comptages' : 'comptage' }}</span><strong>{{ fmt(r.missing) }}</strong></li>
+            }</ul>
+          </section>
+        }
+      }
 
       <hydra-grid [columns]="columns" [rows]="rows()" [total]="total()" [page]="query().page" [size]="query().size"
                   [loading]="loading()" [error]="error()" [statusVisual]="look" emptyText="Aucun écart pour ces filtres."
@@ -95,6 +107,13 @@ import { CountTabsComponent } from './count-tabs.component';
     styles: [`
     .page { display: flex; flex-direction: column; gap: var(--hy-3); }
     .sum { margin: 0; color: var(--hy-ink-2); }
+    .small { padding: var(--hy-3) var(--hy-4); border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); background: var(--hy-surface); }
+    .small h2 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--hy-2); margin: 0; font-size: var(--hy-text); }
+    .small p { margin: var(--hy-1) 0 0; font-size: var(--hy-text-s); }
+    .small ul { margin: 0; padding: 0; list-style: none; }
+    .small li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--hy-3); padding: var(--hy-2) 0; border-top: 1px solid var(--hy-line); }
+    .small li:first-child { border-top: 0; }
+    .small strong { font-variant-numeric: tabular-nums; white-space: nowrap; }
     .muted { color: var(--hy-ink-2); }
     fieldset { border: 0; padding: 0; margin: var(--hy-3) 0; }
     legend, .lbl { display: block; font-weight: 600; font-size: var(--hy-text-s); margin: var(--hy-2) 0 var(--hy-1); }
@@ -152,6 +171,7 @@ export class CashGapsComponent {
   loading = signal(true);
   error = signal(false);
   exporting = signal(false);
+  small = signal<SmallGaps | null>(null);
   selected = signal<GapRow | null>(null);
   choices = computed(() => { const g = this.selected(); return g ? decisionsFor(g) : []; });
   detailVisible = signal(false);
@@ -187,6 +207,9 @@ export class CashGapsComponent {
     this.pending?.unsubscribe();
     this.loading.set(true);
     this.error.set(false);
+    const { potId, from, to } = toApiParams(q, false);
+    const period = Object.fromEntries(Object.entries({ potId, from, to }).filter(([, v]) => v));
+    this.svc.smallGaps(period).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: s => this.small.set(s), error: () => this.small.set(null) });
     this.pending = this.svc.gaps(toApiParams(q)).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: page => {
         this.rows.set(page.items.map(g => ({ ...g, decisionLabel: g.decision ? DECISION_LABELS[g.decision] : '' }) as unknown as Record<string, unknown>));
