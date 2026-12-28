@@ -9,6 +9,7 @@ import tn.hydra.auth.second.SecondStepService;
 import tn.hydra.auth.second.SecretBox;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.common.QrSquares;
+import tn.hydra.security.RightsCeiling;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 
@@ -41,13 +42,15 @@ public class PhoneCodes {
     private final SecondStepService steps;
     private final SecretBox box;
     private final EventLogService audit;
+    private final RightsCeiling ceiling;
 
-    public PhoneCodes(JdbcTemplate jdbc, AppUserRepository users, SecondStepService steps, SecretBox box, EventLogService audit) {
+    public PhoneCodes(JdbcTemplate jdbc, AppUserRepository users, SecondStepService steps, SecretBox box, EventLogService audit, RightsCeiling ceiling) {
         this.jdbc = jdbc;
         this.users = users;
         this.steps = steps;
         this.box = box;
         this.audit = audit;
+        this.ceiling = ceiling;
     }
 
     /** TP8: my own phone. The session already passed the password and the second step. */
@@ -65,6 +68,7 @@ public class PhoneCodes {
                 .orElseThrow(() -> new BusinessRuleException("USER_NOT_FOUND", "Utilisateur introuvable"));
         if (target.getId().equals(me.getId())) throw new BusinessRuleException("SELF_ACTION", "Pour votre propre téléphone, utilisez « Mon compte ».");
         if (Boolean.TRUE.equals(target.getIsOwner())) throw new BusinessRuleException("OWNER_PROTECTED", "Le gérant connecte son téléphone depuis « Mon compte ».");
+        ceiling.person(me, target.getId());     // this code signs in as the person
         if (steps.required(target) && !steps.isOn(target.getId())) {
             throw new BusinessRuleException("SECOND_STEP_REQUIRED", "Votre entreprise demande la connexion en deux étapes à cette personne. Elle doit d'abord l'activer dans HYDRA, sur un navigateur.");
         }

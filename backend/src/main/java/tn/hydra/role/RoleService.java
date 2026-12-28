@@ -6,6 +6,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.hydra.audit.EventLogService;
 import tn.hydra.common.BusinessRuleException;
+import tn.hydra.security.RightsCeiling;
+import tn.hydra.security.SessionRevoker;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 
@@ -17,9 +19,11 @@ public class RoleService {
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
     private final EventLogService audit;
+    private final RightsCeiling ceiling;
+    private final SessionRevoker sessions;
 
-    public RoleService(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit) {
-        this.jdbc = jdbc; this.users = users; this.audit = audit;
+    public RoleService(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit, RightsCeiling ceiling, SessionRevoker sessions) {
+        this.jdbc = jdbc; this.users = users; this.audit = audit; this.ceiling = ceiling; this.sessions = sessions;
     }
 
     // ══════════════════ RESPONSE SHAPE ══════════════════
@@ -114,6 +118,7 @@ public class RoleService {
         if (!existing.isEmpty())
             throw new BusinessRuleException("CODE_EXISTS", "Un rôle avec ce code existe déjà");
 
+        ceiling.rights(me, permissionCodes, scope == RoleScope.ALL);
         UUID id = jdbc.queryForObject("""
                 insert into role (org_id, code, label, scope_type) values (?, ?, ?, ?) returning id
                 """, UUID.class, me.getOrgId(), code, label.trim(), scope.name());
@@ -154,6 +159,8 @@ public class RoleService {
         String code = (String) found.get(0).get("code");
         RoleScope before = RoleScope.stored(found.get(0).get("scope_type"));
         RoleScope after = scope == null ? before : scope;
+        ceiling.changing(me, id);
+        ceiling.rights(me, permissionCodes, after == RoleScope.ALL);
 
         // before permissions (for audit)
         List<String> beforePerms = jdbc.queryForList(
@@ -162,18 +169,21 @@ public class RoleService {
 
         // The role has active users: say how many first. GlobalExceptionHandler and the controller answer 409.
         int people = activeUsers(id, me.getOrgId());
+        boolean otherRights = !new HashSet<>(beforePerms).equals(new HashSet<>(permissionCodes == null ? List.of() : permissionCodes));
         if (!confirm && people > 0)
-            throw new BusinessRuleException("CONFIRM_IMPACT", before == after
-                    ? "Ce changement s'applique à " + people + " personne(s)"
-                    : RoleScope.impact(before, after, people, after == RoleScope.ASSIGNED ? withoutSite(id, me.getOrgId()) : 0));
+            throw new BusinessRuleException("CONFIRM_IMPACT", (before == after
+                    ? "Ce changement s'applique à " + people + " personne(s)."
+                    : RoleScope.impact(before, after, people, after == RoleScope.ASSIGNED ? withoutSite(id, me.getOrgId()) : 0))
+                    + (otherRights ? " Connexion à refaire pour qui a ce rôle." : ""));
 
         jdbc.update("update role set label = ? where id = ?", label.trim(), id);
         if (before != after) jdbc.update("update role set scope_type = ? where id = ?", after.name(), id);
         // The same rights are not written again: the history would show them all as removed and added.
         List<String> afterPerms = beforePerms;
-        if (permissionCodes == null || !new HashSet<>(beforePerms).equals(new HashSet<>(permissionCodes))) {
+        if (otherRights) {
             jdbc.update("delete from role_permission where role_id = ?", id);
             afterPerms = insertPermissions(id, permissionCodes);
+            signOutHolders(id, me);
         }
 
         audit.log("ROLE_UPDATED", "role", id,
@@ -182,6 +192,12 @@ public class RoleService {
                         + (before == after ? "" : ",\"scopeBefore\":\"" + before.label() + "\",\"scopeAfter\":\"" + after.label() + "\"") + "}");
 
         return new RoleResponse(id, code, label.trim(), false, afterPerms, people, moduleKeysOf(afterPerms), after);
+    }
+
+    /** An open session keeps the rights it was opened with (the chantiers are read each time): whoever has this role signs in again. The gérant who changes it stays. */
+    private void signOutHolders(UUID role, AppUser me) {
+        jdbc.queryForList("select u.email from user_role ur join app_user u on u.id = ur.user_id where ur.role_id = ? and u.org_id = ? and u.id <> ?",
+                String.class, role, me.getOrgId(), me.getId()).forEach(sessions::revokeAllFor);
     }
 
     private int activeUsers(UUID role, UUID org) {
@@ -253,6 +269,7 @@ public class RoleService {
         if (!existing.isEmpty())
             throw new BusinessRuleException("CODE_EXISTS", "Un rôle avec ce code existe déjà");
 
+        ceiling.roles(me, List.of(id));
         // copy permissions from the source role
         List<String> sourcePerms = jdbc.queryForList(
                 "select permission_id from role_permission where role_id = ? order by permission_id",

@@ -32,7 +32,7 @@ public class CompanyProfileController {
     @PreAuthorize("isAuthenticated()")
     @GetMapping
     public CompanyProfileService.CompanyProfileResponse get(Authentication auth) {
-        return service.get(auth);
+        return service.shown(auth);
     }
 
     // ── PUT profile ─────────────────────────────────────────────────────

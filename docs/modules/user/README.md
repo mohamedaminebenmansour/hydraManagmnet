@@ -22,6 +22,9 @@ Accounts, roles, permissions, login, passwords, absences.
 - A sign-in ends in `auth/SignIn`, after the password or after the code of the phone (T121, `connexion-deux-etapes.md`): never open a session elsewhere.
 - The site app signs in through `auth/phone/PhoneSignIn` (T128, `connexion-telephone.md`): same password, code and limit of tries, or a code shown by the office (T142). Its token opens only `/api/mobile/**`, never an office page.
 - After a migration that adds permissions, everyone signs in again.
+- Who is not the gérant gives, writes or opens nothing beyond their own rights: ask `security/RightsCeiling` before a new address writes `user_role`, `role_permission`, or lets somebody enter an account. Nobody edits a role they hold.
+- A role whose rights change signs out the people who hold it (`RoleService`), except the person who changes it. A change of chantiers applies at once without that.
+- Incompatible roles are read by what they allow (`ToxicPairService.DUTY`), so a role made by the company counts too.
 
 ## 4. Which chantiers a role sees (T154, D271)
 - « Toute la société » or « Chantiers affectés » (`role.scope_type`). Always read through `hydra_sees_project`, never by hand.
@@ -45,7 +48,7 @@ Files over 400 lines (18/12/2026). Do not make them longer: put new logic in a n
 
 | File | Lines |
 |---|---|
-| `UserService.java` | 869 |
+| `UserService.java` | 866 |
 | `role-detail.component.ts` | 578 |
 | `users.component.ts` | 510 |
 | `FolderAccessService.java` | 447 |

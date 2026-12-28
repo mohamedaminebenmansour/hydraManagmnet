@@ -897,3 +897,6 @@ Older notes: `docs/archive/handoff-notes-2026-12.md` (history, do not read it to
   « Reçu » button missing, finance steps not sent to the treasurer (V74 `hydra_holds_role`), treasurer could not propose a RIB, sign of
   a transfer seen from the box that receives it, approval steps in French (V73), amounts with 3 decimals, menu as a drawer on a phone. Next migration V75.
   Left for the owner: a site manager with `CASH_READ` sees the bank account and its balance; a month can be closed before it ends.
+- 27/12/2026 — account2 — **People and roles** on `fix/people-and-roles` (PR 329): each one gives and changes only inside their own rights,
+  a role whose rights change asks for a new sign-in. New class `security/RightsCeiling`, rules in `docs/modules/user/README.md` §3. No migration.
+  Left: the reasons of the incompatible roles in French (T321).

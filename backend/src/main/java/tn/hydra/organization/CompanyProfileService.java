@@ -48,7 +48,16 @@ public class CompanyProfileService {
 
     // ══════════════════ GET ══════════════════
 
-    /** GET /api/company — any authenticated user of the org. */
+    /** GET /api/company — any authenticated user of the org; the bank and the capital only for who manages the company (ORG_SETTINGS). */
+    public CompanyProfileResponse shown(Authentication auth) {
+        CompanyProfileResponse c = get(auth);
+        if (auth.getAuthorities().stream().anyMatch(a -> "PERM_ORG_SETTINGS".equals(a.getAuthority()))) return c;
+        return new CompanyProfileResponse(c.orgId(), c.pays(), c.raisonSociale(), c.nomCommercial(), c.formeJuridique(), c.matriculeFiscal(), c.mfFormate(), c.rne(), null,
+                c.assujettiTva(), c.adresse(), c.codePostal(), c.ville(), c.gouvernorat(), c.telephone(), c.email(), c.siteWeb(), null, null, null, null,
+                c.hasLogo(), c.version(), List.of(), c.complet());
+    }
+
+    /** The whole record, for the services of HYDRA. */
     public CompanyProfileResponse get(Authentication auth) {
         AppUser me = users.findByEmail(auth.getName()).orElseThrow();
         List<Map<String, Object>> rows = jdbc.queryForList(

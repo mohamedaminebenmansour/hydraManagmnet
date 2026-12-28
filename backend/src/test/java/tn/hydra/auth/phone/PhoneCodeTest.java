@@ -89,7 +89,8 @@ class PhoneCodeTest {
         jdbc.update("insert into user_role (user_id, role_id) values (?, ?)", office, role);
         String admin = co.signIn(office);
         refused(co.post(admin, CODES, person(co.gerant)), 409, "OWNER_PROTECTED");
-        ok(co.post(admin, CODES, person(chef)));
+        refused(co.post(admin, CODES, person(chef)), 409, "MORE_THAN_YOURS");
+        ok(co.post(admin, CODES, person(co.stranger())));
 
         assertThat((String) JsonPath.read(ok(enter(code(co.post(site, MINE, "{}")))), "$.personId")).isEqualTo(chef.toString());
         assertThat((List<String>) JsonPath.read(ok(co.get(boss, "/api/phones")), "$.people[*].id")).contains(chef.toString()).doesNotContain(co.gerant.toString());

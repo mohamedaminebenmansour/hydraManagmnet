@@ -11,6 +11,7 @@ import tn.hydra.common.BusinessRuleException;
 import tn.hydra.common.QrSquares;
 import tn.hydra.mail.MailService;
 import tn.hydra.security.PermissionService;
+import tn.hydra.security.RightsCeiling;
 import tn.hydra.security.SessionRevoker;
 import tn.hydra.security.SessionRules;
 import tn.hydra.user.AppUser;
@@ -50,9 +51,10 @@ public class SecondStepService {
     private final SessionRevoker sessions;
     private final EventLogService audit;
     private final MailService mail;
+    private final RightsCeiling ceiling;
     private final Clock clock = Clock.systemUTC();
 
-    public SecondStepService(JdbcTemplate jdbc, AppUserRepository users, PasswordEncoder encoder, PermissionService permissions, SecretBox box, SessionRevoker sessions, EventLogService audit, MailService mail) {
+    public SecondStepService(JdbcTemplate jdbc, AppUserRepository users, PasswordEncoder encoder, PermissionService permissions, SecretBox box, SessionRevoker sessions, EventLogService audit, MailService mail, RightsCeiling ceiling) {
         this.jdbc = jdbc;
         this.users = users;
         this.encoder = encoder;
@@ -61,6 +63,7 @@ public class SecondStepService {
         this.sessions = sessions;
         this.audit = audit;
         this.mail = mail;
+        this.ceiling = ceiling;
     }
 
     public State state(Authentication auth) {
@@ -122,6 +125,7 @@ public class SecondStepService {
         AppUser target = users.findById(user).filter(u -> u.getOrgId().equals(me.getOrgId())).orElseThrow(() -> new BusinessRuleException("USER_NOT_FOUND", "Utilisateur introuvable"));
         if (target.getId().equals(me.getId())) throw new BusinessRuleException("SELF_ACTION", "Pour votre propre compte, utilisez « Mon compte ».");
         if (Boolean.TRUE.equals(target.getIsOwner())) throw new BusinessRuleException("OWNER_PROTECTED", "Le compte gérant ne peut pas être modifié");
+        ceiling.person(me, target.getId());
         if (!isOn(target.getId())) throw new BusinessRuleException("SECOND_STEP_NOT_ON", "Cette personne n'a pas activé la connexion en deux étapes.");
         clear(target);
         stopPhones(target, me);
