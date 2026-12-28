@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, ElementRef, Injector, OnInit, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HttpEventType } from '@angular/common/http';
 import { MessageService } from 'primeng/api';
 import { AuthService } from '@app/core/auth.service';
@@ -29,7 +29,7 @@ const LAST_SITE = 'hydra.signalement.chantier';
 /** « Nouveau signalement ». `?type=PROBLEME` (home page) goes straight to the form; the type can still be changed. `?projectId=` chooses the chantier. */
 @Component({
   selector: 'app-ticket-create',
-  imports: [ArabicComponent, ButtonComponent, ChoiceComponent, DateInputComponent, ErrorComponent, FieldComponent, IconComponent, PageComponent, PhotosComponent],
+  imports: [ArabicComponent, ButtonComponent, ChoiceComponent, DateInputComponent, ErrorComponent, FieldComponent, IconComponent, PageComponent, PhotosComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './ticket-create.component.html',
   styleUrl: './ticket-create.component.scss',
@@ -52,6 +52,9 @@ export class TicketCreateComponent implements OnInit {
   failed = signal(false);
 
   catalog = signal<TicketCatalogType[]>([]);
+  /** Material is asked in « J'ai besoin de… », for who opens that page (same rights as its route). */
+  readonly canAsk = [PERM.FIELD_CREATE, PERM.FIELD_CHECK, PERM.STOCK_MOVE, PERM.PURCHASE_WRITE, PERM.SITE_DAY_READ].some(p => this.auth.can(p));
+  readonly offered = computed(() => this.catalog().filter(t => t.offered !== false));
   selectedType = signal<string | null>(null);
   title = signal('');
   category = signal<string | null>(null);
@@ -90,7 +93,7 @@ export class TicketCreateComponent implements OnInit {
   selectedCatalogType = computed(() =>
     this.catalog().find(t => t.code === this.selectedType()) ?? null);
 
-  /** Category chips for the selected type (hidden for VISA). */
+  /** Category chips for the selected type. */
   categoryChips = computed(() => this.selectedCatalogType()?.categories ?? []);
 
   /** Default delay text: « dans 2 jours ». */
@@ -104,9 +107,7 @@ export class TicketCreateComponent implements OnInit {
     switch (this.selectedType()) {
       case 'PROBLEME': return 'Ex. : Tractopelle en panne au PK 2+300';
       case 'RESERVE': return 'Ex. : Réserves sur le béton de la dalle RDC';
-      case 'DEMANDE': return 'Ex. : Besoin de 50 sacs de ciment';
       case 'TACHE': return 'Ex. : Préparer le dossier de consultation PEHD';
-      case 'VISA_DOCUMENT': return 'Ex. : Visa plan de coffrage dallage';
       default: return 'Titre du signalement';
     }
   });
@@ -122,9 +123,7 @@ export class TicketCreateComponent implements OnInit {
   readonly typeHelp: Record<string, string> = {
     PROBLEME: 'Quelque chose bloque ou ralentit le chantier',
     RESERVE: 'Un défaut à corriger avant réception',
-    DEMANDE: "Besoin de matériel, d'une information ou d'une décision",
-    TACHE: 'Un travail de bureau à faire : document, démarche, achat…',
-    VISA_DOCUMENT: 'Un plan ou document à faire viser'
+    TACHE: 'Un travail de bureau à faire : document, démarche, achat…'
   };
 
   ngOnInit(): void {
@@ -159,7 +158,7 @@ export class TicketCreateComponent implements OnInit {
     });
   }
 
-  private selectable(code: string): boolean { return this.catalog().some(t => t.code === code); }
+  private selectable(code: string): boolean { return this.offered().some(t => t.code === code); }
 
   loadOuvrages(projectId: string): void {
     this.projectService.listOuvrages(projectId).subscribe({
@@ -204,7 +203,7 @@ export class TicketCreateComponent implements OnInit {
     if (!this.selectedType()) { return 'Choisissez un type de signalement.'; }
     const t = this.title().trim();
     if (t.length < 5 || t.length > 120) { return 'Dites en quelques mots de quoi il s\'agit (5 lettres au moins).'; }
-    if (this.selectedType() !== 'VISA_DOCUMENT' && !this.category()) {
+    if (!this.category()) {
       return 'Choisissez une catégorie parmi les réponses.';
     }
     // TACHE: assignee required, project optional; other types: project required
@@ -235,7 +234,7 @@ export class TicketCreateComponent implements OnInit {
       priority: 'MEDIUM',
       dueAt: this.dueAt() || null,
       type: this.selectedType(),
-      category: this.selectedType() === 'VISA_DOCUMENT' ? null : this.category(),
+      category: this.category(),
       origin: this.selectedType() === 'RESERVE' ? this.origin() : null,
       locationText: this.isTache() ? null : (this.locationText().trim() || null),
       ouvrageId: this.isTache() ? null : (this.selectedOuvrage() || null),

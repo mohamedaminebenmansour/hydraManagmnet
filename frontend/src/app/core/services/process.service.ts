@@ -7,7 +7,6 @@ import {
   ProcessTemplate,
   PROCESS_TEMPLATES,
   mapProcessTimeline,
-  StartProcessBody,
   MyTask,
   mapMyTask,
   TemplateDetail,
@@ -216,29 +215,6 @@ export class ProcessService {
 
   private errCode(err: any): string | undefined {
     return err?.error?.code ?? undefined;
-  }
-
-  /** POST /api/processes/start */
-  start(body: StartProcessBody): Observable<{ instanceId: string; status: string }> {
-    return this.http.post<AnyRaw | string>('/api/processes/start', body).pipe(
-      map((raw: AnyRaw | string) => {
-        if (typeof raw === 'string') {
-          return { instanceId: raw, status: 'RUNNING' };
-        }
-        return {
-          instanceId: String(raw?.['id'] ?? raw?.['instanceId'] ?? raw?.['processId'] ?? ''),
-          status: String(raw?.['status'] ?? raw?.['processStatus'] ?? 'RUNNING'),
-        };
-      }),
-      catchError(err => {
-        this.msgs.add({
-          severity: 'error',
-          summary: 'Erreur',
-          detail: err?.error?.message ?? 'Impossible de lancer le processus',
-        });
-        return of({ instanceId: '', status: 'ERROR' });
-      })
-    );
   }
 
   /** GET /api/processes/my-tasks */

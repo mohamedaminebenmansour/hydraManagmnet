@@ -59,7 +59,7 @@ public class TicketService {
     public record CatalogType(String code, String label, String icon, String colour,
                               Integer defaultDays, boolean requiresAfterPhoto,
                               List<Map<String, String>> categories,
-                              List<Map<String, String>> statuses) {}
+                              List<Map<String, String>> statuses, boolean offered) {}
 
     private static final String SELECT_SQL = """
             select t.id, t.title, t.description, t.status, t.priority,
@@ -454,44 +454,8 @@ public class TicketService {
 
     // ══════════════════ 7. CATALOG (labels for the UI) ══════════════════
 
-    /**
-     * The four signalement types with their French label, icon, colour, default
-     * delay, après-photo requirement, ordered categories, and the statuses
-     * valid for that type. The frontend reads labels only from here.
-     */
-    public List<CatalogType> catalog() {
-        List<CatalogType> out = new ArrayList<>();
-        for (TicketType t : TicketType.values()) {
-            List<Map<String, String>> cats = new ArrayList<>();
-            t.categories().forEach((code, label) -> cats.add(catEntry(code, label)));
-            out.add(new CatalogType(t.name(), t.label(), t.icon(), t.colour(),
-                    t.defaultDays(), t.requiresAfterPhoto(), cats, statusesFor(t)));
-        }
-        return out;
-    }
-
-    private static Map<String, String> catEntry(String code, String label) {
-        Map<String, String> m = new LinkedHashMap<>();
-        m.put("code", code);
-        m.put("label", label);
-        return m;
-    }
-
-    private static List<Map<String, String>> statusesFor(TicketType t) {
-        List<TicketStatus> order = t == TicketType.VISA_DOCUMENT
-                ? List.of(TicketStatus.DRAFT, TicketStatus.IN_REVIEW, TicketStatus.APPROVED,
-                          TicketStatus.IFC, TicketStatus.AS_BUILT)
-                : List.of(TicketStatus.OPEN, TicketStatus.IN_PROGRESS, TicketStatus.RESOLVED,
-                          TicketStatus.CLOSED, TicketStatus.CANCELLED);
-        List<Map<String, String>> out = new ArrayList<>();
-        for (TicketStatus s : order) {
-            Map<String, String> m = new LinkedHashMap<>();
-            m.put("code", s.name());
-            m.put("label", s.label());
-            out.add(m);
-        }
-        return out;
-    }
+    /** {@link TicketCatalog}. The frontend reads labels only from here. */
+    public List<CatalogType> catalog() { return TicketCatalog.all(); }
 
     // ══════════════════ 8. SEARCH ══════════════════
 

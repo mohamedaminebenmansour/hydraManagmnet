@@ -4,14 +4,6 @@ export type StepStatus = 'PENDING' | 'DONE' | 'REJECTED' | 'SKIPPED';
 /** Status of a whole process instance. */
 export type ProcessStatus = 'RUNNING' | 'COMPLETED' | 'REJECTED' | 'CANCELLED';
 
-/** Body for POST /api/processes/start */
-export interface StartProcessBody {
-  projectId: string;
-  templateKey: string;
-  subjectType: string;
-  subjectId: string;
-}
-
 /** Lightweight task card for "Mes t\u00e2ches" */
 export interface MyTask {
   stepInstanceId: string;

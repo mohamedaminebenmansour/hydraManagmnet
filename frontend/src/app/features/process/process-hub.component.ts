@@ -29,7 +29,6 @@ import { StatusComponent } from '@app/shared/ui/status.component';
 
       <ul class="go">
         <li><hydra-list-row title="Mes actions" detail="Vos étapes en attente" icon="todo" link="/mes-actions" /></li>
-        <li><hydra-list-row title="Lancer un processus" detail="Démarrer un circuit sur un chantier" icon="send" link="/processes/start" /></li>
         @if (canBuild) {
           <li><hydra-list-row title="Constructeur" detail="Créer ou modifier un modèle" icon="settings" link="/processes/builder" /></li>
         }
@@ -47,7 +46,7 @@ import { StatusComponent } from '@app/shared/ui/status.component';
         </ul>
       }
 
-      <h2>{{ canManage ? 'Modèles' : 'Modèles que vous pouvez lancer' }}</h2>
+      <h2>Modèles</h2>
       @if (loading()) {
         <p class="wait">Chargement…</p>
       } @else if (failed()) {
@@ -75,9 +74,6 @@ import { StatusComponent } from '@app/shared/ui/status.component';
               <footer>
                 @if (canBuild) {
                   <hydra-button label="Modifier" icon="sign" kind="quiet" [link]="'/processes/builder/' + t.id" />
-                }
-                @if (t.active) {
-                  <hydra-button label="Lancer" icon="send" link="/processes/start" [params]="{ template: t.key }" />
                 }
               </footer>
             </article>
