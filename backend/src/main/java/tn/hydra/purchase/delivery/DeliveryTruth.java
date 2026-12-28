@@ -57,9 +57,9 @@ public class DeliveryTruth {
                          where o.bc_line_id = g.bc_line_id and (b.received_at, o.id) <= (bl.received_at, g.id))
                      > (select coalesce(sum(x.qty), 0) from facture_line x join facture f on f.id = x.facture_id and f.status = 'VALIDATED' where x.bc_line_id = g.bc_line_id) end)
              and not exists (select 1 from facture f where f.bl_id = bl.id and f.status = 'VALIDATED')""";
-    /** T316: above the order, and the buyer has not decided; then decided « Rendre », and still here. */
-    public static final String SURPLUS = "bl.status = 'POSTED' and bl.above_order and exists (select 1 from delivery_surplus_now n where n.delivery_id = bl.id and n.decision is null and n.quantity > 0)";
-    public static final String TO_GIVE_BACK = "bl.status = 'POSTED' and bl.above_order and exists (select 1 from delivery_surplus_now n where n.delivery_id = bl.id and n.decision = 'RETURN' and n.gone_at is null)";
+    /** T316: above the order, and the buyer has not decided; then decided « Rendre », and still here. Counted, not « exists »: only the marked deliveries are looked at (VI-3). */
+    public static final String SURPLUS = "bl.status = 'POSTED' and bl.above_order and (select count(*) from delivery_surplus_now n where n.delivery_id = bl.id and n.decision is null and n.quantity > 0) > 0";
+    public static final String TO_GIVE_BACK = "bl.status = 'POSTED' and bl.above_order and (select count(*) from delivery_surplus_now n where n.delivery_id = bl.id and n.decision = 'RETURN' and n.gone_at is null) > 0";
     public static final String TO_CONFIRM = "bl.status = 'POSTED' and bl.signer = 'SUB' and bl.confirmed_at is null";
 
     private final JdbcTemplate jdbc;
