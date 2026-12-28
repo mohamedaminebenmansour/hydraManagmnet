@@ -1,10 +1,14 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed, fakeAsync, flush, tick } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
+import { AuthService } from '@app/core/auth.service';
+import { PERM } from '@app/core/permissions';
 import { BcFormComponent } from '../bc-form.component';
+import { ItemCreateComponent } from '../catalogue/item-create.component';
 import { KnownPrice, priceNote, totalOf, unitNote } from './order-line';
 
 const known: KnownPrice = { itemId: 'i1', uom: 'm3', price: 40, document: 'BC-2026-0031', day: '2026-11-02', sameDay: false };
@@ -94,6 +98,29 @@ describe('T37 A9: « Nouveau bon de commande »', () => {
     http.expectNone('/api/purchase-orders');
     flush();
   }));
+});
+
+describe('« Créer cet article » inside an order (T341)', () => {
+  it('gives the new article and its unit to the line that asked, and keeps the rest', () => {
+    TestBed.configureTestingModule({ imports: [BcFormComponent, NoopAnimationsModule], providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), MessageService,
+      { provide: AuthService, useValue: { can: (p: string) => p === PERM.ITEM_WRITE, me: () => null } }] });
+    const http = TestBed.inject(HttpTestingController), f = TestBed.createComponent(BcFormComponent);
+    f.detectChanges();
+    http.expectOne(r => r.url === '/api/stock/items').flush([{ id: 'i1', name: 'Sable', uom: 'm3', active: true }]);
+    f.detectChanges();
+    f.componentInstance['lines'].set([{ itemId: 'i1', qty: 3, uom: 'm3', price: 40 }, { itemId: null, qty: 2, uom: '', price: 9 }]);
+    f.detectChanges();
+    const field = f.nativeElement.querySelector('#o-item-1') as HTMLInputElement;
+    field.click(); field.value = 'Collier'; field.dispatchEvent(new Event('input', { bubbles: true })); f.detectChanges();
+    const add = Array.from(f.nativeElement.querySelectorAll('[role=option][id^=o-item-1-]') as NodeListOf<HTMLElement>).find(b => b.textContent!.includes('Créer cet article'))!;
+    add.click(); f.detectChanges();
+    expect(f.nativeElement.querySelector('app-item-form')).withContext('the form opens beside').not.toBeNull();
+    f.debugElement.query(By.directive(ItemCreateComponent)).componentInstance['take']('i9');
+    http.expectOne(r => r.url === '/api/stock/items').flush([{ id: 'i1', name: 'Sable', uom: 'm3', active: true }, { id: 'i9', name: 'Collier DN 110', uom: 'u', active: true }]);
+    f.detectChanges();
+    expect(f.componentInstance['lines']()).toEqual([{ itemId: 'i1', qty: 3, uom: 'm3', price: 40 }, { itemId: 'i9', qty: 2, uom: 'u', price: 9 }] as never);
+    expect(f.nativeElement.querySelector('app-item-form')).toBeNull();
+  });
 });
 
 describe('« Modifier » a draft order', () => {

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
@@ -18,6 +18,7 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { moneyText } from '@app/shared/ui/money.component';
 import { PageComponent } from '@app/shared/ui/page.component';
+import { ItemCreateComponent } from './catalogue/item-create.component';
 import { KnownPriceApi } from './order/known-price.api';
 import { KnownPrice, OrderDraft, emptyLine, totalOf } from './order/order-line';
 import { OrderLinesComponent } from './order/order-lines.component';
@@ -28,7 +29,7 @@ import { OrderLinesComponent } from './order/order-lines.component';
  */
 @Component({
   selector: 'app-bc-form',
-  imports: [ButtonComponent, DateInputComponent, FieldComponent, IconComponent, OrderLinesComponent, PageComponent, PickComponent, SupplierPickComponent],
+  imports: [ButtonComponent, DateInputComponent, FieldComponent, IconComponent, ItemCreateComponent, OrderLinesComponent, PageComponent, PickComponent, SupplierPickComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(input)': 'touched.set(true)', '(window:beforeunload)': 'dirty() && $event.preventDefault()' },
   template: `
@@ -59,7 +60,7 @@ import { OrderLinesComponent } from './order/order-lines.component';
           </section>
           <section>
             <h2>Ce qui est commandé</h2>
-            <app-order-lines [lines]="lines()" (linesChange)="lines.set($event); touched.set(true)" [items]="items()" [known]="known()" />
+            <app-order-lines [lines]="lines()" (linesChange)="lines.set($event); touched.set(true)" [items]="items()" [known]="known()" [addWord]="create.word" (create)="for.set($event); create.start()" />
             @if (errors().lines) { <p class="bad" role="alert"><hydra-icon name="late" /> {{ errors().lines }}</p> }
             <hydra-field label="Note" for="o-notes" [optional]="true">
               <textarea #text id="o-notes" class="hy-input" rows="2" maxlength="1000" [value]="notes()" (input)="notes.set(text.value)"></textarea>
@@ -76,6 +77,7 @@ import { OrderLinesComponent } from './order/order-lines.component';
           <hydra-button kind="main" icon="ok" label="Enregistrer le brouillon" [busy]="busy()" [disabled]="!ready()" (press)="submit()" />
         </aside>
       </form>
+      <app-item-create #create (chosen)="table().take(for(), $event); touched.set(true)" />
     </hydra-page>
   `,
   styleUrl: './invoice/invoice-form.component.scss',
@@ -105,6 +107,9 @@ export class BcFormComponent implements Unsaved {
   protected readonly reference = signal('');
   protected readonly notes = signal('');
   protected readonly lines = signal<OrderDraft[]>([emptyLine()]);
+  /** T341: the line that waits for the article being created. */
+  protected readonly for = signal(0);
+  protected readonly table = viewChild.required(OrderLinesComponent);
   protected readonly touched = signal(false);
   protected readonly tried = signal(false);
   protected readonly busy = signal(false);

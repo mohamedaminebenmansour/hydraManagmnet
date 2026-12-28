@@ -226,6 +226,7 @@ public class ProjectService {
         // (installation, repli, essais globaux, raccordement au réseau existant,
         // sécurité). Idempotent — see OuvrageService.ensureCommunOuvrage.
         ouvrages().ensureCommunOuvrage(id, me.getOrgId(), me.getId());
+        ctx.publishEvent(new NewSite(id, me));      // T341: its store
 
         // h) atomic insert of the requested ouvrages (if any). Each is
         // validated by OuvrageService.createInTransaction — an invalid

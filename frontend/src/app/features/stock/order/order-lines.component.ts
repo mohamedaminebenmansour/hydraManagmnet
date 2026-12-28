@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, model } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, model, output } from '@angular/core';
 import { StockItem } from '@app/core/models/stock.model';
 import { MoneyInputComponent } from '@app/shared/forms/money-input.component';
 import { NumberInputComponent } from '@app/shared/forms/number-input.component';
@@ -20,7 +20,7 @@ import { KnownPrice, OrderDraft, amountOf, emptyLine, priceNote, unitNote } from
           <div class="name">
             <label [for]="'o-item-' + i">Article</label>
             <hydra-pick [inputId]="'o-item-' + i" [options]="options()" [chosen]="name(l.itemId)" placeholder="Choisir l'article" emptyText="Aucun article de ce nom."
-                        (picked)="choose(i, $event)" />
+                        [addWord]="addWord()" (add)="create.emit(i)" (picked)="choose(i, $event)" />
           </div>
           <div>
             <label [for]="'o-qty-' + i">Quantité</label>
@@ -66,6 +66,9 @@ export class OrderLinesComponent {
   readonly lines = model.required<OrderDraft[]>();
   readonly items = input.required<StockItem[]>();
   readonly known = input<KnownPrice[]>([]);
+  /** T341: « Créer cet article », for who may; the page opens the form and gives the article to this line. */
+  readonly addWord = input('');
+  readonly create = output<number>();
   protected readonly money = moneyText;
   protected readonly amount = amountOf;
   protected readonly options = computed<PickOption[]>(() => this.items().filter(i => i.active).map(i => ({ id: i.id, label: i.name, detail: [i.code, i.uom].filter(Boolean).join(' · ') })));
@@ -73,7 +76,9 @@ export class OrderLinesComponent {
   protected name(id: string | null): string { return this.items().find(i => i.id === id)?.name ?? ''; }
   protected note(l: OrderDraft) { return priceNote(l.itemId, l.uom, l.price, this.known()); }
   protected other(l: OrderDraft) { return unitNote(this.items().find(x => x.id === l.itemId)?.uom, l.uom); }
-  protected choose(i: number, o: PickOption | null): void { this.set(i, { itemId: o?.id ?? null, uom: this.items().find(x => x.id === o?.id)?.uom ?? '' }); }
+  protected choose(i: number, o: PickOption | null): void { this.take(i, this.items().find(x => x.id === o?.id) ?? null); }
+  /** An article for this line, perhaps created a second ago and not yet in the list. */
+  take(i: number, item: StockItem | null): void { this.set(i, { itemId: item?.id ?? null, uom: item?.uom ?? '' }); }
   protected set(i: number, change: Partial<OrderDraft>): void { this.lines.update(all => all.map((l, n) => n === i ? { ...l, ...change } : l)); }
   protected add(): void { this.lines.update(all => [...all, emptyLine()]); }
   protected drop(i: number): void { this.lines.update(all => all.filter((_, n) => n !== i)); }

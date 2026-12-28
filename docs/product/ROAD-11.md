@@ -21,7 +21,7 @@ Status here is the only place that says it for the whole road. One detail per ta
 | 4 | T316 | Delivery above the order: recorded, the buyer decides | What came is written the same day; nobody is stopped at the truck | done | `REVIEW-DAILY-WORK-2026-12-27.md` |
 | 5 | T324 | Same bon number: a warning with the other lines, never a refusal | Written before the save | done | `REAL-WORKFLOW-GAPS-2026-12-27.md` G4 |
 | 6 | T325 | Empty box: « Quel était l'argent au départ ? ». Below zero: « Une entrée manque ? » | A new box says what to do | done | `ROAD-9.md` |
-| 7 | T341 | A new chantier has its stock place; « Créer cet article » inside an order | First delivery without calling the office | todo | `ROAD-10.md` step 12 |
+| 7 | T341 | A new chantier has its stock place; « Créer cet article » inside an order | First delivery without calling the office | done | `ROAD-10.md` step 12 |
 | 8 | T351 | The invented month played again, with a refund, a delivery above the order, a price that comes later, works after the acceptance | HYDRA and the Excel agree to the millime | todo | `INVENTED-MONTH.md` |
 
 ### Part B — his people and his machines (`feature/road-11-b`, cut from A; and one branch in `hydra_v0`)
