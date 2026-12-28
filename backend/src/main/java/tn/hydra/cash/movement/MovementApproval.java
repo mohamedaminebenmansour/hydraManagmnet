@@ -158,13 +158,15 @@ public class MovementApproval {
                 """, Boolean.class, movementId, orgId));
     }
 
-    /** V1.8 (D148): the photo of a cash voucher accepted from the site. Only while the payment waits for its approval. */
+    /**
+     * V1.8 (D148), T293: a photo of a cash voucher accepted from the site. The first one is the paper of the payment, the others stay beside it.
+     * It may arrive after the payment is validated: it is added, it never takes the place of a paper already judged.
+     */
     @Transactional
     public void linkProof(UUID movementId, UUID orgId, UUID documentId) {
-        if (jdbc.update("update cash_movement set document_id = ? where id = ? and org_id = ? and status = 'DRAFT'",
+        if (jdbc.update("insert into cash_movement_document (movement_id, document_id) select id, ? from cash_movement where id = ? and org_id = ? on conflict do nothing",
                 documentId, movementId, orgId) > 0) {
-            jdbc.update("insert into cash_movement_document (movement_id, document_id) values (?, ?) on conflict do nothing",
-                    movementId, documentId);
+            jdbc.update("update cash_movement set document_id = ? where id = ? and document_id is null", documentId, movementId);
         }
     }
 

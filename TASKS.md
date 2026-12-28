@@ -7,7 +7,7 @@ Update this file **in the same branch** as the work. Newest handoff note first.
 **Current phase (27/12/2026): repair, then one real month.** Five reviews on one day say the same: stop adding.
 **The order of work is `docs/product/ROAD-11.md`** (owner, 28/12/2026): thirty steps in order, the test by three people after step 22. ROAD-9 and ROAD-10 keep the detail of their tasks, no longer their order; ROAD.md to ROAD-7.md are history.
 **Next**: the first `todo` of ROAD-11, parts A, B, C without waiting. Then the test, the real data protected (O6, O9 to O12) and one real month beside the Excel (T12, T232). No new module before.
-Next free on 28/12/2026: task **T358**, decision **D358**, migration **V204**.
+Next free on 28/12/2026: task **T358**, decision **D358**, migration **V205**.
 
 ## Road (what we build, and when; the detail is in each task)
 
@@ -234,7 +234,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T290 | **One truck enters once.** Reception, order cap and stock exits wait for their turn (`docs/product/ROAD-9.md`) | claude account2 | done | `fix/documents-of-the-chantier` |  |
 | T291 | **A payment stays a payment.** a. done; b. done: one single door to pay, the site ticket keeps the withholding (`docs/product/ROAD-10.md`, step 7) | claude | done | `fix/road-10-b` |  |
 | T292 | « Annuler cette quantité » on an accepted site entry (`docs/product/ROAD-9.md`) | — | todo | — |  |
-| T293 | A payment keeps photos and PDF, never a voice; a cancelled receipt frees its entry (`docs/product/ROAD-9.md`) | — | todo | — | T290 |
+| T293 | A payment keeps photos and PDF, never a voice; a cancelled receipt frees its entry (`docs/product/ROAD-9.md`) | claude account2 | done | `fix/road-11-a` | T290 |
 | T294 | Received order not cancelled; a reception takes only the lines of its order; supplier of the invoice = supplier of the order (`docs/product/ROAD-9.md`) | claude account2 | done | `fix/documents-of-the-chantier` |  |
 | T295 | Money given back is counted, client and subcontractor (`docs/product/ROAD-9.md`) | claude account2 | done | `fix/road-11-a` | T291 |
 | T296 | Repayment of the advance on the cumulated work (`docs/product/ROAD-9.md`) | — | todo | — | accountant |

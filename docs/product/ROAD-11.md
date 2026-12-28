@@ -17,7 +17,7 @@ Status here is the only place that says it for the whole road. One detail per ta
 |---|---|---|---|---|---|
 | 1 | T350 | Small repairs of approvals and of the cash box | Each has a test that failed before | todo | asked of the owner, not written here |
 | 2 | T295 | Money given back is counted, client and subcontractor | A refund changes what is left, once, on every page that shows it | done | `SECOND-OPINION-2026-12-27.md` |
-| 3 | T293 | A payment keeps its photos and PDF, never a voice; a cancelled receipt puts its entry back « à vérifier » | The paper is one press from the money | todo | same |
+| 3 | T293 | A payment keeps its photos and PDF, never a voice; a cancelled receipt puts its entry back « à vérifier » | The paper is one press from the money | done | same |
 | 4 | T316 | Delivery above the order: recorded, the buyer decides | What came is written the same day; nobody is stopped at the truck | todo | `REVIEW-DAILY-WORK-2026-12-27.md` |
 | 5 | T324 | Same bon number: a warning with the other lines, never a refusal | Written before the save | todo | `REAL-WORKFLOW-GAPS-2026-12-27.md` G4 |
 | 6 | T325 | Empty box: « Quel était l'argent au départ ? ». Below zero: « Une entrée manque ? » | A new box says what to do | todo | `ROAD-9.md` |

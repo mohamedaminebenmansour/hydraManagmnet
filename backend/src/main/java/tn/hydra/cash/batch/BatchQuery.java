@@ -214,10 +214,10 @@ public class BatchQuery {
         return jdbc.query("""
                 select l.id, l.entry_id, l.typed_by is not null as typed, l.ticket_date, l.label, l.party_name, l.nature, l.amount, l.retained,
                        l.retained_amount, l.reason, coalesce(u.full_name, u.email) as author, l.movement_id, cm.number, array_to_string(l.delivery_refs, ', ') as refs,
-                       (select m.document_id from site_media m where m.entry_id = l.entry_id order by m.created_at, m.id limit 1) as photo,
-                       (select m.id from site_media m where m.entry_id = l.entry_id order by m.created_at, m.id limit 1) as media,
+                       (select m.document_id from site_media m where m.entry_id = l.entry_id and m.kind = 'PHOTO' order by m.created_at, m.id limit 1) as photo,
+                       (select m.id from site_media m where m.entry_id = l.entry_id and m.kind = 'PHOTO' order by m.created_at, m.id limit 1) as media,
                        exists (select 1 from site_media m2 join site_media m3 on m3.org_id = m2.org_id and m3.sha256 = m2.sha256 and m3.entry_id <> m2.entry_id
-                                where m2.entry_id = l.entry_id) as same_photo
+                                where m2.entry_id = l.entry_id and m2.kind = 'PHOTO') as same_photo
                   from cash_batch_line l
                   left join site_entry e on e.id = l.entry_id
                   left join app_user u on u.id = coalesce(e.author_id, l.typed_by)
