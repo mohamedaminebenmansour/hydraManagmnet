@@ -20,7 +20,7 @@ import { ACT, NEED_REASONS, REASONS, fileLink, nameOf, rulesOf, sinceText } from
       </button>
     } @else {
       <span class="paper" [class.no]="payment() && !d.hasPaper"><hydra-icon [name]="payment() ? 'document' : need() ? 'site' : 'buy'" />
-        <small>{{ need() ? 'Chantier' : !payment() ? 'Commande' : d.hasPaper ? 'Au bureau' : 'Rien' }}</small></span>
+        <small>{{ need() ? 'Chantier' : !payment() ? 'Achat' : d.hasPaper ? 'Au bureau' : 'Rien' }}</small></span>
     }
     <div class="text">
       <p class="top"><strong>{{ name() }}</strong> <strong class="sum">{{ amount() }}</strong></p>
@@ -33,7 +33,8 @@ import { ACT, NEED_REASONS, REASONS, fileLink, nameOf, rulesOf, sinceText } from
       @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
     </div>
     <div class="acts">
-      <hydra-button label="Voir" [link]="file()" [params]="need() ? { demande: d.subjectId } : undefined" />
+      @if (peeks()) { <hydra-button label="Voir" (press)="see.emit()" /> }
+      @else { <hydra-button label="Voir" [link]="file()" [params]="need() ? { demande: d.subjectId } : undefined" /> }
       <hydra-button label="Refuser" [disabled]="busy()" (press)="why.set(!why())" />
       <hydra-button [kind]="d.insteadOf ? 'plain' : 'main'" icon="approve" [label]="word()" [busy]="busy()" [disabled]="!d.canApprove" (press)="approve.emit()" />
     </div>
@@ -85,9 +86,12 @@ export class DecisionRowComponent {
   readonly item = input.required<Decision>();
   readonly busy = input(false);
   readonly error = input('');
+  /** T343: « Voir » opens what is decided here, not another page. */
+  readonly peeks = input(false);
   readonly approve = output<void>();
   readonly refuse = output<string>();
   readonly paper = output<void>();
+  readonly see = output<void>();
 
   protected readonly need = computed(() => this.item().subjectType === 'SITE_REQUEST');
   protected readonly reasons = computed(() => (this.need() ? NEED_REASONS : REASONS));

@@ -284,7 +284,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T340 | Robot that types in the forms (`docs/product/ROAD-10.md`, step 11) | — | todo | — |  |
 | T341 | Stock place for a new chantier, « Créer cet article » inside an order (`docs/product/ROAD-10.md`, step 12) | claude account2 | done | `fix/road-11-a` |  |
 | T342 | What blocked the three people of T231 (`docs/product/ROAD-10.md`, step 14) | — | todo | — | T231 |
-| T343 | « Voir » opens the order (`docs/product/ROAD-10.md`, step 15) | — | todo | — |  |
+| T343 | « Voir » opens the order (`docs/product/ROAD-10.md`, step 15) | claude account2 | done | `feature/road-11-c` |  |
 | T344 | One list of problem kinds, with « Fuite » (`docs/product/ROAD-10.md`, step 16) | — | todo | — |  |
 | T345 | The journal shows before and after (`docs/product/ROAD-10.md`, step 17) | — | todo | — |  |
 | T346 | Settings tell the truth; morning e-mail proposed in « Mise en route » (`docs/product/ROAD-10.md`, step 20) | — | todo | — |  |

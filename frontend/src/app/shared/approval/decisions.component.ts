@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, TemplateRef, computed, contentChild, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription } from 'rxjs';
 import { serverMessage } from '@app/core/services/bank.service';
@@ -9,6 +10,7 @@ import { MyActionsService } from '@app/core/services/my-actions.service';
 import { AskService } from '@app/shared/ui/ask.service';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
+import { PanelComponent } from '@app/shared/ui/panel.component';
 import { StatusComponent } from '@app/shared/ui/status.component';
 import { DecisionRowComponent } from './decision-row.component';
 import { ACT, nameOf, said, sumText } from './decision-words';
@@ -20,7 +22,7 @@ import { ACT, nameOf, said, sumText } from './decision-words';
  */
 @Component({
   selector: 'app-decisions',
-  imports: [ButtonComponent, ErrorComponent, StatusComponent, DecisionRowComponent],
+  imports: [NgTemplateOutlet, ButtonComponent, ErrorComponent, PanelComponent, StatusComponent, DecisionRowComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <p class="said" role="status">@if (said(); as s) { <hydra-status tone="ok" [label]="s" /> }</p>
@@ -34,7 +36,8 @@ import { ACT, nameOf, said, sumText } from './decision-words';
           <div class="card" [attr.aria-busy]="busy() !== null">
             @for (d of g.items; track d.stepInstanceId) {
               <hydra-decision-row [item]="d" [busy]="busy() === d.stepInstanceId || busy() === ALL" [error]="errors()[d.stepInstanceId] ?? ''"
-                                  (approve)="approve(d)" (refuse)="refuse(d, $event)" (paper)="open(d)" />
+                                  (approve)="approve(d)" (refuse)="refuse(d, $event)" (paper)="open(d)"
+                                  [peeks]="!!look() && d.subjectType === 'PURCHASE_ORDER'" (see)="seen.set(d)" />
             }
           </div>
         }
@@ -49,6 +52,15 @@ import { ACT, nameOf, said, sumText } from './decision-words';
         }
       }
     }
+    <hydra-panel [title]="seen() ? name(seen()!) : ''" [open]="!!seen()" (openChange)="$event || seen.set(null)">
+      @if (seen(); as d) {
+        <ng-container [ngTemplateOutlet]="look() ?? null" [ngTemplateOutletContext]="{ $implicit: d.subjectId }" />
+      }
+      @if (seen(); as d) {
+        <div foot class="group"><hydra-button [kind]="d.insteadOf ? 'plain' : 'main'" icon="approve" [label]="word(d)" [disabled]="busy() !== null || !d.canApprove" (press)="seen.set(null); approve(d)" />
+          <span>Pour refuser, fermez : « Refuser » demande la raison.</span></div>
+      }
+    </hydra-panel>
   `,
   styles: `
     :host { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hy-3); }
@@ -71,6 +83,11 @@ export class DecisionsComponent {
   /** How many wait and how many of them are late; null while it is unknown (not loaded, or failed). */
   readonly waiting = output<{ total: number; late: number } | null>();
 
+  /** T343: how to show an order, given by the page: `<ng-template let-id><app-order-look [id]="id" /></ng-template>`. Without it, « Voir » opens its page. */
+  protected readonly look = contentChild(TemplateRef);
+  protected readonly seen = signal<Decision | null>(null);
+  protected readonly name = nameOf;
+  protected readonly word = (d: Decision) => ACT[d.act].button;
   protected readonly ALL = 'all';
   private readonly api = inject(DecisionsService);
   private readonly documents = inject(DocumentService);

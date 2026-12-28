@@ -4,6 +4,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { AuthService } from '@app/core/auth.service';
 import { FilterBarComponent, FilterDef } from '@app/shared/list/filter-bar.component';
+import { OrderLookComponent } from '@app/features/stock/order/order-look.component';
 import { DecisionsComponent } from '@app/shared/approval/decisions.component';
 import { GridColumn, GridComponent, StatusLook } from '@app/shared/list/grid.component';
 import { ListQuery, emptyQuery, fromParams, toApiParams, toParams } from '@app/shared/list/list-query';
@@ -60,7 +61,7 @@ const AMOUNT = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 3, maximu
 @Component({
     selector: 'app-my-actions',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [PageComponent, DecisionsComponent, FilterBarComponent, GridComponent, IconComponent],
+    imports: [PageComponent, DecisionsComponent, OrderLookComponent, FilterBarComponent, GridComponent, IconComponent],
     template: `
     <hydra-page class="my-actions" title="Mes actions" sub="Ce qui attend votre décision : problèmes, voix, demandes, saisies, commandes et argent. Le reste de votre journée est sur l'Accueil. Une action disparaît dès qu'une personne autorisée l'a faite.">
 
@@ -89,7 +90,7 @@ const AMOUNT = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 3, maximu
       <hydra-filter-bar listKey="my-actions" [query]="query()" [filters]="filters" [total]="total() + above().total"
                         searchPlaceholder="Document, chantier ou étape…" [exporting]="exporting()" (exportClick)="exportExcel()" (queryChange)="go($event)" />
 
-      @if (decides()) { <app-decisions [type]="decisionType()" (waiting)="decided.set($event)" /> }
+      @if (decides()) { <app-decisions [type]="decisionType()" (waiting)="decided.set($event)"><ng-template let-id><app-order-look [id]="id" /></ng-template></app-decisions> }
 
       @if (lists()) {
         @if (above().total) { <h2>Le reste</h2> }

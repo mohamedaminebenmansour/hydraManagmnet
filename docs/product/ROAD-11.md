@@ -37,7 +37,7 @@ Status here is the only place that says it for the whole road. One detail per ta
 ### Part C — the same behaviour everywhere (`feature/road-11-c`, cut from B)
 | Step | Task | What | Finished when | Status | Detail |
 |---|---|---|---|---|---|
-| 15 | T343 | « Voir » opens the order: supplier, lines, prices | The approver decides without another page | todo | `ROAD-10.md` step 15 |
+| 15 | T343 | « Voir » opens the order: supplier, lines, prices | The approver decides without another page | done | `ROAD-10.md` step 15 |
 | 16 | T319 | Page of a cash box: one balance, one list | One figure answers « combien il reste ? » | todo | `REVIEW-DAILY-WORK-2026-12-27.md` |
 | 17 | T318 | One question before closing a month or confirming an order | The result is written before the press | todo | same |
 | 18 | T356 | A grey button says why: `why` on `hydra-button`, words under it, never on hover only | The buttons of money, orders and site have their word; a guard counts the rest | todo | §4 |

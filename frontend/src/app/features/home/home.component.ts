@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signa
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
+import { OrderLookComponent } from '@app/features/stock/order/order-look.component';
 import { DecisionsComponent } from '@app/shared/approval/decisions.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { EmptyComponent } from '@app/shared/ui/empty.component';
@@ -33,7 +34,7 @@ const FIRST = 5;
  */
 @Component({
   selector: 'app-home',
-  imports: [ButtonComponent, DecisionsComponent, EmptyComponent, ErrorComponent, ListRowComponent, LoadingComponent, PageComponent, HomeMoneyComponent, HomeShortcutsComponent, HomeTicketsComponent,
+  imports: [ButtonComponent, DecisionsComponent, OrderLookComponent, EmptyComponent, ErrorComponent, ListRowComponent, LoadingComponent, PageComponent, HomeMoneyComponent, HomeShortcutsComponent, HomeTicketsComponent,
     HomeWatchComponent, HomeYesterdayComponent, EveningCardComponent, ReachedCardComponent, WeekTodayComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -50,7 +51,7 @@ const FIRST = 5;
           } @else if (loading()) {
             <div class="card"><hydra-loading /></div>
           } @else {
-            @if (decides()) { <app-decisions [size]="5" more="/mes-actions" (waiting)="decisions.set($event?.total ?? null)" /> }
+            @if (decides()) { <app-decisions [size]="5" more="/mes-actions" (waiting)="decisions.set($event?.total ?? null)"><ng-template let-id><app-order-look [id]="id" /></ng-template></app-decisions> }
             @if (lines().length) {
               <div class="card">
                 @for (l of shown(); track l.code) {
