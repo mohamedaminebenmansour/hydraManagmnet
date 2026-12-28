@@ -1,6 +1,6 @@
 # ROAD-10 — true words, nobody forgotten, one way to pay (28/12/2026)
 
-> **The order of work from today.** It replaces the order of ROAD-9: its tasks keep their numbers, only the order changes.
+> **The order of work is now `ROAD-11.md` (28/12/2026).** Steps 1 to 10 are merged; steps 11 to 20 are placed there. This page keeps their detail and the decisions D352, D353.
 > Asked by the owner on 28/12/2026. Ten steps now, then ten steps later, with the test by three people in the middle.
 
 ## 1. Why these steps

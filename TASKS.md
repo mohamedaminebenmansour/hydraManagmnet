@@ -5,9 +5,9 @@ How to use it: `AGENTS.md` §1. Status: `todo`, `doing`, `done`, `blocked`.
 Update this file **in the same branch** as the work. Newest handoff note first.
 
 **Current phase (27/12/2026): repair, then one real month.** Five reviews on one day say the same: stop adding.
-**The order of work is `docs/product/ROAD-10.md`** (owner, 28/12/2026): twenty steps in order, the test by three people after step 13. ROAD-9 keeps the detail of its tasks and its gate, no longer their order; ROAD.md to ROAD-7.md are history.
-**Next**: the first `todo` of ROAD-10. Then the real data protected (O6, O9 to O12) and one real month beside the Excel (T12). No new module before.
-Next free on 28/12/2026: task **T350**, decision **D356**, migration **V203**.
+**The order of work is `docs/product/ROAD-11.md`** (owner, 28/12/2026): thirty steps in order, the test by three people after step 22. ROAD-9 and ROAD-10 keep the detail of their tasks, no longer their order; ROAD.md to ROAD-7.md are history.
+**Next**: the first `todo` of ROAD-11, parts A, B, C without waiting. Then the test, the real data protected (O6, O9 to O12) and one real month beside the Excel (T12, T232). No new module before.
+Next free on 28/12/2026: task **T358**, decision **D357**, migration **V203**.
 
 ## Road (what we build, and when; the detail is in each task)
 
@@ -290,7 +290,15 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T346 | Settings tell the truth; morning e-mail proposed in « Mise en route » (`docs/product/ROAD-10.md`, step 20) | — | todo | — |  |
 | T347 | **Who names the approver, one circuit per payment, one approval per payment** (D351, V196, `docs/modules/process/README.md` §3) | claude account2 | done (PR #331) | `fix/approval-rules-one-place` |  |
 | T348 | **A payment and an order follow their real amount, chantier and box** (D354, V200, `docs/modules/purchase/README.md` §3, `docs/modules/tresorerie.md`, `docs/modules/cash/compte-courant.md` CC7) | claude account2 | done (PR #334) | `fix/payment-order-approval-rules` | T347 |
-| T349 | **One date of acceptance, works billed after it, reserves asked in time, age of a sample** (D355, V202, `docs/modules/market/fin-de-chantier.md` FC8, `delai-et-arrets.md` RO1, `essais-chantier.md` EC9) | claude account2 | review | `fix/market-dates-and-proofs` | T348 |  |
+| T349 | **One date of acceptance, works billed after it, reserves asked in time, age of a sample** (D355, V202, `docs/modules/market/fin-de-chantier.md` FC8, `delai-et-arrets.md` RO1, `essais-chantier.md` EC9) | claude account2 | done (PR #335) | `fix/market-dates-and-proofs` | T348 |  |
+| T350 | Small repairs of approvals and of the cash box; the list is asked of the owner (`docs/product/ROAD-11.md`, step 1) | — | todo | — |  |
+| T351 | The invented month played again with the new rules (`docs/product/ROAD-11.md`, step 8) | — | todo | — | T350, T295, T316 |
+| T352 | « Sur le chantier » on the page of a contract: his people and his machines (`docs/product/ROAD-11.md`, step 9) | — | todo | — |  |
+| T353 | « Ce soir » and « Hier »: ours and his apart, « prévu, personne vu » (`docs/product/ROAD-11.md`, step 10) | — | todo | — | T352 |
+| T354 | Phone: add the people of a subcontractor who was not there yesterday (`docs/product/ROAD-11.md`, step 11) | — | todo | — |  |
+| T355 | Phone: machines by touch, ours or his (`docs/product/ROAD-11.md`, step 12) | — | todo | — | T354 |
+| T356 | A grey button says why (`docs/product/ROAD-11.md`, step 18) | — | todo | — |  |
+| T357 | One way to wait (`docs/product/ROAD-11.md`, step 21) | — | todo | — |  |
 | T42 | **Road step 34.** What is missing: before the work of a subcontractor (G0), before the month closes (G7) | claude | done | `feature/what-is-missing-before` | T200 |
 | T66 | **New « Prévision »**: picture of the 13 weeks, minimum and lowest week, a line tried in another week by drag or buttons, nothing stored (`docs/modules/cash/prevision-13-semaines.md` PV11, D186). No migration | claude | done (PR #176) | `claude/project-thread-b5p9kp` | T31, T45 |
 | T67 | **Design study, step 1**: menu that can be narrowed, « Bon de caisse » button on site, right main button for finance, header number (`docs/product/design-study-2026-12/README.md`). Front only. Left: the five pages of the site manager | account2 | done (PR #191) | `feature/design-step-1` | T56, T58, T60 |
@@ -489,6 +497,7 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 
 ## Handoff notes
 
+**28/12/2026, ROAD-11 (`docs/road-11`, claude account2).** Documents only: thirty steps in order, what is missing for the people and machines of a subcontractor (read in the code), what the data could give later (not to build). Next: part A by one session, then B, then C.
 **28/12/2026, T349 (`fix/market-dates-and-proofs`).** Done: four repairs found by reading a finished file: one réception provisoire (V202 keeps the date of « Fin de chantier » when the two were different), a reason for works billed after it, « Ordre de service à lire » on the home page, the age of a sample. Played in the application on a base of V195. Choices the owner may change: a reason and not a block; five days before the last day the order comes first. Left: the phone application does not send the day of the laboratory.
 **28/12/2026, T348 (`fix/payment-order-approval-rules`).** Done: the rules of D354 on the server, V200, one new limit in « Règles de la trésorerie » (5 000 TND to a partner's account in 30 days). Review: an invoice in another unit than the order was multiplied by the wrong quantity, repaired (V201). Left: nothing of this task. Choices the owner may change: the limit; an order without a price takes the longest circuit; the difference accepted on an invoice asks nobody.
 **28/12/2026, ROAD-10 steps 1 to 10.** All merged on 28/12: `fix/approval-rules-one-place` (T347), `fix/road-10-a` (steps 1 to 5), `fix/road-10-b` (steps 6 to 10, V199, D352, D353). Coded, tested and played; not tried on a real phone. Next: step 11 of `docs/product/ROAD-10.md`, only after the yes of the owner. Left: a receipt of money dated years ahead is only warned (T297 refuses payments).
