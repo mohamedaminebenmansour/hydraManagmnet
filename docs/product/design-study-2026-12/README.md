@@ -18,6 +18,7 @@
 | 11 | [9-MONEY-AND-SITE-APPS.md](9-MONEY-AND-SITE-APPS.md) | Professional money products, site apps, Flutter pieces, and what makes people love a work app |
 | 12 | [10-WORKERS-TWO-MODES.md](10-WORKERS-TWO-MODES.md) | Site and management modes: where the idea can fail, touches and time for a subcontractor, questions for the lawyer |
 | 13 | [11-ONE-PLAN.md](11-ONE-PLAN.md) | **Read first.** One plan for web and phone from eleven designs: same behaviour on three screens, why people use it or not, first month, order of work |
+| 14 | [12-FIVE-REPORTS.md](12-FIVE-REPORTS.md) | Five reports received by the owner: almost empty; one real gap found in HYDRA (a grey button does not say why); real facts on four construction apps |
 
 ## In short
 
