@@ -94,8 +94,8 @@ class ChainTest {
         assertThat(number(c, "$.went[2].amount")).as("as on the page of the invoice").isEqualTo(600.0);
         assertThat(withoutIds(c)).as("never a balance").doesNotContain("50000").doesNotContain("49600");
 
-        UUID bare = UUID.fromString(JsonPath.read(ok(co.post(asFinance, "/api/cash/movements/submit-payment",
-                co.payment("75").replace(",\"noInvoiceReason\":\"Avance\"", ""))), "$.movement.id"));
+        UUID bare = UUID.fromString(JsonPath.read(ok(co.post(asFinance, "/api/cash/operations",
+                co.sending("75").replace(",\"noInvoiceReason\":\"Avance\"", ""))), "$.id"));
         assertThat(JsonPath.<List<String>>read(ok(co.get(asFinance, "/api/chain/payments/" + bare)), "$.went[*].code")).contains("NO_SOURCE").doesNotContain("INVOICE_LEFT");
     }
 
@@ -136,8 +136,8 @@ class ChainTest {
     }
 
     private UUID pay(String amount) {
-        String body = co.payment(amount).replaceFirst("}$", ",\"factureId\":\"" + invoice + "\"}");
-        return UUID.fromString(JsonPath.read(ok(co.post(asFinance, "/api/cash/movements/submit-payment", body)), "$.movement.id"));
+        String body = co.sending(amount).replaceFirst("}$", ",\"factureId\":\"" + invoice + "\"}");
+        return UUID.fromString(JsonPath.read(ok(co.post(asFinance, "/api/cash/operations", body)), "$.id"));
     }
 
     private String status(UUID payment) { return co.text("select status from cash_movement where id = ?", payment); }

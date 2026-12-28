@@ -21,7 +21,7 @@ import java.util.UUID;
  * optional document link). They are NOT a second workflow engine.
  *
  * <p>Payments are never routed through tickets: they are submitted via
- * POST /api/cash/movements/submit-payment, which starts a PAYMENT_APPROVAL
+ * POST /api/cash/operations, which starts a PAYMENT_APPROVAL
  * process on subject CASH_MOVEMENT (see PaymentFacade / ProcessService).
  * There is deliberately no POST /api/tickets/{id}/request-validation endpoint:
  * the only process template today is PAYMENT_APPROVAL, which is cash-specific.

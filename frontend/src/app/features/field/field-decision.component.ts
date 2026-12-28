@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { DateInputComponent } from '@app/shared/forms/date-input.component';
+import { tooFarAhead } from '@app/shared/forms/date-text';
 import { NumberInputComponent } from '@app/shared/forms/number-input.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
+import { FieldWithholdingComponent } from './field-withholding.component';
 import { PaperChoicesComponent } from './paper-choices.component';
 import { ControlPoint } from '@app/core/services/control.service';
 import { Refusal, RefusalComponent } from '@app/shared/refusal.component';
@@ -33,7 +35,7 @@ const NEW_STORE = 'new';
 @Component({
     selector: 'app-field-decision',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [ButtonComponent, ControlPointsComponent, PaperChoicesComponent, DateInputComponent, FormsModule, InputNumberModule, InputTextModule, NumberInputComponent, RefusalComponent, SelectModule],
+    imports: [ButtonComponent, ControlPointsComponent, PaperChoicesComponent, DateInputComponent, FieldWithholdingComponent, FormsModule, InputNumberModule, InputTextModule, NumberInputComponent, RefusalComponent, SelectModule],
     template: `
     @if (options(); as o) {
       @switch (form()) {
@@ -80,7 +82,8 @@ const NEW_STORE = 'new';
               <p-inputnumber locale="fr-FR" inputId="fd-a" [ngModel]="amount()" (ngModelChange)="amount.set($event)" mode="decimal" [minFractionDigits]="3"
                              [maxFractionDigits]="3" [min]="0" styleClass="w-100" [inputStyle]="{ width: '100%', minWidth: '0' }" /></div>
             <div class="f"><label for="fd-d">Date de paiement</label>
-              <hydra-date-input inputId="fd-d" [value]="date()" (valueChange)="date.set($event)" /></div>
+              <hydra-date-input inputId="fd-d" [value]="date()" (valueChange)="date.set($event)" />
+              @if (far(date()); as t) { <small class="req">{{ t }}</small> }</div>
             @if (differs()) {
               <div class="f wide"><label for="fd-x">Pourquoi un autre montant que {{ num(entry().amount) }} TND ? <span class="req">*</span></label>
                 <input pInputText id="fd-x" maxlength="300" [ngModel]="difference()" (ngModelChange)="difference.set($event)" /></div>
@@ -89,6 +92,7 @@ const NEW_STORE = 'new';
               <p-select inputId="fd-b" [options]="o.parties" optionLabel="label" optionValue="id" [ngModel]="party()" (ngModelChange)="party.set($event)"
                         placeholder="Choisir dans la liste" [filter]="true" [showClear]="true" appendTo="body" styleClass="w-100" /></div>
           </div>
+          <app-field-withholding [potId]="pot()" [projectId]="entry().projectId" [partyId]="party()" [amount]="amount()" [date]="date()" [(none)]="noTax" />
         }
         @case ('PAPER') {
         }
@@ -159,6 +163,7 @@ export class FieldDecisionComponent {
   form = computed(() => this.entry().kind === 'PAPER' && this.entry().paperKind === 'DELIVERY' ? 'RECEPTION' : this.entry().kind);
   isInvoice = computed(() => this.entry().kind === 'PAPER' && this.entry().paperKind === 'INVOICE');
 
+  protected readonly far = tooFarAhead;
   readonly natures = NATURE_OPTIONS.filter(n => n.value !== 'ALIM_CAISSE');
   readonly becomes: Record<string, string> = {
     RECEPTION: 'Accepter crée le bon de livraison et fait entrer les articles en stock.',
@@ -179,6 +184,8 @@ export class FieldDecisionComponent {
   amount = signal<number | null>(null);
   date = signal('');
   difference = signal('');
+  /** RS9: this time without the tax of the third party. */
+  noTax = signal(false);
   article = signal<string | null>(null);
   quantity = signal<number | null>(null);
   uom = signal('');
@@ -211,9 +218,9 @@ export class FieldDecisionComponent {
         return { reception: { locationId: this.location() === NEW_STORE ? null : this.location(), bcId: order?.id ?? null, partyId: order ? order.partyId : this.party(), reference: this.entry().paperRef, lines } };
       }
       case 'CASH':
-        if (!this.pot() || !this.nature() || !this.amount() || !this.date() || (this.differs() && !this.difference().trim())) return null;
+        if (!this.pot() || !this.nature() || !this.amount() || !this.date() || this.far(this.date()) || (this.differs() && !this.difference().trim())) return null;
         return { cash: { potId: this.pot()!, amount: this.amount()!, date: this.date(), partyId: this.party(), nature: this.nature()!,
-          differenceReason: this.differs() ? this.difference().trim() : null } };
+          differenceReason: this.differs() ? this.difference().trim() : null, ...(this.noTax() ? { withholding: { none: true } } : {}) } };
       case 'PAPER':
         return this.isInvoice() ? null : {};
       default:
@@ -235,6 +242,7 @@ export class FieldDecisionComponent {
 
   load(e: SiteEntry): void {
     this.goOn.set('');
+    this.noTax.set(false);
     this.failed.set(false);
     this.entries.options(e.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: found => {

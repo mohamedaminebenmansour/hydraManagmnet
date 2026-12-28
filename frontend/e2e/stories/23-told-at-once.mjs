@@ -84,7 +84,7 @@ t.add('good', "Chef d'équipe", 'answers', `the office: ${answer(r)}`, r.texts[0
 tenMinutes();
 for (const p of [boss, money]) p.seen = p.notices.length;
 from = Date.now();
-const paid = await money.post('/api/cash/movements/submit-payment', { movementType: 'OUT', fromPotId: co.bank, amount: 1250, movementDate: today(), projectId: co.siteA, partyId: co.supplier, label: 'Tubes', paymentMode: 'CHEQUE', paymentRef: '0001', noInvoiceReason: 'Avance' });
+const paid = await money.post('/api/cash/operations', { key: crypto.randomUUID(), kind: 'OUT', send: true, fromPotId: co.bank, amount: 1250, date: today(), projectId: co.siteA, partyId: co.supplier, label: 'Tubes', paymentMode: 'CHEQUE', paymentRef: '0001', noInvoiceReason: 'Avance' });
 must(paid, 'payment');
 const pay = sql(`select id from cash_movement where org_id = '${co.org}' and amount = 1250`);
 await money.approve(pay, 'CASH_MOVEMENT');

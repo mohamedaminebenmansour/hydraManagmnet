@@ -104,7 +104,8 @@ export interface AcceptBody {
   paper?: { invoice?: unknown; factureId?: string; blId?: string };
   reception?: { locationId: string | null; bcId: string | null; partyId: string | null; reference: string | null;
     lines: { bcLineId: string | null; itemId: string; quantity: number; uom: string | null }[] };
-  cash?: { potId: string; amount: number; date: string; partyId: string | null; nature: string; differenceReason: string | null };
+  cash?: { potId: string; amount: number; date: string; partyId: string | null; nature: string; differenceReason: string | null;
+    withholding?: { none: boolean } };
   work?: { articleKey: string | null; quantity: number; uom: string | null; contractId?: string | null };
   /** Asked by a check of the company. */
   reason?: string | null;

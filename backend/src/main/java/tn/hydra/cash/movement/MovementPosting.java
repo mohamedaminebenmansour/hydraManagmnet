@@ -95,6 +95,7 @@ public class MovementPosting {
                     "Seul un mouvement DRAFT peut être comptabilisé (POST). Statut actuel: " + status);
         }
 
+        MoneyDay.require(((Date) row.get("movement_date")).toLocalDate());
         String type = (String) row.get("movement_type");
         UUID fromPotId = (UUID) row.get("from_pot_id");
         UUID toPotId = (UUID) row.get("to_pot_id");
@@ -110,7 +111,7 @@ public class MovementPosting {
             if (!hasCompletedProcess && !force) {
                 throw new BusinessRuleException("PAYMENT_REQUIRES_APPROVAL",
                         "Les sorties d'argent (OUT) doivent passer par le workflow PAYMENT_APPROVAL. " +
-                        "Utilisez POST /api/cash/movements/submit-payment pour soumettre un paiement.");
+                        "Un paiement s'envoie en validation depuis « Payer ».");
             }
             if (force && !Boolean.TRUE.equals(me.getIsOwner())) {
                 throw new BusinessRuleException("FORBIDDEN_FORCE",

@@ -5,7 +5,7 @@ import { PickComponent, PickOption } from './pick.component';
 import { leaveGuard } from './leave.guard';
 import { readMoney } from './money-text';
 import { DateInputComponent } from './date-input.component';
-import { dateText, quickDates, readDate } from './date-text';
+import { dateText, quickDates, readDate, tooFarAhead } from './date-text';
 
 describe('shared/forms', () => {
   it('reads a date day first, whatever the browser language, and refuses a date that does not exist', () => {
@@ -54,6 +54,10 @@ describe('shared/forms', () => {
     expect(quickDates('past', late).map(q => q.value)).toEqual(['2027-01-31', '2027-01-30']);
     expect(quickDates('due', new Date(2028, 1, 1)).map(q => q.value)).toEqual(['2028-02-01', '2028-02-29']);
     expect(quickDates('due', new Date(2026, 11, 5))[1].value).toBe('2026-12-31');
+    // T297: the next year typed by mistake is seen, a post-dated cheque is not.
+    expect(tooFarAhead('2027-12-05', new Date(2026, 11, 5))).toContain("vérifiez l'année");
+    expect(tooFarAhead('2027-06-05', new Date(2026, 11, 5))).toBe('');
+    expect(tooFarAhead('')).toBe('');
     const f = TestBed.createComponent(DateInputComponent);
     f.componentRef.setInput('inputId', 'd');
     f.detectChanges();

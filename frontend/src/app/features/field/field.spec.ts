@@ -137,6 +137,29 @@ describe('« Saisies de terrain » (V1.8)', () => {
     expect(c.body()?.cash?.differenceReason).toBe('Remise');
   });
 
+  it('says the tax kept on a site ticket, lets the office refuse it, and refuses a year typed wrong (T291b, T297)', async () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), MessageService] });
+    const f = TestBed.createComponent(FieldDecisionComponent), http = TestBed.inject(HttpTestingController);
+    f.componentRef.setInput('entry', entry({ amount: 2000 }));
+    f.detectChanges();
+    http.expectOne('/api/field-entries/e1/options').flush(
+      { parties: [{ id: 'p1', label: 'F-1' }], suggestedPartyId: 'p1', locations: [], orders: [], items: [], pots: [{ id: 'c1', label: 'Caisse' }], articles: [] });
+    const c = f.componentInstance;
+    c.nature.set('MATERIEL');
+    f.detectChanges(); await new Promise(r => setTimeout(r, 350));
+    http.expectOne(r => r.url === '/api/cash/operations/check' && r.params.get('partyId') === 'p1' && r.params.get('amount') === '2000')
+      .flush({ withholding: { name: 'Achats 1 %', why: null, settled: 2000, amount: 20, net: 1980 } });
+    f.detectChanges();
+    expect(f.nativeElement.textContent).toMatch(/Retenue à la source « Achats 1 % » :\s*20,000 TND/);
+    expect(c.body()?.cash?.withholding).withContext('the rule of the third party').toBeUndefined();
+    (Array.from(f.nativeElement.querySelectorAll('app-field-withholding button')) as HTMLButtonElement[])[0].click();
+    expect(c.body()?.cash?.withholding).toEqual({ none: true });
+    c.date.set('2099-01-01');
+    f.detectChanges();
+    expect(c.body()).toBeNull();
+    expect(f.nativeElement.textContent).toContain("vérifiez l'année");
+  });
+
   it('a zero too many: « Accepter » waits for a reason, and sends it (D249)', async () => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), MessageService] });
     const f = TestBed.createComponent(FieldDecisionComponent), http = TestBed.inject(HttpTestingController);

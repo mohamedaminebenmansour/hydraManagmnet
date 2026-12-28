@@ -1,4 +1,4 @@
-# « Vouliez-vous dire 20 TND ? » (T338, ROAD-3 step 46)
+# « Vouliez-vous dire 20 TND ? » (T338)
 
 In Tunisia people say prices in millimes: « 20 000 » is 20 dinars. Typed as it is said, it is a mistake of 1,000 times.
 
@@ -10,7 +10,7 @@ In Tunisia people say prices in millimes: « 20 000 » is 20 dinars. Typed as it
 | MI4 | « Entreprise », « Contrôles », « Dinars ou millimes »: off, or another number than 5 |
 | MI5 | The same question where the amount is typed (« Bon de caisse », « Paiement », « Transfert ») and where the office answers a phone (« Saisies de terrain », « Demandes d'argent ») |
 
-Changed from ROAD-3: the habit comes first and the money of the box second. A full box would hide the mistake.
+The habit comes first and the money of the box second. A full box would hide the mistake.
 Not said on an invoice (its amount is on the paper) and not on a payment **of** an invoice (HYDRA fills what is left to pay).
 Who may not write on a chantier learns nothing about its amounts.
 

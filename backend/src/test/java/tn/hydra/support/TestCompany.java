@@ -83,10 +83,16 @@ public final class TestCompany {
                 + "\",\"label\":\"Travaux\",\"paymentMode\":\"CHEQUE\",\"paymentRef\":\"0001\",\"noInvoiceReason\":\"Avance\"}";
     }
 
+    /** The body of the same payment sent for its approval, to /api/cash/operations. */
+    public String sending(String amount) {
+        return "{\"key\":\"" + UUID.randomUUID() + "\",\"kind\":\"OUT\",\"send\":true,\"fromPotId\":\"" + bank + "\",\"amount\":" + amount + ",\"date\":\"" + LocalDate.now()
+                + "\",\"projectId\":\"" + site + "\",\"partyId\":\"" + supplier
+                + "\",\"label\":\"Travaux\",\"paymentMode\":\"CHEQUE\",\"paymentRef\":\"0001\",\"noInvoiceReason\":\"Avance\"}";
+    }
+
     /** A payment sent for approval; the id of the movement. */
     public UUID sendPayment(String session, String amount) {
-        ok(post(session, "/api/cash/movements/submit-payment", payment(amount)));
-        return id("select id from cash_movement where org_id = ? and movement_type = 'OUT' order by created_at desc limit 1", org);
+        return UUID.fromString(JsonPath.read(ok(post(session, "/api/cash/operations", sending(amount))), "$.id"));
     }
 
     public BigDecimal bankBalance() {

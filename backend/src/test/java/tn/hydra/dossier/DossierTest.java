@@ -56,7 +56,7 @@ class DossierTest {
         invoice = UUID.fromString(JsonPath.read(made, "$.entry.factureId"));
         jdbc.update("update facture set bc_id = ? where id = ?", order, invoice);
         ok(co.post(finance, "/api/factures/" + invoice + "/validate", "{\"reason\":\"Reçu et contrôlé\"}"));
-        payment = UUID.fromString(JsonPath.read(ok(co.post(finance, "/api/cash/movements/submit-payment", co.payment("400").replaceFirst("}$", ",\"factureId\":\"" + invoice + "\"}"))), "$.movement.id"));
+        payment = UUID.fromString(JsonPath.read(ok(co.post(finance, "/api/cash/operations", co.sending("400").replaceFirst("}$", ",\"factureId\":\"" + invoice + "\"}"))), "$.id"));
         for (int i = 0; i < 5 && "DRAFT".equals(co.text("select status from cash_movement where id = ?", payment)); i++) {
             UUID instance = co.instanceOf(payment);
             ok(co.post(gerant, step(instance, co.openStep(instance), "complete"), "{}"));

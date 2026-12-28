@@ -46,10 +46,11 @@ Invoice 1 190,000 + stamp 1,000 = **1 191,000** TTC, supplier at 1 %: base 1 190
 | Rules to choose from | `/api/purchase-taxes/withholdings` | `PARTY_MANAGE` or `ORG_SETTINGS` |
 | Rule of a third party | its page, « Rôles et conditions », `/api/parties/{id}/terms` | `PARTY_MANAGE` |
 | On a payment | the one money form, `/api/cash/operations` (`withholding`) | `CASH_SUBMIT`, `CASH_DRAFT` |
+| On a ticket of the site | « Saisies de terrain », the decision (`field-withholding`): the amount of the ticket is what the third party is settled for, the net leaves the box; « Sans retenue » when the whole amount was given. `cash/PaymentFacade` | `FIELD_CHECK`, `CASH_SUBMIT` |
 | « Retenues à la source » | `/tresorerie/retenues`, `/api/withholdings` (and `/payments/{id}`: `CASH_READ`) | read `BANK_READ`; write `BANK_READ` and `CASH_SUBMIT` |
 | Certificates to receive | same page, `/api/market-certificates` | `MARKET_READ`; write also `CASH_DRAFT` or `MARKET_WRITE` |
 
 Click budget: 0 more click to pay a supplier whose rule is known; 1 to choose it the first time.
 
 ## 6. Not covered
-Filing on TEJ or the XML file for it; the file of the certificate (attach it to the operation); payment proposals from the field (« Terrain ») and old API callers, which pay without withholding; fees and rents paid without an invoice are withheld only if the payer chooses the rule.
+Filing on TEJ or the XML file for it; the file of the certificate (attach it to the operation); fees and rents paid without an invoice are withheld only if the payer chooses the rule.

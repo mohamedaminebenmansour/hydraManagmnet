@@ -102,7 +102,7 @@ class DecisionTest {
         String colleague = co.signIn(co.member("FINANCE"));
         assertThat(JsonPath.<List<Boolean>>read(ok(co.get(colleague, LIST)), "$.items[*].bulk")).containsExactly(true);
 
-        UUID his = withPaper(asGerant, co.payment("310"));
+        UUID his = withPaper(asGerant, co.sending("310"));
         String page = ok(co.get(asGerant, LIST));
         assertThat(looksOf(page, his)).containsExactly("OWN");
         assertThat(JsonPath.<Integer>read(ok(co.post(asGerant, LIST + "/approve", steps(his))), "$.done")).isZero();
@@ -114,9 +114,9 @@ class DecisionTest {
     @Test
     void limits_whatMustBeOpened_isLeftOut_evenWhenItIsSent() {
         UUID clean = clean("300");
-        UUID noPaper = send(co.payment("410"));
+        UUID noPaper = send(co.sending("410"));
         UUID big = clean("1001");                                                               // above the second-person limit of the company (1 000)
-        UUID transfer = withPaper(asAuthor, co.payment("420").replace("\"CHEQUE\"", "\"VIREMENT\""));
+        UUID transfer = withPaper(asAuthor, co.sending("420").replace("\"CHEQUE\"", "\"VIREMENT\""));
         UUID first = clean("430");
         UUID again = clean("430");
         model("DEUX_VISAS", 500, "OWNER", "OWNER");
@@ -159,7 +159,7 @@ class DecisionTest {
     void aStepThatWantsAPaper_isNotApprovedWithoutIt() {
         String wanted = MODELS + "/" + model("PAPIER", 0) + "/steps";
         ok(co.post(asGerant, wanted, newStep(1, "VISA", "OWNER", true)));
-        UUID visa = send(co.payment("300"));
+        UUID visa = send(co.sending("300"));
         String page = ok(co.get(asGerant, LIST));
         assertThat(JsonPath.<Boolean>read(page, "$.items[0].canApprove")).isFalse();
         assertThat(JsonPath.<Integer>read(ok(co.post(asGerant, LIST + "/approve", steps(visa))), "$.done")).isZero();
@@ -240,7 +240,7 @@ class DecisionTest {
     // ── data ────────────────────────────────────────────────────────────────────────────────────────────────────
 
     /** A payment by cheque with its paper: nothing to look at. The step that waits. */
-    private UUID clean(String amount) { return withPaper(asAuthor, co.payment(amount)); }
+    private UUID clean(String amount) { return withPaper(asAuthor, co.sending(amount)); }
 
     private UUID withPaper(String session, String body) {
         UUID visa = send(session, body);
@@ -252,8 +252,8 @@ class DecisionTest {
     private UUID send(String body) { return send(asAuthor, body); }
 
     private UUID send(String session, String body) {
-        String sent = ok(co.post(session, "/api/cash/movements/submit-payment", body));
-        return co.openStep(UUID.fromString(JsonPath.read(sent, "$.processInstanceId")));
+        String sent = ok(co.post(session, "/api/cash/operations", body));
+        return co.openStep(co.instanceOf(UUID.fromString(JsonPath.read(sent, "$.id"))));
     }
 
     /** The range is wide: since T156 a rule compares the total of 30 days to the same person (D138), and these tests always pay the same one. */

@@ -18,6 +18,7 @@ import tn.hydra.guard.ControlGate;
 import tn.hydra.purchase.BonLivraisonService;
 import tn.hydra.stock.SitePlaces;
 import tn.hydra.user.AppUser;
+import tn.hydra.withholding.PaymentWithholding;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -54,7 +55,15 @@ public class SiteEntryService {
     public record Reception(UUID locationId, UUID bcId, UUID partyId, String reference, List<Line> lines) {}
 
     public record Cash(UUID potId, BigDecimal amount, LocalDate date, UUID partyId, String nature, String label,
-                       String differenceReason) {}
+                       String differenceReason, PaymentWithholding.Choice withholding) {
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public Cash {}
+
+        /** With the withholding of the third party. */
+        public Cash(UUID potId, BigDecimal amount, LocalDate date, UUID partyId, String nature, String label, String differenceReason) {
+            this(potId, amount, date, partyId, nature, label, differenceReason, null);
+        }
+    }
 
     /** articleKey null = work outside the bordereau. contractId null = our own team (T114). */
     public record Work(String articleKey, BigDecimal quantity, String uom, UUID contractId) {
@@ -191,7 +200,7 @@ public class SiteEntryService {
         BigDecimal asked = e.amount() == null || e.amount().compareTo(amount) == 0 ? null : e.amount();
         PaymentFacade.SubmitPaymentResponse p = payments.submitPayment(auth, new PaymentFacade.SubmitPaymentRequest(c.potId(), amount,
                 day, e.projectId(), c.partyId(), label, e.note(), asked, asked == null ? null : amount, blank(c.differenceReason()),
-                "ESPECE", null, e.paperRef(), c.nature(), null, null, null, "Bon de caisse du terrain"));
+                "ESPECE", null, e.paperRef(), c.nature(), null, null, null, "Bon de caisse du terrain"), c.withholding());
         if (e.documentId() != null) cash.linkProof(p.movement().id(), me.getOrgId(), e.documentId());
         return p.movement().id();
     }

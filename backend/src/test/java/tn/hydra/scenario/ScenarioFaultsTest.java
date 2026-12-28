@@ -153,7 +153,7 @@ class ScenarioFaultsTest {
         assertThat(check("date=" + LocalDate.now().plusYears(2))).anyMatch(t -> t.contains("vérifiez l'année"));
         assertThat(check("date=" + LocalDate.now().minusYears(10))).anyMatch(t -> t.contains("vérifiez l'année"));
         assertThat(check("date=" + LocalDate.now().minusDays(20))).noneMatch(t -> t.contains("vérifiez l'année"));
-        var huge = co.post(gerant, "/api/cash/movements/submit-payment", co.payment("99999999999999999999"));
+        var huge = co.post(gerant, "/api/cash/operations", co.sending("99999999999999999999"));
         assertThat(huge.statusCode()).isBetween(400, 409);
         assertThat(huge.body()).doesNotContain("contrainte");
     }

@@ -13,6 +13,7 @@ import tn.hydra.cash.count.BalanceVisibility;
 import tn.hydra.cash.count.CashCountRules;
 import tn.hydra.cash.ledger.CurrentAccounts;
 import tn.hydra.cash.ledger.LedgerRules;
+import tn.hydra.cash.movement.MoneyDay;
 import tn.hydra.cash.rib.PartyRibRules;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.exception.BadRequestException;
@@ -186,10 +187,11 @@ public class OperationPreview {
         return new Preview(out, out.stream().noneMatch(l -> "BLOCK".equals(l.level())), mayPost, noSource, tax, !"OUT".equals(a.kind()) || "ADVANCE".equals(a.moneyKind()) || a.partyId() == null && a.factureId() == null ? List.of() : withholdings.rules(me.getOrgId(), a.date()), asked);
     }
 
-    /** A year typed wrong goes unseen: nothing forbids the date, it is only said. Two months ahead leaves room for post-dated cheques. */
+    /** A year typed wrong goes unseen: beyond six months it is refused (T297), before that it is only said. Two months ahead leaves room for post-dated cheques. */
     static Optional<Line> farDate(LocalDate day) {
         if (day == null) return Optional.empty();
         LocalDate today = LocalDate.now();
+        if (MoneyDay.tooFar(day)) return Optional.of(new Line("BLOCK", "late", MoneyDay.words(day)));
         boolean ahead = day.isAfter(today.plusMonths(2));
         return !ahead && !day.isBefore(today.minusYears(1)) ? Optional.empty() : Optional.of(new Line("WARN", "late", "La date du " + day.format(DAY)
                 + (ahead ? " est loin dans l'avenir" : " a plus d'un an") + " : vérifiez l'année."));

@@ -137,6 +137,28 @@ class WithholdingTest {
         assertThat(withheld(pay("5000", null, null))).isEqualTo("0");
     }
 
+    /** T291b: a ticket of the site keeps the tax of its third party as the form of the office does, and never without being able to say no. */
+    @Test
+    void aTicketOfTheSite_keepsTheTaxToo() throws Exception {
+        rule(GOODS);
+        UUID box = co.id("insert into cash_pot (org_id, type, project_id, name) values (?, 'PROJECT', ?, 'Caisse A') returning id", co.org, co.site);
+        co.id("insert into cash_movement (org_id, movement_type, amount, currency, movement_date, to_pot_id, status, created_by) values (?, 'IN', 9000, 'TND', current_date, ?, 'POSTED', ?) returning id", co.org, box, co.gerant);
+        UUID paid = ticket(box, "2000", "");
+        assertThat(withheld(paid)).isEqualTo("20");
+        assertThat(num(jdbc.queryForObject("select amount from cash_movement where id = ?", BigDecimal.class, paid))).as("what leaves the box").isEqualTo("1980");
+        assertThat(num(jdbc.queryForObject("select claimed_amount - assessed_amount from cash_movement where id = ?", BigDecimal.class, paid))).as("the ticket said the same amount").isEqualTo("0");
+        assertThat(withheld(ticket(box, "999", ""))).as("under the minimum of the rule").isEqualTo("0");
+        assertThat(withheld(ticket(box, "2000", ",\"withholding\":{\"none\":true}"))).as("proposed, never imposed").isEqualTo("0");
+    }
+
+    private UUID ticket(UUID box, String amount, String more) throws Exception {
+        UUID entry = UUID.randomUUID();
+        assertThat(co.postEntry(payer, "{\"id\":\"" + entry + "\",\"projectId\":\"" + co.site + "\",\"kind\":\"CASH\",\"amount\":" + amount + "}", null).statusCode()).isEqualTo(201);
+        ok(co.post(owner, "/api/field-entries/" + entry + "/accept", "{\"cash\":{\"potId\":\"" + box + "\",\"amount\":" + amount + ",\"date\":\"" + today + "\",\"partyId\":\"" + co.supplier
+                + "\",\"nature\":\"MATERIEL\",\"label\":\"Tubes\"" + more + "}}"));
+        return co.id("select movement_id from site_entry where id = ?", entry);
+    }
+
     /** RS9: an invoice that already carries a typed « Retenue » is not withheld twice. */
     @Test
     void aTypedRetenueIsNotDoubled() {

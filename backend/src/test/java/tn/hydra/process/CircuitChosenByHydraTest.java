@@ -62,7 +62,7 @@ class CircuitChosenByHydraTest extends WebCompany {
         jdbc.update("insert into project_member (project_id, user_id) values (?, ?)", site, who);
         String phone = phoneOf(who);
         UUID draft = draft();
-        for (String path : List.of("/api/processes/start", "/api/cash/movements", "/api/cash/movements/" + draft + "/post", "/api/cash/movements/submit-payment", "/api/cash/operations"))
+        for (String path : List.of("/api/processes/start", "/api/cash/movements", "/api/cash/movements/" + draft + "/post", "/api/cash/operations"))
             assertThat(app(phone, "POST", path, "{\"templateKey\":\"PAY_SMALL\",\"projectId\":\"" + site + "\",\"subjectType\":\"CASH_MOVEMENT\",\"subjectId\":\"" + draft + "\"}").statusCode()).as(path).isIn(401, 403);
         assertThat(app(phone, "PUT", "/api/projects/" + site + "/process-role-assignees", "{\"items\":[]}").statusCode()).isIn(401, 403);
     }
