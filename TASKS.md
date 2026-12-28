@@ -294,7 +294,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T350 | Small repairs of approvals and of the cash box; the list is asked of the owner (`docs/product/ROAD-11.md`, step 1) | — | todo | — |  |
 | T351 | The invented month played again with the new rules (`docs/product/ROAD-11.md`, step 8) | claude account2 | done | `fix/road-11-a` | T350, T295, T316 |
 | T352 | « Sur le chantier » on the page of a contract: his people and his machines (`docs/product/ROAD-11.md`, step 9) | claude account2 | done | `feature/road-11-b` |  |
-| T353 | « Ce soir » and « Hier »: ours and his apart, « prévu, personne vu » (`docs/product/ROAD-11.md`, step 10) | — | todo | — | T352 |
+| T353 | « Ce soir » and « Hier »: ours and his apart, « prévu, personne vu » (`docs/product/ROAD-11.md`, step 10) | claude account2 | done | `feature/road-11-b` | T352 |
 | T354 | Phone: add the people of a subcontractor who was not there yesterday (`docs/product/ROAD-11.md`, step 11) | — | todo | — |  |
 | T355 | Phone: machines by touch, ours or his (`docs/product/ROAD-11.md`, step 12) | — | todo | — | T354 |
 | T356 | A grey button says why (`docs/product/ROAD-11.md`, step 18) | — | todo | — |  |

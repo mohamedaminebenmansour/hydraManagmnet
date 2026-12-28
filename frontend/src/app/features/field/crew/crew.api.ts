@@ -22,7 +22,9 @@ export interface CrewPersons { on: boolean; items: CrewPersonRow[]; total: numbe
 export interface CrewWeek { from: string; to: string; sheets: number; missing: number; checkedBy: string | null; checkedAt: string | null; changed: string[]; mayCheck: boolean }
 
 export interface CrewImport { added: number; known: number; wrong: { line: number; name: string; why: string }[] }
-export interface CrewYesterdaySite { projectId: string; name: string; written: boolean; people: number; hours: number; article: string | null; quantity: number | null; uom: string | null; others: number }
+/** T353: a subcontractor on one day. unseen: planned that day, a sheet exists, nobody of his is written. */
+export interface OtherTeam { name: string; people: number; hours: number; machines: number; unseen: boolean }
+export interface CrewYesterdaySite { projectId: string; name: string; written: boolean; people: number; hours: number; article: string | null; quantity: number | null; uom: string | null; others: number; teams?: OtherTeam[] }
 export interface CrewYesterday { day: string; total: number; missing: number; sites: CrewYesterdaySite[] }
 
 @Injectable({ providedIn: 'root' })

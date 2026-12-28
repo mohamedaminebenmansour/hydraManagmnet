@@ -28,7 +28,7 @@ Status here is the only place that says it for the whole road. One detail per ta
 | Step | Task | What | Finished when | Status | Detail |
 |---|---|---|---|---|---|
 | 9 | T352 | Page of a contract, tab « Sur le chantier »: his people by trade, his machines, day by day | The office reads the month of a subcontractor without opening a sheet | done | §3 |
-| 10 | T353 | « Ce soir » and « Hier »: ours and his apart; « prévu, personne vu » | One line per subcontractor of the plan of the week | todo | §3 |
+| 10 | T353 | « Ce soir » and « Hier »: ours and his apart; « prévu, personne vu » | One line per subcontractor of the plan of the week | done | §3 |
 | 11 | T354 | Phone, « Équipe »: add the people of a subcontractor who was not there yesterday | Two touches, without network | todo | §3 |
 | 12 | T355 | Phone, « Équipe »: the machines by touch, ours or his: a travaillé, en panne, en attente, pluie | The sheet of the web shows the same line | todo | §3 |
 | 13 | T292 | « Annuler cette quantité » on an accepted entry | With a reason, never erased; the next paper takes it back | todo | `ROAD-9.md` |

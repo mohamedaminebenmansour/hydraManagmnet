@@ -1,3 +1,4 @@
+import { OtherTeam } from '../field/crew/crew.api';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
@@ -75,7 +76,7 @@ export interface EveningAlert { kind: AlertKind; id: string; what: string; days:
 export interface EveningWork { what: string; quantity: number | null; unit: string | null; exact: boolean }
 export interface EveningWait { id: string; who: string; what: string; asked: string; answered: string | null; needed: string | null; turn: 'DECIDE' | 'SERVE'; days: number }
 export interface EveningSite {
-  projectId: string; name: string; news: boolean; lastNews: string | null; sheet: boolean; people: number; hours: number; works: EveningWork[]; photos: number; deliveries: string[]; voices: number | null;
+  projectId: string; name: string; news: boolean; lastNews: string | null; sheet: boolean; people: number; hours: number; teams?: OtherTeam[]; works: EveningWork[]; photos: number; deliveries: string[]; voices: number | null;
   alerts: EveningAlert[]; more: number; waiting: EveningWait[]; lat?: number | null; lng?: number | null;
 }
 export interface Evening { day: string; today: boolean; total: number; silent: number; background?: boolean; sites: EveningSite[] }

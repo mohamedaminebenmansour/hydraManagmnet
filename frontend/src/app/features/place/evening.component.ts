@@ -10,6 +10,7 @@ import { ErrorComponent } from '@app/shared/ui/error.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { LoadingComponent } from '@app/shared/ui/loading.component';
 import { PageComponent } from '@app/shared/ui/page.component';
+import { otherTeamSay } from '../field/crew/crew-words';
 import { addDays, longDay, todayInTunis } from '../field/site-day-words';
 import { EveningMapComponent } from './evening-map.component';
 import { Evening, EveningSite, PlaceApi } from './place.api';
@@ -41,6 +42,7 @@ import { alertLine, count, eveningSay, eveningText, newsSay, peopleSay, siteText
                 <ul class="alerts">@for (a of alerts(s); track $index) { <li [class.bad]="a.bad"><a [routerLink]="a.link"><hydra-icon [name]="a.icon" /><span><b><bdi>{{ a.title }}</bdi></b>, {{ a.say }}</span></a></li> }
                   @if (s.more) { <li class="more">{{ more(s.more) }}</li> }</ul>
               }
+              @if (s.teams?.length) { <ul class="works" aria-label="Sous-traitants">@for (t of s.teams; track t.name) { <li><hydra-icon [name]="t.unseen ? 'waiting' : 'team'" /> <span>{{ team(t) }}</span></li> }</ul> }
               @if (s.works.length || s.deliveries.length) {
                 <ul class="works">@for (w of s.works; track $index) { <li><hydra-icon [name]="w.exact ? 'count' : 'read'" /> <span>{{ work(w) }}</span></li> }
                   @for (d of s.deliveries; track $index) { <li><hydra-icon name="delivery" /> <span>Reçu : {{ d }}</span></li> }</ul>
@@ -81,6 +83,7 @@ export class EveningComponent {
   protected readonly name = computed(() => this.day() === this.now ? 'Aujourd\'hui' : longDay(this.day()));
   protected readonly say = computed(() => { const e = this.read(); return e ? eveningSay(e) : ''; });
   protected readonly people = peopleSay;
+  protected readonly team = otherTeamSay;
   protected readonly work = workSay;
   protected readonly wait = waitSay;
   protected readonly alerts = (s: EveningSite) => s.alerts.map(alertLine);
