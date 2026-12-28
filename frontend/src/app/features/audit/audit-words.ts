@@ -59,7 +59,7 @@ export const ACTIONS: Record<string, string> = {
   TROUBLE_ANSWERED: 'Souci lu par le gérant', TRIAL_LIMITS: 'Limites de l\'essai changées', TRIAL_ARABIC: 'Texte arabe des fiches : relu, ou à relire',
   VOICE_REPLIED: 'Réponse à une question ajoutée', VOICE_ENDED: 'Message du chantier terminé', VOICE_REOPENED: 'Message du chantier rouvert', VOICE_CORRECTED: 'Message du chantier corrigé', VOICE_GIVEN: 'Message du chantier confié à une personne', VOICE_SETTING: 'Personne qui écoute changée', VOICE_HIDDEN: 'Son masqué : message privé', VOICE_SHOWN: 'Son remis', VOICE_ERASED: 'Son supprimé pour toujours', VOICE_KEEP_SETTING: 'Durée de garde des sons changée',
   SITE_PAPER_CHANGED: 'Type d\'un papier changé',
-  SITE_ENTRY_CREATED: 'Saisie de terrain envoyée', SITE_ENTRY_ACCEPTED: 'Saisie de terrain acceptée', SITE_ENTRY_REFUSED: 'Saisie de terrain refusée',
+  SITE_ENTRY_CREATED: 'Saisie de terrain envoyée', SITE_ENTRY_ACCEPTED: 'Saisie de terrain acceptée', SITE_ENTRY_REFUSED: 'Saisie de terrain refusée', SITE_ENTRY_CANCELLED: 'Quantité du terrain annulée',
   // documents
   DOCUMENT_CREATED: 'Document créé', DOCUMENT_UPLOADED: 'Document déposé', DOCUMENT_REVISION_UPLOADED: 'Nouvelle révision déposée', DOCUMENT_BACK_TO_DRAFT: 'Document remis en brouillon : nouvelle révision à valider',
   DOCUMENT_UPDATED: 'Document modifié',

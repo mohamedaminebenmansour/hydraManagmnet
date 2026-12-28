@@ -50,7 +50,7 @@ public class CrewYesterday {
                     cross join lateral (select coalesce(e.article_label, (select b.article_label from bordereau_article b where b.org_id = e.org_id and b.project_id = e.project_id and b.article_key = e.asked_article_id::text limit 1)) as label) l
                     where e.org_id = p.org_id and e.project_id = p.id and e.kind = 'WORK' and e.status <> 'REFUSED' and coalesce(e.done_quantity, e.quantity) is not null and l.label is not null
                       and e.captured_at >= ?::date::timestamp at time zone 'Africa/Tunis' and e.captured_at < (?::date + 1)::timestamp at time zone 'Africa/Tunis'
-                      and not exists (select 1 from site_entry c where c.corrects_id = e.id and c.status <> 'REFUSED')
+                      and not exists (select 1 from site_entry c where c.corrects_id = e.id and c.status <> 'REFUSED') and not e.cancels
                     group by l.label, coalesce(e.done_uom, e.uom) order by count(*) desc, l.label limit 1) q on true
                  where p.org_id = ? and p.status = 'ACTIF' and hydra_sees_project(p.id, ?, 'SITE_DAY_READ')
                    and exists (select 1 from site_day d where d.org_id = p.org_id and d.project_id = p.id and d.day <= ? and d.day >= ?)

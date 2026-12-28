@@ -136,7 +136,7 @@ public class Evening {
                 select e.project_id, l.label, sum(coalesce(e.done_quantity, e.quantity)), coalesce(e.done_uom, e.uom) from site_entry e
                   cross join lateral (select coalesce(e.article_label, (select b.article_label from bordereau_article b where b.org_id = e.org_id and b.project_id = e.project_id and b.article_key = e.asked_article_id::text limit 1)) as label) l
                  where e.org_id = ? and e.kind = 'WORK' and e.status <> 'REFUSED' and coalesce(e.done_quantity, e.quantity) is not null and l.label is not null and (e.captured_at at time zone 'Africa/Tunis')::date = ?
-                   and not exists (select 1 from site_entry c where c.corrects_id = e.id and c.status <> 'REFUSED') group by e.project_id, l.label, coalesce(e.done_uom, e.uom) order by count(*) desc, l.label
+                   and not exists (select 1 from site_entry c where c.corrects_id = e.id and c.status <> 'REFUSED') and not e.cancels group by e.project_id, l.label, coalesce(e.done_uom, e.uom) order by count(*) desc, l.label
                 """, (rs, i) -> new Work(rs.getString(2), rs.getBigDecimal(3), rs.getString(4), true), org, Date.valueOf(day));
         record Said(UUID line, String name, String step, LocalDate on, LineMath.Span span) {}
         Map<UUID, List<Said>> seen = many("""

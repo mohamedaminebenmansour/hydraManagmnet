@@ -40,7 +40,7 @@ public class OtherTeams {
                   select distinct t.project_id, c.party_id from site_week_task t join sub_contract c on c.id = t.contract_id
                    where t.org_id = ? and t.week = ? and (t.days & ?) > 0 and exists (select 1 from site_day d where d.org_id = t.org_id and d.project_id = t.project_id and d.day = ?)
                      and not exists (select 1 from site_entry e join sub_contract k on k.id = e.contract_id where e.org_id = t.org_id and e.project_id = t.project_id and k.party_id = c.party_id
-                                        and e.kind = 'WORK' and e.status <> 'REFUSED' and (e.captured_at at time zone 'Africa/Tunis')::date = ?))
+                                        and e.kind = 'WORK' and e.status <> 'REFUSED' and not e.cancels and (e.captured_at at time zone 'Africa/Tunis')::date = ?))
                 select coalesce(s.project_id, p.project_id), y.name, coalesce(s.people, 0), coalesce(s.hours, 0), coalesce(s.machines, 0), s.party_id is null
                   from seen s full join planned p on p.project_id = s.project_id and p.party_id = s.party_id join party y on y.id = coalesce(s.party_id, p.party_id)
                  order by s.party_id is null, y.name

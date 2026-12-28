@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { SiteEntryService } from '@app/core/services/site-entry.service';
-import { PAPERS, SiteEntry, SiteEntryDetail, entryLook, kindOf, resultOf, warningLabel } from '@app/core/models/site-entry.model';
+import { PAPERS, SiteEntry, SiteEntryDetail, entryLook, stateOf, kindOf, resultOf, warningLabel } from '@app/core/models/site-entry.model';
 import { HistoryComponent } from '@app/shared/history/history.component';
 import { EntryMediaComponent } from '@app/shared/entry-media.component';
 import { AuthService } from '@app/core/auth.service';
@@ -13,6 +13,8 @@ import { HeldByComponent } from '@app/shared/proof/held-by.component';
 import { LoadErrorComponent } from '@app/shared/load-error.component';
 import { FieldDecisionComponent } from './field-decision.component';
 import { FieldEntryDialogComponent } from './field-entry-dialog.component';
+import { serverMessage } from '@app/core/services/bank.service';
+import { ReasonButtonComponent } from '@app/shared/forms/reason-button.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { PageComponent } from '@app/shared/ui/page.component';
 
@@ -20,11 +22,11 @@ import { PageComponent } from '@app/shared/ui/page.component';
 @Component({
     selector: 'app-field-detail',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [PageComponent, ButtonComponent, EntryMediaComponent, HistoryComponent, RouterLink, LoadErrorComponent, FieldDecisionComponent, FieldEntryDialogComponent, DossierLinkComponent, HeldByComponent],
+    imports: [PageComponent, ButtonComponent, ReasonButtonComponent, EntryMediaComponent, HistoryComponent, RouterLink, LoadErrorComponent, FieldDecisionComponent, FieldEntryDialogComponent, DossierLinkComponent, HeldByComponent],
     template: `
         @if (data(); as d) {
       @let e = d.entry;
-      @let k = look(e.status);
+      @let k = look(state(e));
       <hydra-page [title]="kind(e.kind).label" [sub]="e.projectName || ''">
         <hydra-button action [label]="onlyPapers ? 'Mes papiers' : 'Saisies à vérifier'" icon="back" kind="quiet" link="/terrain" [params]="onlyPapers ? {} : { status: 'PENDING' }" />
       </hydra-page>
@@ -60,22 +62,25 @@ import { PageComponent } from '@app/shared/ui/page.component';
             <p>@if (e.kind === 'PAPER') { Le papier est arrivé. Cette page vous dira ce qu'il est devenu. } @else { Cette saisie attend la vérification du bureau. Elle ne change encore rien. }</p>
           } @else {
             <h2>Décision</h2>
-            <p>{{ e.status === 'ACCEPTED' ? 'Acceptée' : 'Refusée' }} par {{ e.decidedByName }}, le {{ at(e.decidedAt) }}.
-              @if (e.sameChecker) { <span class="muted">Saisie et vérifiée par la même personne.</span> }</p>
+            <p>{{ e.cancels ? 'Annulée' : e.status === 'ACCEPTED' ? 'Acceptée' : 'Refusée' }} par {{ e.decidedByName }}, le {{ at(e.decidedAt) }}.
+              @if (e.sameChecker && !e.cancels) { <span class="muted">Saisie et vérifiée par la même personne.</span> }</p>
             @if (e.refuseReason) { <p class="warn">Motif : {{ e.refuseReason }}</p> }
             @if (e.refuseVoice) { <audio controls preload="none" [src]="'/api/field-entries/' + e.id + '/answer-voice'" aria-label="Motif dit avec la voix"></audio> }
             @if (e.refuseVoiceErased) { <p class="muted">Son supprimé, après le délai choisi par l'entreprise.</p> }
             @if (d.batch?.id && d.batch?.number) { <p>Vérifié dans le relevé <a [routerLink]="['/tresorerie/releves', d.batch?.id]">{{ d.batch?.number }}</a>.</p> }
             @if (result(); as r) {
-              <p class="result"><i class="pi pi-arrow-right" aria-hidden="true"></i>
+              <p class="result" [class.gone]="e.cancels || e.cancelled"><i class="pi pi-arrow-right" aria-hidden="true"></i>
                 @if (e.kind === 'PAPER') { Devenu : } @if (r.link) { <a [routerLink]="r.link">{{ r.label }}</a> } @else { <strong>{{ r.label }}</strong> }</p>
             }
-            @if (e.correctedById) { <p><a [routerLink]="['/terrain', e.correctedById]">Voir la correction</a></p> }
+            @if (e.correctedById) { <p><a [routerLink]="['/terrain', e.correctedById]">{{ e.cancelled ? "Voir l'annulation et son motif" : 'Voir la correction' }}</a></p> }
             @else if (correctable()) {
               <hydra-button label="Corriger" icon="sign" (press)="correcting.set(true)" />
             }
+            @if (d.canCancel) {
+              <hydra-reason-button inputId="entry-cancel" label="Annuler cette quantité" ask="Pourquoi ? La saisie reste visible, sa quantité ne compte plus." [ready]="why" [busy]="cancelling()" (confirmed)="cancel($event)" />
+            }
           }
-          @if (e.correctsId) { <p class="muted">Corrige <a [routerLink]="['/terrain', e.correctsId]">une saisie précédente</a>.</p> }
+          @if (e.correctsId) { <p class="muted">{{ e.cancels ? 'Annule' : 'Corrige' }} <a [routerLink]="['/terrain', e.correctsId]">une saisie précédente</a>.</p> }
         </section>
       </div>
       <hydra-history kind="SITE_ENTRY" [id]="e.id" [mark]="e" />
@@ -99,7 +104,7 @@ import { PageComponent } from '@app/shared/ui/page.component';
     .tip { margin: 0 0 14px; padding: var(--hy-3); border-radius: var(--hy-r); background: var(--hy-info-soft); color: var(--hy-ink); }
     .warn i, .result i { margin-inline-end: var(--hy-2); }
     .warn { padding: 10px var(--hy-3); border-radius: var(--hy-r-s); background: var(--hy-wait-soft); color: var(--hy-wait); }
-    .result { padding: var(--hy-3); border-radius: var(--hy-r-s); background: var(--hy-ok-soft); }
+    .result { padding: var(--hy-3); border-radius: var(--hy-r-s); background: var(--hy-ok-soft); } .gone { background: var(--hy-info-soft); }
     @media (max-width: 900px) { .two { grid-template-columns: minmax(0, 1fr); } .answer { order: -1; } }
   `]
 })
@@ -111,10 +116,14 @@ export class FieldDetailComponent {
   private id = '';
 
   readonly look = entryLook;
+  readonly state = stateOf;
   readonly kind = kindOf;
   data = signal<SiteEntryDetail | null>(null);
   error = signal(false);
   correcting = signal(false);
+  readonly cancelling = signal(false);
+  /** The usual reasons, one press. */
+  readonly why = ['Saisie en double', 'Mauvais chantier'];
   private readonly auth = inject(AuthService);
   readonly onlyPapers = !this.auth.can(PERM.FIELD_CREATE);
   /** What it became; the link only for who may open that page. */
@@ -157,6 +166,22 @@ export class FieldDetailComponent {
     void this.router.navigate(['/terrain', d.entry.id]);
   }
 
+  /** T292: nothing is erased; the page shows the cancellation, which names the first entry. */
+  cancel(reason: string): void {
+    this.cancelling.set(true);
+    this.entries.cancel(this.id, reason).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: d => {
+        this.cancelling.set(false);
+        this.msgs.add({ severity: 'success', summary: 'Quantité annulée', detail: 'Elle ne compte plus. Le prochain papier la reprend si un papier la comptait déjà.' });
+        this.open(d);
+      },
+      error: err => {
+        this.cancelling.set(false);
+        this.msgs.add({ severity: 'error', summary: 'Quantité non annulée', detail: serverMessage(err, 'Réessayez dans un instant.'), life: 8000 });
+      },
+    });
+  }
+
   words(codes: string[]): string {
     return codes.map(warningLabel).join(' · ');
   }
@@ -181,7 +206,7 @@ export function factsOf(e: SiteEntry): { label: string; value: string }[] {
     ['Quantité', e.quantity == null ? null : `${e.quantity.toLocaleString('fr-FR')} ${e.uom ?? ''}`.trim()],
     ['Montant', e.amount == null ? null : `${e.amount.toLocaleString('fr-FR', { minimumFractionDigits: 3 })} TND`],
     ['Position', e.lat == null ? null : `${e.lat}, ${e.lng}${e.accuracyM == null ? '' : ` (± ${e.accuracyM} m)`}`],
-    ['Note', e.note],
+    [e.cancels ? 'Motif' : 'Note', e.note],
   ];
   return rows.filter((r): r is [string, string] => !!r[1]).map(([label, value]) => ({ label, value }));
 }

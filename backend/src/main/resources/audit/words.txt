@@ -131,6 +131,7 @@ A SITE_PAPER_CHANGED = Type d'un papier changé
 A SITE_ENTRY_CREATED = Saisie de terrain envoyée
 A SITE_ENTRY_ACCEPTED = Saisie de terrain acceptée
 A SITE_ENTRY_REFUSED = Saisie de terrain refusée
+A SITE_ENTRY_CANCELLED = Quantité du terrain annulée
 A DOCUMENT_CREATED = Document créé
 A DOCUMENT_UPLOADED = Document déposé
 A DOCUMENT_REVISION_UPLOADED = Nouvelle révision déposée

@@ -94,8 +94,8 @@ public class PaperProofs {
         for (Item i : items) {
             String what = "« " + i.line().label() + " » : ", unit = i.line().unit() == null || i.line().unit().isBlank() ? "" : " " + i.line().unit();
             if (i.back()) {
-                all.add(what + "la saisie du " + FR.format(i.day()) + ", comptée dans " + side.word + " n°" + i.inPaper() + ", est corrigée : " + (i.now() == null
-                        ? "ses " + qty(i.quantity().negate()) + unit + " ne comptent plus ici." : qty(i.now()) + " au lieu de " + qty(i.quantity().negate()) + unit + "."));
+                all.add(what + "la saisie du " + FR.format(i.day()) + ", comptée dans " + side.word + " n°" + i.inPaper() + "" + (i.now() != null && i.now().signum() == 0 ? ", est annulée : ses " + qty(i.quantity().negate()) + unit + " ne comptent plus." : ", est corrigée : " + (i.now() == null
+                        ? "ses " + qty(i.quantity().negate()) + unit + " ne comptent plus ici." : qty(i.now()) + " au lieu de " + qty(i.quantity().negate()) + unit + ".")));
             } else if (i.late()) {
                 all.add(what + qty(i.quantity()) + unit + " du " + FR.format(i.day()) + ", acceptés après le papier précédent.");
             }

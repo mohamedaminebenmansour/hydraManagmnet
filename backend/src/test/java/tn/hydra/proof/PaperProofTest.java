@@ -156,6 +156,39 @@ class PaperProofTest extends ServerTest {
         for (String url : List.of("/api/dossiers/BILL/" + bill, "/api/dossiers/BILL/" + bill + "/proofs", "/api/dossiers/ATTACHMENT/" + paper + "/proofs", "/api/field-entries/" + a + "/papers")) assertThat(get(owner, url).statusCode()).as(url).isEqualTo(404);
     }
 
+    /** T292: a quantity accepted by mistake counts no more. Nothing is erased, the signed paper does not change, the next one takes it back. */
+    @Test
+    void aCancelledQuantity_isTakenBackByTheNextPaper_andMayBeSaidAgain() {
+        UUID a = laid("100", 20, contract, null);
+        laid("30", 10, contract, null);
+        String first = attachement(130, today.minusDays(8));
+        validate(first);
+        assertThat(JsonPath.<Boolean>read(ok(get(owner, "/api/field-entries/" + a)), "$.canCancel")).isTrue();
+        assertThat(post(owner, "/api/field-entries/" + a + "/cancel", "{\"reason\":\" \"}").statusCode()).as("a reason is asked").isEqualTo(400);
+        String zero = ok(post(owner, "/api/field-entries/" + a + "/cancel", "{\"reason\":\"Saisie en double\"}")), z = JsonPath.read(zero, "$.entry.id");
+        assertThat(JsonPath.<Boolean>read(zero, "$.entry.cancels")).isTrue();
+        assertThat(num(zero, "$.entry.doneQuantity")).isEqualByComparingTo("0");
+        String old = ok(get(owner, "/api/field-entries/" + a));
+        assertThat(num(old, "$.entry.doneQuantity")).as("never erased").isEqualByComparingTo("100");
+        assertThat(JsonPath.<Boolean>read(old, "$.entry.cancelled")).isTrue();
+        assertThat(JsonPath.<Boolean>read(old, "$.canCancel")).isFalse();
+        for (String again : List.of(a.toString(), z)) assertThat(post(owner, "/api/field-entries/" + again + "/cancel", "{\"reason\":\"Encore\"}").statusCode()).isEqualTo(409);
+        assertThat(one("select sum(done_quantity) from site_work_done where project_id = ?", site)).isEqualByComparingTo("30");
+
+        assertThat(JsonPath.<String>read(proofs("ATTACHMENT", first), "$.lines[0].proofs[0].changed")).isEqualTo("Annulée depuis : ses 100 ne comptent plus. L'écart sera dit dans le prochain papier.");
+        String p = preview(-100, today);
+        assertThat(JsonPath.<List<String>>read(p, "$.changes")).singleElement().asString().endsWith("comptée dans l'attachement n°1, est annulée : ses 100 ml ne comptent plus.");
+        assertThat(num(p, "$.lines[0].proved")).isEqualByComparingTo("-100");
+        assertThat(num(p, "$.lines[0].onSite")).isEqualByComparingTo("30");
+        String second = attachement(-100, today);
+        validate(second);
+        assertThat(JsonPath.<List<Boolean>>read(proofs("ATTACHMENT", second), "$.lines[0].proofs[*].back")).as("the zero is no proof").containsExactly(true);
+
+        laid("80", 5, contract, UUID.fromString(z));
+        assertThat(num(preview(80, today), "$.lines[0].proved")).as("said again, it counts again, once").isEqualByComparingTo("80");
+        assertThat(jdbc.queryForObject("select hydra_entry_cancelled(?)", Boolean.class, a)).isFalse();
+    }
+
     // ── helpers ──
 
     private UUID laid(String quantity, int daysAgo, String by, UUID corrects) {
@@ -165,6 +198,7 @@ class PaperProofTest extends ServerTest {
                 """, org, site, gerant, today.minusDays(daysAgo), quantity, gerant, quantity, pipe, by, corrects);
     }
 
+    private java.math.BigDecimal one(String sql, Object... args) { return jdbc.queryForObject(sql, java.math.BigDecimal.class, args); }
     private String quantities(int q) { return "[{\"contractLineId\":\"" + line + "\",\"quantity\":" + q + "}]"; }
     private String preview(int q, LocalDate end) { return ok(post(owner, "/api/subcontracts/" + contract + "/attachments/preview?end=" + end, quantities(q))); }
     private String attachement(int q, LocalDate end) { return JsonPath.read(ok(post(owner, "/api/subcontracts/" + contract + "/attachments", "{\"periodEnd\":\"" + end + "\",\"lines\":" + quantities(q) + "}")), "$.id"); }

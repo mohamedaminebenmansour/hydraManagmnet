@@ -45,7 +45,7 @@ public class SiteMonth {
     /** Enough for two sheets of paper; the page of each day has them all. */
     private static final int PHOTOS = 12;
     private static final String DAY = "(e.captured_at at time zone 'Africa/Tunis')::date ";
-    private static final String LIVE = " and e.kind = 'WORK' and not exists (select 1 from site_entry c where c.corrects_id = e.id and c.status <> 'REFUSED') ";
+    private static final String LIVE = " and e.kind = 'WORK' and not exists (select 1 from site_entry c where c.corrects_id = e.id and c.status <> 'REFUSED') and not e.cancels ";
 
     private final JdbcTemplate jdbc;
 

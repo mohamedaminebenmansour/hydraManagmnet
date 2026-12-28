@@ -88,10 +88,10 @@ public class Lines {
         }, org, site, only, only);
     }
 
-    /** A measure holds its metres until its entry is refused, and again when the refused entry was corrected. */
+    /** A measure holds its metres until its entry is refused or its quantity cancelled, and again when the refused entry was corrected. */
     static final String MEASURED = """
              from lin_measure m join site_entry e on e.id = m.entry_id join app_user u on u.id = e.author_id
-             where m.org_id = ? and (e.status <> 'REFUSED' or exists (select 1 from site_entry c where c.corrects_id = e.id and c.status <> 'REFUSED'))
+             where m.org_id = ? and (e.status <> 'REFUSED' or exists (select 1 from site_entry c where c.corrects_id = e.id and c.status <> 'REFUSED')) and not hydra_entry_cancelled(e.id)
             """;
 
     private static Step step(String label, Nature nature, BigDecimal start, List<Part> parts, LocalDate today) {

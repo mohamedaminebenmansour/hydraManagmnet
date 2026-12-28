@@ -38,6 +38,7 @@ import java.util.UUID;
  *   GET  /api/field-entries/{id}, /{id}/media/{mediaId}, /{id}/options  options: choices of the decision form
  *   GET  /api/field-entries/{id}/papers                                 T287: the attachement and the décompte that hold it
  *   POST /api/field-entries/{id}/accept | /refuse                       FIELD_CHECK, once
+ *   POST /api/field-entries/{id}/cancel                                 T292: an accepted quantity counts no more; FIELD_CHECK, with a reason
  */
 @RestController
 @RequestMapping("/api/field-entries")
@@ -51,8 +52,10 @@ public class SiteEntryController {
     private final AnswerVoice voices;
     private final PaperBecomes papers;
     private final ProofSheet proofs;
+    private final EntryCancel cancel;
 
-    public SiteEntryController(SiteEntryQuery query, SiteEntryService service, AnswerVoice voices, PaperBecomes papers, ProofSheet proofs) {
+    public SiteEntryController(SiteEntryQuery query, SiteEntryService service, AnswerVoice voices, PaperBecomes papers, ProofSheet proofs, EntryCancel cancel) {
+        this.cancel = cancel;
         this.proofs = proofs;
         this.voices = voices;
         this.papers = papers;
@@ -173,6 +176,15 @@ public class SiteEntryController {
     @PreAuthorize("hasAuthority('PERM_FIELD_CHECK')")
     public List<ControlGate.Point> check(@PathVariable UUID id, @RequestBody SiteEntryService.Accept body, Authentication auth) {
         return service.check(auth, id, body);
+    }
+
+    public record Cancel(String reason) {}
+
+    /** T292: « Annuler cette quantité ». Answers the cancellation, a new entry. */
+    @PostMapping("/{id}/cancel")
+    @PreAuthorize("hasAuthority('PERM_FIELD_CHECK')")
+    public SiteEntryQuery.Detail cancel(@PathVariable UUID id, @RequestBody Cancel body, Authentication auth) {
+        return cancel.cancel(auth, id, body.reason());
     }
 
     @PostMapping("/{id}/refuse")

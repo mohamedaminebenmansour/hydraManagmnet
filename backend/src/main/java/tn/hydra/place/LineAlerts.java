@@ -38,7 +38,7 @@ public class LineAlerts {
                 select s.project_id, s.line_id, l.name, s.step, s.from_pk, s.to_pk, s.seen_on, s.why from lin_seen s join lin_line l on l.id = s.line_id and l.archived_at is null
                  where s.org_id = ? and s.cancelled_at is null
                 union all select e.project_id, m.line_id, l.name, m.step, m.from_pk, m.to_pk, (e.captured_at at time zone 'Africa/Tunis')::date, null from lin_measure m join site_entry e on e.id = m.entry_id join lin_line l on l.id = m.line_id and l.archived_at is null
-                 where m.org_id = ? and e.status <> 'REFUSED'
+                 where m.org_id = ? and e.status <> 'REFUSED' and not hydra_entry_cancelled(e.id)
                 """, (rs, i) -> new Said(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4),
                 new Lines.Part(null, "SEEN", rs.getBigDecimal(5), rs.getBigDecimal(6), rs.getDate(7).toLocalDate(), null, null, false, false, false, rs.getString(8))), me.getOrgId(), me.getOrgId())
                 .stream().filter(s -> sites.contains(s.site())).toList();

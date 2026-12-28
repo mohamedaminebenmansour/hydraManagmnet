@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
-import { EntryOrder, SiteEntry, linesOf, overMarket, receivedLines, resultOf } from '@app/core/models/site-entry.model';
+import { EntryOrder, SiteEntry, entryLook, linesOf, overMarket, receivedLines, resultOf, stateOf } from '@app/core/models/site-entry.model';
 import { actionLink } from '@app/core/services/my-actions.service';
 import { checkLink } from '../periods/month-review.component';
 import { AuthService } from '@app/core/auth.service';
@@ -49,6 +49,16 @@ describe('« Saisies de terrain » (V1.8)', () => {
   it('says which invoice a paper became, without an amount (T148)', () => {
     const r = resultOf(entry({ kind: 'PAPER', paperKind: 'INVOICE', status: 'ACCEPTED', factureId: 'f1', resultRef: 'FA-7', resultStatus: 'DRAFT' }));
     expect(r).toEqual({ label: 'Facture n° FA-7 — à valider', link: ['/stock/factures', 'f1'] });
+  });
+
+  it('a cancelled quantity is never read as accepted, and the cancellation says why (T292)', () => {
+    const old = entry({ kind: 'WORK', status: 'ACCEPTED', doneQuantity: 100, doneUom: 'ML', article: 'Pose', correctedById: 'e2', cancelled: true });
+    expect(entryLook(stateOf(old)).label).toBe('Annulée');
+    expect(resultOf(old)?.label).toContain('annulée, ne compte plus');
+    const zero = entry({ kind: 'WORK', status: 'ACCEPTED', doneQuantity: 0, article: 'Pose', note: 'Saisie en double', correctsId: 'e1', cancels: true });
+    expect(entryLook(stateOf(zero)).label).toBe('Annulation');
+    expect(resultOf(zero)?.label).toBe('Quantité annulée — Pose : Saisie en double');
+    expect(factsOf(zero)).toContain({ label: 'Motif', value: 'Saisie en double' });
   });
 
   const decide = (x: Partial<SiteEntry>, options: object) => {

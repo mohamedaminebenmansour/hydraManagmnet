@@ -9,7 +9,7 @@ import { SiteEntryService } from '@app/core/services/site-entry.service';
 import { localDay } from '@app/core/models/payable.model';
 import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
-import { ENTRY_KINDS, PAPERS, STATUS_FILTER, EntryKind, SiteEntry, entryLook, kindOf, resultOf, warningLabel } from '@app/core/models/site-entry.model';
+import { ENTRY_KINDS, PAPERS, STATUS_FILTER, EntryKind, SiteEntry, entryLook, kindOf, resultOf, stateOf, warningLabel } from '@app/core/models/site-entry.model';
 import { FilterBarComponent, FilterDef, ListView } from '@app/shared/list/filter-bar.component';
 import { GridColumn, GridComponent, moneyCell } from '@app/shared/list/grid.component';
 import { ListQuery, emptyQuery, fromParams, toApiParams, toParams, isFiltered, cleared, outsideParams } from '@app/shared/list/list-query';
@@ -127,7 +127,7 @@ export class FieldListComponent {
     this.request = this.entries.list(toApiParams(q)).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: page => {
         this.rows.set(page.items.map(e => ({
-          ...e, kindLabel: e.paperKind ? PAPERS[e.paperKind] + ' (papier)' : kindOf(e.kind).label, from: e.reportedBy ?? e.authorName, signals: e.warnings.map(warningLabel).join(' · ') || '—',
+          ...e, status: stateOf(e), kindLabel: e.paperKind ? PAPERS[e.paperKind] + ' (papier)' : kindOf(e.kind).label, from: e.reportedBy ?? e.authorName, signals: e.warnings.map(warningLabel).join(' · ') || '—',
           what: resultOf(e)?.label ?? ([e.refuseReason ? `Refusée : ${e.refuseReason}` : null, e.paperRef, e.partyName, e.quantity ? `${e.quantity.toLocaleString('fr-FR')} ${e.uom ?? ''}`.trim() : null, e.note]
             .filter(Boolean).join(' · ') || 'Photo seule'),
         })));
