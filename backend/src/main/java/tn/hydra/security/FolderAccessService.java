@@ -181,7 +181,32 @@ public class FolderAccessService {
                         case DELETE -> rs.getBoolean(5);
                     };
                 }, aclFolderId(folderId), userId, userId);
-        return Boolean.TRUE.equals(ok);
+        return Boolean.TRUE.equals(ok) || also(userId, folderId, action);
+    }
+
+    /** {@link FolderDefaults#ALSO}, as rows. up: may add. */
+    private static final String ALSO = "(values " + FolderDefaults.ALSO.stream().map(m -> "('" + m.prefix() + "', '" + m.roleCode() + "', " + m.upload() + ")")
+            .collect(java.util.stream.Collectors.joining(", ")) + ") as also(code, role_code, up)";
+    /** The sub-folders met on the way up that have no rows of their own, with who also opens them. Arguments: the user. */
+    private static final String ALSO_OPENS = """
+              join doc_folder x on x.id = u.cur_id join project xp on xp.id = x.project_id join organization o on o.id = xp.org_id and o.folder_edition >= 2
+              join %s on also.code = x.code
+             where not exists (select 1 from folder_access fa where fa.folder_id = u.cur_id)
+               and also.role_code in (select r.code from user_role ur join role r on r.id = ur.role_id where ur.user_id = ?)
+            """.formatted(ALSO);
+
+    /** T303: a sub-folder that follows its main folder may open to one more role. */
+    private boolean also(UUID userId, UUID folderId, FolderAction action) {
+        if (action == FolderAction.APPROVE || action == FolderAction.DELETE) return false;
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                with recursive up(cur_id, parent_id, depth) as (
+                    select id, parent_id, 0 from doc_folder where id = ?
+                  union all
+                    select p.id, p.parent_id, u.depth + 1 from up u join doc_folder p on p.id = u.parent_id
+                     where u.depth < 10 and not exists (select 1 from folder_access fa where fa.folder_id = u.cur_id)
+                )
+                select coalesce(bool_or(also.up or not ?), false) from up u
+                """ + ALSO_OPENS, Boolean.class, folderId, action == FolderAction.UPLOAD, userId));
     }
 
     /**
@@ -245,7 +270,9 @@ public class FolderAccessService {
                         select r.code from user_role ur
                         join role r on r.id = ur.role_id
                         where ur.user_id = ?))
-                """, UUID.class, me.getOrgId(), projectId, projectId, me.getId(), me.getId())
+                union
+                select u.folder_id from up u
+                """ + ALSO_OPENS, UUID.class, me.getOrgId(), projectId, projectId, me.getId(), me.getId(), me.getId())
                 .stream().collect(java.util.stream.Collectors.toSet());
     }
 

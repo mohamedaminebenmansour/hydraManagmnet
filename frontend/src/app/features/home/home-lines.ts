@@ -74,6 +74,8 @@ export const KINDS: Record<string, Kind> = {
     detail: () => 'Signée par le sous-traitant seul', opens: l => l.target ? ['/stock/receptions/' + l.target] : ['/stock/receptions', { todo: 'CONFIRM' }] },
   DELIVERY_GAP: { icon: 'delivery', one: 'Livraison incomplète, à réclamer', many: 'Livraisons incomplètes, à réclamer', date: 'Livrée le',
     opens: l => l.target ? ['/stock/receptions/' + l.target] : ['/stock/receptions', { todo: 'GAP' }] },
+  FOLDER_RIGHTS: { icon: 'rights', one: 'Accès aux dossiers, à accepter', many: 'Accès aux dossiers, à accepter',
+    detail: () => 'HYDRA propose les plans au chef de chantier', opens: () => ['/entreprise', { onglet: 'dossiers' }] },
   TICKET_FREE: { icon: 'problem', one: 'Problème signalé, sans responsable', many: 'Problèmes signalés, sans responsable',
     detail: () => 'À confier à une personne', opens: () => ['/tickets', { tab: 'free' }] },
   MY_TICKETS: { icon: 'problem', one: 'Signalement à traiter', many: 'Signalements à traiter',

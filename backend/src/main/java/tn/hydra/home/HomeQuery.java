@@ -25,6 +25,7 @@ import tn.hydra.market.MarketQuery;
 import tn.hydra.market.claim.ClaimHome;
 import tn.hydra.market.delay.DelayHome;
 import tn.hydra.quality.site.SiteTestHome;
+import tn.hydra.security.FolderDefaults;
 import tn.hydra.start.CompanyStartService;
 import tn.hydra.subcontract.SubcontractHome;
 import tn.hydra.cash.payable.PayableQuery;
@@ -111,11 +112,13 @@ public class HomeQuery {
     private final TroubleService troubles;
     private final VoicePrivate sounds;
     private final DatedPapers papers;
+    private final FolderDefaults folders;
 
     public HomeQuery(MachineQuery machines, ToPriceQuery toPrice, DeliveryHome arrived, JdbcTemplate jdbc, AppUserRepository users, MyActionsService actions, FactureQuery invoices, PayableQuery owed, BankLineQuery bank,
                      PurchaseOrderListService orders, TicketService tickets, VoucherQuery vouchers, PeriodCloseService periods,
                      HomeMoneyQuery money, AlertQuery alerts, SubcontractHome subcontracts, MarketQuery markets, DelayHome delays, LetterHome letters, ClaimHome claims, SiteTestHome siteTests, CheckQuery checks, HeldMoney held,
-                     BlockersQuery blockers, CostQuery costs, MyTicketsQuery myCash, StartingBalanceQuery starts, PhoneSilence phones, CompanyStartService companyStart, TroubleService troubles, VoicePrivate sounds, DatedPapers papers) {
+                     BlockersQuery blockers, CostQuery costs, MyTicketsQuery myCash, StartingBalanceQuery starts, PhoneSilence phones, CompanyStartService companyStart, TroubleService troubles, VoicePrivate sounds, DatedPapers papers, FolderDefaults folders) {
+        this.folders = folders;
         this.papers = papers;
         this.sounds = sounds;
         this.troubles = troubles;
@@ -171,6 +174,7 @@ public class HomeQuery {
         if (!stuckSounds.seen()) add(lines, "SOUND_STUCK", stuckSounds.count(), 0, stuckSounds.since(), null);
         BlockersQuery.Stuck stuck = blockers.stuck(me);                              // T60: target = how many nobody can do
         if (stuck != null) add(lines, "STUCK", stuck.count(), stuck.late(), day(stuck.oldest()), Long.toString(stuck.nobody()));
+        if (folders.waits(me)) add(lines, "FOLDER_RIGHTS", 1, 0, null, null);                 // T303
         if (can(auth, "TICKET_READ")) myTickets(auth, lines);
         if (can(auth, "TICKET_READ") && can(auth, "TICKET_ASSIGN")) freeTickets(auth, lines);
         if (can(auth, "SUBCONTRACT_VALIDATE")) {
