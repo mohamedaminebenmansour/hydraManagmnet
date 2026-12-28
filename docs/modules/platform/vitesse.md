@@ -70,3 +70,6 @@ stops a run that hangs; the limits of the pages are the ones above and did not m
 The large company, one user at a time, `SpeedTest` alone on the computer: green. The slowest: the whole company in one download (T201) 3.5 s for 6.5 MB; « Accueil » of the finance 1.2 s; the dashboard 0.9 s; every other page under 1 s.
 On a cheap phone with slow 4G: sign-in 2.2 s, « Accueil » 2.7 s (limit 3 s). Not measured: the real server, a real phone.
 When three test runs share the computer, `SpeedTest` can fail on a page nobody touched: run it alone before looking for a cause.
+
+## Measured again after ROAD-11 (28/12/2026)
+`SpeedTest` was red: « À valoriser » took 2.5 s and « Accueil » 2.1 s, because the surplus of a delivery (T316) was asked line by line. Corrected: a list joins `delivery_surplus`; a function that reads one line is for one record, never for a whole list. Green again: « À valoriser » under 0.8 s, « Accueil » of the gérant 1.6 s with another run on the same computer.
