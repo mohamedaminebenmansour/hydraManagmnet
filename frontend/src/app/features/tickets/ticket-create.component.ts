@@ -252,6 +252,7 @@ export class TicketCreateComponent implements OnInit {
           const id = event.body?.id;
           try { if (this.selectedProject()) localStorage.setItem(LAST_SITE, this.selectedProject()!); } catch { /* only a comfort */ }
           this.msgs.add({ severity: 'success', summary: 'Signalement envoyé' });
+          this.sent = true;
           this.router.navigate(['/tickets', id]);
         }
       },
@@ -267,6 +268,10 @@ export class TicketCreateComponent implements OnInit {
     this.error.set(text);
     afterNextRender(() => this.alert()?.nativeElement.scrollIntoView({ block: 'nearest' }), { injector: this.injector });
   }
+
+  private sent = false;
+  /** T317: the title, the words or a photo would be lost. */
+  dirty(): boolean { return !this.sent && (!!this.title().trim() || !!this.description().trim() || this.photos().length > 0); }
 
   cancel(): void { this.router.navigate(['/tickets']); }
 }

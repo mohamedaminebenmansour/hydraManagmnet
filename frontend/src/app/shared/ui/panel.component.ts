@@ -2,12 +2,13 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, effect, inj
 import { AlertComponent } from './alert.component';
 import { ButtonComponent } from './button.component';
 import { Messages, SaidError } from './messages.service';
+import { Typing } from '../forms/typing';
 import { ArabicComponent } from './arabic.component';
 
 /**
  * Side panel, or a small window in the middle (`kind="window"`, with its own « Annuler » in `foot`): the list stays behind, with its filters. Closes with Échap, « Fermer » or a click beside it.
  * `kind="sheet"` (T70): the side panel, which comes from the bottom on a phone. For filters, so the list stays in view.
- * With `dirty`, closing asks first, so typing is never lost. The browser's own dialog keeps the keyboard inside
+ * Closing asks first when something was typed, so typing is never lost: `dirty` says it, or the panel sees it by itself (T317). « Back » asks too. The browser's own dialog keeps the keyboard inside
  * and gives the focus back to the button that opened it.
  * T138: an error said while it is open is written above its buttons, because the corner of the page is behind it.
  * `<hydra-panel title="Nouvelle opération" [(open)]="open" [dirty]="form.dirty"> … <div foot> … </div></hydra-panel>`
@@ -32,7 +33,7 @@ import { ArabicComponent } from './arabic.component';
               <hydra-button label="Fermer sans enregistrer" kind="danger" (press)="open.set(false)" />
             </div>
           }
-          <div class="body"><ng-content /></div>
+          <div class="body" (input)="saw($event)"><ng-content /></div>
           @for (e of errors(); track e) {
             <hydra-alert tone="bad" [title]="e.summary ?? 'Erreur'" [text]="e.detail" [closable]="true" (closed)="close(e)" />
           }
@@ -75,21 +76,25 @@ import { ArabicComponent } from './arabic.component';
 export class PanelComponent {
   readonly title = input.required<string>();
   readonly kind = input<'side' | 'window' | 'sheet'>('side');
-  readonly dirty = input(false);
+  /** Left out: a text written in the panel counts. */
+  readonly dirty = input<boolean>();
   readonly open = model(false);
   protected readonly asking = signal(false);
+  /** The boxes a word was typed in. One that HYDRA emptied after it saved, or that is gone, holds nothing more. */
+  private readonly wrote = new Set<HTMLInputElement>();
+  private readonly typing = inject(Typing);
   private readonly box = viewChild.required<ElementRef<HTMLDialogElement>>('box');
 
   protected readonly errors = signal<SaidError[]>([]);
   private readonly messages = inject(Messages);
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.messages.windowClosed(this.errors));
+    inject(DestroyRef).onDestroy(() => { this.typing.closed(this); this.messages.windowClosed(this.errors); });
     effect(() => {
       const el = this.box().nativeElement;
       const open = this.open();
-      if (open && !el.open) { this.asking.set(false); el.showModal(); untracked(() => this.messages.windowOpened(this.errors)); }
-      if (!open && el.open) { el.close(); untracked(() => this.messages.windowClosed(this.errors)); }
+      if (open && !el.open) { this.asking.set(false); this.wrote.clear(); el.showModal(); this.typing.opened(this); untracked(() => this.messages.windowOpened(this.errors)); }
+      if (!open && el.open) { el.close(); this.typing.closed(this); untracked(() => this.messages.windowClosed(this.errors)); }
     });
   }
 
@@ -97,8 +102,16 @@ export class PanelComponent {
     this.errors.update(list => list.filter(x => x !== e));
   }
 
-  protected ask(): void {
-    if (this.dirty()) this.asking.set(true);
+  unsent(): boolean { return this.open() && (this.dirty() ?? [...this.wrote].some(b => b.isConnected && !!b.value.trim())); }
+
+  /** Words only: a search, a filter or a date is chosen again in one touch. */
+  protected saw(e: Event): void {
+    const box = e.target as HTMLInputElement;
+    if (this.kind() !== 'sheet' && (box.tagName === 'TEXTAREA' || (box.tagName === 'INPUT' && (box.type === 'text' || box.type === 'number')))) this.wrote.add(box);
+  }
+
+  ask(): void {
+    if (this.unsent()) this.asking.set(true);
     else this.open.set(false);
   }
 

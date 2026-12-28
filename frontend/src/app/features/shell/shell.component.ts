@@ -22,6 +22,7 @@ import { BottomBarComponent } from './bottom-bar.component';
 import { PageFinderComponent } from './page-finder.component';
 import { OperationPanelComponent } from '../cash/operation/operation-panel.component';
 import { SideNavComponent } from './side-nav.component';
+import { backGuard } from '@app/shared/forms/typing';
 import { rememberPage, titleOf } from '@app/core/recent-pages';
 import { TroublePanelComponent } from '../trial/trouble-panel.component';
 
@@ -153,7 +154,7 @@ export class ShellComponent implements OnInit {
     let here = this.router.routerState.snapshot.root;
     while (here.firstChild) here = here.firstChild;
     this.loadTaskCount();
-    if (here.routeConfig?.canDeactivate?.length) return;
+    if (here.routeConfig?.canDeactivate?.some(g => g !== backGuard)) return;
     this.page.set(false);
     setTimeout(() => this.page.set(true));
   }

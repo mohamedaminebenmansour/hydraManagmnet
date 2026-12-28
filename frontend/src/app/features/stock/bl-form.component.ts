@@ -156,6 +156,8 @@ export class BlFormComponent {
   protected readonly signers: ChoiceOption[] = [{ value: 'US', label: 'Notre équipe', icon: 'team' }, { value: 'SUB', label: 'Le sous-traitant seul', icon: 'work' }];
   /** The same form pressed twice on a bad network is one delivery; a new id once it is saved. */
   private id = crypto.randomUUID();
+  private sent = false;
+  private touched = false;
   protected readonly failed = signal(false);
   protected readonly problem = signal('');
   protected readonly busy = signal<'' | 'post' | 'draft'>('');
@@ -216,6 +218,7 @@ export class BlFormComponent {
   protected pickOrder(id: string): void {
     this.order.set(id);
     this.lines.set([]);
+    this.touched = false;
     this.sure = false;
     this.asking.set('');
     this.failed.set(false);
@@ -226,7 +229,10 @@ export class BlFormComponent {
     });
   }
 
-  protected change(i: number, line: TypedLine): void { this.lines.update(all => all.map((l, x) => x === i ? line : l)); this.problem.set(''); this.sure = false; this.asking.set(''); }
+  /** T317: a delivery being counted is not lost by « back ». */
+  dirty(): boolean { return !this.sent && (!!this.reference().trim() || !!this.notes().trim() || this.touched); }
+
+  protected change(i: number, line: TypedLine): void { this.lines.update(all => all.map((l, x) => x === i ? line : l)); this.touched = true; this.problem.set(''); this.sure = false; this.asking.set(''); }
 
   protected counted(): void {
     const how = this.asking();
@@ -280,6 +286,7 @@ export class BlFormComponent {
         const kept = how === 'draft', gap = this.lines().some(l => arrived(l) && (num(l.paper) ?? 0) > accepted(l));
         this.msgs.add({ severity: 'success', summary: kept ? 'Brouillon gardé' : 'Livraison reçue',
           detail: kept ? 'Le stock ne change pas encore.' : more.length ? 'Tout est dans le stock. L\'acheteur voit ce qui est en trop.' : gap ? 'Le matériel accepté est dans le stock. L\'acheteur voit ce qui manque.' : 'Le matériel est dans le stock.' });
+        this.sent = true;
         void this.router.navigate(['/stock/receptions', bl.id]);
       },
       error: e => { this.busy.set(''); this.problem.set(serverMessage(e, 'Impossible d\'enregistrer. Vérifiez la connexion, puis recommencez : rien n\'est compté deux fois.')); },

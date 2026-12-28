@@ -1,5 +1,6 @@
-import { Routes } from '@angular/router';
+import { Route, Routes } from '@angular/router';
 import { authGuard } from '@app/core/auth.guard';
+import { backGuard } from '@app/shared/forms/typing';
 
 /** False in the version people use: the build then drops what depends on it. */
 declare const ngDevMode: unknown;
@@ -14,6 +15,9 @@ const CLOSED: Routes = [
   { path: 'sans-droit', data: { why: 'RIGHT' }, loadComponent: closed },
   { path: '**', data: { why: 'UNKNOWN' }, loadComponent: closed },
 ];
+
+/** T317: on every page, « back » asks before it loses what is typed in a panel. */
+const held = (r: Route): Route => r.redirectTo === undefined ? { ...r, canDeactivate: [backGuard, ...(r.canDeactivate ?? [])] } : r;
 
 export const routes: Routes = [
   ...(DEV ? [{ path: 'modeles', loadComponent: () => drawn(import('./features/modeles/modeles.component')).then(m => m.ModelesComponent) }] : []),
@@ -31,6 +35,6 @@ export const routes: Routes = [
     path: '',
     canActivate: [authGuard],
     loadComponent: () => drawn(import('./features/shell/shell.component')).then(m => m.ShellComponent),
-    loadChildren: () => import('./app.pages').then(m => [...m.PAGES, ...CLOSED])
+    loadChildren: () => import('./app.pages').then(m => [...m.PAGES.map(held), ...CLOSED])
   },
 ];

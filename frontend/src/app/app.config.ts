@@ -1,7 +1,7 @@
 import { MODULE_MANIFESTS } from './core/modules/menu';
 import { MODULES } from './app.modules';
 import { ApplicationConfig, provideZoneChangeDetection } from '@angular/core';
-import { NavigationError, provideRouter, withNavigationErrorHandler } from '@angular/router';
+import { NavigationError, provideRouter, withNavigationErrorHandler, withRouterConfig } from '@angular/router';
 import { provideHttpClient, withFetch, withInterceptors, withXsrfConfiguration } from '@angular/common/http';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { providePrimeNG } from 'primeng/config';
@@ -39,7 +39,9 @@ export const appConfig: ApplicationConfig = {
   providers: [
     // Since Angular 21 this must be asked for: without it, screens with plain fields (most forms) no longer refresh.
     provideZoneChangeDetection(),
-    provideRouter(routes, withNavigationErrorHandler(reloadOnStaleChunk)),
+    provideRouter(routes, withNavigationErrorHandler(reloadOnStaleChunk),
+      // T317: a refused « back » leaves the history as it was; the second « back » does not jump over a page.
+      withRouterConfig({ canceledNavigationResolution: 'computed' })),
     provideHttpClient(
       withXsrfConfiguration({ cookieName: 'XSRF-TOKEN' }),
       withFetch(),

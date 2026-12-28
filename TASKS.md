@@ -258,7 +258,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T314 | Second decision seen; décompte to issue or hand in on the home page (`docs/product/ROAD-9.md`) | — | todo | — |  |
 | T315 | One named checker for site work; one count everywhere (`docs/product/ROAD-9.md`) | claude account2 | done | `feature/road-11-b` | T292 |
 | T316 | Delivery above the order: recorded, the buyer decides (`docs/product/ROAD-9.md`) | claude account2 | done | `fix/road-11-a` | T290 |
-| T317 | A phone form asks before it loses text (`docs/product/ROAD-9.md`) | — | todo | — | T312 |
+| T317 | A phone form asks before it loses text (`docs/product/ROAD-9.md`) | claude account2 | done | `feature/road-11-c` | T312 |
 | T318 | One question before closing a month or confirming an order (`docs/product/ROAD-9.md`) | claude account2 | done | `feature/road-11-c` |  |
 | T319 | Page of a cash box: one balance, one list (`docs/product/ROAD-9.md`) | claude account2 | done | `feature/road-11-c` |  |
 | T320 | « Cette page n'est pas dans vos droits » (`docs/product/ROAD-9.md`) | claude account2 | done | `feature/road-11-c` |  |

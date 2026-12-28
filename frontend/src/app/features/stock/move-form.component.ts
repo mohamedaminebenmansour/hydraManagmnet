@@ -86,6 +86,9 @@ export class MoveFormComponent implements OnInit {
   overrideProjectId = signal<string | null>(null);
 
   submitting = signal(false);
+  private sent = false;
+  /** T317: asks before « back » loses it. */
+  dirty(): boolean { return !this.sent && (!!this.qty || !!this.note.trim() || !!this.pickedFile()); }
 
   // 50 MB upload limit (matches documents.component.ts)
   readonly maxFileSize = 50 * 1024 * 1024;
@@ -352,6 +355,7 @@ export class MoveFormComponent implements OnInit {
           summary: this.mtv(move.moveType).label + ' enregistrée',
           detail: `${move.itemName} — ${move.qty} ${move.uom}`,
         });
+        this.sent = true;
         this.router.navigate(['/stock/mouvements']);
       } else if (uploadedDocProjectId && documentId) {
         // COMPENSATION: upload succeeded but postMove failed → orphaned document.
