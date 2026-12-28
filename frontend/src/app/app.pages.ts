@@ -1,5 +1,6 @@
 import { leaveGuard } from '@app/shared/forms/leave.guard';
-import { Routes } from '@angular/router';
+import { backGuard } from '@app/shared/forms/typing';
+import { Route, Routes } from '@angular/router';
 import { permGuard, ownerGuard } from '@app/core/perm.guard';
 import { PERM } from '@app/core/permissions';
 import { inPanel } from '@app/core/services/operation-panel.service';
@@ -319,3 +320,6 @@ export const PAGES: Routes = [
   { path: 'stock/factures/:id', canActivate: [permGuard(PERM.INVOICE_READ)],
     loadComponent: () => import('./features/stock/facture-detail.component').then(m => m.FactureDetailComponent) },
 ];
+
+/** T317: on every page, « back » asks before it loses what is typed in a panel. Here and not in `app.routes.ts`: the sign-in does not wait for it. */
+export const HELD: Routes = PAGES.map((r: Route) => r.redirectTo === undefined ? { ...r, canDeactivate: [backGuard, ...(r.canDeactivate ?? [])] } : r);

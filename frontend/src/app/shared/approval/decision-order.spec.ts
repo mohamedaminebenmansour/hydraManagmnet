@@ -11,7 +11,7 @@ import { DecisionsComponent } from './decisions.component';
 class PageComponent {}
 
 describe('« Voir » opens the order where it is decided (T343)', () => {
-  it('supplier, lines and prices, then « Valider » in the same window', () => {
+  it('supplier, lines and prices, then « Valider » in the same window', async () => {
     TestBed.configureTestingModule({ providers: [provideZoneChangeDetection(), provideRouter([]), provideHttpClient(), provideHttpClientTesting(), MessageService] });
     const f = TestBed.createComponent(PageComponent), http = TestBed.inject(HttpTestingController), el = f.nativeElement as HTMLElement;
     const button = (label: string, inside: Element = el) => Array.from(inside.querySelectorAll('button')).find(b => b.textContent!.trim() === label)!;
@@ -21,6 +21,8 @@ describe('« Voir » opens the order where it is decided (T343)', () => {
       hasPaper: false, looks: [], canApprove: true, bulk: false }] });
     f.detectChanges();
     button('Voir').click();
+    f.detectChanges();
+    await f.whenStable(); // the window comes at the first « Voir »
     f.detectChanges();
     http.expectOne('/api/purchase-orders/o1').flush({ id: 'o1', projectId: 'p', projectName: 'PRJ-A', supplierPartyId: 'f', supplierName: 'Fournisseur Alpha', status: 'PENDING_APPROVAL', expectedAt: '2027-01-15',
       lines: [{ id: 'l', purchaseOrderId: 'o1', itemId: 't', itemName: 'Tube DN 200', qtyOrdered: 100, uom: 'ML', unitPrice: 12 }] });

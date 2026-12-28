@@ -51,7 +51,7 @@ const FIRST = 5;
           } @else if (loading()) {
             <div class="card"><hydra-loading /></div>
           } @else {
-            @if (decides()) { <app-decisions [size]="5" more="/mes-actions" (waiting)="decisions.set($event?.total ?? null)"><ng-template let-id><app-order-look [id]="id" /></ng-template></app-decisions> }
+            @if (decides()) { <app-decisions [size]="5" more="/mes-actions" (waiting)="decisions.set($event?.total ?? null)"><ng-template let-id>@defer { <app-order-look [id]="id" /> } @placeholder { <hydra-loading shape="small" /> }</ng-template></app-decisions> }
             @if (lines().length) {
               <div class="card">
                 @for (l of shown(); track l.code) {

@@ -73,3 +73,5 @@ When three test runs share the computer, `SpeedTest` can fail on a page nobody t
 
 ## Measured again after ROAD-11 (28/12/2026)
 `SpeedTest` was red: « À valoriser » took 2.5 s and « Accueil » 2.1 s, because the surplus of a delivery (T316) was asked line by line. Corrected: a list joins `delivery_surplus`; a function that reads one line is for one record, never for a whole list. Green again: « À valoriser » under 0.8 s, « Accueil » of the gérant 1.6 s with another run on the same computer.
+On a cheap phone GitHub was red too: « Accueil » 3.2 s. The home page brought the page of an order (T343) before anybody pressed « Voir »; now 2.9 s on the same computer as the version before, 2.85 s. A window of the home page is
+a component of its own, behind `@defer`; what is only used behind `@defer` must be our own file: `NgTemplateOutlet` there brought all of `@angular/common` (40 kB) into the first download.
