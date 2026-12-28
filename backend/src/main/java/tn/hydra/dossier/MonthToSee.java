@@ -109,7 +109,7 @@ public class MonthToSee {
                   cross join lateral jsonb_object_keys(coalesce(l.after, '{}'::jsonb)) k(key)
                  where l.org_id = ? and l.occurred_at >= ?::timestamp at time zone 'Africa/Tunis' and l.occurred_at < ?::timestamp at time zone 'Africa/Tunis'
                    and ((l.table_name = 'control_rule' and k.key in ('mode', 'limit_value', 'from_amount')) or (l.table_name = 'check_setting' and k.key in ('limit_tnd', 'active'))
-                     or (l.op = 'UPDATE' and l.table_name = 'company_profile' and k.key = 'cash_self_post_limit') or (l.op = 'UPDATE' and l.table_name = 'process_template_step' and k.key in ('decide_upto', 'assignee_role')))
+                     or (l.op = 'UPDATE' and l.table_name = 'company_profile' and k.key in ('cash_self_post_limit', 'partner_transfer_limit')) or (l.op = 'UPDATE' and l.table_name = 'process_template_step' and k.key in ('decide_upto', 'assignee_role')))
                  order by l.id desc
                 """, (rs, i) -> new Change(rs.getTimestamp(1).toLocalDateTime(), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5), rs.getString(6), rs.getString(7), rs.getString(8)),
                 me.getOrgId(), from, to);
@@ -120,7 +120,7 @@ public class MonthToSee {
             String title = switch (c.table()) {
                 case "control_rule" -> "Contrôle « " + control(c.name()) + " »";
                 case "check_setting" -> "Deux preuves : " + questions.getOrDefault(c.name(), c.name());
-                case "company_profile" -> "Montant qu'on peut comptabiliser seul";
+                case "company_profile" -> "partner_transfer_limit".equals(c.key()) ? "Virement à un associé sans le gérant" : "Montant qu'on peut comptabiliser seul";
                 default -> "Circuit " + c.name();
             };
             String what = switch (c.key()) {

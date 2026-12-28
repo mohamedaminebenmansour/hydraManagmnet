@@ -5,6 +5,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import tn.hydra.cash.PartyIdentity;
 import tn.hydra.cash.ledger.LedgerRules;
+import tn.hydra.cash.ledger.PartnerTransfers;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.exception.ResourceNotFoundException;
 import tn.hydra.user.AppUser;
@@ -50,8 +51,10 @@ public class OperationQuery {
     private final AppUserRepository users;
     private final PaymentWithholding withholdings;
     private final LedgerRules ledger;
+    private final PartnerTransfers partners;
 
-    public OperationQuery(JdbcTemplate jdbc, AppUserRepository users, PaymentWithholding withholdings, LedgerRules ledger) {
+    public OperationQuery(JdbcTemplate jdbc, AppUserRepository users, PaymentWithholding withholdings, LedgerRules ledger, PartnerTransfers partners) {
+        this.partners = partners;
         this.ledger = ledger;
         this.withholdings = withholdings;
         this.jdbc = jdbc;
@@ -143,14 +146,20 @@ public class OperationQuery {
                        array_to_string(m.delivery_refs, ', '),
                        (m.created_by = ? or ?) and exists (select 1 from process_instance i where i.id = m.process_instance_id and i.status = 'RUNNING'
                           and not exists (select 1 from process_step_instance s where s.instance_id = i.id and s.step_key = 'APPROVE' and s.status = 'DONE')),
-                       m.status = 'DRAFT' and m.movement_type <> 'OUT', m.created_by, m.amount   -- a payment has its own approval
+                       m.status = 'DRAFT' and m.movement_type <> 'OUT', m.created_by, m.amount, case m.movement_type when 'TRANSFER' then m.to_pot_id end   -- a payment has its own approval
                   from cash_movement m
                  where m.id = ? and m.org_id = ? and hydra_sees_money(m.project_id, m.from_pot_id, m.to_pot_id, m.created_by, ?)
                 """, (rs, i) -> new Draft(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4), rs.getBoolean(5),
                         rs.getObject(6, UUID.class), rs.getString(7), rs.getBoolean(8), withholdings.kept(me.getOrgId(), id),
-                        rs.getBoolean(9) ? ledger.selfPostRefusal(me, rs.getObject(10, UUID.class), rs.getBigDecimal(11)) : null),
+                        rs.getBoolean(9) ? otherMustPost(me, rs.getObject(10, UUID.class), rs.getBigDecimal(11), rs.getObject(12, UUID.class)) : null),
                 me.getId(), Boolean.TRUE.equals(me.getIsOwner()), me.getId(), Boolean.TRUE.equals(me.getIsOwner()), id, me.getOrgId(), me.getId()).stream().findFirst()
                 .orElseThrow(() -> new ResourceNotFoundException("MOVEMENT_NOT_FOUND", "Opération introuvable"));
+    }
+
+    /** Money for a partner: the gérant (D354). Otherwise a second person above the limit of the company. */
+    private String otherMustPost(AppUser me, UUID author, BigDecimal amount, UUID toPot) {
+        String partner = partners.refusal(me, toPot, amount);
+        return partner != null ? partner : ledger.selfPostRefusal(me, author, amount);
     }
 
     /** Wordings of operations this person may read: same payee first, then same chantier, then the most used. */

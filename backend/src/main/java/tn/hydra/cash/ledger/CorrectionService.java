@@ -36,9 +36,11 @@ public class CorrectionService {
     private final EventLogService audit;
     private final CashService cash;
     private final LedgerRules rules;
+    private final PartnerTransfers partners;
 
     public CorrectionService(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit,
-                             CashService cash, LedgerRules rules) {
+                             CashService cash, LedgerRules rules, PartnerTransfers partners) {
+        this.partners = partners;
         this.jdbc = jdbc;
         this.users = users;
         this.audit = audit;
@@ -89,6 +91,7 @@ public class CorrectionService {
         if (amount.signum() == 0) {
             throw new BusinessRuleException("NOTHING_TO_REVERSE", "Rien n'est arrivé : il n'y a rien à contre-passer.");
         }
+        if ("TRANSFER".equals(mirrorType)) partners.check(me, to, amount);
         rules.checkCorrection(me, amount);
         if (from != null) cash.requireSufficientBalance(from, me.getOrgId(), amount, true);
 

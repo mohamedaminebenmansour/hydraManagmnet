@@ -476,9 +476,7 @@ public class PurchaseOrderService {
         if (po.getStatus() != PurchaseOrderStatus.DRAFT) {
             requireMonthOpen(me.getOrgId(), po.getProjectId(), po.getOrderedAt());
         }
-        if (po.getStatus() == PurchaseOrderStatus.PENDING_APPROVAL) {
-            approval.withdraw(me.getOrgId(), po.getId(), me.getId());
-        }
+        approval.withdraw(me.getOrgId(), po.getId(), me.getId());     // its visa, or the approval of its new price (D354)
         DeliveryRules.refuseIfReceived(jdbc, me.getOrgId(), po.getId(), "il ne peut plus être annulé. Annulez d'abord la réception, ou clôturez la commande.");
         String reason = req != null && req.reason() != null ? req.reason().trim() : null;
         PurchaseOrderStatus before = po.getStatus();
@@ -519,6 +517,7 @@ public class PurchaseOrderService {
         requireMonthOpen(me.getOrgId(), po.getProjectId(), po.getOrderedAt());
         requireMonthOpen(me.getOrgId(), po.getProjectId(), today);
         List<BcLineResponse> oldLines = loadLines(po);
+        approval.withdraw(me.getOrgId(), po.getId(), me.getId());
 
         po.setStatus(PurchaseOrderStatus.CANCELLED);
         po.setUpdatedAt(Instant.now());

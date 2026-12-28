@@ -69,7 +69,7 @@ public class PayCircuits {
         int[] n = new int[4];
         jdbc.query("select m.id, (select sum(o.amount) from cash_movement o where o.org_id = m.org_id and o.project_id = m.project_id"
                 + " and " + PayTotal.SAME + " and o.movement_type = 'OUT' and o.status in ('POSTED', 'DRAFT') and o.reverses_id is null and o.created_at <= m.created_at"
-                + " and o.movement_date between m.movement_date - " + PayTotal.DAYS + " and m.movement_date + " + PayTotal.DAYS + ") as total,"
+                + " and " + PayTotal.NEAR.formatted("m.movement_date") + ") as total,"
                 + " exists (select 1 from process_instance i join process_version_step s on s.version_id = i.version_id where i.id = m.process_instance_id and s.assignee_role = 'OWNER') as asked"
                 + " from cash_movement m where m.org_id = ? and m.process_instance_id is not null and m.movement_date > current_date - 30 and " + PayTotal.COUNTS, rs -> {
             n[PayCircuit.part(rs.getBigDecimal(2), k.financeUpTo(), k.ownerAbove()).ordinal()]++;

@@ -126,6 +126,12 @@ public class RequestStart {
      */
     public StartProcessResponse startByTemplateId(Authentication auth, UUID projectId, UUID templateId,
                                                    String subjectType, UUID subjectId, String visibilityPermission) {
+        return startByTemplateId(auth, projectId, templateId, subjectType, subjectId, visibilityPermission, null);
+    }
+
+    /** askedAmount: what this approval is for, kept with it (D354); null when the document does not say it. */
+    public StartProcessResponse startByTemplateId(Authentication auth, UUID projectId, UUID templateId,
+                                                   String subjectType, UUID subjectId, String visibilityPermission, java.math.BigDecimal askedAmount) {
         AppUser me = processAccess.currentUser(auth);
         UUID orgId = me.getOrgId();
         if (orgId == null) throw new IllegalStateException("User has no org");
@@ -175,11 +181,11 @@ public class RequestStart {
                 """
                 insert into process_instance (id, org_id, project_id, template_id,
                                              subject_type, subject_id, status,
-                                             current_step_order, created_by, created_at, updated_at)
-                values (?, ?, ?, ?, ?, ?, 'RUNNING', 1, ?, now(), now())
+                                             current_step_order, created_by, created_at, updated_at, asked_amount)
+                values (?, ?, ?, ?, ?, ?, 'RUNNING', 1, ?, now(), now(), ?)
                 """,
                 instanceId, orgId, projectId, templateId,
-                subjectType, subjectId, me.getId());
+                subjectType, subjectId, me.getId(), askedAmount);
 
         // (6) Load ALL steps of the version this request keeps (V128, CV1) up front — collect warnings for any role
         //     that doesn't resolve to a concrete user (the process still starts;

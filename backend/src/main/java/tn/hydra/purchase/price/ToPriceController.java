@@ -59,6 +59,6 @@ public class ToPriceController {
     @PreAuthorize("hasAuthority('PERM_PURCHASE_WRITE')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void price(@PathVariable UUID lineId, @RequestBody Price body, Authentication auth) {
-        prices.price(access.me(auth), lineId, body.unitPrice());
+        prices.price(auth, access.me(auth), lineId, body.unitPrice());
     }
 }

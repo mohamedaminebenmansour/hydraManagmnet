@@ -93,7 +93,7 @@ public class SizeCircuits {
         UUID org = me(auth).getOrgId();
         Checked k = check(org, c);
         List<BigDecimal> amounts = jdbc.queryForList("""
-                select coalesce((select sum(l.qty_ordered * coalesce(l.unit_price, 0)) from purchase_order_line l where l.purchase_order_id = o.id), 0)
+                select hydra_order_amount(o.id)
                   from purchase_order o where o.org_id = ? and o.status in ('PENDING_APPROVAL', 'CONFIRMED', 'CLOSED') and o.ordered_at > current_date - 30
                 """, BigDecimal.class, org);
         int direct = (int) amounts.stream().filter(a -> a.compareTo(k.freeUpTo()) <= 0).count();

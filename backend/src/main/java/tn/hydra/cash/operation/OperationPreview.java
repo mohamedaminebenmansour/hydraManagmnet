@@ -13,6 +13,7 @@ import tn.hydra.cash.count.BalanceVisibility;
 import tn.hydra.cash.count.CashCountRules;
 import tn.hydra.cash.ledger.CurrentAccounts;
 import tn.hydra.cash.ledger.LedgerRules;
+import tn.hydra.cash.ledger.PartnerTransfers;
 import tn.hydra.cash.movement.MoneyDay;
 import tn.hydra.cash.rib.PartyRibRules;
 import tn.hydra.common.BusinessRuleException;
@@ -88,11 +89,13 @@ public class OperationPreview {
     private final PayTotal totals;
     private final RequestStart starts;
     private final WorkProof proof;
+    private final PartnerTransfers partners;
 
     public OperationPreview(HeldMoney held, JdbcTemplate jdbc, AppUserRepository users, CashService cash, BalanceVisibility visibility,
                             CashCountRules counts, LedgerRules ledger, PartyRibRules ribs, ApprovalRuleService rules, PayChecks checks,
                             DeliveryRefs deliveries, OpenAdvance advances, CurrentAccounts currents, PaymentSources sources, SubcontractorDue subcontractors, PaymentWithholding withholdings,
-                            PayTotal totals, RequestStart starts, WorkProof proof, ClientDue clients) {
+                            PayTotal totals, RequestStart starts, WorkProof proof, ClientDue clients, PartnerTransfers partners) {
+        this.partners = partners;
         this.clients = clients;
         this.proof = proof;
         this.totals = totals;
@@ -172,7 +175,11 @@ public class OperationPreview {
         } else if (amount) {
             if ("IN".equals(kind)) clients.before(me, a).ifPresent(out::add);
             BigDecimal limit = ledger.selfPostLimit(me.getOrgId());
-            if (a.amount().compareTo(limit) > 0 && !Boolean.TRUE.equals(me.getIsOwner())) {
+            String partner = "TRANSFER".equals(kind) ? partners.refusal(me, a.toPotId(), a.amount()) : null;
+            if (partner != null) {
+                mayPost = false;
+                out.add(new Line("INFO", "approve", partner));
+            } else if (a.amount().compareTo(limit) > 0 && !Boolean.TRUE.equals(me.getIsOwner())) {
                 mayPost = false;
                 out.add(new Line("INFO", "approve", "Au-delà de " + tnd(limit) + " TND, une autre personne valide : l'opération reste en brouillon."));
             } else if (!mayPost) {

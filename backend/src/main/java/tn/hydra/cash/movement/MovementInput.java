@@ -158,7 +158,7 @@ public class MovementInput {
     }
 
     /** Part 4.1 — Validate commercial link belongs to org + project matches. */
-    public void validateCommercialLink(UUID linkId, UUID orgId, UUID movementProjectId,
+    public UUID validateCommercialLink(UUID linkId, UUID orgId, UUID movementProjectId,
                                           String tableName, String errorCode) {
         Map<String, Object> row = jdbc.queryForMap(
                 "select project_id from " + tableName + " where id = ? and org_id = ?",
@@ -169,5 +169,6 @@ public class MovementInput {
             throw new BusinessRuleException(errorCode,
                     "Le " + tableName + " n'appartient pas au même projet que le paiement");
         }
+        return linkProjectId;
     }
 }

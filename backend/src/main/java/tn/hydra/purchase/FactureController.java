@@ -126,7 +126,12 @@ public class FactureController {
     @PostMapping("/{id}/validate")
     @PreAuthorize("hasAuthority('PERM_INVOICE_WRITE')")
     public FactureService.FactureResponse validate(@PathVariable UUID id, @RequestBody(required = false) ValidateRequest body, Authentication auth) {
-        return editions.save(Editions.Kind.INVOICE, id, () -> service.validate(auth, id, body == null ? null : body.reason()));
+        try {
+            return editions.save(Editions.Kind.INVOICE, id, () -> service.validate(auth, id, body == null ? null : body.reason()));
+        } catch (OrderPrices.ToApprove price) {
+            service.askPrice(auth, price);
+            throw price;
+        }
     }
 
     @PostMapping("/{id}/cancel")

@@ -94,7 +94,7 @@ public class DecisionQuery {
         List<Row> rows = jdbc.query(base + """
                 select * from (
                 select w.step_instance_id, w.instance_id, w.subject_type, w.subject_id, coalesce(y.name, sp.name) as who, w.subject_amount,
-                       case w.subject_type when 'CASH_MOVEMENT' then cm.label when 'SITE_REQUEST' then w.subject_label else coalesce(po.reference, 'Bon de commande') end as what,
+                       case w.subject_type when 'CASH_MOVEMENT' then cm.label when 'SITE_REQUEST' then w.subject_label else coalesce(po.reference, 'Bon de commande') || coalesce(', ' || hydra_order_price_word(w.instance_id), '') end as what,
                        w.project_name, coalesce(u.full_name, u.email) as asked_by, i.created_by, w.started_at, w.late, w.step_name, s.step_key,
                        s.requires_attachment, cm.document_id is not null or exists (select 1 from process_step_document d where d.step_instance_id = s.id) as on_step,
                        (select count(*) from process_version_step t where t.version_id = i.version_id and t.step_key not in ('DRAFT', 'POST', 'SERVICE')) as visas,

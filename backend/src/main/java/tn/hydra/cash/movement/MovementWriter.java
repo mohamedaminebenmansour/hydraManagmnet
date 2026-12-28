@@ -103,18 +103,16 @@ public class MovementWriter {
         // Validate pot ownership (must be in caller's org)
         movementInput.validatePotInOrg(req.fromPotId(), me.getOrgId());
         movementInput.validatePotInOrg(req.toPotId(), me.getOrgId());
-        if (resolvedProjectId != null) {
-            cashAccess.requireProjectAccess(me, resolvedProjectId);
-        }
+        cashAccess.requireUse(me, "CASH_DRAFT", resolvedProjectId, req.fromPotId(), req.toPotId());
 
         // Part 4.1 — IDOR validation for commercial links
         if (req.bcId() != null) {
-            movementInput.validateCommercialLink(req.bcId(), me.getOrgId(), resolvedProjectId,
-                    "purchase_order", "PAYMENT_BC_PROJECT_MISMATCH");
+            cashAccess.requireUse(me, "CASH_DRAFT", movementInput.validateCommercialLink(req.bcId(), me.getOrgId(), resolvedProjectId,
+                    "purchase_order", "PAYMENT_BC_PROJECT_MISMATCH"));
         }
         if (req.factureId() != null) {
-            movementInput.validateCommercialLink(req.factureId(), me.getOrgId(), resolvedProjectId,
-                    "facture", "PAYMENT_FACTURE_PROJECT_MISMATCH");
+            cashAccess.requireUse(me, "CASH_DRAFT", movementInput.validateCommercialLink(req.factureId(), me.getOrgId(), resolvedProjectId,
+                    "facture", "PAYMENT_FACTURE_PROJECT_MISMATCH"));
         }
 
         UUID id = UUID.randomUUID();
@@ -186,7 +184,9 @@ public class MovementWriter {
         if (!"OUT".equals(normalizeType(req.movementType()))) allocations.refuseIfPaysInvoice(me.getOrgId(), id);
 
         UUID projectId = (UUID) row.get("project_id");
+        cashAccess.requireMoneyVisible(me, row);
         cashAccess.requireCanWrite(auth, me, projectId, "update-movement");
+        cashAccess.requireUse(me, "CASH_DRAFT", projectId, (UUID) row.get("from_pot_id"), (UUID) row.get("to_pot_id"));
 
         movementInput.validateMovementInput(req.movementType(), req.amount(), req.movementDate(),
                 req.fromPotId(), req.toPotId());
@@ -194,7 +194,7 @@ public class MovementWriter {
         movementInput.validatePotInOrg(req.toPotId(), me.getOrgId());
 
         UUID resolvedProjectId = req.projectId() != null ? req.projectId() : projectId;
-        if (resolvedProjectId != null) cashAccess.requireProjectAccess(me, resolvedProjectId);
+        cashAccess.requireUse(me, "CASH_DRAFT", resolvedProjectId, req.fromPotId(), req.toPotId());
 
         // V26 enriched fields — only DRAFT accepts updates (already checked above).
         // paymentMode / nature: validate via enum (reject unknown codes with French 400).

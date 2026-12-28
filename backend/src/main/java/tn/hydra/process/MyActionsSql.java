@@ -62,14 +62,13 @@ final class MyActionsSql {
                        case pi.subject_type
                             when 'CASH_MOVEMENT' then cm.label
                             when 'PURCHASE_ORDER' then coalesce(po.reference, 'Bon de commande')
-                                                       || coalesce(' — ' || sp.name, '')
+                                                       || coalesce(' — ' || sp.name, '') || coalesce(', ' || hydra_order_price_word(pi.id), '')
                             when 'TICKET' then tk.title
                             when 'SITE_REQUEST' then concat_ws(' ', trim(to_char(sr.quantity, 'FM999999990.999'), '.'), sr.unit, sr.what)
                        end as subject_label,
                        case pi.subject_type
                             when 'CASH_MOVEMENT' then cm.amount
-                            when 'PURCHASE_ORDER' then (select coalesce(sum(l.qty_ordered * coalesce(l.unit_price, 0)), 0)
-                                                          from purchase_order_line l where l.purchase_order_id = po.id)
+                            when 'PURCHASE_ORDER' then coalesce(pi.asked_amount, case when hydra_order_price_word(pi.id) is null then hydra_order_amount(po.id) end)
                        end as subject_amount,
                        case when psi.status = 'PENDING' and pi.status = 'RUNNING' then 'TODO' else 'DONE' end as bucket
                   from process_step_instance psi
@@ -168,7 +167,8 @@ final class MyActionsSql {
                  where nm.org_id = me.org_id and nm.status = 'DRAFT' and nm.movement_type in ('IN', 'TRANSFER') and nm.process_instance_id is null
                    and not nu.is_owner and (me.sees_all or nu.id <> me.id)
                    and (nm.amount > coalesce((select cp.cash_self_post_limit from company_profile cp where cp.org_id = nm.org_id), 1000)
-                        or not hydra_has_permission(nu.id, 'CASH_POST'))
+                        or not hydra_has_permission(nu.id, 'CASH_POST') or nm.movement_type = 'TRANSFER' and hydra_partner_above(nm.org_id, nm.to_pot_id, nm.amount))
+                   and (me.is_owner or nm.movement_type <> 'TRANSFER' or not hydra_partner_above(nm.org_id, nm.to_pot_id, nm.amount))   -- D354: only the gérant sends it
                    and (me.is_owner or hydra_has_permission(me.id, 'CASH_POST')
                         and hydra_sees_money(nm.project_id, nm.from_pot_id, nm.to_pot_id, nm.created_by, me.id))
                 union all

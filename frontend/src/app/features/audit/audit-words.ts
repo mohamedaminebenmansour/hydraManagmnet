@@ -105,7 +105,8 @@ export const ACTIONS: Record<string, string> = {
   // achats
   STOCK_BC_CREATED: 'Commande créée', STOCK_BC_UPDATED: 'Commande modifiée', STOCK_BC_LINE_ADDED: 'Ligne de commande ajoutée', STOCK_BC_LINE_UPDATED: 'Ligne de commande modifiée',
   STOCK_BC_LINE_REMOVED: 'Ligne de commande supprimée', STOCK_BC_SUBMITTED: 'Commande envoyée au visa', STOCK_BC_VISA_WITHDRAWN: 'Commande retirée du visa',
-  STOCK_BC_APPROVED: 'Commande approuvée', STOCK_BC_REJECTED: 'Commande refusée', STOCK_BC_CONFIRMED: 'Commande confirmée', STOCK_BC_CORRECTED: 'Commande corrigée',
+  STOCK_BC_APPROVED: 'Commande approuvée', STOCK_BC_REJECTED: 'Commande refusée', STOCK_BC_PRICE_TO_APPROVE: 'Nouveau prix de commande à approuver', STOCK_BC_PRICE_APPROVED: 'Nouveau prix de commande approuvé',
+  STOCK_BC_PRICE_REJECTED: 'Nouveau prix de commande refusé', STOCK_BC_CONFIRMED: 'Commande confirmée', STOCK_BC_CORRECTED: 'Commande corrigée',
   STOCK_BC_CLOSED: 'Commande soldée', STOCK_BC_CANCELLED: 'Commande annulée', STOCK_BC_DOCUMENT_LINKED: 'Document lié à la commande',
   STOCK_BL_CREATED: 'Réception créée', STOCK_BL_LINE_ADDED: 'Ligne de réception ajoutée', STOCK_BL_LINE_UPDATED: 'Ligne de réception modifiée',
   STOCK_BL_LINE_REMOVED: 'Ligne de réception supprimée', STOCK_BL_POSTED: 'Réception validée', STOCK_BL_CANCELLED: 'Réception annulée',
@@ -267,9 +268,9 @@ const FACTS: Record<string, string> = {
   amount: 'Montant', claimedAmount: 'Montant demandé', assessedAmount: 'Montant retenu', received: 'Reçu', counted: 'Compté', expected: 'Attendu', gap: 'Écart', net: 'Net',
   reason: 'Motif', comment: 'Commentaire', note: 'Note', explanation: 'Explication', varianceReason: "Motif de l'écart", bank: 'Banque', month: 'Mois', absentUntil: "Absent jusqu'au",
   lineCount: 'Lignes', lines: 'Lignes', folders: 'Dossiers', grants: 'Accès donnés', matched: 'Lignes rapprochées', new: 'Nouvelles lignes', photos: 'Photos', files: 'Pièces',
-  rev: 'Révision', versionNo: 'Version', alias: 'Autre nom', qty: 'Quantité', movements: 'Opérations', merged: 'Fusionnés', selfPostLimit: 'Limite sans visa',
+  rev: 'Révision', versionNo: 'Version', alias: 'Autre nom', qty: 'Quantité', movements: 'Opérations', merged: 'Fusionnés', selfPostLimit: 'Limite sans visa', partnerTransferLimit: 'Limite vers un associé', approved: 'Déjà approuvé', withoutPrice: 'Sans prix',
 };
-const MONEY = new Set(['amount', 'claimedAmount', 'assessedAmount', 'received', 'counted', 'expected', 'gap', 'net', 'selfPostLimit']);
+const MONEY = new Set(['amount', 'claimedAmount', 'assessedAmount', 'received', 'counted', 'expected', 'gap', 'net', 'selfPostLimit', 'partnerTransferLimit', 'approved']);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-/i;
 const ISO = /^(\d{4})-(\d{2})-(\d{2})$/;
 

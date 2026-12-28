@@ -12,6 +12,7 @@ import tn.hydra.cash.CashService.VoidRequestRequest;
 import tn.hydra.cash.count.BalanceVisibility;
 import tn.hydra.cash.count.CashCountRules;
 import tn.hydra.cash.ledger.LedgerRules;
+import tn.hydra.cash.ledger.PartnerTransfers;
 import tn.hydra.cash.payable.AllocationService;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.event.DomainEventService;
@@ -45,10 +46,12 @@ public class MovementPosting {
     private final CashAccounts cashAccounts;
     private final MovementReads movementReads;
     private final ApprovalOfPayment approval;
+    private final PartnerTransfers partners;
 
     public MovementPosting(JdbcTemplate jdbc, EventLogService audit, CashAccess cashAccess, MovementRows movementRows,
                            DomainEventService domainEvents, LedgerRules ledger, AllocationService allocations, CashCountRules counts,
-                           BalanceVisibility visibility, CashAccounts cashAccounts, MovementReads movementReads, ApprovalOfPayment approval) {
+                           BalanceVisibility visibility, CashAccounts cashAccounts, MovementReads movementReads, ApprovalOfPayment approval, PartnerTransfers partners) {
+        this.partners = partners;
         this.approval = approval;
         this.jdbc = jdbc;
         this.audit = audit;
@@ -79,6 +82,8 @@ public class MovementPosting {
         cashAccess.requireCanPostOrVoid(auth, me, "CASH_POST");
 
         Map<String, Object> row = movementRows.fetchMovementForUpdate(id, me.getOrgId());
+        cashAccess.requireMoneyVisible(me, row);
+        cashAccess.requireUse(me, "CASH_POST", (UUID) row.get("project_id"), (UUID) row.get("from_pot_id"), (UUID) row.get("to_pot_id"));
         String status = (String) row.get("status");
         // TASK 1 hardening: can't post a POSTED (already done) or VOID (dead).
         if ("POSTED".equals(status)) {
@@ -121,6 +126,7 @@ public class MovementPosting {
 
         // V1.1 T4 (BR-X-07): above the company's limit, the author does not post their own movement.
         boolean ownPost = ledger.checkSelfPost(me, (UUID) row.get("created_by"), amount);
+        if ("TRANSFER".equals(type)) partners.check(me, toPotId, amount);
         allocations.checkAtPosting(me.getOrgId(), id);
         counts.checkBeforeFeeding(me, type, toPotId);
 

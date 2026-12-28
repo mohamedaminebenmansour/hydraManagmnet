@@ -1181,6 +1181,7 @@ logo_content_type = -
 cash_self_post_limit = Montant qu'on peut comptabiliser seul | money
 bank_create_control = Opérations créées depuis la banque | NONE:Aucun contrôle, REVIEW:Vérification après, APPROVAL:Deuxième personne avant
 cash_gap_tolerance = Écart de caisse toléré | money
+partner_transfer_limit = Limite vers le compte d'un associé | money
 require_rib = RIB obligatoire pour un virement | bool
 buyers_create_party = Les achats peuvent créer un fournisseur | bool
 invoice_match_mode = Facture différente de la commande | WARN:Avertir, REASON:Demander une raison, BLOCK:Bloquer

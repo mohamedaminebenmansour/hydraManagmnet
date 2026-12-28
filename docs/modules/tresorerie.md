@@ -161,6 +161,9 @@ names, months never closed (`15` §1, 31 problems P01–P31). Bank statements ar
 | Control | Checks | Mode | Message FR |
 |---------|--------|------|-----------|
 | `SELF_POST_LIMIT` | author posts own movement above the limit | BLOCK (owner logged) | « Au-delà de X TND, une autre personne doit valider ce mouvement. » The page of the operation says it to the author in place of « Valider » (T126, `LedgerRules.selfPostRefusal`) |
+| `PARTNER_TRANSFER_LIMIT` | transfer to the account of a partner or a linked company, above the limit of the company in 30 days and to come (D354, `compte-courant.md` CC7) | BLOCK (gérant sends it) | « Au-delà de X TND en 30 jours vers le compte d'un associé ou d'une société liée, le gérant valide… » |
+| `PROJECT_NOT_FOUND`, `POT_NOT_FOUND` | a draft is written, changed, sent and validated with a chantier and a box of the person (D354, `CashAccess.requireUse`, `DraftOfMyChantierTest`) | BLOCK | « Cette caisse n'est pas une des vôtres. » |
+| Total of a payment | 30 days around it, and every payment to come (D138, D354, `PayTotal`, `PayTotalAheadTest`) | the circuit of the total | — |
 | `PERIOD_CLOSED` | movement in a closed month | BLOCK | « Le mois est clôturé : utilisez « Contre-passer ». » |
 | `CASH_LOCKED` | change of a posted movement | BLOCK | « Mouvement validé : il ne se modifie plus. » |
 | `FACTURE_OVERPAID` | payment above what is left on the invoice | BLOCK | « Le montant dépasse ce qui reste. Reste à payer : X TND. » |
