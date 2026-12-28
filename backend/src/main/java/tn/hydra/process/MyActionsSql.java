@@ -248,7 +248,7 @@ final class MyActionsSql {
                   join lateral (with once as materialized (select t.project_id, t.serve, t.serve_by from (select distinct r.project_id, r.serve, r.serve_by from site_request r where r.org_id = me.org_id and r.status = 'ACCEPTED' offset 0) t
                                  where me.sees_all or hydra_request_turn(t.project_id, t.serve, t.serve_by, me.id)) select * from once) turn
                     on turn.project_id = sq.project_id and turn.serve is not distinct from sq.serve and turn.serve_by is not distinct from sq.serve_by
-                 where sq.org_id = me.org_id and sq.state = 'SERVE'
+                 where sq.org_id = me.org_id and sq.state = 'SERVE' and sq.stage is null
                 union all
                 -- T176: a message of the chantier waits for who listens; a question waits for who spoke
                 select vm.id, null::uuid, vm.project_id, vj.name, 'VOICE', vm.id, 'Message du chantier', case vm.status when 'ASKED' then 'Réponse attendue' else 'À écouter' end, 'PENDING', null::text,

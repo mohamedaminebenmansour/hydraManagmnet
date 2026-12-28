@@ -13,7 +13,7 @@ Status here is the only place that says it for the whole road; the detail of a t
 | Step | Task | What | Finished when | Status |
 |---|---|---|---|---|
 | 1 | T334 | **Nobody who left.** No new step to a closed account; a person who is there first | A payment asked after a departure reaches somebody, or says why not | done |
-| 2 | T335 | **True words on a site request.** « Commande à valider », « Commandé », « Livré » | « Terminée » only when delivered or answered | todo |
+| 2 | T335 | **True words on a site request.** « Commande à valider », « Commandé », « Livré » | « Terminée » only when delivered or answered | done |
 | 3 | T336 | **« Confier à… »** on a ticket; who has it on the phone list; the leave window gives the work to somebody | A ticket without a person gets one in two touches | todo |
 | 4 | T337 | **Fewer wrong doors.** « Lancer un processus » removed, empty requests closed, two types leave the choice of a new ticket | No « Demande à traiter » without a paper | todo |
 | 5 | T323 | **Price list import.** Best header, article on two rows, refusal without quantities | A two-row list keeps numbers, units, quantities | todo |
@@ -43,3 +43,5 @@ Status here is the only place that says it for the whole road; the detail of a t
 One paragraph per step, written when the step is finished.
 
 **Step 1 (T334).** A new step goes to an active account; somebody who is there comes before somebody absent. When nobody of the role is left, « le travail est fait » is passed when a visa still comes after it, and written « Passé : personne n'a le rôle… ». When no visa comes after, or for the last step that pays, the gérant has it and reads why: money never leaves unseen. Steps already open are not moved here; step 3 gives them to somebody when a person leaves. Test `NobodyWhoLeftTest`.
+
+**Step 2 (T335).** No later migration had replaced the view of V153, so V197 writes it again. The code `SERVE` stays until the end and a new column `stage` says « Commande à valider » or « Commandé »: every reader that asks « is it finished? » (evening, voices kept, « déjà demandé », the file of a chantier, the phone) becomes right without a change, and the buyer loses the line in « À faire » once the order is sent. « Livré le … » needs every line of the order to be received. An order closed before the end serves only what came, and the rest is to order again. Who serves may still end it with a word, for companies that do not write their deliveries. One old check of `SiteRequestTest` said that a confirmed order ends the request: it now continues until the delivery.

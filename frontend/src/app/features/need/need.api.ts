@@ -6,6 +6,8 @@ export type NeedKind = 'MATERIAL' | 'MACHINE' | 'PEOPLE' | 'MONEY' | 'OTHER';
 /** T185: something this person asked before. */
 export interface NeedBefore { kind: NeedKind; what: string; itemId: string | null; resourceId: string | null; quantity: number | null; unit: string | null }
 export type NeedState = 'DECIDE' | 'SERVE' | 'DONE' | 'REFUSED' | 'CANCELLED';
+/** T335: accepted and ordered, it waits for the visa of the order or for the delivery. */
+export type NeedStage = 'ORDER_VISA' | 'ORDERED';
 
 export interface NeedChoice { id: string; label: string; unit: string | null }
 /** boxes: the boxes this person holds; only they can ask for money. */
@@ -15,7 +17,7 @@ export interface NeedAnswer { code: string; tone: 'good' | 'look'; text: string 
 /** where: the line that says where it is and who has it, written by the server. amount: money only, and only for who asked. */
 export interface NeedRow {
   id: string; kind: NeedKind; what: string; quantity: number | null; unit: string | null; projectId: string; projectName: string; neededOn: string | null; urgent: boolean; askedBy: string; askedAt: string;
-  forWhom: string | null; state: NeedState; where: string; since: string | null; late: boolean; explain: boolean; amount: number | null;
+  forWhom: string | null; state: NeedState; stage?: NeedStage | null; where: string; since: string | null; late: boolean; explain: boolean; amount: number | null;
   /** T178: made for a subcontractor, until when we may bring it by his contract. */
   clock?: { text: string; tone: 'ok' | 'wait' | 'bad' | 'off'; due: string | null } | null;
 }

@@ -63,7 +63,7 @@ import { NEED_STATES, count, needTitle } from './need-words';
                   <hydra-reason-button inputId="need-no" icon="refused" label="Refuser" ask="Pourquoi ? La personne sur le chantier lira cette raison." [busy]="busy()" (confirmed)="run('Demande refusée', api.decide(v, false, $event))" /></div></section>
             }
             @if (d.may.give || d.may.order || d.may.plan || d.may.say) {
-              <section class="todo"><h3>Servir la demande</h3>
+              <section class="todo"><h3>{{ r.stage ? 'La livraison est arrivée ?' : 'Servir la demande' }}</h3>
                 @if (needsItem()) {
                   <hydra-field label="Quel matériel est-ce ?" for="need-item" help="La demande est écrite en mots : choisissez la ligne du dépôt.">
                     <hydra-pick inputId="need-item" [options]="items()" [chosen]="item()?.label ?? ''" placeholder="Choisir" (picked)="item.set($event)" /></hydra-field>
@@ -195,7 +195,7 @@ export class NeedPanelComponent {
     }
   }
 
-  protected look(r: NeedRow) { return NEED_STATES[r.late ? 'LATE' : r.state]; }
+  protected look(r: NeedRow) { return NEED_STATES[r.late ? 'LATE' : r.stage ?? r.state]; }
   protected day(iso: string): string { return new Date(iso).toLocaleDateString('fr-FR'); }
   protected photo(doc: string): string { return `/api/site-requests/${this.id()}/photos/${doc}`; }
   protected storeText(s: NeedStore): string { return this.d()?.itemId ? `${s.name} (${count(s.quantity)})` : s.name; }

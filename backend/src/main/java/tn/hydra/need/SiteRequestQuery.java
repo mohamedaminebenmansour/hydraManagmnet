@@ -35,10 +35,10 @@ public class SiteRequestQuery {
     /** What the form offers. boxes: the boxes this person holds, for money. resources: machines and trades of the company. */
     public record Start(List<Choice> items, List<Choice> machines, List<Choice> trades, List<Choice> articles, List<Choice> teams, List<Choice> boxes) {}
 
-    /** state: DECIDE, SERVE, DONE, REFUSED, CANCELLED. where: the line of DM7. explain: a reason is still asked (DM5). amount: money only. */
+    /** state: DECIDE, SERVE, DONE, REFUSED, CANCELLED. stage (T335): ORDER_VISA or ORDERED, an accepted request that waits for its delivery. where: the line of DM7. explain: a reason is still asked (DM5). amount: money only. */
     public record Row(UUID id, String kind, String what, BigDecimal quantity, String unit, UUID projectId, String projectName, LocalDate neededOn, boolean urgent, String askedBy, Instant askedAt,
-                      String forWhom, String state, String where, Instant since, boolean late, boolean explain, BigDecimal amount, Clock clock) {
-        Row with(Clock c) { return new Row(id, kind, what, quantity, unit, projectId, projectName, neededOn, urgent, askedBy, askedAt, forWhom, state, where, since, late, explain, amount, c); }
+                      String forWhom, String state, String stage, String where, Instant since, boolean late, boolean explain, BigDecimal amount, Clock clock) {
+        Row with(Clock c) { return new Row(id, kind, what, quantity, unit, projectId, projectName, neededOn, urgent, askedBy, askedAt, forWhom, state, stage, where, since, late, explain, amount, c); }
     }
 
     /** T178: for a subcontractor, until when we may bring it by his contract. tone: ok, wait, bad (our last day has passed) or off (nothing is counted). */
@@ -147,21 +147,23 @@ public class SiteRequestQuery {
     private static final String ROWS = """
             select r.id, r.kind, r.what, r.quantity, r.unit, r.project_id, p.name as project_name, r.needed_on, r.urgent, coalesce(a.full_name, a.email) as asker, r.captured_at,
                    t.name as for_whom, r.state, r.waits_long as late, r.explain_before is not null and r.explained_at is null and r.status = 'ACCEPTED' as explain, null::numeric as amount,
-                   r.serve, r.served, r.draft_id, r.end_reason, r.created_at, r.asked_by,
-                   case r.state when 'DECIDE' then v.started_at when 'SERVE' then r.accepted_at when 'DONE' then e.at else r.ended_at end as since,
+                   r.serve, r.served, r.draft_id, r.end_reason, r.created_at, r.asked_by, r.stage, r.delivered_on,
+                   case r.state when 'DECIDE' then v.started_at when 'SERVE' then case when r.stage is null then r.accepted_at else e.at end when 'DONE' then e.at else r.ended_at end as since,
                    case r.state when 'DECIDE' then v.holder
-                        when 'SERVE' then coalesce(h.names, 'le gérant')
+                        when 'SERVE' then case when r.stage is null then coalesce(h.names, 'le gérant') when r.stage = 'ORDER_VISA' then w.holder end
                    end as holder,
-                   e.kind as end_kind, e.day as end_day, e.words as end_words, e.expected_at, e.received, coalesce(z.full_name, z.email) as ended_name
+                   e.kind as end_kind, e.day as end_day, e.words as end_words, e.expected_at, coalesce(z.full_name, z.email) as ended_name
               from site_request_now r join project p on p.id = r.project_id join app_user a on a.id = r.asked_by
               left join party t on t.id = r.party_id left join app_user z on z.id = r.ended_by
               left join lateral (select s.started_at, coalesce(u.full_name, u.email, (select l.label from role l where l.code = s.assignee_role and (l.org_id = i.org_id or l.org_id is null)
                                                                                        order by l.org_id nulls last limit 1), 'le gérant') as holder
                                    from process_instance i join process_step_instance s on s.instance_id = i.id and s.status = 'PENDING' left join app_user u on u.id = s.assignee_user_id
                                   where i.org_id = r.org_id and i.subject_type = 'SITE_REQUEST' and i.subject_id = r.id and i.status = 'RUNNING' limit 1) v on true
-              left join lateral (select c.kind, c.day, c.words, c.created_at as at, o.expected_at,
-                                        exists (select 1 from bon_livraison d where d.bc_id = o.id and d.status = 'POSTED') as received
+              left join lateral (select c.kind, c.day, c.words, c.created_at as at, c.order_id, o.expected_at
                                    from site_request_act c left join purchase_order o on o.id = c.order_id where c.request_id = r.id order by c.created_at desc limit 1) e on true
+              left join lateral (select coalesce(u.full_name, u.email, (select l.label from role l where l.code = s.assignee_role and (l.org_id = i.org_id or l.org_id is null) order by l.org_id nulls last limit 1)) as holder
+                                   from process_instance i join process_step_instance s on s.instance_id = i.id and s.status = 'PENDING' left join app_user u on u.id = s.assignee_user_id
+                                  where i.org_id = r.org_id and i.subject_type = 'PURCHASE_ORDER' and i.subject_id = e.order_id and i.status = 'RUNNING' limit 1) w on r.stage = 'ORDER_VISA'
               -- T187: who serves, read once per chantier. Per request, forty requests took five seconds.
               left join (with once as materialized (select t.*, (select string_agg(x.name, ' ou ' order by x.name) from (
                                         select coalesce(u.full_name, u.email) as name from hydra_request_turns(t.project_id, t.serve, t.serve_by) o join app_user u on u.id = o
@@ -174,8 +176,8 @@ public class SiteRequestQuery {
             union all
             select m.id, 'MONEY', coalesce(m.reason, c.name), null, null, coalesce(m.project_id, c.project_id), coalesce(p.name, 'Bureau'), null, false, coalesce(a.full_name, a.email), m.captured_at,
                    null, case m.status when 'PENDING' then 'DECIDE' when 'SENT' then case when v.status = 'VOID' then 'REFUSED' else 'DONE' end else 'REFUSED' end,
-                   m.status = 'PENDING' and m.created_at < now() - interval '2 days', false, m.amount, null, null, null, m.refuse_reason, m.created_at, m.asked_by,
-                   coalesce(m.decided_at, m.created_at), 'le bureau', case when v.status = 'IN_TRANSIT' then 'MONEY_ON_WAY' else 'MONEY' end, null, null, null, false, coalesce(d.full_name, d.email)
+                   m.status = 'PENDING' and m.created_at < now() - interval '2 days', false, m.amount, null, null, null, m.refuse_reason, m.created_at, m.asked_by, null, null,
+                   coalesce(m.decided_at, m.created_at), 'le bureau', case when v.status = 'IN_TRANSIT' then 'MONEY_ON_WAY' else 'MONEY' end, null, null, null, coalesce(d.full_name, d.email)
               from money_request m join cash_pot c on c.id = m.pot_id join app_user a on a.id = m.asked_by left join project p on p.id = coalesce(m.project_id, c.project_id)
               left join app_user d on d.id = m.decided_by left join cash_movement v on v.id = m.movement_id
              where m.org_id = ? and m.asked_by = ?
@@ -227,14 +229,16 @@ public class SiteRequestQuery {
             case "" -> { }
             case "OPEN" -> w.append(" and (").append(OPEN).append(" or explain)");
             case "LATE" -> w.append(" and ").append(OPEN).append(" and late");
-            case "DONE", "REFUSED", "DECIDE", "SERVE", "CANCELLED" -> { w.append(" and state = ?"); args.add(state); }
+            case "ORDER_VISA", "ORDERED" -> { w.append(" and stage = ?"); args.add(state); }
+            case "SERVE" -> w.append(" and state = 'SERVE' and stage is null");
+            case "DONE", "REFUSED", "DECIDE", "CANCELLED" -> { w.append(" and state = ?"); args.add(state); }
             default -> throw new BadRequestException("STATE_UNKNOWN", "État inconnu : " + state);
         }
         if (f.kind() != null && !f.kind().isBlank()) { w.append(" and kind = ?"); args.add(f.kind()); }
         if ("mine".equals(f.view())) { w.append(" and asked_by = ?"); args.add(me.getId()); }
         if ("todo".equals(f.view())) {
             w.append(" ").append("""
-                     and state = 'SERVE' and id in (select k.id from site_request k
+                     and state = 'SERVE' and stage is null and id in (select k.id from site_request k
                        join (with once as materialized (select * from (select distinct project_id, serve, serve_by from site_request where org_id = ? and status = 'ACCEPTED' offset 0) t
                               where hydra_request_turn(t.project_id, t.serve, t.serve_by, ?)) select * from once) o
                          on o.project_id = k.project_id and o.serve is not distinct from k.serve and o.serve_by is not distinct from k.serve_by where k.org_id = ?)""");
@@ -251,7 +255,7 @@ public class SiteRequestQuery {
         String state = rs.getString("state");
         boolean open = "DECIDE".equals(state) || "SERVE".equals(state);
         return new Row(rs.getObject("id", UUID.class), rs.getString("kind"), rs.getString("what"), rs.getBigDecimal("quantity"), rs.getString("unit"), rs.getObject("project_id", UUID.class),
-                rs.getString("project_name"), rs.getObject("needed_on", LocalDate.class), rs.getBoolean("urgent"), rs.getString("asker"), instant(rs, "captured_at"), rs.getString("for_whom"), state,
+                rs.getString("project_name"), rs.getObject("needed_on", LocalDate.class), rs.getBoolean("urgent"), rs.getString("asker"), instant(rs, "captured_at"), rs.getString("for_whom"), state, rs.getString("stage"),
                 where(rs, state), instant(rs, "since"), open && rs.getBoolean("late"), rs.getBoolean("explain"), rs.getBigDecimal("amount"), null);
     }
 
@@ -270,6 +274,11 @@ public class SiteRequestQuery {
         return switch (state) {
             case "DECIDE" -> "Attend la décision : " + (who == null ? "le gérant" : who) + ".";
             case "SERVE" -> {
+                LocalDate due = rs.getObject("expected_at", LocalDate.class);
+                if ("ORDER_VISA".equals(rs.getString("stage"))) yield "Commande à valider" + (who == null ? "." : " : " + who + ".");
+                if ("ORDERED".equals(rs.getString("stage"))) yield rs.getObject("delivered_on") != null
+                        ? "Commandé, une partie est livrée, " + (due == null ? "sans date pour le reste." : "le reste est prévu le " + DAY.format(due) + ".")
+                        : "Commandé" + (due == null ? ", sans date de livraison." : ", livraison prévue le " + DAY.format(due) + ".");
                 String what = switch (rs.getString("serve")) {
                     case "STORE" -> "Accepté, à préparer au dépôt";
                     case "BUY" -> rs.getObject("draft_id") == null ? "Accepté, à commander" : "Commande en préparation";
@@ -286,12 +295,12 @@ public class SiteRequestQuery {
     }
 
     private static String done(ResultSet rs) throws SQLException {
-        LocalDate day = rs.getObject("end_day", LocalDate.class), due = rs.getObject("expected_at", LocalDate.class);
+        LocalDate day = rs.getObject("end_day", LocalDate.class), came = rs.getObject("delivered_on", LocalDate.class);
         String words = rs.getString("end_words");
         return switch (rs.getString("end_kind")) {
             case "EXIT" -> "Donné au dépôt.";
             case "TRANSFER" -> "Envoyé au dépôt du chantier.";
-            case "ORDER" -> rs.getBoolean("received") ? "Commandé, une livraison est reçue." : "Commandé" + (due == null ? ", sans date de livraison." : ", livraison prévue le " + DAY.format(due) + ".");
+            case "ORDER" -> came == null ? "Livré." : "Livré le " + DAY.format(came) + ".";
             case "DAY" -> "Prévu le " + DAY.format(day) + (words == null ? "." : " : " + words);
             case "MONEY_ON_WAY" -> "Argent envoyé. Dites « reçu » dans votre caisse quand vous l'avez.";
             case "MONEY" -> "Argent envoyé.";
@@ -321,19 +330,19 @@ public class SiteRequestQuery {
                        hydra_serves_request(r.project_id, 'STORE', null, ?) as store, hydra_serves_request(r.project_id, 'BUY', null, ?) as buy
                   from site_request_now r left join stock_item i on i.id = r.item_id left join answer_voice v on v.id = r.id and v.org_id = r.org_id where r.id = ? and r.org_id = ?
                 """, (rs, n) -> {
-            boolean material = "MATERIAL".equals(row.kind()), serving = "SERVE".equals(row.state()), serves = rs.getBoolean("serves"), mine = rs.getBoolean("mine");
-            boolean store = rs.getBoolean("store"), buy = rs.getBoolean("buy"), open = serving || "DECIDE".equals(row.state());
+            boolean material = "MATERIAL".equals(row.kind()), waits = "SERVE".equals(row.state()), serving = waits && row.stage() == null, serves = rs.getBoolean("serves"), mine = rs.getBoolean("mine");
+            boolean store = rs.getBoolean("store"), buy = rs.getBoolean("buy"), open = waits || "DECIDE".equals(row.state());
             UUID item = rs.getObject("item_id", UUID.class);
             BigDecimal quantity = rs.getBigDecimal("quantity"), left = quantity == null ? null : quantity.subtract(rs.getBigDecimal("served")).max(BigDecimal.ZERO);
             boolean draft = rs.getObject("draft_id") != null;
             Visa visa = "DECIDE".equals(row.state()) && (!mine || Boolean.TRUE.equals(me.getIsOwner())) ? visa(me, id, row.projectId()) : null;
             May may = new May(serving && material && store, serving && material && store, serving && buy && !draft, serving && material && "STORE".equals(rs.getString("serve")) && serves,
-                    serving && !material && serves, serving && serves, serving && serves, open && mine, mine && row.explain(), visa != null);
+                    serving && !material && serves, waits && serves, serving && serves, open && mine && row.stage() == null, mine && row.explain(), visa != null);
             boolean helps = open && (may.give() || may.order() || may.decide() || serves);
             return new Detail(row, rs.getString("note"), rs.getString("article"), item, rs.getString("item_name"), left, buy ? rs.getObject("draft_id", UUID.class) : null, rs.getString("end_reason"),
                     rs.getString("explanation"), instant(rs, "explain_before"), jdbc.queryForList("select document_id from site_request_photo where request_id = ? order by document_id", UUID.class, id),
                     rs.getBoolean("has_voice"), rs.getBoolean("voice_erased"), acts(id, buy),
-                    open && material && (helps || mine) ? answers.facts(me, new SiteRequestAnswers.Ask(row.projectId(), item, left, rs.getObject("party_id", UUID.class), "MATERIAL")).answers() : List.of(),
+                    open && row.stage() == null && material && (helps || mine) ? answers.facts(me, new SiteRequestAnswers.Ask(row.projectId(), item, left, rs.getObject("party_id", UUID.class), "MATERIAL")).answers() : List.of(),
                     may.give() ? stores(me, row.projectId(), item) : List.of(), may, visa);
         }, me.getId(), me.getId(), me.getId(), me.getId(), id, me.getOrgId());
     }

@@ -68,7 +68,7 @@ export class NeedsComponent {
   protected readonly query = signal<ListQuery>(emptyQuery());
   protected readonly filtered = computed(() => isFiltered(this.query()));
   private readonly list = signal<NeedRow[]>([]);
-  protected readonly rows = computed(() => this.list().map(r => ({ ...r, look: r.late || tooLate(r) ? 'LATE' : r.state, title: (r.urgent ? 'Urgent : ' : '') + (r.kind === 'MONEY' ? `${moneyText(r.amount)} TND` : needTitle(r)),
+  protected readonly rows = computed(() => this.list().map(r => ({ ...r, look: r.late || tooLate(r) ? 'LATE' : r.stage ?? r.state, title: (r.urgent ? 'Urgent : ' : '') + (r.kind === 'MONEY' ? `${moneyText(r.amount)} TND` : needTitle(r)),
     more: [r.explain ? 'À expliquer' : '', r.kind === 'MONEY' ? r.what : '', r.forWhom ? 'pour ' + r.forWhom : '', r.clock?.due && isOpen(r) ? 'à apporter au plus tard le ' + dateText(r.clock.due) : ''].filter(Boolean).join(' · ') })) as unknown as Record<string, unknown>[]);
   protected readonly total = signal(0);
   protected readonly loading = signal(true);

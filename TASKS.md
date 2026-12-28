@@ -7,7 +7,7 @@ Update this file **in the same branch** as the work. Newest handoff note first.
 **Current phase (27/12/2026): repair, then one real month.** Five reviews on one day say the same: stop adding.
 **The order of work is `docs/product/ROAD-10.md`** (owner, 28/12/2026): twenty steps in order, the test by three people after step 13. ROAD-9 keeps the detail of its tasks and its gate, no longer their order; ROAD.md to ROAD-7.md are history.
 **Next**: the first `todo` of ROAD-10. Then the real data protected (O6, O9 to O12) and one real month beside the Excel (T12). No new module before.
-Next free on 28/12/2026: task **T348**, decision **D352**, migration **V197**.
+Next free on 28/12/2026: task **T348**, decision **D352**, migration **V198**.
 
 ## Road (what we build, and when; the detail is in each task)
 
@@ -276,7 +276,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T332 | Approving a document waits for a file being uploaded on it: `DocumentService.update` takes `DocumentRepository.lock` (`docs/product/ROAD-9.md`) | — | todo | — | T302 |
 | T333 | **A number typed with a comma is never ten times too big**: value of the contract, sizes of an ouvrage, pieces of a cash count, days between two counts | claude account2 | done | `fix/contract-amount` |  |
 | T334 | **Nobody who left.** A new step never goes to a closed account; a person who is there comes first (`docs/product/ROAD-10.md`, step 1) | claude | done | `fix/road-10-a` |  |
-| T335 | **True words on a site request**: « Commande à valider », « Commandé », « Livré »; « Terminée » only when it is (`docs/product/ROAD-10.md`, step 2) | claude | todo | `fix/road-10-a` |  |
+| T335 | **True words on a site request**: « Commande à valider », « Commandé », « Livré »; « Terminée » only when it is (`docs/product/ROAD-10.md`, step 2) | claude | done | `fix/road-10-a` |  |
 | T336 | **« Confier à… »** on a ticket, the person on the phone list, the open work of a person who leaves (`docs/product/ROAD-10.md`, step 3) | claude | todo | `fix/road-10-a` |  |
 | T337 | **Fewer wrong doors**: « Lancer un processus » removed, its empty requests closed, two types leave the choice of a new ticket (`docs/product/ROAD-10.md`, step 4) | claude | todo | `fix/road-10-a` |  |
 | T338 | **Dinars or millimes?** A question beside the amount, never a change (work of `chore/two-companies`, where it was wrongly called T208) (`docs/product/ROAD-10.md`, step 6) | claude | todo | `fix/road-10-b` |  |

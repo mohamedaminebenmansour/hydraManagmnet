@@ -59,7 +59,7 @@ public class VoiceHelp {
                        and f.name is not distinct from lower(m.sender_name) where m.id = ?
                 """, String.class, id).stream().findFirst().orElse(null);
         List<Same> maybe = jdbc.query("""
-                select r.id, concat_ws(' ', trim(to_char(r.quantity, 'FM999999990.999'), '.'), r.unit, r.what), r.state, r.created_at
+                select r.id, concat_ws(' ', trim(to_char(r.quantity, 'FM999999990.999'), '.'), r.unit, r.what), coalesce(r.stage, r.state), r.created_at
                   from site_message m join site_request_now r on r.org_id = m.org_id and r.project_id = m.project_id and r.state in ('DECIDE', 'SERVE') and r.created_at > now() - make_interval(days => ?)
                  where m.id = ? and hydra_sees_request(r.id, ?) and not exists (select 1 from site_message_link k where k.message_id = m.id and k.target_id = r.id) and
                 """ + HIS + " order by r.created_at desc limit 5", (rs, i) -> new Same(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getTimestamp(4).toInstant()), days, id, me.getId());
