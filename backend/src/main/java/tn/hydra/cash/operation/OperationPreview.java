@@ -55,11 +55,11 @@ public class OperationPreview {
 
     public record Ask(String kind, BigDecimal amount, UUID fromPotId, UUID toPotId, UUID projectId, UUID partyId, UUID factureId,
                       String nature, String paymentMode, UUID replaces, LocalDate date, UUID forPartyId, String deliveryRefs, String moneyKind,
-                      boolean order, boolean paper, boolean explained, PaymentWithholding.Choice withholding, String paymentRef) {
+                      boolean order, boolean paper, boolean explained, PaymentWithholding.Choice withholding, String paymentRef, String voucherNo) {
 
         /** The same request for the money that really leaves. */
         Ask withAmount(BigDecimal net) {
-            return new Ask(kind, net, fromPotId, toPotId, projectId, partyId, factureId, nature, paymentMode, replaces, date, forPartyId, deliveryRefs, moneyKind, order, paper, explained, withholding, paymentRef);
+            return new Ask(kind, net, fromPotId, toPotId, projectId, partyId, factureId, nature, paymentMode, replaces, date, forPartyId, deliveryRefs, moneyKind, order, paper, explained, withholding, paymentRef, voucherNo);
         }
     }
 

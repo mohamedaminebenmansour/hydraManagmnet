@@ -291,7 +291,7 @@ In one box most of the expenses had a paper, in another almost none. One average
 
 ### F3 — One voucher written in two boxes
 The two books looked right alone. The bank showed one payment.
-→ **A voucher number is paid once in the company, whatever the box.** Plan: A4; to check with a test in the trial.
+→ **The paper numbers start again on each chantier, so the number alone proves nothing.** HYDRA warns: always on the same chantier; on another one only for the same person or the same amount. The person reads and decides (T324, D359, point `PAY_PAPER`).
 
 ### F4 — Money that only the partner's list shows
 Some payments were in the partner's list and in no box of the company.

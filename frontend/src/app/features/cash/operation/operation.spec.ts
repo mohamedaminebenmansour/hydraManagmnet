@@ -279,4 +279,11 @@ describe('T21: one form for all money', () => {
     expect(body.withholding).toEqual({ ruleId: null, none: true, amount: null, reason: null });
     flush();
   }));
+
+  it('T324: the number of the paper goes with the check, so a number already used is said before the send', fakeAsync(() => {
+    open({ kind: 'OUT' }, PREPARED);
+    f.componentInstance['s'].voucherNo.set(' 45 '); f.detectChanges(); tick(350);
+    expect(http.match(r => r.url.endsWith('/check') && r.params.get('voucherNo') === '45').length).toBe(1);
+    flush();
+  }));
 });

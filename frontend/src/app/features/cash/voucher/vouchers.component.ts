@@ -34,7 +34,7 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
       <hydra-tabs label="Bons pour paiement" [tabs]="tabs" [current]="tab()" />
 
       <hydra-filter-bar listKey="vouchers" [query]="query()" [filters]="filters()" [total]="total()"
-                        searchPlaceholder="N° du bon, bénéficiaire ou désignation…" [exporting]="exporting()"
+                        searchPlaceholder="N° HYDRA, bénéficiaire ou désignation…" [exporting]="exporting()"
                         (queryChange)="go($event)" (exportClick)="exportExcel()" />
       <p class="sum">Total des lignes filtrées, hors refusés et annulés : <strong>{{ fmt(totalAmount()) }}</strong></p>
 
@@ -65,7 +65,7 @@ export class VouchersComponent {
   ];
   readonly columns: GridColumn[] = [
     { key: 'state', label: 'État', kind: 'status' },
-    { key: 'number', label: 'N° du bon', kind: 'mono' },
+    { key: 'number', label: 'N° HYDRA', kind: 'mono' },
     { key: 'date', label: 'Date', kind: 'date' },
     { key: 'beneficiary', label: 'Bénéficiaire' },
     { key: 'projectName', label: 'Chantier' },

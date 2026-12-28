@@ -28,7 +28,7 @@ public class PayChecks {
 
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     /** Paid, or waiting for its approval: a draft, a cancelled or a refused one is not money. */
-    private static final String ALIVE = """
+    static final String ALIVE = """
              and m.reverses_id is null and not exists (select 1 from cash_movement r where r.reverses_id = m.id)
              and (m.status = 'POSTED' or m.status = 'DRAFT' and exists (select 1 from process_instance i where i.id = m.process_instance_id and i.status = 'RUNNING'))
             """;
@@ -39,8 +39,10 @@ public class PayChecks {
     private final AlertRules alerts;
     private final SubcontractorPapers papers;
     private final UsualAmounts usual;
+    private final PaperNumber numbers;
 
-    PayChecks(JdbcTemplate jdbc, ControlRules rules, ControlGate gate, AlertRules alerts, SubcontractorPapers papers, UsualAmounts usual) {
+    PayChecks(JdbcTemplate jdbc, ControlRules rules, ControlGate gate, AlertRules alerts, SubcontractorPapers papers, UsualAmounts usual, PaperNumber numbers) {
+        this.numbers = numbers;
         this.usual = usual;
         this.papers = papers;
         this.jdbc = jdbc;
@@ -62,6 +64,7 @@ public class PayChecks {
         List<Found> out = new ArrayList<>();
         if (a.partyId() != null) same(me, a, out);
         if ("CHEQUE".equals(a.paymentMode()) && a.fromPotId() != null && a.paymentRef() != null && !a.paymentRef().isBlank()) cheque(me, a, out);
+        out.addAll(numbers.found(me, a.voucherNo(), a.projectId(), a.fromPotId(), a.partyId(), a.amount(), a.replaces()));
         if ("ESPECE".equals(a.paymentMode())) cash(me, a, out);
         if (a.partyId() != null && a.factureId() == null && !"ADVANCE".equals(a.moneyKind())) withoutInvoice(me, a, out);
         if (a.factureId() == null) out.addAll(UsualAmounts.found(a.amount(), usual.ofPayment(me.getOrgId(), a.fromPotId(), a.partyId(), a.replaces(), a.amount())));

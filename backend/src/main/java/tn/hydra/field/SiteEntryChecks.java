@@ -4,6 +4,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import tn.hydra.field.SiteEntryService.Accept;
 import tn.hydra.cash.UsualAmounts;
+import tn.hydra.cash.operation.PaperNumber;
 import tn.hydra.guard.Control;
 import tn.hydra.guard.ControlGate;
 import tn.hydra.guard.ControlGate.Found;
@@ -27,8 +28,10 @@ public class SiteEntryChecks {
     private final ControlGate gate;
     private final ControlRules rules;
     private final UsualAmounts usual;
+    private final PaperNumber numbers;
 
-    SiteEntryChecks(JdbcTemplate jdbc, ControlGate gate, ControlRules rules, UsualAmounts usual) {
+    SiteEntryChecks(JdbcTemplate jdbc, ControlGate gate, ControlRules rules, UsualAmounts usual, PaperNumber numbers) {
+        this.numbers = numbers;
         this.usual = usual;
         this.jdbc = jdbc;
         this.gate = gate;
@@ -57,8 +60,10 @@ public class SiteEntryChecks {
         if (a.cash() != null) {
             twice(me, entry, "x.kind = 'CASH' and lower(trim(coalesce(x.party_name, ''))) = lower(trim(coalesce((select party_name from site_entry where id = e.id and ? = 'CASH'), ''))) and x.amount = coalesce(?, e.amount)",
                     "le même montant au même endroit", "CASH", a.cash().amount(), out);
-            jdbc.query("select project_id, coalesce(?, amount) from site_entry where id = ? and org_id = ?", (org.springframework.jdbc.core.RowCallbackHandler) rs ->
-                    out.addAll(UsualAmounts.found(rs.getBigDecimal(2), usual.ofSite(me.getOrgId(), rs.getObject(1, UUID.class), entry, rs.getBigDecimal(2)))), a.cash().amount(), entry, me.getOrgId());
+            jdbc.query("select project_id, coalesce(?, amount), paper_ref from site_entry where id = ? and org_id = ?", (org.springframework.jdbc.core.RowCallbackHandler) rs -> {
+                out.addAll(UsualAmounts.found(rs.getBigDecimal(2), usual.ofSite(me.getOrgId(), rs.getObject(1, UUID.class), entry, rs.getBigDecimal(2))));
+                out.addAll(numbers.found(me, rs.getString(3), rs.getObject(1, UUID.class), a.cash().potId(), a.cash().partyId(), rs.getBigDecimal(2), null));
+            }, a.cash().amount(), entry, me.getOrgId());
         }
         return out;
     }

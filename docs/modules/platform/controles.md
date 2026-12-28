@@ -21,6 +21,7 @@ A company loses money when a bill, a subcontractor's work or an order leaves too
 |---|---|---|
 | `PAY_SAME` | warn, 7 days | same person, same amount, some days apart |
 | `PAY_CHEQUE` | reason | the number of the cheque is already used on this account, for another person or another day (one cheque for several invoices of one person on one day is normal) |
+| `PAY_PAPER` | warn | the number of the paper voucher is already used: on the same chantier always, on another one only for the same person or the same amount. Never a refusal: two chantiers may each have a voucher 63 |
 | `PAY_CASH` | warn | cash above the limit of « Alertes » |
 | `SITE_OVER`, `BILL_OVER` | reason, 20 % | cumul far above the bordereau: often one zero too many |
 | `BILL_ABOVE_SITE` (T200) | reason, 20 % | a décompte: the cumul is far above what the site accepted. An article the site never enters is not compared |
