@@ -962,7 +962,7 @@ public class StockService {
                 """, projectId);
         if (parents.isEmpty()) {
             throw new ResourceNotFoundException("ACHAT_FOLDER_NOT_FOUND",
-                    "Le dossier '05 ACHAT' est introuvable pour ce projet — exécutez ensure-folders");
+                    "Ce chantier n'a pas encore ses dossiers. Ouvrez sa page une fois : HYDRA les crée, puis recommencez.");
         }
         UUID parentId = (UUID) parents.get(0).get("id");
 

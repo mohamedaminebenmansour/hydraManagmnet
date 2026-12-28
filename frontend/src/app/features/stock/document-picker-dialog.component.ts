@@ -134,7 +134,10 @@ export class DocumentPickerDialogComponent implements OnChanges {
   error = signal<string | null>(null);
   documents = signal<Document[]>([]);
   selectedId = signal<string | null>(null);
-  search = '';
+  // T340: a signal behind the box. As a plain field, the list kept its first answer and the words typed filtered nothing.
+  private readonly search_ = signal<string>('');
+  get search(): string { return this.search_(); }
+  set search(v: string) { this.search_.set(v); }
 
   filtered = computed(() => {
     const q = this.search.trim().toLowerCase();

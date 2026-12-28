@@ -281,7 +281,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T337 | **Fewer wrong doors**: « Lancer un processus » removed, its empty requests closed, two types leave the choice of a new ticket (`docs/product/ROAD-10.md`, step 4) | claude | done | `fix/road-10-a` |  |
 | T338 | **Dinars or millimes?** A question beside the amount, never a change (work of `chore/two-companies`, where it was wrongly called T208) (`docs/product/ROAD-10.md`, step 6) | claude | done | `fix/road-10-b` |  |
 | T339 | **Two notices**: « C'est à vous », « Votre demande a une réponse » (`docs/product/ROAD-10.md`, step 10) | claude | done | `fix/road-10-b` |  |
-| T340 | Robot that types in the forms (`docs/product/ROAD-10.md`, step 11) | — | todo | — |  |
+| T340 | Robot that types in the forms (`docs/product/ROAD-10.md`, step 11) | claude account2 | done | `feature/road-11-c` |  |
 | T341 | Stock place for a new chantier, « Créer cet article » inside an order (`docs/product/ROAD-10.md`, step 12) | claude account2 | done | `fix/road-11-a` |  |
 | T342 | What blocked the three people of T231 (`docs/product/ROAD-10.md`, step 14) | — | todo | — | T231 |
 | T343 | « Voir » opens the order (`docs/product/ROAD-10.md`, step 15) | claude account2 | done | `feature/road-11-c` |  |

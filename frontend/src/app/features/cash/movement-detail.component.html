@@ -186,8 +186,6 @@
                 <span class="proof-name" [title]="proofDocumentName()">{{ proofDocumentName() }}</span>
                 @if (canReadDocs) {
 <span class="proof-btn">
-                  <i class="pi pi-file-pdf"></i>
-                  <span class="proof-label">{{ proofDocumentName() }}</span>
                   <!-- PHASE-B-DOC-ACTIONS: shared Ouvrir/Télécharger -->
                   <app-document-file-actions [documentId]="proofDocumentId()" [autoLoadLatest]="true" />
                 </span>
