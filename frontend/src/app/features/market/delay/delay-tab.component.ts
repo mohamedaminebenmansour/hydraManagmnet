@@ -107,7 +107,7 @@ export class DelayTabComponent {
     if (!a || this.busy()) return;
     this.busy.set(true);
     (a.what === 'cancel' ? this.api.cancelOrder(this.market(), a.order.id, this.text().trim()) : this.api.reserves(this.market(), a.order.id, clear ? null : this.on())).subscribe({
-      next: () => { this.busy.set(false); this.window.set(false); this.msgs.add({ severity: 'success', summary: a.what === 'cancel' ? 'Ordre annulé' : 'Réserves enregistrées' }); this.saved(); },
+      next: () => { this.busy.set(false); this.window.set(false); this.msgs.add({ severity: 'success', summary: a.what === 'cancel' ? 'Ordre annulé' : clear ? 'Noté : pas de réserves' : 'Réserves enregistrées' }); this.saved(); },
       error: e => { this.busy.set(false); this.msgs.add({ severity: 'error', summary: 'Non enregistré', detail: serverMessage(e, 'Réessayez dans un instant.'), life: 9000 }); },
     });
   }

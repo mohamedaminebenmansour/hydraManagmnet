@@ -24,6 +24,7 @@ A company loses money when a bill, a subcontractor's work or an order leaves too
 | `PAY_CASH` | warn | cash above the limit of « Alertes » |
 | `SITE_OVER`, `BILL_OVER` | reason, 20 % | cumul far above the bordereau: often one zero too many |
 | `BILL_ABOVE_SITE` (T200) | reason, 20 % | a décompte: the cumul is far above what the site accepted. An article the site never enters is not compared |
+| `BILL_AFTER_ACCEPTANCE` (T349) | reason | a décompte adds works and its period ends after the réception provisoire |
 | `SUB_OVER` (T200) | reason, 20 % | an attachement: the cumul of a line is far above the quantity of the contract |
 | `SUB_ABOVE_SITE` (T200) | reason, 20 % | an attachement: far above what the site accepted for this article (work whose author nobody named counts too) |
 | `SUB_NOT_READY` (T42) | warn, 7 days | his first attachement, or his start is near: the contract, the answers, who brings what or the guarantee are missing |

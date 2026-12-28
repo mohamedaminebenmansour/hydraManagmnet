@@ -26,9 +26,9 @@ public class DelayQuery {
                        int reserveDays, BigDecimal rainMm, BigDecimal windKmh, boolean journalRequired, boolean subApproval, BigDecimal guaranteePercent, Integer guaranteeDays, LocalDate notifiedOn,
                        LocalDate finishedOn, String billPapers, String note, int version, LocalDate offerOn, BigDecimal advancePercent) {}
 
-    /** reserveDue: the last day to write reserves; null once they are written or for a cancelled order. */
+    /** reserveDue: the last day to write reserves; null once they are written, or somebody said there are none (noReserve), or for a cancelled order. */
     public record OrderRow(UUID id, String kind, String paper, String number, LocalDate datedOn, LocalDate receivedOn, LocalDate effectiveOn, Integer days, UUID stopId, String stop, String subject,
-                           boolean file, LocalDate reservedOn, LocalDate reserveDue, String by, String cancelReason) {}
+                           boolean file, LocalDate reservedOn, LocalDate reserveDue, String by, String cancelReason, boolean noReserve) {}
 
     /** amount: what the penalty is counted on. */
     public record Delay(Card card, DelayClock.Clock clock, BigDecimal amount, BigDecimal marketHt, List<OrderRow> orders, List<StopQuery.Row> stops, boolean canWrite) {}
@@ -77,13 +77,32 @@ public class DelayQuery {
 
     Card card(UUID org, UUID marketId, DelaySettings.Settings s) {
         return jdbc.query("""
-                select delay_value, delay_unit, start_rule, penalty_rate, penalty_cap, penalty_amount, request_days, answer_days, reserve_days, rain_mm, wind_kmh, journal_required, sub_approval,
-                       guarantee_percent, guarantee_days, notified_on, finished_on, bill_papers, note, version, offer_on, advance_percent from mkt_contract_card where org_id = ? and market_id = ?
+                select c.delay_value, c.delay_unit, c.start_rule, c.penalty_rate, c.penalty_cap, c.penalty_amount, c.request_days, c.answer_days, c.reserve_days, c.rain_mm, c.wind_kmh, c.journal_required,
+                       c.sub_approval, c.guarantee_percent, c.guarantee_days, c.notified_on, m.provisional_acceptance_on, c.bill_papers, c.note, c.version, c.offer_on, c.advance_percent
+                  from mkt_contract_card c join mkt_market m on m.id = c.market_id where c.org_id = ? and c.market_id = ?
                 """, (rs, n) -> new Card(true, rs.getObject(1, Integer.class), rs.getString(2), rs.getString(3), rs.getBigDecimal(4), rs.getBigDecimal(5), rs.getBigDecimal(6), rs.getInt(7), rs.getInt(8),
                 rs.getInt(9), rs.getBigDecimal(10), rs.getBigDecimal(11), rs.getBoolean(12), rs.getBoolean(13), rs.getBigDecimal(14), rs.getObject(15, Integer.class), rs.getObject(16, LocalDate.class),
                 rs.getObject(17, LocalDate.class), rs.getString(18), rs.getString(19), rs.getInt(20), rs.getObject(21, LocalDate.class), rs.getBigDecimal(22)), org, marketId).stream().findFirst()
                 .orElseGet(() -> new Card(false, null, "DAY", s.startRule(), s.penaltyRate(), s.penaltyCap(), null, s.requestDays(), s.answerDays(), s.reserveDays(), null, null, false, true, null, null, null,
-                        null, null, null, 0, null, null));
+                        accepted(org, marketId), null, null, 0, null, null));
+    }
+
+    /** Said at the end of the chantier, while nobody has filled the card. */
+    private LocalDate accepted(UUID org, UUID marketId) {
+        return jdbc.queryForObject("select provisional_acceptance_on from mkt_market where id = ? and org_id = ?", LocalDate.class, marketId, org);
+    }
+
+    /** RO1: an order nobody has answered. due: the last day to write reserves. */
+    public record ToRead(UUID marketId, LocalDate due) {}
+
+    /** The orders whose reserves can still be written; once the last day has passed, a reminder helps nobody. */
+    @Transactional(readOnly = true)
+    public List<ToRead> toRead(UUID org) {
+        LocalDate today = Words.today();
+        return jdbc.query("""
+                select o.market_id, o.received_on + coalesce(c.reserve_days, ?) from mkt_service_order o left join mkt_contract_card c on c.market_id = o.market_id
+                 where o.org_id = ? and o.paper = 'OS' and o.cancelled_at is null and o.reserved_on is null and o.no_reserve_at is null
+                """, (rs, n) -> new ToRead(rs.getObject(1, UUID.class), rs.getObject(2, LocalDate.class)), settings.of(org).reserveDays(), org).stream().filter(r -> !r.due().isBefore(today)).toList();
     }
 
     /** The papers that count, in their order; without: one left out, to ask what remains when it is cancelled. */
@@ -96,7 +115,7 @@ public class DelayQuery {
     private List<OrderRow> orders(UUID org, UUID marketId, int reserveDays) {
         return jdbc.query("""
                 select o.id, o.kind, o.paper, o.number, o.dated_on, o.received_on, o.effective_on, o.days, o.stop_id, c.label || ' du ' || to_char(s.started_on, 'DD/MM/YYYY'), o.subject,
-                       o.document_id is not null, o.reserved_on, coalesce(u.full_name, u.email), o.cancel_reason
+                       o.document_id is not null, o.reserved_on, coalesce(u.full_name, u.email), o.cancel_reason, o.no_reserve_at is not null
                   from mkt_service_order o left join mkt_stop s on s.id = o.stop_id left join mkt_stop_cause c on c.id = s.cause_id left join app_user u on u.id = o.created_by
                  where o.org_id = ? and o.market_id = ? order by o.effective_on, o.created_at
                 """, (rs, n) -> {
@@ -104,7 +123,7 @@ public class DelayQuery {
             String cancelled = rs.getString(15);
             return new OrderRow(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4), rs.getObject(5, LocalDate.class), received, rs.getObject(7, LocalDate.class),
                     rs.getObject(8, Integer.class), rs.getObject(9, UUID.class), rs.getString(10), rs.getString(11), rs.getBoolean(12), reserved,
-                    "OS".equals(rs.getString(3)) && reserved == null && cancelled == null ? received.plusDays(reserveDays) : null, rs.getString(14), cancelled);
+                    "OS".equals(rs.getString(3)) && reserved == null && cancelled == null && !rs.getBoolean(16) ? received.plusDays(reserveDays) : null, rs.getString(14), cancelled, rs.getBoolean(16));
         }, org, marketId).stream().sorted(Comparator.comparing(OrderRow::effectiveOn)).toList();
     }
 

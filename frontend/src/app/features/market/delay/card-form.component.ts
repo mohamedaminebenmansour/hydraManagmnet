@@ -63,7 +63,7 @@ interface NumField { key: Num; label: string; max: number; decimals?: number; ne
         <h3>Dates et papiers</h3>
         <div class="two">
           <hydra-field label="Marché notifié le" for="cc-notified" [optional]="true"><hydra-date-input inputId="cc-notified" [value]="notified()" (valueChange)="notified.set($event); dirty.set(true)" /></hydra-field>
-          <hydra-field label="Réception provisoire le" for="cc-finished" [optional]="true" help="Elle arrête le compteur et la pénalité.">
+          <hydra-field label="Réception provisoire le" for="cc-finished" [optional]="true" help="Elle arrête le compteur et la pénalité. C'est la même date que dans « Fin de chantier ».">
             <hydra-date-input inputId="cc-finished" [value]="finished()" (valueChange)="finished.set($event); dirty.set(true)" /></hydra-field>
         </div>
         <hydra-field label="Pièces à joindre à chaque décompte" for="cc-papers" [optional]="true">

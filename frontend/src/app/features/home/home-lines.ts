@@ -30,6 +30,8 @@ interface Kind {
   date?: string;
   /** The small text, when it is not a date. */
   detail?: (l: HomeLine) => string;
+  /** What the red words say when the last day comes but has not passed; without them « En retard ». */
+  soon?: string;
   /** Absent: a line of « Mes actions ». */
   opens?: (l: HomeLine, can: Can) => Target;
 }
@@ -102,6 +104,8 @@ export const KINDS: Record<string, Kind> = {
     opens: l => [l.target ? '/marches/' + l.target : '/marches'] },
   CONTRACT_DELAY: { icon: 'late', one: 'Délai de marché : la fin approche ou est dépassée', many: 'Délais de marché : la fin approche ou est dépassée',
     detail: () => 'Voir la date de fin et la pénalité', opens: l => l.target ? ['/marches/' + l.target, { onglet: 'delai' }] : ['/marches'] },
+  ORDER_RESERVES: { icon: 'sign', one: 'Ordre de service à lire : réserves ou non', many: 'Ordres de service à lire : réserves ou non',
+    date: 'Dernier jour pour les réserves :', soon: 'à faire vite', opens: l => l.target ? ['/marches/' + l.target, { onglet: 'delai' }] : ['/marches'] },
   STOP_TODO: { icon: 'send', one: 'Arrêt de chantier à faire suivre au client', many: 'Arrêts de chantier à faire suivre au client',
     date: 'Le plus ancien :', opens: (l, can) => can(PERM.STOP_DECLARE) ? ['/arrets', (l.target ? { arret: l.target } : { state: 'TO_REQUEST,WAITING' }) as Record<string, string>] : ['/marches'] },
   MONEY_TO_CLAIM: { icon: 'claim', one: 'Argent à réclamer à un client', many: 'Sommes à réclamer aux clients',
@@ -173,9 +177,10 @@ function detailOf(l: HomeLine, k: Kind, today: Date): string {
 
 export function lineView(l: HomeLine, can: Can, today = new Date()): LineView {
   const k = KINDS[l.code] ?? OTHER;
+  const word = k.soon ?? 'en retard';
   const [link, params = {}] = k.opens ? k.opens(l, can) : action(l, can);
   return {
     code: l.code, icon: k.icon, title: l.count > 1 ? k.many : k.one, detail: detailOf(l, k, today), count: l.count, link, params,
-    late: l.late <= 0 ? '' : l.late === l.count ? 'En retard' : `${l.late} en retard`,
+    late: l.late <= 0 ? '' : l.late === l.count ? word[0].toUpperCase() + word.slice(1) : `${l.late} ${word}`,
   };
 }

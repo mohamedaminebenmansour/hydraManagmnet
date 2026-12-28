@@ -10,6 +10,7 @@ import tn.hydra.quality.QualityTests;
 import tn.hydra.user.AppUser;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -28,8 +29,10 @@ class BillingProofs {
     private final MarketOpeningQuery openings;
     private final MarketQuery query;
     private final ControlRules rules;
+    private final MarketClosing closing;
 
-    BillingProofs(QualityTests tests, SignedAttachment signed, MarketOpeningQuery openings, MarketQuery query, ControlRules rules) {
+    BillingProofs(QualityTests tests, SignedAttachment signed, MarketOpeningQuery openings, MarketQuery query, ControlRules rules, MarketClosing closing) {
+        this.closing = closing;
         this.rules = rules;
         this.tests = tests;
         this.signed = signed;
@@ -37,13 +40,14 @@ class BillingProofs {
         this.query = query;
     }
 
-    /** after: the cumul of each article once this décompte is issued. site: accepted on site until the end of the period. net: what the décompte asks. */
-    List<Found> of(AppUser me, Header h, List<Line> lines, Map<String, BigDecimal> period, Map<String, BigDecimal> site, BigDecimal net) {
+    /** after: the cumul of each article once this décompte is issued. site: accepted on site until the end of the period, which is its last day. net: what the décompte asks. */
+    List<Found> of(AppUser me, Header h, List<Line> lines, Map<String, BigDecimal> period, Map<String, BigDecimal> site, BigDecimal net, LocalDate end) {
         Map<String, BigDecimal> after = new HashMap<>();
         for (Line l : lines) after.put(l.key(), l.done().add(period.getOrDefault(l.key(), BigDecimal.ZERO)));
         List<Found> out = new ArrayList<>(tests(me, h, lines, period, after));
         out.addAll(over(me, lines, period, after));
         out.addAll(aboveSite(me, lines, period, after, site));
+        out.addAll(afterAcceptance(me, h, lines, period, end));
         SignedAttachment.Paper paper = signed.ofDraft(me, h, after, lines);
         if (paper == null) {
             out.add(new Found(Control.ATTACHMENT_UNSIGNED, net, "L'attachement signé par le client n'est pas enregistré pour ce décompte."));
@@ -78,6 +82,17 @@ class BillingProofs {
                 .map(l -> new Found(Control.BILL_ABOVE_SITE, Decompte.money(after.get(l.key()).subtract(site.get(l.key())).multiply(l.unitPrice())),
                         "« " + l.designation() + " » : " + MarketWords.qty(after.get(l.key())) + " " + l.unit() + " au client, " + MarketWords.qty(site.get(l.key())) + " acceptés sur le chantier."))
                 .limit(NAMED).toList();
+    }
+
+    /** T349: once accepted, the works are over. The last bill can still be right (late quantities, repairs asked by the client): the person says why. */
+    private List<Found> afterAcceptance(AppUser me, Header h, List<Line> lines, Map<String, BigDecimal> period, LocalDate end) {
+        LocalDate accepted = closing.provisionalOn(me.getOrgId(), h.id());
+        if (accepted == null || !end.isAfter(accepted)) return List.of();
+        List<Line> more = lines.stream().filter(l -> period.getOrDefault(l.key(), BigDecimal.ZERO).signum() > 0).toList();
+        if (more.isEmpty()) return List.of();
+        BigDecimal amount = more.stream().map(l -> period.get(l.key()).multiply(l.unitPrice())).reduce(BigDecimal.ZERO, BigDecimal::add);
+        return List.of(new Found(Control.BILL_AFTER_ACCEPTANCE, Decompte.money(amount), "La réception provisoire est du " + MarketWords.day(accepted) + " et la période finit le " + MarketWords.day(end) + " : "
+                + (more.size() == 1 ? "« " + more.getFirst().designation() + " » a encore des travaux." : more.size() + " articles ont encore des travaux.")));
     }
 
     /** Only the articles of this period: old work is not said again. What was billed before HYDRA (starting position) needs no report here. */

@@ -67,7 +67,7 @@ public class DelayController {
     @PutMapping("/orders/{oid}/reserves")
     @PreAuthorize(WRITE)
     public ResponseEntity<Void> reserves(@PathVariable UUID id, @PathVariable UUID oid, @RequestBody DelayService.ReservesRequest body, Authentication auth) {
-        service.reserves(access.me(auth), id, oid, body.on());
+        service.reserves(access.me(auth), id, oid, body.on(), Boolean.TRUE.equals(body.none()));
         return ResponseEntity.noContent().build();
     }
 

@@ -13,13 +13,16 @@ which lost days did we forget to ask for**. The site says « stopped » in one m
 - **DA3 — Only a paper of the client moves the clock**: a service order (start, stop, restart) or an avenant (days added). A stop declared on site never does. Ongoing stop order: each day adds a day.
 - **DA4 — The hope is said apart.** « Si le client accepte aussi les arrêts en attente : 29/01/2027 ». Days counted once, even when two stops overlap; days already given are not counted again.
 - **DA5 — The penalty** = days late × rate (‰ per day) × amount, never above the cap (%). Amount = the one typed on the card, else the market excluding tax. Without an amount no penalty is shown. The day the cap is reached is shown: from there the client may terminate.
-- **DA6 — Réception provisoire** stops the clock and the penalty.
+- **DA6 — Réception provisoire** stops the clock and the penalty. It is the date of « Fin de chantier », not a second one (FC8 of `fin-de-chantier.md`, V202). A day still to come stops nothing yet.
 - **DA7 — Declaring a stop**: site, cause, first day, and if known the last day, the place, the rain or wind figure, a photo. Sent twice from a bad network, it is saved once (the phone gives the id).
   Two stops of one chantier on the same days are accepted (two places, two causes) and said on both: « Vérifiez que ce n'est pas un doublon ». The clock counts each day once (DA4).
 - **DA8 — Then the office**: request made to the client (date, letter number, stamped paper), then accepted by a paper, or refused with the reason. The last step can be undone. A cause that gives no day (« à notre charge ») is kept, but nothing is asked.
 - **DA9 — What is late.** To ask before: first day + n days. Answer awaited: request + n days. Both on the home page, with the missing proof: photo or journal, figure of the weather, stamped request.
 - **DA10 — Nothing fixed in the code.** Days to ask, to answer, for reservations, the two alerts, the usual penalty and cap, the usual start, the causes and « a request without proof: warn or block » are settings of the company. They fill a new card.
   A saved card keeps its own figures: a contract does not change because a setting did.
+- **RO1 — An order is read in time** (T349, D355). A service order waits on the home page of who writes the market until somebody writes reserves or says « Pas de réserves ». Both can be changed. Last day = received + the days of the card, else of the company.
+  Once that day has passed nothing is asked: a reminder that comes too late helps nobody. An avenant is signed by both: it is not asked.
+- **RO2 — In the last five days it comes first**, « À faire vite » (never « En retard »: the day has not passed).
 
 ## 3. What the law says, and what we did not find
 Checked on 23/12/2026 on the text of decree 2014-1039: the delay changes only by avenant (art. 83); a delay caused by the public buyer can give an indemnity, on a costed request with proofs (art. 86); subcontracting needs the buyer's written
@@ -39,7 +42,7 @@ Seeing the clock: `MARKET_READ` with the chantier. Card, papers, request, answer
 `GET /api/markets/{id}/delay` · `PUT …/card` · `POST …/orders`, `…/orders/{oid}/cancel | reserves | file` · `/api/stops` (list, Excel, declare, edit, request, refuse, undo, cancel, files) · `/api/stops/settings`, `/api/stops/causes`.
 - « Chantiers » → « Arrêts » (`/arrets`): the list, « Déclarer un arrêt » (2 clicks from the menu of the phone), « Règles » for who may change them.
 - Market page, tab « Délai et arrêts » (`?onglet=delai`). List of markets: column « Délai ».
-- Home: « Délai de marché : la fin approche ou est dépassée », « Arrêts de chantier à faire suivre au client ».
+- Home: « Délai de marché : la fin approche ou est dépassée », « Arrêts de chantier à faire suivre au client », « Ordre de service à lire : réserves ou non » (`ORDER_RESERVES`, `mkt_service_order.no_reserve_at`, V202).
 
 ## 7. Not in this step
 The rain read from a weather service. A daily sheet required every day. The indemnity of art. 86 and the other money to ask for (R-54-12). Several lots with different delays in one market. Offline declaration on the phone.

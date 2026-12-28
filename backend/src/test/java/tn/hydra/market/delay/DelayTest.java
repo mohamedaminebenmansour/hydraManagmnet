@@ -106,6 +106,57 @@ class DelayTest extends ServerTest {
         refused(card(100, 0), 409, "CARD_CHANGED");
     }
 
+    /** T349 (FC8): the acceptance said on « Fin de chantier » stops the clock, and the card changes the same date. */
+    @Test
+    void oneDateOfAcceptance() {
+        ok(card(30, 0));
+        ok(order("START", today.minusDays(100), null, null));
+        assertThat(JsonPath.<Integer>read(delay(), "$.clock.lateDays")).isEqualTo(70);
+        LocalDate accepted = today.minusDays(60);
+        ok(put(owner, market + "/closing", "{\"provisionalOn\":\"" + accepted + "\",\"warrantyMonths\":12}"));
+        String d = delay();
+        assertThat(JsonPath.<String>read(d, "$.clock.state")).isEqualTo("FINISHED");
+        assertThat(JsonPath.<Integer>read(d, "$.clock.lateDays")).as("the penalty stops that day").isEqualTo(10);
+        assertThat(JsonPath.<String>read(d, "$.card.finishedOn")).isEqualTo(accepted.toString());
+        assertThat(home("CONTRACT_DELAY")).isEmpty();
+        assertThat(JsonPath.<String>read(ok(get(owner, "/api/markets")), "$.rows[0].delay.state")).isEqualTo("FINISHED");
+        refused(card(30, 1), 409, "CARD_CHANGED");                                                              // a card opened before that day would erase it
+        String other = "{\"saved\":true,\"delayValue\":30,\"delayUnit\":\"DAY\",\"startRule\":\"DAY_AFTER\",\"penaltyRate\":1,\"penaltyCap\":5,\"requestDays\":15,\"answerDays\":10,\"reserveDays\":15,\"subApproval\":true,"
+                + "\"journalRequired\":true,\"version\":2,\"finishedOn\":\"" + accepted.plusDays(1) + "\"}";
+        ok(put(owner, market + "/card", other));
+        String closing = ok(get(owner, market + "/closing"));
+        assertThat(JsonPath.<String>read(closing, "$.provisionalOn")).isEqualTo(accepted.plusDays(1).toString());
+        assertThat(JsonPath.<Integer>read(closing, "$.warrantyMonths")).as("the card touches nothing else").isEqualTo(12);
+        ok(put(owner, market + "/closing", "{\"provisionalOn\":\"" + today.plusDays(20) + "\"}"));
+        assertThat(JsonPath.<String>read(delay(), "$.clock.state")).as("a planned day stops nothing yet").isNotEqualTo("FINISHED");
+    }
+
+    /** T349 (RO1): an order waits on the home page until somebody writes reserves, or says there are none; after the last day it is not said. */
+    @Test
+    void reservesAreAskedInTime() {
+        ok(card(100, 0));
+        ok(order("START", today.minusDays(50), null, null));
+        assertThat(home("ORDER_RESERVES")).as("the last day has passed").isEmpty();
+        String stop = at(order("STOP", today.minusDays(5), null, null), "$.id"), restart = at(order("RESTART", today, null, null), "$.id");
+        String page = ok(get(owner, "/api/home"));
+        assertThat(JsonPath.<List<Integer>>read(page, "$.lines[?(@.code == 'ORDER_RESERVES')].count")).containsExactly(2);
+        assertThat(JsonPath.<List<String>>read(page, "$.lines[?(@.code == 'ORDER_RESERVES')].oldest")).containsExactly(today.plusDays(10).toString());
+        assertThat(JsonPath.<List<String>>read(page, "$.lines[?(@.code == 'ORDER_RESERVES')].target")).containsExactly(market.substring(13));
+        assertThat(JsonPath.<List<Integer>>read(page, "$.lines[?(@.code == 'ORDER_RESERVES')].late")).as("time is left").containsExactly(0);
+        jdbc.update("update mkt_service_order set dated_on = ?, received_on = ? where id = ?::uuid", today.minusDays(10), today.minusDays(10), stop);
+        assertThat(JsonPath.<List<Integer>>read(ok(get(owner, "/api/home")), "$.lines[?(@.code == 'ORDER_RESERVES')].late")).as("five days left: it comes first").containsExactly(1);
+        String finance = signIn(user("FINANCE", false));
+        assertThat(JsonPath.<List<Object>>read(ok(get(finance, "/api/home")), "$.lines[?(@.code == 'ORDER_RESERVES')]")).as("only who may write").isEmpty();
+        ok(put(owner, market + "/orders/" + stop + "/reserves", "{\"none\":true}"));
+        assertThat(JsonPath.<List<Boolean>>read(delay(), "$.orders[?(@.id == '" + stop + "')].noReserve")).containsExactly(true);
+        ok(put(owner, market + "/orders/" + restart + "/reserves", "{\"on\":\"" + today + "\"}"));
+        assertThat(home("ORDER_RESERVES")).isEmpty();
+        ok(put(owner, market + "/orders/" + stop + "/reserves", "{\"on\":\"" + today + "\"}"));                      // a change of mind
+        assertThat(JsonPath.<List<Boolean>>read(delay(), "$.orders[?(@.id == '" + stop + "')].noReserve")).containsExactly(false);
+        ok(put(owner, market + "/orders/" + stop + "/reserves", "{}"));                                          // said by mistake: it is asked again
+        assertThat(home("ORDER_RESERVES")).containsExactly(1);
+    }
+
     /** DA7: two stops on the same days are accepted, and said on both. */
     @Test
     void twoStopsOnTheSameDays() {

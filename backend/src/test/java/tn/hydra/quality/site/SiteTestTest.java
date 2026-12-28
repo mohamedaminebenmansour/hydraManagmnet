@@ -121,6 +121,27 @@ class SiteTestTest extends ServerTest {
         assertThat(home(chef, "SITE_TEST_RESULT")).isEmpty();
     }
 
+    /** T349 (EC9): a sample broken at 12 days does not prove 28 days, whatever is written on the paper. */
+    @Test
+    void theAgeComesFromTheTwoDates() {
+        String concrete = kind("Béton 28 jours", ".id");
+        UUID one = UUID.randomUUID();
+        ok(send(chef, test(one, concrete, null, null, null, null, "", 0), 1));
+        jdbc.update("update site_test set day = ?, due_on = ? where id = ?", today.minusDays(40), today.minusDays(12), one);
+        String body = test(one, concrete, null, true, null, null, ",\"labOn\":\"%s\"", 0).replace("\"day\":\"" + today, "\"day\":\"" + today.minusDays(40));
+        HttpResponse<String> young = put(chef, API + "/" + one, body.formatted(today.minusDays(28)));
+        refused(young, 409, "SITE_TEST_OUTSIDE");
+        assertThat(young.body()).contains("12 jours au lieu de 28");
+        refused(put(chef, API + "/" + one, body.formatted(today.minusDays(41))), 400, "SITE_TEST_LAB");
+        refused(put(chef, API + "/" + one, body.formatted(today.plusDays(1))), 400, "SITE_TEST_LAB");
+        String row = ok(put(chef, API + "/" + one, body.formatted(today.minusDays(12))));
+        assertThat(JsonPath.<Integer>read(row, "$.age")).isEqualTo(28);
+        assertThat(JsonPath.<Object>read(row, "$.young")).isNull();
+        ok(post(owner, API + "/" + one + "/accept", "{\"version\":1}"));
+        assertThat(JsonPath.<String>read(ok(get(owner, "/api/quality/tests?projectId=" + site)), "$.reports[0].note")).startsWith("Essayé au laboratoire le ").endsWith("à 28 jours");
+        assertThat(get(owner, API + "/export").statusCode()).isEqualTo(200);
+    }
+
     /** EC2, EC4: a value outside the limit of the company, and the same test twice. */
     @Test
     void mistakesAreSaidBeforeTheyAreWritten() {

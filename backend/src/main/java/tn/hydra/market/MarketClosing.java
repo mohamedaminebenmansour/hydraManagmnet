@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 /** T236 (docs/modules/market/fin-de-chantier.md): what is missing to be paid to the end. It reads what the other pages hold; only the two dates and the delay are said here. */
@@ -129,17 +130,38 @@ public class MarketClosing {
     public void say(AppUser me, UUID marketId, Dates d) {
         Header h = access.header(me, marketId, MarketAccess.READ);
         if (!bills.may(me, h, MarketAccess.WRITE) || !access.has(me, MarketAccess.WRITE) && !access.has(me, "CASH_DRAFT")) throw new AccessDeniedException("The end of this market is not said by this person");
+        days(h, d.provisionalOn(), d.finalOn());
+        if (d.warrantyMonths() != null && (d.warrantyMonths() < 0 || d.warrantyMonths() > 120)) throw new BadRequestException("MKT_WARRANTY", "Le délai de garantie est un nombre de mois, de 0 à 120.");
+        jdbc.update("update mkt_market set provisional_acceptance_on = ?, warranty_months = ?, final_acceptance_on = ?, updated_by = ?, updated_at = now() where id = ? and org_id = ?",
+                date(d.provisionalOn()), d.warrantyMonths(), date(d.finalOn()), me.getId(), marketId, me.getOrgId());
+        // The contract card shows this date too: one that is open now is read again before it is saved.
+        jdbc.update("update mkt_contract_card set version = version + 1 where market_id = ? and org_id = ?", marketId, me.getOrgId());
+        audit.log("MARKET_ACCEPTANCE_SAID", "mkt_market", marketId, "{\"provisional\":\"" + d.provisionalOn() + "\",\"final\":\"" + d.finalOn() + "\"}");
+    }
+
+    /** FC8: the contract card writes the provisional acceptance in the same place, with the same rules. */
+    @Transactional
+    public void provisional(AppUser me, Header h, LocalDate day) {
+        Dates d = dates(me, h.id());
+        if (Objects.equals(day, d.provisionalOn())) return;
+        days(h, day, d.finalOn());
+        jdbc.update("update mkt_market set provisional_acceptance_on = ?, updated_by = ?, updated_at = now() where id = ? and org_id = ?", date(day), me.getId(), h.id(), me.getOrgId());
+        audit.log("MARKET_ACCEPTANCE_SAID", "mkt_market", h.id(), "{\"provisional\":\"" + day + "\",\"final\":\"" + d.finalOn() + "\"}");
+    }
+
+    private static void days(Header h, LocalDate provisional, LocalDate last) {
         LocalDate far = LocalDate.now(MarketAccess.TUNIS).plusYears(10);
-        for (LocalDate day : new LocalDate[] {d.provisionalOn(), d.finalOn()}) {
+        for (LocalDate day : new LocalDate[] {provisional, last}) {
             if (day == null) continue;
             if (day.isAfter(far) || day.getYear() < 2000) throw new BadRequestException("MKT_ACCEPTANCE_DATE", "Vérifiez cette date.");
             if (h.signedOn() != null && day.isBefore(h.signedOn())) throw new BadRequestException("MKT_ACCEPTANCE_BEFORE", "Le marché est signé le " + MarketWords.day(h.signedOn()) + " : la réception ne peut pas être avant.");
         }
-        if (d.provisionalOn() != null && d.finalOn() != null && d.finalOn().isBefore(d.provisionalOn())) throw new BadRequestException("MKT_ACCEPTANCE_ORDER", "La réception définitive vient après la réception provisoire.");
-        if (d.warrantyMonths() != null && (d.warrantyMonths() < 0 || d.warrantyMonths() > 120)) throw new BadRequestException("MKT_WARRANTY", "Le délai de garantie est un nombre de mois, de 0 à 120.");
-        jdbc.update("update mkt_market set provisional_acceptance_on = ?, warranty_months = ?, final_acceptance_on = ?, updated_by = ?, updated_at = now() where id = ? and org_id = ?",
-                date(d.provisionalOn()), d.warrantyMonths(), date(d.finalOn()), me.getId(), marketId, me.getOrgId());
-        audit.log("MARKET_ACCEPTANCE_SAID", "mkt_market", marketId, "{\"provisional\":\"" + d.provisionalOn() + "\",\"final\":\"" + d.finalOn() + "\"}");
+        if (provisional != null && last != null && last.isBefore(provisional)) throw new BadRequestException("MKT_ACCEPTANCE_ORDER", "La réception définitive vient après la réception provisoire.");
+    }
+
+    @Transactional(readOnly = true)
+    public LocalDate provisionalOn(UUID org, UUID id) {
+        return jdbc.queryForObject("select provisional_acceptance_on from mkt_market where id = ? and org_id = ?", LocalDate.class, id, org);
     }
 
     private Dates dates(AppUser me, UUID id) {

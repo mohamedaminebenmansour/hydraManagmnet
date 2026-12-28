@@ -32,7 +32,7 @@ type Sure = '' | 'twin' | 'outside';
                 @for (s of sites(); track s.id) { <option [value]="s.id" [selected]="s.id === site()">{{ s.label }}</option> }
               </select> }
           </hydra-field>
-          <hydra-field label="Jour de l'essai" for="st-day"><hydra-date-input inputId="st-day" [value]="day()" (valueChange)="day.set($event)" /></hydra-field>
+          <hydra-field [label]="delay() ? 'Échantillon pris le' : 'Jour de l\\'essai'" for="st-day"><hydra-date-input inputId="st-day" [value]="day()" (valueChange)="day.set($event)" /></hydra-field>
         </div>
         @if (start(); as s) {
           @if (!s.articles.length) { <p class="bad" role="alert"><hydra-icon name="info" /> Ce chantier n'a pas de bordereau actif. Demandez au bureau de l'activer.</p> } @else {
@@ -67,6 +67,9 @@ type Sure = '' | 'twin' | 'outside';
             <hydra-choice label="Résultat" [options]="results" [value]="result()" (valueChange)="result.set($event); dirty.set(true)" />
             @if (result() === 'wait') {
               <hydra-field label="Réponse attendue le" for="st-due" help="HYDRA vous le rappellera ce jour-là."><hydra-date-input inputId="st-due" [value]="due() || expected()" (valueChange)="due.set($event)" /></hydra-field>
+            } @else if (result() && delay()) {
+              <hydra-field label="Essayé au laboratoire le" for="st-lab" [optional]="true" help="Le jour écrit sur le papier du laboratoire. HYDRA calcule l'âge."><hydra-date-input inputId="st-lab" [value]="lab()" (valueChange)="lab.set($event); dirty.set(true)" /></hydra-field>
+              @if (age() !== null) { <p [class.bad]="age()! < delay()" role="status">Âge ce jour-là : {{ age() }} jour{{ age()! > 1 ? 's' : '' }}{{ age()! < delay() ? ', au lieu de ' + delay() : '' }}.</p> }
             }
           </section>
           <hydra-field [label]="'Quantité couverte' + (unit() ? ' (' + unit() + ')' : '')" for="st-qty" [optional]="true" help="La longueur ou le volume que cet essai prouve. Vide : tout l'article."><input #q id="st-qty" class="hy-input num" inputmode="decimal" [value]="quantity()" (input)="quantity.set(q.value)" /></hydra-field>
@@ -126,6 +129,7 @@ export class SiteTestFormComponent {
   protected readonly values = signal<Record<string, string>>({});
   protected readonly result = signal('');
   protected readonly due = signal('');
+  protected readonly lab = signal('');
   protected readonly quantity = signal('');
   protected readonly place = signal('');
   protected readonly witness = signal('');
@@ -144,6 +148,9 @@ export class SiteTestFormComponent {
   protected readonly asked = computed(() => this.chosen()?.asked ?? []);
   protected readonly kinds = computed(() => { const asked = this.asked(), all = this.start()?.kinds ?? []; return [...all.filter(k => asked.includes(k.id)), ...all.filter(k => !asked.includes(k.id))]; });
   protected readonly measures = computed(() => this.picked()?.measures ?? []);
+  /** Days before the laboratory answers; 0 = the result is known on the site. */
+  protected readonly delay = computed(() => this.picked()?.resultDays ?? 0);
+  protected readonly age = computed(() => { const n = this.day() && this.lab() ? Math.round((Date.parse(this.lab()) - Date.parse(this.day())) / 86_400_000) : -1; return n < 0 ? null : n; });
   protected readonly expected = computed(() => this.day() ? addDays(this.day(), this.picked()?.resultDays ?? 0) : '');
 
   /** site and day: known when the form is opened from the sheet of a day. */
@@ -170,6 +177,7 @@ export class SiteTestFormComponent {
     this.values.set(Object.fromEntries((t?.values ?? []).map(v => [v.measureId, qty(v.value)])));
     this.result.set(!t || t.conform === null ? '' : t.conform ? 'yes' : 'no');
     this.due.set(t?.due ?? '');
+    this.lab.set(t?.labOn ?? '');
     this.quantity.set(t?.quantity == null ? '' : qty(t.quantity));
     this.place.set(t?.place ?? '');
     this.witness.set(t?.witness ?? '');
@@ -219,6 +227,7 @@ export class SiteTestFormComponent {
     const wrong = this.measures().find(m => { const t = (this.values()[m.id!] ?? '').trim(), v = num(t); return t && (v === null || Number.isNaN(v)); });
     if (wrong) return `« ${wrong.label} » : écrivez un nombre.`;
     if (!this.result()) return 'Dites le résultat. S\'il vient plus tard, choisissez « Laboratoire ».';
+    if (this.result() !== 'wait' && this.delay() && this.lab() && (this.age() === null || this.lab() > todayInTunis())) return 'Le jour du laboratoire est entre le jour de l\'échantillon et aujourd\'hui.';
     if (n === null || Number.isNaN(n) || n <= 0) return 'La quantité couverte est un nombre plus grand que zéro.';
     return '';
   }
@@ -239,6 +248,7 @@ export class SiteTestFormComponent {
       id: this.id, projectId: this.site(), articleId: this.article(), testId: this.kind(), day: this.day(), place: text(this.place()), quantity: this.quantity().trim() ? num(this.quantity()) : null,
       conform: this.result() === 'wait' ? null : this.result() === 'yes', dueOn: this.result() === 'wait' ? this.due() || null : null, reference: text(this.reference()), witness: text(this.witness()), note: text(this.note()),
       values: this.measures().filter(m => this.values()[m.id!]?.trim()).map(m => ({ measureId: m.id!, value: num(this.values()[m.id!])! })), sameAgain: this.again, sureConform: sure === 'outside', version: this.old()?.version ?? 0,
+      labOn: this.result() !== 'wait' && this.delay() ? this.lab() || null : null,
     };
     this.busy.set(true);
     // The photos first: if the network fails after them, the form stays open and only the rest is sent again.

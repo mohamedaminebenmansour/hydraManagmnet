@@ -42,9 +42,9 @@ public class SiteTestQuery {
     /** outside: null, or what is out of the limits of the company today. */
     public record Value(UUID measureId, String label, String unit, BigDecimal value, String outside) {}
 
-    /** mine: noted by who reads. canCheck: may make it a report. reason: why it came back, or was cancelled. */
+    /** labOn, age: the day the laboratory tested the sample, and how old it was. young: null, or « 12 jours au lieu de 28 ». resultDays: 0 = the result is known on the site. mine: noted by who reads. canCheck: may make it a report. reason: why it came back, or was cancelled. */
     public record Row(UUID id, UUID projectId, String projectName, UUID articleId, String article, String unit, UUID testId, String test, LocalDate day, String place, BigDecimal quantity, Boolean conform, LocalDate due,
-                      boolean late, String reference, String witness, String note, List<Value> values, State state, String reason, UUID reportId, String author, List<UUID> files, int version, boolean mine, boolean canCheck) {}
+                      boolean late, String reference, String witness, String note, List<Value> values, State state, String reason, UUID reportId, String author, List<UUID> files, int version, boolean mine, boolean canCheck, LocalDate labOn, Integer age, String young, int resultDays) {}
 
     public record Filter(List<String> project, List<String> state, List<String> test, List<String> result, String q) {}
 
@@ -73,9 +73,9 @@ public class SiteTestQuery {
 
     @Transactional(readOnly = true)
     public byte[] export(AppUser me, Filter f) {
-        return ExcelTable.write("Essais du chantier", new String[] {"Jour", "Chantier", "Essai", "Article", "Lieu", "Quantité couverte", "Unité", "Mesures", "Résultat", "État", "Résultat attendu le", "N° du PV", "Témoin", "Noté par", "Raison", "Note"},
+        return ExcelTable.write("Essais du chantier", new String[] {"Jour", "Chantier", "Essai", "Article", "Lieu", "Quantité couverte", "Unité", "Mesures", "Résultat", "État", "Résultat attendu le", "Essayé au laboratoire le", "Âge (jours)", "N° du PV", "Témoin", "Noté par", "Raison", "Note"},
                 filtered(me, f).stream().map(r -> new Object[] {r.day(), r.projectName(), r.test(), r.article(), r.place(), r.quantity(), r.unit(),
-                        String.join(", ", r.values().stream().map(v -> v.label() + " " + SiteTestLogic.number(v.value()) + (v.unit() == null ? "" : " " + v.unit())).toList()), result(r.conform()), SiteTestLogic.word(r.state()), r.due(),
+                        String.join(", ", r.values().stream().map(v -> v.label() + " " + SiteTestLogic.number(v.value()) + (v.unit() == null ? "" : " " + v.unit())).toList()), result(r.conform()), SiteTestLogic.word(r.state()), r.due(), r.labOn(), r.age(),
                         r.reference(), r.witness(), r.author(), r.reason(), r.note()}).toList());
     }
 
@@ -157,13 +157,13 @@ public class SiteTestQuery {
                 select s.id, s.project_id, p.name, s.article_id, a.label, a.unit, s.test_id, i.label, s.day, s.place, s.quantity, s.conform, s.due_on, coalesce(q.reference, s.reference), s.witness, s.note,
                        s.cancelled_at is not null or q.cancelled_at is not null, s.report_id, s.back_reason, coalesce(s.cancel_reason, q.cancel_reason, s.back_reason), coalesce(u.full_name, u.email), s.version, s.created_by,
                        array(select f.document_id from site_test_file f where f.site_test_id = s.id order by f.created_at),
-                       p.may_follow
+                       p.may_follow, s.lab_on, coalesce(d.result_days, 0)
                   from site_test s
                   -- T187: the rights are the ones of the chantier: asked once per chantier, never once per line
                   join (with once as materialized (select o.id, o.name, ? or hydra_sees_project(o.id, ?, 'TEST_NOTE') as may_read,
                                ? or exists (select 1 from unnest(array['MARKET_WRITE', 'FIELD_CHECK', 'QUALITY_WRITE']) r where hydra_has_permission(?, r) and hydra_sees_project(o.id, ?, r)) as may_follow
                           from project o where o.org_id = ?) select * from once) p on p.id = s.project_id
-                  join company_list_item i on i.id = s.test_id left join quality_test q on q.id = s.report_id left join app_user u on u.id = s.created_by
+                  join company_list_item i on i.id = s.test_id left join quality_test q on q.id = s.report_id left join app_user u on u.id = s.created_by left join site_test_rule d on d.org_id = s.org_id and d.test_id = s.test_id
                   left join lateral (select concat_ws(' — ', nullif(trim(l.article_no), ''), l.designation) as label, coalesce(l.unit, l.unit_raw, '') as unit from bordereau_line l
                                       where l.org_id = s.org_id and l.article_id = s.article_id order by l.created_at desc limit 1) a on true
                  where s.org_id = ? and p.may_read %s
@@ -172,10 +172,12 @@ public class SiteTestQuery {
             UUID row = rs.getObject(1, UUID.class);
             Boolean conform = rs.getObject(12, Boolean.class);
             State state = SiteTestLogic.state(rs.getBoolean(17), rs.getObject(18) != null, rs.getString(19) != null, conform);
-            LocalDate due = rs.getObject(13, LocalDate.class);
+            LocalDate due = rs.getObject(13, LocalDate.class), lab = rs.getObject(26, LocalDate.class);
+            Integer age = SiteTestLogic.age(rs.getObject(9, LocalDate.class), lab);
             return new Row(row, rs.getObject(2, UUID.class), rs.getString(3), rs.getObject(4, UUID.class), rs.getString(5), rs.getString(6), rs.getObject(7, UUID.class), rs.getString(8), rs.getObject(9, LocalDate.class),
                     rs.getString(10), rs.getBigDecimal(11), conform, due, SiteTestLogic.late(state, due, today), rs.getString(14), rs.getString(15), rs.getString(16), values.getOrDefault(row, List.of()), state, rs.getString(20),
-                    rs.getObject(18, UUID.class), rs.getString(21), List.of((UUID[]) rs.getArray(24).getArray()), rs.getInt(22), me.getId().equals(rs.getObject(23, UUID.class)), rs.getBoolean(25));
+                    rs.getObject(18, UUID.class), rs.getString(21), List.of((UUID[]) rs.getArray(24).getArray()), rs.getInt(22), me.getId().equals(rs.getObject(23, UUID.class)), rs.getBoolean(25),
+                    lab, age, SiteTestLogic.tooYoung(age, rs.getInt(27)), rs.getInt(27));
         }, owner, me.getId(), owner, me.getId(), me.getId(), me.getOrgId(), me.getOrgId());
     }
 }

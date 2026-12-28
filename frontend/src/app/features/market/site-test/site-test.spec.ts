@@ -76,6 +76,23 @@ describe('Essais du chantier (T123)', () => {
     expect(form().expected()).toBe('2027-01-17');
   });
 
+  it('the age of the sample is calculated, and said when it is too young (T349)', async () => {
+    form().files.set([new File(['x'], 'pv.jpg', { type: 'image/jpeg' })]);
+    form().pickArticle('a1');
+    form().kind.set('k1');
+    form().day.set('2026-11-01');
+    form().result.set('yes');
+    form().lab.set('2026-11-13');
+    page.detectChanges();
+    expect(page.nativeElement.textContent).toContain('Âge ce jour-là : 12 jours, au lieu de 28.');
+    form().lab.set('2026-10-31');
+    press();
+    expect(said()).toContain('entre le jour de l\'échantillon et aujourd\'hui');
+    form().lab.set('2026-11-29');
+    press();
+    expect((await sent()).body.labOn).toBe('2026-11-29');
+  });
+
   it('a correction sends the new photo, then the change', () => {
     page.componentInstance.edit(test({ id: 't1', projectId: 'p1', articleId: 'a1', testId: 'k2', day: '2026-12-20', values: [], files: ['d1'], version: 1, state: 'BACK', quantity: null }));
     http.expectOne('/api/site-tests/start?projectId=p1').flush(START);

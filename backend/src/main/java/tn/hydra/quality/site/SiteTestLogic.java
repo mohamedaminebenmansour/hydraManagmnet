@@ -4,6 +4,7 @@ import tn.hydra.common.WordMatch;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 
 /** T123 (EC1 to EC8): where a test of the site is, and what a measure says. Pure. */
 public final class SiteTestLogic {
@@ -19,6 +20,12 @@ public final class SiteTestLogic {
         if (back) return State.BACK;
         return conform == null ? State.WAITING_RESULT : State.TO_CHECK;
     }
+
+    /** EC9: the age of the sample the day the laboratory tested it, or null when nobody said that day. */
+    public static Integer age(LocalDate day, LocalDate lab) { return lab == null ? null : (int) ChronoUnit.DAYS.between(day, lab); }
+
+    /** EC9: « 12 jours au lieu de 28 », or null: old enough, not said, or a test without a delay. */
+    public static String tooYoung(Integer age, int days) { return age == null || days <= 0 || age >= days ? null : age + (age > 1 ? " jours" : " jour") + " au lieu de " + days; }
 
     /** The laboratory should have answered. */
     public static boolean late(State s, LocalDate due, LocalDate today) {

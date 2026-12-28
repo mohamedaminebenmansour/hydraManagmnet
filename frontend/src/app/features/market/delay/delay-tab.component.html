@@ -31,6 +31,7 @@
           <small>{{ effect(o) }} · reçu le {{ day(o.receivedOn) }}{{ o.stop ? ' · accepte : ' + o.stop : '' }}{{ o.subject && o.kind !== 'OTHER' ? ' · ' + o.subject : '' }}</small>
           @if (o.cancelReason) { <small>Annulé : {{ o.cancelReason }}</small> }
           @else if (o.reservedOn) { <small>Réserves écrites le {{ day(o.reservedOn) }}</small> }
+          @else if (o.noReserve) { <small>Lu, pas de réserves</small> }
           @else if (o.reserveDue && o.reserveDue >= today) { <small class="wait">Pas d'accord ? Réserves à écrire avant le {{ day(o.reserveDue) }}.</small> }</span>
         <span class="acts">
           @if (o.file) { <a class="link" [href]="api.orderFile(market(), o.id)" target="_blank" rel="noopener"><hydra-icon name="document" /> Voir</a> }
@@ -70,6 +71,6 @@
   <hydra-button foot label="Fermer" (press)="window.set(false)" />
   @if (letters && asking()?.what === 'reserves' && !asking()?.order?.reservedOn) { <hydra-button foot icon="document" label="Préparer la lettre" link="/courriers" [params]="{ modele: 'RESERVES', ordre: asking()!.order.id }" /> }
   @if (asking()?.what === 'cancel') { <hydra-button foot kind="danger" icon="remove" label="Annuler l'ordre" [disabled]="text().trim().length < 3" [busy]="busy()" (press)="answer()" /> }
-  @if (asking()?.what === 'reserves' && asking()?.order?.reservedOn) { <hydra-button foot label="Pas de réserves" [busy]="busy()" (press)="answer(true)" /> }
+  @if (asking()?.what === 'reserves' && !asking()?.order?.noReserve) { <hydra-button foot label="Pas de réserves" [busy]="busy()" (press)="answer(true)" /> }
   @if (asking()?.what === 'reserves') { <hydra-button foot kind="main" icon="ok" label="Enregistrer" [disabled]="!on()" [busy]="busy()" (press)="answer()" /> }
 </hydra-panel>

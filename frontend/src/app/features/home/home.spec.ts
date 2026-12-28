@@ -63,6 +63,11 @@ describe('Home page: lines (T19)', () => {
     expect(l.detail).toBe('La plus ancienne : 02/12/2026');
   });
 
+  it('reserves to write: the last day, urgent but not late (T349)', () => {
+    const v = lineView(line('ORDER_RESERVES', { late: 1, oldest: '2026-12-30', target: 'm1' }), all);
+    expect([v.late, v.detail, v.link, v.params]).toEqual(['À faire vite', 'Dernier jour pour les réserves : 30/12/2026', '/marches/m1', { onglet: 'delai' }]);
+  });
+
   it('a kind added later by the server is shown, not lost', () => {
     const l = lineView(line('NEW_KIND', { instanceId: 'i-9' }), all);
     expect([l.title, l.link]).toEqual(['Demande à traiter', '/processes/i-9']);
