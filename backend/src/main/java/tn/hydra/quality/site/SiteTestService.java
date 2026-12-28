@@ -31,10 +31,10 @@ public class SiteTestService {
 
     /**
      * id: chosen by the screen, so a test sent twice by a bad network is one test. conform null: the laboratory answers later, dueOn says when (null = the days of the company).
-     * sameAgain: the person saw the same test of that day and says it is another one. sureConform: a value is outside the limits, and the note says why it is conform.
+     * labOn: the day the laboratory tested the sample, when it is known. sameAgain: the person saw the same test of that day and says it is another one. sureConform: a value is outside the limits, or the sample was too young, and the note says why it is conform.
      */
     public record NewTest(UUID id, UUID projectId, UUID articleId, UUID testId, LocalDate day, String place, BigDecimal quantity, Boolean conform, LocalDate dueOn, String reference, String witness, String note,
-                          List<MeasureValue> values, Boolean sameAgain, Boolean sureConform, Integer version) {}
+                          List<MeasureValue> values, Boolean sameAgain, Boolean sureConform, Integer version, LocalDate labOn) {}
 
     static final int MAX_FILES = 5, MAX_IN_ALL = 20;
     private static final BigDecimal BIG = new BigDecimal("1000000000");
@@ -66,8 +66,8 @@ public class SiteTestService {
         if (files.size() > MAX_FILES) throw new BadRequestException("TOO_MANY_PHOTOS", MAX_FILES + " photos au maximum.");
         if (files.isEmpty() && settings.of(me.getOrgId()).needPhoto()) throw new BusinessRuleException("SITE_TEST_PHOTO", "Ajoutez une photo : l'appareil de mesure, l'échantillon ou le PV signé.");
         if (!Boolean.TRUE.equals(t.sameAgain())) twin(me, t);
-        jdbc.update("insert into site_test (id, org_id, project_id, article_id, test_id, day, place, quantity, conform, due_on, reference, witness, note, created_by) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                t.id(), me.getOrgId(), t.projectId(), t.articleId(), t.testId(), t.day(), blank(t.place()), t.quantity(), t.conform(), due(t, kind), blank(t.reference()), blank(t.witness()), blank(t.note()), me.getId());
+        jdbc.update("insert into site_test (id, org_id, project_id, article_id, test_id, day, place, quantity, conform, due_on, reference, witness, note, created_by, lab_on) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                t.id(), me.getOrgId(), t.projectId(), t.articleId(), t.testId(), t.day(), blank(t.place()), t.quantity(), t.conform(), due(t, kind), blank(t.reference()), blank(t.witness()), blank(t.note()), me.getId(), lab(t));
         values(me, t);
         for (MultipartFile f : files) keep(auth, me, t.id(), t.projectId(), kind.label(), f);
         audit.log("SITE_TEST_NOTED", "site_test", t.id(), "{\"files\":" + files.size() + "}");
@@ -79,12 +79,12 @@ public class SiteTestService {
     @Transactional
     public void change(AppUser me, UUID id, NewTest t) {
         SiteTestQuery.Row r = open(me, id);
-        NewTest same = new NewTest(id, r.projectId(), t.articleId(), t.testId(), t.day(), t.place(), t.quantity(), t.conform(), t.dueOn(), t.reference(), t.witness(), t.note(), t.values(), true, t.sureConform(), t.version());
+        NewTest same = new NewTest(id, r.projectId(), t.articleId(), t.testId(), t.day(), t.place(), t.quantity(), t.conform(), t.dueOn(), t.reference(), t.witness(), t.note(), t.values(), true, t.sureConform(), t.version(), t.labOn());
         SiteTestSettings.Kind kind = check(me, same);
         saved(jdbc.update("""
-                update site_test set article_id = ?, test_id = ?, day = ?, place = ?, quantity = ?, conform = ?, due_on = ?, reference = ?, witness = ?, note = ?, back_reason = null,
+                update site_test set article_id = ?, test_id = ?, day = ?, place = ?, quantity = ?, conform = ?, due_on = ?, reference = ?, witness = ?, note = ?, lab_on = ?, back_reason = null,
                        version = version + 1, updated_by = ?, updated_at = now() where id = ? and org_id = ? and version = ?
-                """, t.articleId(), t.testId(), t.day(), blank(t.place()), t.quantity(), t.conform(), due(same, kind), blank(t.reference()), blank(t.witness()), blank(t.note()), me.getId(), id, me.getOrgId(), t.version()));
+                """, t.articleId(), t.testId(), t.day(), blank(t.place()), t.quantity(), t.conform(), due(same, kind), blank(t.reference()), blank(t.witness()), blank(t.note()), lab(t), me.getId(), id, me.getOrgId(), t.version()));
         values(me, same);
         audit.log(r.conform() == null && t.conform() != null ? "SITE_TEST_RESULT" : "SITE_TEST_CHANGED", "site_test", id, "{}");
         settle(me, id);
@@ -132,12 +132,20 @@ public class SiteTestService {
 
     private void report(AppUser me, SiteTestQuery.Row r) {
         String measures = String.join(", ", r.values().stream().map(v -> v.label() + " " + SiteTestLogic.number(v.value()) + (v.unit() == null ? "" : " " + v.unit())).toList());
-        String note = String.join(". ", java.util.stream.Stream.of(measures, r.place() == null ? "" : r.place(), r.note() == null ? "" : r.note()).filter(x -> !x.isBlank()).toList());
+        String note = String.join(". ", java.util.stream.Stream.of(age(r), measures, r.place() == null ? "" : r.place(), r.note() == null ? "" : r.note()).filter(x -> !x.isBlank()).toList());
         UUID report = reports.insert(me, new QualityTests.ReportRequest(r.projectId(), r.articleId(), r.testId(), r.day(), r.conform(), r.quantity(), r.reference(), note.length() > 500 ? note.substring(0, 500) : note));
         if (!r.files().isEmpty()) jdbc.update("update quality_test set document_id = ? where id = ? and org_id = ?", r.files().getFirst(), report, me.getOrgId());
         jdbc.update("update site_test set report_id = ?, back_reason = null, version = version + 1, updated_by = ?, updated_at = now() where id = ? and org_id = ?", report, me.getId(), r.id(), me.getOrgId());
         audit.log("SITE_TEST_ACCEPTED", "site_test", r.id(), "{\"conform\":" + r.conform() + "}");
     }
+
+    /** EC9: the report keeps the age: it is what an expert looks at first. */
+    private static String age(SiteTestQuery.Row r) {
+        return r.age() == null || r.age() == 0 ? "" : "Essayé au laboratoire le %td/%<tm/%<tY, à %d %s".formatted(r.labOn(), r.age(), r.age() > 1 ? "jours" : "jour");
+    }
+
+    /** Only with a result. */
+    private static LocalDate lab(NewTest t) { return t.conform() == null ? null : t.labOn(); }
 
     // ---- Checks ----
 
@@ -150,6 +158,8 @@ public class SiteTestService {
         if (t.day().isBefore(today.minusYears(3))) throw new BadRequestException("SITE_TEST_DAY", "Vérifiez l'année.");
         if (t.dueOn() != null && t.conform() == null && t.dueOn().isBefore(t.day())) throw new BadRequestException("SITE_TEST_DUE", "Le résultat arrive après le jour de l'essai.");
         if (t.quantity() != null && (t.quantity().signum() <= 0 || t.quantity().compareTo(BIG) > 0 || t.quantity().stripTrailingZeros().scale() > 3)) throw new BadRequestException("SITE_TEST_QUANTITY", "La quantité couverte est plus grande que zéro, 3 décimales au plus.");
+        LocalDate lab = lab(t);
+        if (lab != null && (lab.isBefore(t.day()) || lab.isAfter(today))) throw new BadRequestException("SITE_TEST_LAB", "Le jour du laboratoire est entre le jour de l'essai et aujourd'hui.");
         text(t.place(), 120, "Le lieu");
         text(t.reference(), 80, "Le numéro du PV");
         text(t.witness(), 80, "Le nom du témoin");
@@ -165,6 +175,8 @@ public class SiteTestService {
             String outside = SiteTestLogic.outside(v.value(), m.unit(), m.min(), m.max());
             if (outside != null) out.append(out.isEmpty() ? "" : " ; ").append(m.label()).append(" : ").append(outside);
         }
+        String young = SiteTestLogic.tooYoung(SiteTestLogic.age(t.day(), lab), kind.resultDays());
+        if (young != null) out.append(out.isEmpty() ? "" : " ; ").append("Âge de l'échantillon : ").append(young);
         if (Boolean.TRUE.equals(t.conform()) && !out.isEmpty() && (!Boolean.TRUE.equals(t.sureConform()) || note == null)) {
             throw new BusinessRuleException("SITE_TEST_OUTSIDE", out + ". Cet essai ne semble pas conforme. S'il l'est, écrivez pourquoi dans la note, puis confirmez.");
         }

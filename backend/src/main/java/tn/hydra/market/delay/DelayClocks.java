@@ -57,7 +57,7 @@ public class DelayClocks {
                 org);
         Map<UUID, Line> out = new LinkedHashMap<>();
         jdbc.query("""
-                select c.market_id, c.delay_value, c.delay_unit, c.start_rule, c.penalty_rate, c.penalty_cap, c.finished_on from mkt_contract_card c
+                select c.market_id, c.delay_value, c.delay_unit, c.start_rule, c.penalty_rate, c.penalty_cap, m.provisional_acceptance_on from mkt_contract_card c
                   join mkt_market m on m.id = c.market_id and m.archived_at is null where c.org_id = ?
                 """, rs -> {
             UUID id = rs.getObject(1, UUID.class);

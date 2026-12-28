@@ -19,10 +19,12 @@ export interface SiteTest {
   id: string; projectId: string; projectName: string; articleId: string; article: string | null; unit: string | null; testId: string; test: string; day: string; place: string | null; quantity: number | null;
   conform: boolean | null; due: string | null; late: boolean; reference: string | null; witness: string | null; note: string | null; values: TestValue[]; state: SiteTestState; reason: string | null; reportId: string | null;
   author: string; files: string[]; version: number; mine: boolean; canCheck: boolean;
+  /** The day the laboratory tested the sample, its age that day, and « 12 jours au lieu de 28 » when it was too young. */
+  labOn: string | null; age: number | null; young: string | null; resultDays: number;
 }
 export interface NewSiteTest {
   id: string; projectId: string; articleId: string; testId: string; day: string; place: string | null; quantity: number | null; conform: boolean | null; dueOn: string | null; reference: string | null; witness: string | null;
-  note: string | null; values: { measureId: string; value: number }[]; sameAgain: boolean; sureConform: boolean; version: number;
+  note: string | null; values: { measureId: string; value: number }[]; sameAgain: boolean; sureConform: boolean; version: number; labOn: string | null;
 }
 export interface SiteTestPage { items: SiteTest[]; total: number; page: number; size: number }
 

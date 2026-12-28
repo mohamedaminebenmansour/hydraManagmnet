@@ -41,6 +41,14 @@ class NoticeWordsTest {
         assertThat(NoticeWords.line(line("NEW_KIND", 2, 0)).text()).isEqualTo("Demandes à traiter");
     }
 
+    /** T349: a last day that comes is not late. */
+    @Test
+    void reservesToWrite_areUrgent_notLate() {
+        assertThat(NoticeWords.line(line("ORDER_RESERVES", 1, 1)).late()).isEqualTo("à faire vite");
+        assertThat(NoticeWords.line(line("ORDER_RESERVES", 3, 1)).late()).isEqualTo("1 à faire vite");
+        assertThat(NoticeWords.subject(List.of(line("ORDER_RESERVES", 1, 1), line("BANK", 1, 1)))).isEqualTo("HYDRA : 2 points vous attendent, dont 1 en retard");
+    }
+
     /** MM6, MM8. Tunis is one hour after UTC all year. 23/12/2026 is a Wednesday, 27/12/2026 a Sunday. */
     @Test
     void theHour_isTheOneOfTunis_forFourHours_neverOnSunday() {

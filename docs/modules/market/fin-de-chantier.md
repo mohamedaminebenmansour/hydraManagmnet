@@ -11,5 +11,7 @@
 | FC5 | « Encore dehors » = what is issued and unpaid + the retention left + the money blocked by cautions |
 | FC6 | Reading: `MARKET_READ`. Dates: the rights of « À recevoir » (`MARKET_WRITE` or `CASH_DRAFT` on this market). The réserves are shown only with `TICKET_READ` |
 | FC7 | Without a date, réception provisoire is « Attend » until 90 % of the market is billed, then « À faire ». The part billed is written |
+| FC8 | **One date** (T349, D355): `mkt_market.provisional_acceptance_on` is the only place of the réception provisoire. The contract card shows it and changes it with the same rules (`MarketClosing.provisional`); it stops the clock and the penalty (DA6). Never add it to another table |
+| FC9 | A décompte that adds works while its period ends after the réception provisoire asks a reason (`BILL_AFTER_ACCEPTANCE`, `docs/modules/platform/controles.md`). It is not blocked: a last bill is normal |
 
-API: `GET` and `PUT /api/markets/{id}/closing`. Table: `mkt_market.provisional_acceptance_on`, `warranty_months` (V186). Audit: `MARKET_ACCEPTANCE_SAID`. Code: `market/MarketClosing.java`, `features/market/closing.component.ts`. Tests: `MarketComingTest`, `closing.spec.ts`.
+API: `GET` and `PUT /api/markets/{id}/closing`. Table: `mkt_market.provisional_acceptance_on`, `warranty_months` (V186). Audit: `MARKET_ACCEPTANCE_SAID`. Code: `market/MarketClosing.java`, `features/market/closing.component.ts`. Tests: `MarketComingTest`, `DelayTest.oneDateOfAcceptance`, `MarketTest.worksAfterTheAcceptance_askWhy`, `closing.spec.ts`.

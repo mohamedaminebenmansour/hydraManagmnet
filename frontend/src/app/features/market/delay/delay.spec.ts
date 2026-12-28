@@ -78,6 +78,19 @@ describe('Délai et arrêts: screens (T94)', () => {
     expect(buttons(f)).toEqual(['Modifier la fiche', 'Ajouter un ordre', 'Réserves', 'Annuler', 'Déclarer un arrêt']);
   });
 
+  it('an order is read once: « Pas de réserves » is one touch, and it is said (T349)', () => {
+    const f = tab(delay()), c = f.componentInstance as unknown as Record<string, any>;
+    c['ask'](c['data']().orders[0], 'reserves');
+    c['answer'](true);
+    const r = http.expectOne(x => x.method === 'PUT' && x.url.endsWith('/reserves'));
+    expect(r.request.body).toEqual({ on: null, none: true });
+    r.flush(null);
+    const d = delay();
+    http.expectOne('/api/markets/m1/delay').flush({ ...d, orders: d.orders.map(o => ({ ...o, reserveDue: null, noReserve: true })) });
+    f.detectChanges();
+    expect(flat(f.nativeElement.textContent)).toContain('Lu, pas de réserves');
+  });
+
   it('who only reads the market changes nothing', () => {
     const f = tab(delay({ canWrite: false }));
     expect(buttons(f)).toEqual(['Déclarer un arrêt']);

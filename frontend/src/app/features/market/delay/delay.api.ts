@@ -21,7 +21,7 @@ export interface Clock {
 }
 export interface OrderRow {
   id: string; kind: OrderKind; paper: 'OS' | 'AVENANT'; number: string | null; datedOn: string; receivedOn: string; effectiveOn: string; days: number | null; stopId: string | null; stop: string | null;
-  subject: string | null; file: boolean; reservedOn: string | null; reserveDue: string | null; by: string | null; cancelReason: string | null;
+  subject: string | null; file: boolean; reservedOn: string | null; reserveDue: string | null; by: string | null; cancelReason: string | null; noReserve?: boolean;
 }
 export interface OrderRequest {
   kind: OrderKind; paper: 'OS' | 'AVENANT'; number: string | null; datedOn: string; receivedOn: string; effectiveOn: string | null; days: number | null; stopId: string | null; subject: string | null;
@@ -67,7 +67,8 @@ export class DelayApi {
     return this.http.post(`${this.markets}/${market}/orders`, form('order', r, 'file', file ? [file] : []));
   }
   cancelOrder(market: string, id: string, reason: string): Observable<void> { return this.http.post<void>(`${this.markets}/${market}/orders/${id}/cancel`, { reason, version: null }); }
-  reserves(market: string, id: string, on: string | null): Observable<void> { return this.http.put<void>(`${this.markets}/${market}/orders/${id}/reserves`, { on }); }
+  /** on null: the order was read, and there are no reserves. */
+  reserves(market: string, id: string, on: string | null): Observable<void> { return this.http.put<void>(`${this.markets}/${market}/orders/${id}/reserves`, { on, none: on === null }); }
   orderFile(market: string, id: string): string { return `${this.markets}/${market}/orders/${id}/file`; }
 
   list(params: Params): Observable<StopPage> { return this.http.get<StopPage>(this.stops, { params }); }

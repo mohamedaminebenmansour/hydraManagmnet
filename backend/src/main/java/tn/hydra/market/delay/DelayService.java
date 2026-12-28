@@ -13,6 +13,7 @@ import tn.hydra.exception.BadRequestException;
 import tn.hydra.exception.ResourceNotFoundException;
 import tn.hydra.market.MarketAccess;
 import tn.hydra.market.MarketAccess.Header;
+import tn.hydra.market.MarketClosing;
 import tn.hydra.user.AppUser;
 
 import java.math.BigDecimal;
@@ -28,7 +29,8 @@ public class DelayService {
     /** effectiveOn: the first day it counts (for a restart, the first day of work). days: only for an extension. stopId: the stop this paper accepts. */
     public record OrderRequest(String kind, String paper, String number, LocalDate datedOn, LocalDate receivedOn, LocalDate effectiveOn, Integer days, UUID stopId, String subject) {}
 
-    public record ReservesRequest(LocalDate on) {}
+    /** none: read, and there are no reserves. Without a date and without none, nothing is said again. */
+    public record ReservesRequest(LocalDate on, Boolean none) {}
 
     private static final BigDecimal BIG = new BigDecimal("1000000000000");
 
@@ -38,14 +40,16 @@ public class DelayService {
     private final StopQuery stops;
     private final PaperFiles papers;
     private final EventLogService audit;
+    private final MarketClosing closing;
 
-    public DelayService(JdbcTemplate jdbc, MarketAccess access, DelayQuery query, StopQuery stops, PaperFiles papers, EventLogService audit) {
+    public DelayService(JdbcTemplate jdbc, MarketAccess access, DelayQuery query, StopQuery stops, PaperFiles papers, EventLogService audit, MarketClosing closing) {
         this.jdbc = jdbc;
         this.access = access;
         this.query = query;
         this.stops = stops;
         this.papers = papers;
         this.audit = audit;
+        this.closing = closing;
     }
 
     @Transactional
@@ -65,7 +69,6 @@ public class DelayService {
         amount(c.advancePercent(), 2, new BigDecimal("100"), "L'avance");
         if (c.offerOn() != null) StopService.day(c.offerOn(), "l'offre");
         if (c.notifiedOn() != null) StopService.day(c.notifiedOn(), "la notification du marché");
-        if (c.finishedOn() != null) StopService.day(c.finishedOn(), "la réception provisoire");
         String papersText = StopService.text(c.billPapers(), 1000, "Les pièces du décompte"), note = StopService.text(c.note(), 1000, "La note");
         jdbc.update("""
                 insert into mkt_contract_card (org_id, market_id, start_rule, penalty_rate, penalty_cap, request_days, answer_days, reserve_days, created_by) values (?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -73,11 +76,12 @@ public class DelayService {
                 """, me.getOrgId(), h.id(), c.startRule(), c.penaltyRate(), c.penaltyCap(), c.requestDays(), c.answerDays(), c.reserveDays(), me.getId());
         int done = jdbc.update("""
                 update mkt_contract_card set delay_value = ?, delay_unit = ?, start_rule = ?, penalty_rate = ?, penalty_cap = ?, penalty_amount = ?, request_days = ?, answer_days = ?, reserve_days = ?,
-                       rain_mm = ?, wind_kmh = ?, journal_required = ?, sub_approval = ?, guarantee_percent = ?, guarantee_days = ?, notified_on = ?, finished_on = ?, bill_papers = ?, note = ?, offer_on = ?, advance_percent = ?,
+                       rain_mm = ?, wind_kmh = ?, journal_required = ?, sub_approval = ?, guarantee_percent = ?, guarantee_days = ?, notified_on = ?, bill_papers = ?, note = ?, offer_on = ?, advance_percent = ?,
                        version = version + 1, updated_by = ?, updated_at = now() where org_id = ? and market_id = ? and version = ?
                 """, c.delayValue(), c.delayUnit(), c.startRule(), c.penaltyRate(), c.penaltyCap(), c.penaltyAmount(), c.requestDays(), c.answerDays(), c.reserveDays(), c.rainMm(), c.windKmh(),
-                c.journalRequired(), c.subApproval(), c.guaranteePercent(), c.guaranteeDays(), c.notifiedOn(), c.finishedOn(), papersText, note, c.offerOn(), c.advancePercent(), me.getId(), me.getOrgId(), h.id(), c.version());
+                c.journalRequired(), c.subApproval(), c.guaranteePercent(), c.guaranteeDays(), c.notifiedOn(), papersText, note, c.offerOn(), c.advancePercent(), me.getId(), me.getOrgId(), h.id(), c.version());
         if (done == 0) throw new BusinessRuleException("CARD_CHANGED", "Une autre personne vient de changer cette fiche. Rechargez la page, puis recommencez.");
+        closing.provisional(me, h, c.finishedOn());
         audit.log("CONTRACT_CARD_SAVED", "mkt_market", h.id(), "{}");
     }
 
@@ -121,22 +125,24 @@ public class DelayService {
         audit.log("SERVICE_ORDER_CANCELLED", "mkt_market", h.id(), "{}");
     }
 
-    /** on null: said by mistake. */
+    /** on null: said by mistake, or none = the order was read and accepted as it is. */
     @Transactional
-    public void reserves(AppUser me, UUID marketId, UUID orderId, LocalDate on) {
+    public void reserves(AppUser me, UUID marketId, UUID orderId, LocalDate on, boolean none) {
         Header h = locked(me, marketId);
         if (on != null) StopService.day(on, "la lettre de réserves");
         List<LocalDate> received = jdbc.queryForList("select received_on from mkt_service_order where id = ? and market_id = ? and org_id = ? and cancelled_at is null", LocalDate.class, orderId, h.id(), me.getOrgId());
         if (received.isEmpty()) throw new ResourceNotFoundException("ORDER_NOT_FOUND", "Ordre introuvable, ou déjà annulé.");
         if (on != null && on.isBefore(received.getFirst())) throw new BadRequestException("ORDER_RESERVES", "L'ordre est reçu le " + Words.day(received.getFirst()) + " : les réserves viennent après.");
-        jdbc.update("update mkt_service_order set reserved_on = ?, updated_by = ?, updated_at = now() where id = ? and org_id = ?", on, me.getId(), orderId, me.getOrgId());
+        boolean without = on == null && none;
+        jdbc.update("update mkt_service_order set reserved_on = ?, no_reserve_at = case when ? then now() end, no_reserve_by = ?, updated_by = ?, updated_at = now() where id = ? and org_id = ?",
+                on, without, without ? me.getId() : null, me.getId(), orderId, me.getOrgId());
         audit.log("SERVICE_ORDER_RESERVES", "mkt_market", h.id(), "{}");
     }
 
     /** T95 (LR8): the stamped letter of reserves. The right on the order was checked when the letter was linked. */
     @Transactional
     public void reservedByLetter(AppUser me, UUID orderId, LocalDate on) {
-        jdbc.update("update mkt_service_order set reserved_on = ?, updated_by = ?, updated_at = now() where id = ? and org_id = ? and cancelled_at is null and reserved_on is null", on, me.getId(), orderId, me.getOrgId());
+        jdbc.update("update mkt_service_order set reserved_on = ?, no_reserve_at = null, no_reserve_by = null, updated_by = ?, updated_at = now() where id = ? and org_id = ? and cancelled_at is null and reserved_on is null", on, me.getId(), orderId, me.getOrgId());
     }
 
     /** T95 (LR8): that letter of reserves is cancelled: the reserves are to send again. */

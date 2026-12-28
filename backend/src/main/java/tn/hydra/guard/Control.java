@@ -14,6 +14,7 @@ public enum Control {
     SIGNED_OTHER_NAME(Group.BILL, "Signé au nom d'une autre entreprise", "Le papier n'est ni à votre raison sociale ni au nom d'un de vos groupements.", Mode.WARN),
     BILL_OVER(Group.BILL, "Plus que le marché", "Le cumul d'un article dépasse de beaucoup la quantité du marché.", Mode.REASON, "Dépassement accepté", "%", new BigDecimal("20")),
     BILL_ABOVE_SITE(Group.BILL, "Plus que le chantier", "Le cumul d'un article dépasse de beaucoup ce que le chantier a accepté.", Mode.REASON, "Écart accepté", "%", new BigDecimal("20")),
+    BILL_AFTER_ACCEPTANCE(Group.BILL, "Travaux après la réception", "Un décompte ajoute des travaux alors que sa période finit après la réception provisoire.", Mode.REASON),
 
     SUB_OVER(Group.SUB, "Plus que le contrat", "Le cumul d'une ligne dépasse de beaucoup la quantité du contrat : souvent un zéro de trop.", Mode.REASON, "Dépassement accepté", "%", new BigDecimal("20")),
     SUB_ABOVE_SITE(Group.SUB, "Plus que le chantier", "Le travail d'un sous-traitant dépasse de beaucoup ce que le chantier a accepté.", Mode.REASON, "Écart accepté", "%", new BigDecimal("20")),

@@ -37,6 +37,18 @@ class SiteTestLogicTest {
         assertThat(SiteTestLogic.outside(half, "bar", null, null)).as("no limit written by the company").isNull();
     }
 
+    /** T349 (EC9): the two dates give the age; nobody types it. */
+    @Test
+    void theAgeOfTheSample() {
+        LocalDate poured = LocalDate.of(2026, 3, 21);
+        assertThat(SiteTestLogic.age(poured, LocalDate.of(2026, 4, 2))).isEqualTo(12);
+        assertThat(SiteTestLogic.age(poured, null)).isNull();
+        assertThat(SiteTestLogic.tooYoung(12, 28)).isEqualTo("12 jours au lieu de 28");
+        assertThat(SiteTestLogic.tooYoung(28, 28)).isNull();
+        assertThat(SiteTestLogic.tooYoung(0, 0)).isNull();
+        assertThat(SiteTestLogic.tooYoung(null, 28)).isNull();
+    }
+
     @Test
     void theSameTestWrittenByTwoPeople() {
         BigDecimal q = new BigDecimal("250");

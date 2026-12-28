@@ -4,6 +4,7 @@ import tn.hydra.home.HomeQuery;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * T81: the French words of the morning e-mail. The same words as the home page ({@code home-lines.ts}); {@code NoticeWordsTest}
@@ -62,6 +63,7 @@ final class NoticeWords {
             word("SUB_INVOICE", "Sous-traitant : facture à rattacher", "Sous-traitants : factures à rattacher"),
             word("MARKET_CHECK", "Marché client : quantités à vérifier", "Marchés clients : quantités à vérifier"),
             word("CONTRACT_DELAY", "Délai de marché : la fin approche ou est dépassée", "Délais de marché : la fin approche ou est dépassée"),
+            word("ORDER_RESERVES", "Ordre de service à lire : réserves ou non", "Ordres de service à lire : réserves ou non"),
             word("STOP_TODO", "Arrêt de chantier à faire suivre au client", "Arrêts de chantier à faire suivre au client"),
             word("MONEY_TO_CLAIM", "Argent à réclamer à un client", "Sommes à réclamer aux clients"),
             word("EXTRA_PRICE", "Travail en plus sans prix", "Travaux en plus sans prix"),
@@ -83,17 +85,20 @@ final class NoticeWords {
             word("MONTH", "Mois à clôturer", "Mois à clôturer"),
             word("VOUCHER", "Bon de paiement à compléter", "Bons de paiement à compléter"));
 
+    /** Their last day comes; it has not passed. */
+    private static final Set<String> SOON = Set.of("ORDER_RESERVES");
+
     private NoticeWords() {}
 
     static Line line(HomeQuery.Line l) {
         Word w = WORDS.getOrDefault(l.code(), OTHER);
-        String late = l.late() <= 0 ? "" : l.late() == l.count() ? "en retard" : l.late() + " en retard";
+        String word = SOON.contains(l.code()) ? "à faire vite" : "en retard", late = l.late() <= 0 ? "" : l.late() == l.count() ? word : l.late() + " " + word;
         return new Line(l.count() > 1 ? w.many() : w.one(), l.count(), late);
     }
 
     static String subject(List<HomeQuery.Line> lines) {
         long all = lines.stream().mapToLong(HomeQuery.Line::count).sum();
-        long late = lines.stream().mapToLong(HomeQuery.Line::late).sum();
+        long late = lines.stream().filter(l -> !SOON.contains(l.code())).mapToLong(HomeQuery.Line::late).sum();
         return "HYDRA : " + (all == 1 ? "1 point vous attend" : all + " points vous attendent")
                 + (late == 0 ? "" : late == all ? ", en retard" : ", dont " + late + " en retard");
     }

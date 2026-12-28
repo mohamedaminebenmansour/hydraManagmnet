@@ -34,6 +34,8 @@ type Step = '' | 'file' | 'back' | 'cancel';
           } @else { <p class="hint">Aucune photo.</p> }
           <dl>
             @for (v of t.values; track v.measureId) { <div><dt>{{ v.label }}</dt><dd><strong [class.bad]="v.outside">{{ num(v.value) }} {{ v.unit }}</strong>@if (v.outside) { <small class="bad">Hors limite : {{ v.outside }}</small> }</dd></div> }
+            @if (t.labOn) { <div><dt>Essayé au laboratoire</dt><dd>{{ day(t.labOn) }}, <strong [class.bad]="t.young">à {{ t.age }} jour{{ t.age! > 1 ? 's' : '' }}</strong>@if (t.young) { <small class="bad">Trop tôt : {{ t.young }}</small> }</dd></div> }
+            @else if (t.conform !== null && t.resultDays > 0) { <div><dt>Essayé au laboratoire</dt><dd>Jour pas dit : l'âge de l'échantillon n'est pas connu</dd></div> }
             <div><dt>Article</dt><dd>{{ t.article ?? 'Article retiré du bordereau' }}</dd></div>
             <div><dt>Quantité couverte</dt><dd>{{ t.quantity === null ? 'Tout l\\'article' : num(t.quantity) + ' ' + (t.unit ?? '') }}</dd></div>
             @if (t.place) { <div><dt>Lieu</dt><dd>{{ t.place }}</dd></div> }

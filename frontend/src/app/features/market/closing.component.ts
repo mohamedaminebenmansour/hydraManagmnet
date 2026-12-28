@@ -50,7 +50,7 @@ const STATE: Record<string, { tone: Tone; label: string }> = { DONE: { tone: 'ok
     } @else { <p role="status">Chargement…</p> }
     <hydra-panel title="Dates de réception" kind="window" [(open)]="open">
       <div class="form">
-        <hydra-field label="Réception provisoire" for="cl-first" [optional]="true" help="La date écrite sur le PV, ou la date prévue."><hydra-date-input inputId="cl-first" [value]="first()" (valueChange)="first.set($event ?? '')" /></hydra-field>
+        <hydra-field label="Réception provisoire" for="cl-first" [optional]="true" help="La date écrite sur le PV, ou la date prévue. Elle arrête aussi le délai et la pénalité."><hydra-date-input inputId="cl-first" [value]="first()" (valueChange)="first.set($event ?? '')" /></hydra-field>
         <hydra-field label="Délai de garantie, en mois" for="cl-months" [optional]="true" help="Écrit dans votre marché, entre les deux réceptions."><input #m id="cl-months" class="hy-input" inputmode="numeric" maxlength="3" [value]="months()" (input)="months.set(m.value)" /></hydra-field>
         <hydra-field label="Réception définitive" for="cl-last" [optional]="true"><hydra-date-input inputId="cl-last" [value]="last()" (valueChange)="last.set($event ?? '')" /></hydra-field>
         @if (problem()) { <p class="bad" role="alert">{{ problem() }}</p> }

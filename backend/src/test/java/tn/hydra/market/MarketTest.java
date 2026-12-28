@@ -150,6 +150,26 @@ class MarketTest {
         assertThat(JsonPath.<List<String>>read(ok(get(owner, API + "/" + id)), "$.checks[*].code")).containsExactly("MARKET_ARTICLE", "SITE_NONE");
     }
 
+    /** T349: works added after the acceptance ask a reason; a bill that ends that day, or that adds nothing, does not. */
+    @Test
+    void worksAfterTheAcceptance_askWhy() {
+        String id = market();
+        List<String> keys = JsonPath.read(ok(get(owner, API + "/" + id)), "$.lines[*].key");
+        decompte(id, keys, today.minusDays(20), "400", "4");
+        String point = "$.points[?(@.code == 'BILL_AFTER_ACCEPTANCE')]", asked = "{\"provisionalOn\":\"" + today.minusDays(10) + "\"}";
+        assertThat(JsonPath.<List<Object>>read(ok(post(owner, API + "/" + id + "/decomptes/preview", qty(keys, "50", "0"))), point)).isEmpty();
+        assertThat(put(owner, API + "/" + id + "/closing", asked).statusCode()).isLessThan(300);
+        String preview = ok(post(owner, API + "/" + id + "/decomptes/preview", qty(keys, "50", "0")));
+        assertThat(JsonPath.<List<String>>read(preview, point + ".text")).singleElement().asString().contains("a encore des travaux");
+        assertThat(JsonPath.<List<Object>>read(ok(post(owner, API + "/" + id + "/decomptes/preview", qty(keys, "-5", "0"))), point)).as("works taken back").isEmpty();
+        String did = JsonPath.read(ok(post(owner, API + "/" + id + "/decomptes", dec(keys, today, "50", "0"))), "$.id");
+        HttpResponse<String> refused = post(owner, API + "/decomptes/" + did + "/issue", "{\"version\":0}");
+        assertThat(refused.statusCode()).isEqualTo(409);
+        assertThat(refused.body()).contains("réception provisoire");
+        assertThat(post(owner, API + "/decomptes/" + did + "/issue", "{\"version\":0,\"reason\":\"Travaux de janvier oubliés\"}").statusCode()).isLessThan(300);
+        assertThat(jdbc.queryForObject("select provisional_acceptance_on from mkt_market where id = ?::uuid", LocalDate.class, id)).isEqualTo(today.minusDays(10));
+    }
+
     /** §3: the conducteur prepares but does not issue; another company and a role without the right see nothing. */
     @Test
     void rights() {

@@ -114,7 +114,7 @@ public class DecompteService {
         List<TaxRates.Change> changes = rates.of(me.getOrgId(), h.id());
         Decompte.Figures figures = Decompte.of(h.terms(changes, end), works, previous, repaid);
         BigDecimal market = lines.stream().map(Line::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
-        List<ControlGate.Point> points = gate.points(me.getOrgId(), proofs.of(me, h, lines, period, onSite, figures.net()));
+        List<ControlGate.Point> points = gate.points(me.getOrgId(), proofs.of(me, h, lines, period, onSite, figures.net(), end));
         List<String> warnings = new ArrayList<>();
         for (MarketChecks.Check c : MarketChecks.with(moved.isEmpty() ? List.of() : MarketChecks.of(moved, query.site(me, h), market, figures.worksHt()), MarketChecks.versions(touched))) {
             warnings.addAll("SITE".equals(c.code()) ? ControlGate.withoutSaid(List.of(c.text()), points, Control.BILL_ABOVE_SITE) : List.of(c.text()));
@@ -189,7 +189,7 @@ public class DecompteService {
         if (!p.errors().isEmpty()) throw new BusinessRuleException("MKT_DECOMPTE_INVALID", String.join(" ", p.errors()));
         dateAfterLast(h.id(), end);
         Decompte.Figures f = p.figures();
-        gate.pass(me, "mkt_decompte", id, h.projectId(), proofs.of(me, h, query.lines(me, h), query.quantities(id), query.site(me, h, end), f.net()), reason);
+        gate.pass(me, "mkt_decompte", id, h.projectId(), proofs.of(me, h, query.lines(me, h), query.quantities(id), query.site(me, h, end), f.net(), end), reason);
         // MK11: the bordereau may have changed since the draft; the lines point to the prices just used, before they are frozen.
         writeLines(me, h, id, stored);
         papers.fix(me, owner(h), id, papers.next(me, owner(h), wanted(query.lines(me, h)), end));

@@ -16,6 +16,8 @@ Roles: chef de chantier, conducteur, ingénieur, métreur, QA and chef de projet
 - **EC6 — Given back with a reason.** The author reads why on the home page, corrects the same record, adds a better photo in the same form, and it is checked again.
 - **EC7 — Who checks is not checked.** Noted by a person who may write the reports, it is a report at once. A company may also ask for no second person.
 - **EC8 — Nothing is erased.** Cancelled with a reason, by the author or who checks. When the report is cancelled in « Essais de qualité », the test shows it. Two people on the same test: the second reads that it has changed.
+- **EC9 — The age is calculated** (T349, D355). For a test with days before its result, « Échantillon pris le » and « Essayé au laboratoire le » give the age. « Conforme » on a sample tested before those days asks the same confirmation and note as EC2. The day of the laboratory is optional;
+  without it the page says that the age is not known. The report keeps the day and the age.
 
 ## 3. What a company can change
 | Setting | First day | Where |
@@ -32,6 +34,7 @@ Roles: chef de chantier, conducteur, ingénieur, métreur, QA and chef de projet
 |---|---|
 | Back | `quality/site/`: `SiteTestLogic` (pure), `SiteTestQuery`, `SiteTestService`, `SiteTestSettings`, `SiteTestHome`, `SiteTestController` `/api/site-tests`; `QualityTests.insert` writes the report |
 | Front | `features/market/site-test/`: page `/essais-chantier` (`?essai=`, `?nouveau=<chantier>&jour=`), button on the page of a day |
+| Column (V202) | `site_test.lab_on`; the age is never stored (`SiteTestLogic.age`, `tooYoung`) |
 | Tables (V135) | `site_test_setting`, `site_test_rule`, `site_test_measure`, `site_test`, `site_test_value`, `site_test_file` |
 | Rights | read and note `TEST_NOTE` on the chantier; check `QUALITY_WRITE`, `FIELD_CHECK` or `MARKET_WRITE` |
 | Tests | `quality/site/*Test`, `site-test.spec.ts` |
