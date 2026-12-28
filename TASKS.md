@@ -275,7 +275,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T331 | Small gaps of the real workflow (`docs/product/ROAD-9.md`) | — | todo | — | T12 |
 | T332 | Approving a document waits for a file being uploaded on it: `DocumentService.update` takes `DocumentRepository.lock` (`docs/product/ROAD-9.md`) | — | todo | — | T302 |
 | T333 | **A number typed with a comma is never ten times too big**: value of the contract, sizes of an ouvrage, pieces of a cash count, days between two counts | claude account2 | done | `fix/contract-amount` |  |
-| T334 | **Nobody who left.** A new step never goes to a closed account; a person who is there comes first (`docs/product/ROAD-10.md`, step 1) | claude | todo | `fix/road-10-a` |  |
+| T334 | **Nobody who left.** A new step never goes to a closed account; a person who is there comes first (`docs/product/ROAD-10.md`, step 1) | claude | done | `fix/road-10-a` |  |
 | T335 | **True words on a site request**: « Commande à valider », « Commandé », « Livré »; « Terminée » only when it is (`docs/product/ROAD-10.md`, step 2) | claude | todo | `fix/road-10-a` |  |
 | T336 | **« Confier à… »** on a ticket, the person on the phone list, the open work of a person who leaves (`docs/product/ROAD-10.md`, step 3) | claude | todo | `fix/road-10-a` |  |
 | T337 | **Fewer wrong doors**: « Lancer un processus » removed, its empty requests closed, two types leave the choice of a new ticket (`docs/product/ROAD-10.md`, step 4) | claude | todo | `fix/road-10-a` |  |
