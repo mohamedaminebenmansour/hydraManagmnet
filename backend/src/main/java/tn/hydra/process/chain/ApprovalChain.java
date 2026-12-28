@@ -39,7 +39,7 @@ public final class ApprovalChain {
 
     public record Passed(Step step, String why) {}
 
-    /** opens null: nobody else is asked. note: why this step waits, or why the request ends here. toOwner: nobody else can take the last visa. */
+    /** opens null: nobody else is asked. note: why this step waits, or why the request ends here. toOwner: nobody else can take this step. */
     public record Next(List<Passed> passed, Step opens, String note, boolean toOwner) {}
 
     /** The first step of a request, or the one after {@code given}. {@code given} null after a step that is not a visa. */
@@ -50,7 +50,12 @@ public final class ApprovalChain {
         List<Passed> passed = new ArrayList<>();
         for (int i = 0; i < rest.size(); i++) {
             Step s = rest.get(i);
-            if (!s.visa()) return new Next(passed, s, note[0], false);
+            if (!s.visa()) {
+                // T334: « le travail est fait » is passed over like a level nobody holds, but only when a visa still comes after it: something is always checked.
+                boolean checkedLater = rest.subList(i + 1, rest.size()).stream().anyMatch(Step::visa);
+                if ("SERVICE".equals(s.key()) && checkedLater && !who.apply(s).anyone()) { passed.add(nobody(s)); continue; }
+                return act(passed, s, note[0], who);
+            }
             if (settled) continue;                                        // the decision is taken: the levels above are not asked, and nothing is written for them
             Holders h = who.apply(s);
             boolean last = rest.subList(i + 1, rest.size()).stream().noneMatch(Step::visa);
@@ -61,9 +66,17 @@ public final class ApprovalChain {
                         : "Personne n'a le rôle « " + s.roleLabel() + " » sur ce chantier") + " : le gérant décide.";
                 return new Next(passed, s, join(note[0], why), !owner);
             }
-            passed.add(new Passed(s, h.anyone() ? "Passé : c'est la personne qui demande." : "Passé : personne n'a le rôle « " + s.roleLabel() + " » sur ce chantier."));
+            passed.add(h.anyone() ? new Passed(s, "Passé : c'est la personne qui demande.") : nobody(s));
         }
         return new Next(passed, null, note[0], false);
+    }
+
+    private static Passed nobody(Step s) { return new Passed(s, "Passé : personne n'a le rôle « " + s.roleLabel() + " » sur ce chantier."); }
+
+    /** A step that must be done (T334): nobody of this role is there any more, so the gérant has it, and it is written. */
+    private static Next act(List<Passed> passed, Step s, String note, Function<Step, Holders> who) {
+        if (s.role() == null || s.role().isBlank() || "OWNER".equals(s.role()) || who.apply(s).anyone()) return new Next(passed, s, note, false);
+        return new Next(passed, s, join(note, "Personne n'a le rôle « " + s.roleLabel() + " » sur ce chantier : le gérant décide."), true);
     }
 
     private static boolean settled(Way way, List<Step> rest, Given given, boolean first, Facts facts, String[] note) {
