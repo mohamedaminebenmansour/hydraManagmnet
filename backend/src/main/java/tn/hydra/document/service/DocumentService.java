@@ -37,6 +37,7 @@ import tn.hydra.exception.ResourceNotFoundException;
 import tn.hydra.security.FolderAccessService;
 import tn.hydra.security.FolderAccessService.FolderAction;
 import tn.hydra.ticket.Ticket;
+import tn.hydra.ticket.TicketAccess;
 import tn.hydra.ticket.TicketRepository;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
@@ -217,7 +218,7 @@ public class DocumentService {
         doc.setDescription(description);
         doc.setDocType(docType);
         doc.setStatus(status);
-        doc.setTicket(loadTicket(ticketId, me.getOrgId()));
+        doc.setTicket(loadTicket(ticketId, me));
         applyTags(doc, tagNames, me);
 
         DocumentRevision rev = new DocumentRevision();
@@ -281,7 +282,7 @@ public class DocumentService {
         doc.setDescription(req.description());
         doc.setDocType(req.docType());
         doc.setStatus(DocStatus.DRAFT);
-        doc.setTicket(loadTicket(req.ticketId(), me.getOrgId()));
+        doc.setTicket(loadTicket(req.ticketId(), me));
         applyTags(doc, req.tagNames(), me);
 
         documents.save(doc);
@@ -391,7 +392,7 @@ public class DocumentService {
         if (req.description() != null) doc.setDescription(req.description());
         if (req.docType() != null) doc.setDocType(req.docType());
         if (req.status() != null) doc.setStatus(req.status());
-        if (req.ticketId() != null) doc.setTicket(loadTicket(req.ticketId(), me.getOrgId()));
+        if (req.ticketId() != null && (doc.getTicket() == null || !req.ticketId().equals(doc.getTicket().getId()))) doc.setTicket(loadTicket(req.ticketId(), me));
         if (req.tagNames() != null) applyTags(doc, req.tagNames(), me);
 
         documents.save(doc);
@@ -407,7 +408,7 @@ public class DocumentService {
         Document doc = documents.findByIdAndOrgId(id, me.getOrgId())
                 .orElseThrow(() -> new ResourceNotFoundException("DOCUMENT_NOT_FOUND", "Document introuvable"));
         assertMayChange(auth, me, doc, null);
-        doc.setTicket(loadTicket(req.ticketId(), me.getOrgId())); // null ticketId => unlink
+        doc.setTicket(loadTicket(req.ticketId(), me)); // null ticketId => unlink
         documents.save(doc);
         audit.log("DOCUMENT_TICKET_LINKED", "document", doc.getId(),
                 "{\"ticketId\":" + (req.ticketId() == null ? "null" : "\"" + req.ticketId() + "\"") + "}");
@@ -482,9 +483,8 @@ public class DocumentService {
         if (status == DocStatus.ARCHIVED) folderAccess.assertAccess(me.getId(), folder, FolderAction.DELETE);
     }
 
-    private Ticket loadTicket(UUID ticketId, UUID orgId) {
-        if (ticketId == null) return null;
-        return ticketRepo.findByIdAndOrgId(ticketId, orgId)
+    private Ticket loadTicket(UUID ticketId, AppUser me) {
+        return ticketId == null ? null : ticketRepo.findByIdAndOrgId(ticketId, me.getOrgId()).filter(t -> new TicketAccess(jdbc).canOpen(me, ticketId))
                 .orElseThrow(() -> new ResourceNotFoundException("TICKET_NOT_FOUND", "Ticket introuvable"));
     }
 

@@ -68,6 +68,28 @@ class DocumentRightsTest extends ServerTest {
         assertThat(put(conductor, "/api/documents/" + plan, "{\"status\":\"DRAFT\"}").statusCode()).as("take a visa back").isEqualTo(403);
     }
 
+    /** A paper and a ticket are linked by a person who may open both, from either side. */
+    @Test
+    void aPaperAndATicketAreLinkedOnlyByWhoOpensBoth() {
+        UUID plan = paper(PLANS), invoice = paper(FINANCE);
+        UUID secret = id("insert into ticket (org_id, title, project_id, assigned_to, created_by, status, type, category, is_private) values (?, 'Privé', ?, ?, ?, 'OPEN', 'TACHE', 'AUTRE', true) returning id", org, site, gerant, gerant);
+        UUID open = id("insert into ticket (org_id, title, project_id, created_by, status, type, category) values (?, 'Fuite', ?, ?, 'OPEN', 'PROBLEME', 'AUTRE') returning id", org, site, gerant);
+        String conductor = member("CONDUCTEUR", site), link = "/api/documents/" + plan + "/link-ticket";
+        assertThat(post(conductor, link, "{\"ticketId\":\"" + secret + "\"}").statusCode()).isEqualTo(404);
+        assertThat(put(conductor, "/api/documents/" + plan, "{\"ticketId\":\"" + secret + "\"}").statusCode()).isEqualTo(404);
+        assertThat(jdbc.queryForObject("select ticket_id from document where id = ?", UUID.class, plan)).isNull();
+        ok(post(conductor, link, "{\"ticketId\":\"" + open + "\"}"));
+
+        String ticket = "{\"title\":\"Fuite au PK 2\",\"projectId\":\"" + site + "\",\"type\":\"PROBLEME\",\"category\":\"AUTRE\",\"documentId\":\"";
+        assertThat(post(conductor, "/api/tickets", ticket + invoice + "\"}").statusCode()).isEqualTo(404);
+        String made = at(post(conductor, "/api/tickets", ticket + plan + "\"}"), "$.id");
+        assertThat(put(conductor, "/api/tickets/" + made, "{\"documentId\":\"" + invoice + "\"}").statusCode()).isEqualTo(404);
+
+        // a paper already linked by somebody else can still be renamed, with its link sent back unchanged
+        ok(post(signIn(gerant), link, "{\"ticketId\":\"" + secret + "\"}"));
+        ok(put(conductor, "/api/documents/" + plan, "{\"title\":\"Plan 3\",\"ticketId\":\"" + secret + "\"}"));
+    }
+
     @Test
     void theServerChoosesTheTypeOfTheFile_andTheNameOfTheRevisionIsSimple() {
         UUID paper = paper(SITE);

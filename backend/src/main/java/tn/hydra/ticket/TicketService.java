@@ -11,6 +11,7 @@ import tn.hydra.event.DomainEventService;
 import tn.hydra.event.EventType;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.exception.ResourceNotFoundException;
+import tn.hydra.security.FolderAccessService;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 
@@ -27,14 +28,17 @@ public class TicketService {
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
     private final EventLogService audit;
+    private final TicketAccess access;
 
     public TicketService(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit) {
-        this.jdbc = jdbc; this.users = users; this.audit = audit;
+        this.jdbc = jdbc; this.users = users; this.audit = audit; this.access = new TicketAccess(jdbc);
     }
 
     /** Field-injected so the 3-arg constructor (used by the mock TicketServiceTest) stays unchanged. */
     @Autowired(required = false)
     private DomainEventService domainEvents;
+    @Autowired(required = false)
+    private FolderAccessService folders;
 
     // ══════════════════ RESPONSE SHAPE ══════════════════
 
@@ -261,6 +265,7 @@ public class TicketService {
 
         if (ouvrageId != null) requireOuvrageInProject(me, ouvrageId, projectId);
         if (responsiblePartyId != null) requirePartyInOrg(me, responsiblePartyId);
+        requireReadableDocument(auth, documentId);
 
         // due date: if missing and the type has a default delay, today + default days
         LocalDate due = dueAt;
@@ -297,11 +302,15 @@ public class TicketService {
                                  LocalDate startAt, LocalDate dueAt, UUID documentId) {
         AppUser me = users.findByEmail(auth.getName()).orElseThrow();
         Map<String, Object> current = requireTicket(me, id);
+        requireCreatorOwnerOrManager(me, current);
 
         if (title != null && isBlank(title))
             throw new BusinessRuleException("REQUIRED_FIELDS", "Le titre est obligatoire");
-        if (projectId != null && !projectId.equals(current.get("project_id")))
+        if (projectId != null && !projectId.equals(current.get("project_id"))) {
             requireProject(me, projectId, false);
+            requireProjectAccess(me, projectId);
+        }
+        requireReadableDocument(auth, documentId);
         if (assignedToId != null && !assignedToId.equals(current.get("assigned_to")))
             requireUserInOrg(me, assignedToId);
         if (priority != null && !PRIORITIES.contains(priority))
@@ -842,22 +851,7 @@ public class TicketService {
      * Used by {@link #get}, {@link #requireReadAccess} and indirectly by
      * {@link #readVisibilityFragment} for list/search/summary.
      */
-    boolean canRead(AppUser me, Map<String, Object> t) {
-        if (Boolean.TRUE.equals(me.getIsOwner())) return true;
-        if (me.getId().equals(t.get("created_by"))) return true;
-        if (me.getId().equals(t.get("assigned_to"))) return true;
-        String type = (String) t.get("type");
-        UUID projectId = (UUID) t.get("project_id");
-        boolean isPrivate = Boolean.TRUE.equals(t.get("is_private"));
-        // restricted TACHE (private OR no project): only creator/assignee/owner — already checked → false
-        if ("TACHE".equals(type) && (isPrivate || projectId == null)) return false;
-        // non-TACHE without project = org-wide (today's rule)
-        if (projectId == null) return true;
-        Integer cnt = jdbc.queryForObject(
-                "select case when hydra_sees_project(?, ?, 'TICKET_READ') then 1 else 0 end",
-                Integer.class, projectId, me.getId());
-        return cnt != null && cnt > 0;
-    }
+    boolean canRead(AppUser me, Map<String, Object> t) { return access.canRead(me, t); }
 
     /**
      * Central visibility SQL fragment (A4). Encodes the same predicate as
@@ -885,13 +879,14 @@ public class TicketService {
 
     /** Reusable project-access check: owner or project_member. Package-private so TicketPhotoService can call it. */
     void requireProjectAccess(AppUser me, UUID projectId) {
-        if (Boolean.TRUE.equals(me.getIsOwner())) return;
-        if (projectId == null) return;
-        Integer cnt = jdbc.queryForObject(
-                "select case when hydra_sees_project(?, ?, 'TICKET_READ') then 1 else 0 end",
-                Integer.class, projectId, me.getId());
-        if (cnt == null || cnt == 0)
+        if (projectId != null && !access.seesChantier(me, projectId))
             throw new AccessDeniedException("Accès non autorisé à ce projet");
+    }
+
+    /** A paper is attached to a ticket only by somebody who may open it. */
+    private void requireReadableDocument(Authentication auth, UUID documentId) {
+        if (documentId != null && (folders == null || !folders.canReadDocument(auth, documentId)))
+            throw new ResourceNotFoundException("DOCUMENT_NOT_FOUND", "Document introuvable");
     }
 
     /** Reusable read-access check (A4): throws AccessDeniedException when not readable. */
