@@ -48,7 +48,7 @@ The idea of the owner is **right, with three corrections**.
 | 27 | A payment refused: « wrong amount » | office | – | same one | It comes back to who asked. Never a ticket | (t) works |
 | 28 | A cash box with 40 TND missing | both | – | – | A count with a reason, kept in the audit | own page (not played) |
 
-**16 are alone or first a ticket or a task, 13 need a yes, 3 need neither; three of them are both.** No case needs a third kind of object.
+**Count: 10 tickets, 12 workflows, 2 both, 3 neither, 1 later (no rule exists yet).** No case needs a third kind of object.
 
 ## B. What each type becomes
 See [2-tickets.md §E](2-tickets.md). In short: **keep** Problème, Réserve and Tâche; **remove from the choice** Demande and Visa de document. Three doors stay:
@@ -83,7 +83,7 @@ Today nothing links them: a ticket cannot name an order, and an order cannot nam
 | Delivery, invoice | Ticket | « Signaler un problème » on the paper | « Problème ouvert, chez … » | « Sur : livraison du … » |
 | Circuit | Ticket | **Never by itself.** A refusal goes back to who asked, with its reason | — | — |
 
-Two rules: **the ticket never waits for the yes** (someone can put a barrier now), and **the yes never closes the ticket** (the money is given, the leak still runs). The page `« À écouter »` already does « Créer un problème » and « Créer une demande » from a voice and says which: copy it.
+Two rules: **the ticket never waits for the yes** (someone can put a barrier now), and **the yes never closes the ticket** (the money is given, the leak still runs). The page « À écouter » already does « Créer un problème » and « Créer une demande » from a voice and says which: copy it.
 
 ## E. What the company changes alone
 
@@ -106,29 +106,29 @@ flowchart TD
     A([I am on site or in the office]) --> Q{What happens?}
     Q -->|Something is wrong| P[Problème]
     Q -->|Something to do| T[Tâche]
-    Q -->|I need, I pay, I sign| Y[Request, order, payment, letter]
+    Q -->|"I need, I pay, I sign"| Y["Request, order, payment, letter"]
 
     P --> ONE[ONE person has it]
     T --> ONE
-    ONE --> D[Done, with a photo if it is a repair]
+    ONE --> D["Done, with a photo if it is a repair"]
     D -->|réserve| C[A second person checks]
     D --> END([Closed])
     C --> END
 
-    Y --> S1[First yes] --> S2[Second yes, if the amount is big] --> OK([Accepted])
-    S1 -->|no, with a reason| BACK[Back to who asked]
-    S2 -->|no, with a reason| BACK
+    Y --> S1[First yes] --> S2["Second yes, if the amount is big"] --> OK([Accepted])
+    S1 -->|"no, with a reason"| BACK[Back to who asked]
+    S2 -->|"no, with a reason"| BACK
     BACK --> Y
 
-    P -. « Il faut acheter » .-> Y
-    OK -. tells the ticket .-> P
+    P -. "Il faut acheter" .-> Y
+    OK -. "tells the ticket" .-> P
 
-    ONE --> N((Notice: « C'est à vous »))
+    ONE --> N(("Notice: C'est à vous"))
     S1 --> N
-    OK --> M((Notice: « Votre demande a une réponse »))
+    OK --> M(("Notice: Votre demande a une réponse"))
     BACK --> M
 
-    END --> H[(Historique: who, what, when)]
+    END --> H[("Historique: who, what, when")]
     OK --> H
 ```
 
@@ -148,7 +148,7 @@ For a new employee, in four lines:
 | Workflow architect | The engine is good and one. The screens around it lie a little: « Terminée » too early (P1), « Étape 1 / 1 » (P4), an empty request that cannot end (P9) |
 | Internal auditor | Everything is written and almost nothing is readable in the journal (J1) |
 | Spring Boot and database architect | Do not build a new « universal object ». One link table (ticket ↔ paper) and one notice from the step repair most of this review |
-| Security | The answers for the owner are given apart, not in this public folder |
+| Security | Notices and e-mails hold no name and no amount. Right, because a telephone lies on a table |
 
 **Where they disagree**
 - *Demande*: the site manager would keep it (« easy »); the workflow architect removes it (« it goes nowhere »). We remove it from the choice, and « J'ai besoin de… » takes « Autre chose ».
