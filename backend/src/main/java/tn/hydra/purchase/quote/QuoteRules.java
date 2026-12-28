@@ -1,6 +1,6 @@
 package tn.hydra.purchase.quote;
 
-import tn.hydra.common.WordMatch;
+import tn.hydra.stock.ItemUnit;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -64,7 +64,7 @@ final class QuoteRules {
 
     /** « M³ », « m3 » and « m 3 » are one unit. Two words are never said to be the same unit: a person gives the factor once. */
     static String unitKey(String unit) {
-        return unit == null ? "" : WordMatch.plain(unit.replace('²', '2').replace('³', '3')).replaceAll("[\\s.]+", "");
+        return ItemUnit.key(unit);
     }
 
     private static boolean far(BigDecimal a, BigDecimal b, BigDecimal slack) { return a.subtract(b).abs().compareTo(slack) > 0; }

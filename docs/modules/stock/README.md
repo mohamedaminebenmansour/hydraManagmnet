@@ -22,6 +22,7 @@ Not laid on 31/12 for the accountant (T145): `non-pose.md`. Where the material i
 - `stock_move` is append-only: a mistake is corrected by a reversal, never by an edit. The move of a delivery goes back only with its delivery (`MoveByHand`, D248).
 - What leaves a place waits its turn (`requireNonNegative` locks the place, D349): never add up the stock and write outside it.
 - An exit is written by the exit form, with its article and who took it; a move is taken back once (`reverses_id`).
+- An article is counted in its own unit everywhere (`ItemUnit`, T297): a move, an order or a delivery in another unit is refused, never converted by guess.
 - A delivery needs a stock location on the chantier.
 
 - One material has one article: `identity_key` is unique among active articles. A missing characteristic is « à compléter », never taken as equal (CA1, CA2).

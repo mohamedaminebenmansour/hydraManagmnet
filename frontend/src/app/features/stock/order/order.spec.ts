@@ -5,7 +5,7 @@ import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { BcFormComponent } from '../bc-form.component';
-import { KnownPrice, priceNote, totalOf } from './order-line';
+import { KnownPrice, priceNote, totalOf, unitNote } from './order-line';
 
 const known: KnownPrice = { itemId: 'i1', uom: 'm3', price: 40, document: 'BC-2026-0031', day: '2026-11-02', sameDay: false };
 const plain = (s: string | null | undefined) => (s ?? '').replace(/\s/g, ' ');
@@ -23,6 +23,13 @@ describe('T37 A9: the other price of a supplier', () => {
     expect(priceNote('i1', 'm3', 40, [known])).toBeNull();
     expect(priceNote('i1', 'sac', 44, [known])).toBeNull();
     expect(priceNote('i2', 'm3', 44, [known])).toBeNull();
+  });
+
+  it('says the unit of the article when another one is written (T297)', () => {
+    expect(unitNote('ml', 'barre')).toBe('Cet article se compte en ml : écrivez la quantité en ml.');
+    for (const same of ['ML', ' ml ', '']) expect(unitNote('ml', same)).toBe('');
+    expect(unitNote('m3', 'M³')).toBe('');
+    expect(unitNote(undefined, 'sac')).toBe('');
   });
 
   it('is proposed, not a warning, while no price is typed', () => {

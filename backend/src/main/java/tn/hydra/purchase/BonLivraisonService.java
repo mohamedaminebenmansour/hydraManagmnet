@@ -335,7 +335,7 @@ public class BonLivraisonService {
             }
             line.setQtyReceived(req.qtyReceived());
         }
-        if (req.uom() != null && !req.uom().isBlank()) line.setUom(req.uom());
+        if (req.uom() != null && !req.uom().isBlank()) line.setUom(tn.hydra.stock.ItemUnit.of(items.findByIdAndOrgId(line.getItemId(), me.getOrgId()).orElseThrow(), req.uom()));
         if (line.getBcLineId() != null) DeliveryRules.sameArticle(jdbc, me.getOrgId(), line.getBcLineId(), line.getItemId(), line.getUom());
         if (req.notes() != null) line.setNotes(req.notes().isBlank() ? null : req.notes());
         line.setUpdatedAt(Instant.now());
@@ -658,7 +658,7 @@ public class BonLivraisonService {
         if (req.qtyReceived() == null || req.qtyReceived().compareTo(BigDecimal.ZERO) <= 0) {
             throw new BadRequestException("BL_LINE_QTY_INVALID", "qtyReceived doit être > 0");
         }
-        String uom = req.uom() != null && !req.uom().isBlank() ? req.uom() : item.getUom();
+        String uom = tn.hydra.stock.ItemUnit.of(item, req.uom());
 
         // If bcLineId provided, validate it belongs to the BL's BC + hard cap
         if (req.bcLineId() != null) {
