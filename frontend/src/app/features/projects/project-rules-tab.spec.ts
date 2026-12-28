@@ -42,4 +42,22 @@ describe('Rules of a chantier (T301)', () => {
     expect(rows()[1].textContent).toContain('Activée (règle de l\'entreprise)');
     expect(input(1).disabled).toBeFalse();
   });
+
+  it('shows the gérant a name that no longer counts, and confirms it (D351)', async () => {
+    TestBed.configureTestingModule({ providers: [provideZoneChangeDetection(), provideHttpClient(), provideHttpClientTesting(),
+      { provide: MessageService, useValue: { add: () => undefined } }, { provide: AuthService, useValue: { me: () => ({ isOwner: true }), can: () => true } }] });
+    const http = TestBed.inject(HttpTestingController);
+    const f = TestBed.createComponent(ProjectRulesTabComponent);
+    f.componentRef.setInput('projectId', 'p1');
+    f.detectChanges();
+    http.expectOne('/api/projects/p1/process-roles-needed').flush([{ roleCode: 'OWNER', currentAssignee: null, candidates: [],
+      toConfirm: { userId: 'u1', userName: 'Personne A', substituteUserId: null, substituteUserName: null } }]);
+    http.match(() => true).forEach(r => r.flush([]));
+    f.detectChanges(); await f.whenStable(); f.detectChanges();
+    const box = f.nativeElement.querySelector('.to-confirm') as HTMLElement;
+    expect(box.textContent).toContain('Gérant : personne à confirmer');
+    expect(box.textContent).toContain('Personne A');
+    box.querySelector<HTMLButtonElement>('button')!.click();
+    expect(http.expectOne(r => r.method === 'PUT').request.body).toEqual({ items: [{ roleCode: 'OWNER', userId: 'u1', substituteUserId: null }] });
+  });
 });

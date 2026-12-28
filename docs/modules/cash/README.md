@@ -34,6 +34,7 @@ Money of the company: bank accounts and cash boxes, payments, bank statement mat
 - Two payments are the same one by their delivery number, not by their amount; numbers are compared only by `hydra_bl_key` (BL3, BL4); also on cash tickets and bank lines (BL7–BL9).
 - What looks like a mistake in a payment (same payment, cheque number used twice, too much cash) is found by `cash/operation/PayChecks` and decided by the company in « Contrôles » (D249). Never a warning written in the preview.
 - What a payment pays is decided in one place, the view `payment_source` (V101, D191); a missing document warns and never blocks; a reason is not a document (PS2, PS5, PS7).
+- A payment leaves with its own approval: same amount, person and chantier, once (D351, `movement/ApprovalOfPayment`).
 - A draft that pays an invoice stays money out (D350, `AllocationService.refuseIfPaysInvoice`).
 - A request of money from a chantier (`cash/request/`, T130) moves nothing: the answer is an ordinary transfer (DA2, DA3, `demande-argent.md`).
 - Copy the layout of `cash/bank/`. `CashService` is a door: no rule in it, one-line calls to `cash/movement/` only.

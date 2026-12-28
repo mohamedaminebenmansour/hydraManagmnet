@@ -200,7 +200,7 @@ public class StepApproval {
                 // Inactive users are excluded from both sides (join app_user
                 // is_active = true) so a deactivated approver neither blocks nor counts.
                 List<UUID> required = jdbc.queryForList("""
-                        select pra.user_id from project_role_assignee pra
+                        select pra.user_id from project_role_named pra
                         join app_user u on u.id = pra.user_id and u.is_active = true
                         where pra.project_id = ? and upper(pra.role_code) = upper(?)
                         union
@@ -217,7 +217,7 @@ public class StepApproval {
                             where psa.step_instance_id = ?
                               and psa.org_id = ?
                               and psa.user_id in (
-                                  select pra.user_id from project_role_assignee pra
+                                  select pra.user_id from project_role_named pra
                                   join app_user u on u.id = pra.user_id and u.is_active = true
                                   where pra.project_id = ? and upper(pra.role_code) = upper(?)
                                   union
@@ -291,7 +291,7 @@ public class StepApproval {
                     Integer.class, assigneeUserId);
             if (absentOrInactive != null && absentOrInactive > 0) {
                 Integer subMatch = jdbc.queryForObject(
-                        "select count(*) from project_role_assignee where project_id = ? and upper(role_code) = upper(?) and substitute_user_id = ?",
+                        "select count(*) from project_role_named where project_id = ? and upper(role_code) = upper(?) and substitute_user_id = ?",
                         Integer.class, projectId, assigneeRole, me.getId());
                 if (subMatch != null && subMatch > 0) {
                     String mainName = jdbc.queryForObject(

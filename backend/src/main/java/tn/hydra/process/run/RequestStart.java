@@ -32,6 +32,8 @@ import static tn.hydra.process.template.ProcessText.jsonEscape;
 @Service
 public class RequestStart {
 
+    private static final java.util.Set<String> CHOSEN_BY_HYDRA = java.util.Set.of("CASH_PAYMENT", "PURCHASE_ORDER", "SITE_REQUEST");
+
     private final JdbcTemplate jdbc;
     private final EventLogService audit;
     private final ApprovalRuleService approvalRuleService;
@@ -65,6 +67,18 @@ public class RequestStart {
         UUID orgId = me.getOrgId();
         if (orgId == null) throw new IllegalStateException("User has no org");
 
+        // D351: a payment, an order and a request of the chantier find their circuit alone, from their amount and the rules of the company.
+        // Only a signalement of this chantier has a circuit that a person chooses.
+        if (!"TICKET".equals(cmd.subjectType()) || CHOSEN_BY_HYDRA.contains(subjectOf(cmd.templateKey(), orgId))) {
+            throw new BusinessRuleException("CIRCUIT_CHOSEN_BY_HYDRA",
+                    "HYDRA choisit elle-même qui valide un paiement, une commande ou une demande du chantier : envoyez-les depuis leur page.");
+        }
+        processAccess.requireProjectAccess(me, cmd.projectId());
+        if (!Boolean.TRUE.equals(jdbc.queryForObject("select exists (select 1 from ticket where id = ? and org_id = ? and project_id = ?)", Boolean.class,
+                cmd.subjectId(), orgId, cmd.projectId()))) {
+            throw new ResourceNotFoundException("TICKET_NOT_FOUND", "Signalement introuvable sur ce chantier");
+        }
+
         // Resolve active template by key — prefer org-scoped, fall back to system.
         // Then delegate to startByTemplateId so the enablement / RUNNING / insert
         // logic lives in exactly one place (no duplication).
@@ -83,6 +97,11 @@ public class RequestStart {
         }
         UUID templateId = (UUID) tmplRows.get(0).get("id");
         return startByTemplateId(auth, cmd.projectId(), templateId, cmd.subjectType(), cmd.subjectId());
+    }
+
+    private String subjectOf(String templateKey, UUID orgId) {
+        return jdbc.queryForList("select coalesce(subject_type, '') from process_template where key = ? and (org_id = ? or org_id is null) order by org_id nulls last limit 1",
+                String.class, templateKey, orgId).stream().findFirst().orElse("");
     }
 
     /**

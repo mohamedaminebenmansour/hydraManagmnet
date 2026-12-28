@@ -33,7 +33,7 @@ public class StepAssignee {
      * doesn't need to be a project_member to act on the project).
      *
      * V27 (TASK 1) — resolution order:
-     *   1) project_role_assignee table (per-project explicit mapping);
+     *   1) project_role_named table (per-project explicit mapping);
      *      the mapping user is re-checked: still active; for non-OWNER roles
      *      still project_member (or, for OWNER role, may be org owner).
      *      If the mapping is stale, we fall through to the legacy path so the
@@ -53,7 +53,7 @@ public class StepAssignee {
                        pm.user_id as pm_user_id,
                        pra.substitute_user_id, su.is_active as substitute_active,
                        su.absent_until as substitute_absent_until
-                from project_role_assignee pra
+                from project_role_named pra
                 join app_user u on u.id = pra.user_id
                 left join app_user su on su.id = pra.substitute_user_id
                 left join project_member pm on pm.project_id = pra.project_id

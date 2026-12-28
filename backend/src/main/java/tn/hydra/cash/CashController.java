@@ -112,7 +112,7 @@ public class CashController {
     /**
      * POST /api/cash/movements — create a DRAFT movement.
      * Body: { movementType, amount, movementDate, fromPotId, toPotId,
-     *         projectId?, partyId?, label?, note?, processInstanceId? }
+     *         projectId?, partyId?, label?, note? }
      */
     @PostMapping("/movements")
     @PreAuthorize("hasAuthority('PERM_CASH_DRAFT')")
@@ -157,7 +157,7 @@ public class CashController {
 
     /**
      * PUT /api/cash/movements/{id} — update DRAFT only.
-     * Body: same as create minus processInstanceId.
+     * Body: same as create.
      */
     @PutMapping("/movements/{id}")
     @PreAuthorize("hasAuthority('PERM_CASH_DRAFT')")

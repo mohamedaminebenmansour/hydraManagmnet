@@ -76,7 +76,7 @@ public class MyTasks {
                         and hydra_holds_role(pi.project_id, ?, psi.assignee_role))
                     or (psi.assignee_user_id is not null                    -- substitute path
                         and exists (
-                            select 1 from project_role_assignee pra
+                            select 1 from project_role_named pra
                             where pra.project_id = pi.project_id
                               and upper(pra.role_code) = upper(psi.assignee_role)
                               and pra.substitute_user_id = ?
@@ -124,7 +124,7 @@ public class MyTasks {
                         && t.assigneeName() != null) {
                     Integer subMatch = jdbc.queryForObject(
                             """
-                            select count(*) from project_role_assignee pra
+                            select count(*) from project_role_named pra
                             join app_user au on au.id = pra.user_id
                             where pra.project_id = ? and upper(pra.role_code) = upper(?)
                               and pra.substitute_user_id = ? and pra.user_id = ?

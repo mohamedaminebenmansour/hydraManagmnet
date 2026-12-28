@@ -9,6 +9,14 @@
     } @else if (roles().length === 0) {
       <p class="empty">Aucun rôle défini pour ce chantier.</p>
     } @else {
+      @for (r of toConfirm(); track r.roleCode) {
+        <hydra-alert class="to-confirm" tone="wait" [title]="roleLabel(r.roleCode) + ' : personne à confirmer'" [text]="confirmText(r)">
+          <div class="confirm-actions">
+            <hydra-button label="Confirmer" icon="approve" kind="main" [busy]="savingRoles()" (press)="confirmName(r)" />
+            <hydra-button label="Retirer" icon="close" kind="quiet" (press)="removeName(r)" />
+          </div>
+        </hydra-alert>
+      }
       <table class="rt">
         <thead><tr><th>Rôle</th><th>Personne</th><th>Remplaçant</th></tr></thead>
         <tbody>

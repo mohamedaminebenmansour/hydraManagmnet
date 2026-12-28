@@ -47,7 +47,7 @@
 - `GET /api/projects/{projectId}/process-roles-needed` — distinct roles from enabled templates + candidates
 
 ### Runtime
-- `POST /api/processes/start` — start instance { projectId, templateKey, subjectType, subjectId }
+- `POST /api/processes/start` — start instance { projectId, templateKey, subjectType, subjectId } (a signalement of the chantier only, D351)
 - `POST /api/processes/{instanceId}/steps/{stepInstanceId}/complete` — complete step { comment?, documentIds? }
 - `POST /api/processes/{instanceId}/steps/{stepInstanceId}/reject` — reject step { comment: required }
 - `POST /api/processes/{instanceId}/cancel` — cancel instance { reason? }

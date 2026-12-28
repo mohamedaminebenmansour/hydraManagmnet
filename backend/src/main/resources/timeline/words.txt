@@ -167,6 +167,8 @@ project_id = -
 role_code = Rôle | ref:role_code
 user_id = Personne | ref:app_user
 substitute_user_id = Remplaçant | ref:app_user
+named_by = Nommé par | ref:app_user
+stopped_at = À confirmer par le gérant depuis | time
 
 [project_start_skip] Dossier de départ, pas nécessaire (title = item)
 project_id = -

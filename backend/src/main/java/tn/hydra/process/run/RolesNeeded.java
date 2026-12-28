@@ -22,6 +22,9 @@ import java.util.UUID;
 @Service
 public class RolesNeeded {
 
+    /** V196, for the gérant only: a name that no longer counts until he confirms it. */
+    public record ToConfirm(UUID userId, String userName, UUID substituteUserId, String substituteUserName) {}
+
     private final JdbcTemplate jdbc;
     private final ProcessAccess processAccess;
     private final RoleAssignees roleAssignees;
@@ -49,8 +52,17 @@ public class RolesNeeded {
 
         // ── (1) distinct assignee_role from the steps of the circuits the engine uses here (T301) ──
         List<String> roleCodes = jdbc.queryForList(
-                "select distinct assignee_role from process_template_step where template_id = any(?::uuid[]) order by assignee_role",
-                String.class, engine.usedOn(orgId, projectId));
+                "select distinct assignee_role from process_template_step where template_id = any(?::uuid[]) "
+                        + "union select role_code from project_role_assignee where project_id = ? and stopped_at is not null order by 1",
+                String.class, engine.usedOn(orgId, projectId), projectId);
+        Map<String, ToConfirm> stopped = new HashMap<>();
+        if (Naming.gerant(me)) jdbc.query("""
+                select upper(a.role_code), a.user_id, u.full_name, a.substitute_user_id, s.full_name
+                  from project_role_assignee a join app_user u on u.id = a.user_id left join app_user s on s.id = a.substitute_user_id
+                 where a.project_id = ? and a.stopped_at is not null
+                """, rs -> {
+            stopped.put(rs.getString(1), new ToConfirm(rs.getObject(2, UUID.class), rs.getString(3), rs.getObject(4, UUID.class), rs.getString(5)));
+        }, projectId);
 
         if (roleCodes.isEmpty()) {
             return List.of();
@@ -64,7 +76,7 @@ public class RolesNeeded {
                        pra.substitute_user_id, su.full_name as substitute_name,
                        u.absent_until as user_absent_until,
                        su.absent_until as substitute_absent_until
-                from project_role_assignee pra
+                from project_role_named pra
                 join app_user u on u.id = pra.user_id
                 left join app_user su on su.id = pra.substitute_user_id
                 where pra.project_id = ?
@@ -120,7 +132,7 @@ public class RolesNeeded {
             List<RoleCandidate> candidates = "OWNER".equalsIgnoreCase(roleCode)
                     ? allCandidates
                     : allCandidates.stream().filter(RoleCandidate::isProjectMember).toList();
-            out.add(new RoleNeeded(roleCode, currentAssignee, candidates));
+            out.add(new RoleNeeded(roleCode, currentAssignee, stopped.get(roleCode.toUpperCase()), candidates));
         }
         return out;
     }

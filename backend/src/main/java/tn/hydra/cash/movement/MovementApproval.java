@@ -35,9 +35,11 @@ public class MovementApproval {
     private final LedgerRules ledger;
     private final AllocationService allocations;
     private final CashAccounts cashAccounts;
+    private final ApprovalOfPayment approval;
 
     public MovementApproval(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit, MovementRows movementRows,
-                            DomainEventService domainEvents, LedgerRules ledger, AllocationService allocations, CashAccounts cashAccounts) {
+                            DomainEventService domainEvents, LedgerRules ledger, AllocationService allocations, CashAccounts cashAccounts, ApprovalOfPayment approval) {
+        this.approval = approval;
         this.jdbc = jdbc;
         this.users = users;
         this.audit = audit;
@@ -128,6 +130,17 @@ public class MovementApproval {
         return "POSTED";
     }
 
+    /** D351: the same payment as the one asked, and nothing else. */
+    @Transactional
+    public String postApproved(UUID movementId, UUID instanceId, UUID by) {
+        UUID orgId = users.findById(by).orElseThrow(() -> new IllegalStateException("Unknown poster: " + by)).getOrgId();
+        if (!approval.fits(movementRows.fetchMovementForUpdate(movementId, orgId), instanceId)) {
+            throw new BusinessRuleException("PAYMENT_CHANGED",
+                    "Ce paiement n'est plus celui qui a été demandé (montant, bénéficiaire ou chantier) : retirez la demande, corrigez, puis envoyez-la de nouveau.");
+        }
+        return onProcessCompletedPostMovement(movementId, by);
+    }
+
     /**
      * V1.3 (D143): keeps the reason of a payment made without an invoice. The amount stays in « Sans facture ».
      * @return true when the beneficiary is a supplier, whose invoice is expected.
@@ -171,6 +184,7 @@ public class MovementApproval {
             throw new BusinessRuleException("MOVEMENT_NOT_LINKABLE",
                     "Impossible de lier le mouvement au process (statut ou org mismatch)");
         }
+        approval.remember(movementId, processInstanceId, orgId);
     }
 
     /**

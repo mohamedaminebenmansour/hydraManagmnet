@@ -336,6 +336,9 @@ public class CashService {
         return movementApproval.noteSupplierWithoutInvoice(movementId, orgId, reason);
     }
     public void linkProof(UUID movementId, UUID orgId, UUID documentId) { movementApproval.linkProof(movementId, orgId, documentId); }
+    /** The approval reached its end: the payment leaves, if it is still the one that was asked (D351). */
+    public String postApproved(UUID movementId, UUID instanceId, UUID by) { return movementApproval.postApproved(movementId, instanceId, by); }
+
     public void linkProcessInstance(UUID movementId, UUID processInstanceId, UUID orgId) {
         movementApproval.linkProcessInstance(movementId, processInstanceId, orgId);
     }

@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, inject, signal } from '@angular/core';
+import { Component, Input, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
@@ -12,6 +12,7 @@ import { LoadErrorComponent } from '@app/shared/load-error.component';
 import {
   RoleNeeded, ProjectTemplateConfig, PendingApproval, roleLabel,
 } from '@app/core/models/process.model';
+import { AlertComponent } from '@app/shared/ui/alert.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 
 /**
@@ -21,7 +22,7 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
  */
 @Component({
     selector: 'app-project-rules-tab',
-    imports: [ButtonComponent, FormsModule, InputTextModule, SelectModule, ToggleSwitchModule, DatePickerModule, LoadErrorComponent],
+    imports: [AlertComponent, ButtonComponent, FormsModule, InputTextModule, SelectModule, ToggleSwitchModule, DatePickerModule, LoadErrorComponent],
     templateUrl: './project-rules-tab.component.html',
     styleUrl: './project-rules-tab.component.scss'
 })
@@ -39,6 +40,8 @@ export class ProjectRulesTabComponent implements OnInit {
   // Block 1 — roles
   loadingRoles = signal(true);
   roles = signal<RoleNeeded[]>([]);
+  /** D351: names that no longer count, until the gérant says yes. */
+  readonly toConfirm = computed(() => this.roles().filter(r => !!r.toConfirm));
   draftMain: Record<string, string | null | undefined> = {};
   draftSub: Record<string, string | null | undefined> = {};
   rolesDirty = signal(false);
@@ -126,6 +129,31 @@ export class ProjectRulesTabComponent implements OnInit {
         this.msgs.add({ severity: 'success', summary: 'Rôles enregistrés', detail: 'Remplaçants mis à jour.' });
         this.loadRoles();
       }
+    });
+  }
+
+  confirmText(r: RoleNeeded): string {
+    const n = r.toConfirm!;
+    return n.userName + (n.substituteUserName ? `, remplaçant ${n.substituteUserName}` : '')
+      + '. Ce choix ne vient pas du gérant : il ne compte plus tant que vous ne l\'avez pas confirmé.';
+  }
+
+  confirmName(r: RoleNeeded): void {
+    const n = r.toConfirm!;
+    this.savingRoles.set(true);
+    this.processService.upsertRoleAssignees(this.projectId, { items: [{ roleCode: r.roleCode, userId: n.userId, substituteUserId: n.substituteUserId }] }).subscribe(done => {
+      this.savingRoles.set(false);
+      if (!done) return;
+      this.msgs.add({ severity: 'success', summary: 'Personne confirmée', detail: n.userName });
+      this.loadRoles();
+    });
+  }
+
+  removeName(r: RoleNeeded): void {
+    this.processService.deleteRoleAssignee(this.projectId, r.roleCode).subscribe(done => {
+      if (!done) return;
+      this.msgs.add({ severity: 'success', summary: 'Personne retirée', detail: 'HYDRA demande à qui a ce rôle sur le chantier.' });
+      this.loadRoles();
     });
   }
 

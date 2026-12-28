@@ -18,7 +18,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Gives a waiting step to someone else (T14): the gérant or an admin of the chantier only (T52).
+ * Gives a waiting step to someone else (T14): the gérant or an admin of the chantier only (T52). The step of the gérant: the gérant only (D351).
  */
 @Service
 public class StepReassign {
@@ -50,7 +50,7 @@ public class StepReassign {
         List<Map<String, Object>> rows = jdbc.queryForList(
                 """
                 select pi.id as instance_id, pi.org_id, pi.project_id, pi.status as instance_status,
-                       psi.id as step_id, psi.status as step_status, psi.assignee_role
+                       psi.id as step_id, psi.status as step_status, psi.assignee_role, psi.assignee_user_id
                 from process_instance pi
                 join process_step_instance psi on psi.instance_id = pi.id
                 where pi.id = ? and psi.id = ? and pi.org_id = ?
@@ -92,32 +92,20 @@ public class StepReassign {
                     "Utilisateur introuvable ou inactif");
         }
 
-        // (e) For non-OWNER roles, target must be a project_member.
-        // For OWNER role, target may be org owner OR project_member.
-        boolean isOwnerRole = "OWNER".equalsIgnoreCase(assigneeRole);
-        if (!isOwnerRole) {
-            Integer pmCnt = jdbc.queryForObject(
-                    "select count(*) from project_member where project_id = ? and user_id = ?",
-                    Integer.class, projectId, targetUserId);
-            if ((pmCnt == null || pmCnt == 0) && !stepRights.holdsRole(projectId, targetUserId, assigneeRole)) {
+        // (e) the gérant chooses among the people of the chantier or of this role; the others give a step of their colleagues to somebody of this role
+        UUID holder = (UUID) row.get("assignee_user_id");
+        boolean gerant = Naming.gerant(me);
+        if (!gerant) {
+            if (Naming.GERANT.equalsIgnoreCase(assigneeRole) || isGerant(holder)) throw Naming.gerantOnly();
+            Naming.other(me, targetUserId);
+        }
+        boolean holds = stepRights.holdsRole(projectId, targetUserId, assigneeRole) || stepRights.named(projectId, targetUserId, assigneeRole);
+        if (!holds && !isGerant(targetUserId)) {
+            if (!Boolean.TRUE.equals(jdbc.queryForObject("select exists (select 1 from project_member where project_id = ? and user_id = ?)", Boolean.class, projectId, targetUserId))) {
                 throw new BadRequestException("USER_NOT_PROJECT_MEMBER",
-                        "L'utilisateur n'est pas membre de ce projet (rôle " + assigneeRole + ")");
+                        "Cette personne n'est pas sur ce chantier (rôle " + assigneeRole + ")");
             }
-        } else {
-            // OWNER role: target may be the org owner OR a project_member
-            Integer ownerOrPmCnt = jdbc.queryForObject(
-                    """
-                    select count(*) from (
-                      select 1 from app_user u where u.id = ? and u.org_id = ? and u.is_owner = true
-                      union all
-                      select 1 from project_member pm where pm.project_id = ? and pm.user_id = ?
-                    ) x
-                    """,
-                    Integer.class, targetUserId, orgId, projectId, targetUserId);
-            if (ownerOrPmCnt == null || ownerOrPmCnt == 0) {
-                throw new BadRequestException("USER_NOT_PROJECT_MEMBER",
-                        "Pour le rôle OWNER : l'utilisateur doit être gérant de l'organisation ou membre du projet");
-            }
+            if (!gerant) throw new BusinessRuleException("NOT_THIS_ROLE", "Cette personne n'a pas le rôle de cette étape sur ce chantier : le gérant peut la lui confier, pas vous.");
         }
 
         // (f) Update the step's assignee_user_id
@@ -135,5 +123,9 @@ public class StepReassign {
                 (!comment.isBlank() ? ",\"comment\":\"" + comment + "\"" : "") + "}");
 
         return new StepResult(stepInstanceId, "PENDING");
+    }
+
+    private boolean isGerant(UUID person) {
+        return person != null && Boolean.TRUE.equals(jdbc.queryForObject("select exists (select 1 from app_user where id = ? and is_owner)", Boolean.class, person));
     }
 }

@@ -28,7 +28,7 @@ public class RequestEnd {
         jdbc.update("update process_instance set status = 'COMPLETED', updated_at = now() where id = ?", instanceId);
         audit.log("PROCESS_COMPLETED", "process_instance", instanceId, "{\"completedBy\":\"" + by + "\"}");
         if (subjectId == null) return;
-        if ("CASH_MOVEMENT".equals(subjectType)) cash.onProcessCompletedPostMovement(subjectId, by);
+        if ("CASH_MOVEMENT".equals(subjectType)) cash.postApproved(subjectId, instanceId, by);
         if ("TICKET".equals(subjectType) && orgId != null) {
             jdbc.update("update ticket set status = 'APPROVED', updated_at = now() where id = ? and org_id = ?", subjectId, orgId);
             audit.log("TICKET_APPROVED_BY_PROCESS", "ticket", subjectId, "{\"instanceId\":\"" + instanceId + "\",\"approvedBy\":\"" + by + "\"}");

@@ -93,7 +93,7 @@ final class MyActionsSql {
                             and (psi.assignee_role = any (me.roles) and hydra_holds_role(pi.project_id, me.id, psi.assignee_role)
                                  or me.is_owner and psi.assignee_role = 'OWNER'))
                         or (psi.assignee_user_id is not null and exists (
-                              select 1 from project_role_assignee pra
+                              select 1 from project_role_named pra
                                 join app_user au on au.id = pra.user_id
                                where pra.project_id = pi.project_id
                                  and upper(pra.role_code) = upper(psi.assignee_role)
@@ -292,6 +292,14 @@ final class MyActionsSql {
                                        where i.org_id = oo.org_id and i.subject_type = 'PURCHASE_ORDER' and i.subject_id = oo.id
                                        order by i.created_at desc limit 1) op
                  where oo.org_id = me.org_id and oo.status = 'DRAFT' and op.status = 'REJECTED' and (me.sees_all or op.created_by = me.id)
+                union all
+                -- D351: a person of a circuit whose name no longer counts, until the gérant says yes or chooses somebody else
+                select na.id, null::uuid, na.project_id, nap.name, 'ROLE_TO_NAME', na.project_id, 'Règles du chantier',
+                       'Personne à confirmer', 'PENDING', null::text, na.stopped_at, null::timestamptz, false,
+                       concat_ws(' : ', coalesce((select r.label from role r where r.code = upper(na.role_code) and (r.org_id is null or r.org_id = me.org_id) order by r.org_id nulls last limit 1), na.role_code),
+                                 nau.full_name), null::numeric, 'TODO'
+                  from project_role_assignee na join project nap on nap.id = na.project_id join app_user nau on nau.id = na.user_id
+                 where nap.org_id = me.org_id and na.stopped_at is not null and me.is_owner
                 union all
                 -- T289: a problem or a task waits for who has it; done, for who reported it; without anybody, for who may give it
                 select tq.id, null::uuid, tq.project_id, coalesce(tj.name, 'Bureau'), 'PROBLEM', tq.id, 'Problème',
