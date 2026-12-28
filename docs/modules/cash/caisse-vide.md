@@ -7,7 +7,7 @@ HYDRA refuses a payment above the money of the box. The refusal is right, but th
 the money came in and was not written yet. The form now asks the right question and gives the button. Click budget: 1 to open, 2 to write the entry, and the payment is still there.
 
 ## 2. Rules
-- **CV1 — The refusal stays.** No box goes below zero, whatever the date. The message ends with « Une entrée d'argent manque ? Écrivez-la d'abord. », also for who approves.
+- **CV1 — The refusal stays, with its words.** No box goes below zero, whatever the date. The questions below stand under it, in the form.
 - **CV2 — « Quel était l'argent au départ ? »** A box never counted, where no money ever moved, asks it on its page, in « Ma caisse » and in the payment form. The answer is its first count.
 - **CV3 — The money of the start is never a gain.** The first count of such a box stays to decide, even under the tolerance of the company. Who may decide the gaps, and does not hold the box, says it in the same window
   (« Oui, argent du départ »); the owner may for his own box. For the others: « Le gérant confirmera ». It becomes a « solde de départ », not verified (T118).
