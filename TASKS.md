@@ -7,7 +7,7 @@ Update this file **in the same branch** as the work. Newest handoff note first.
 **Current phase (27/12/2026): repair, then one real month.** Five reviews on one day say the same: stop adding.
 **The order of work is `docs/product/ROAD-10.md`** (owner, 28/12/2026): twenty steps in order, the test by three people after step 13. ROAD-9 keeps the detail of its tasks and its gate, no longer their order; ROAD.md to ROAD-7.md are history.
 **Next**: the first `todo` of ROAD-10. Then the real data protected (O6, O9 to O12) and one real month beside the Excel (T12). No new module before.
-Next free on 28/12/2026: task **T348**, decision **D352**, migration **V198**.
+Next free on 28/12/2026: task **T348**, decision **D354**, migration **V200**.
 
 ## Road (what we build, and when; the detail is in each task)
 
@@ -232,19 +232,19 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T288 | **Traceability.** « Le dossier » from the photo to the client's money (PV7, PV8) | claude account2 | done (PR #319) | `feature/road-8-proof` | |
 | T289 | **Traceability.** « Mes actions » is the one inbox (`docs/modules/process/une-seule-boite.md`) | claude account2 | done (PR #319) | `feature/road-8-proof` | |
 | T290 | **One truck enters once.** Reception, order cap and stock exits wait for their turn (`docs/product/ROAD-9.md`) | claude account2 | done | `fix/documents-of-the-chantier` |  |
-| T291 | **A payment stays a payment.** a. done; b. left: one single door to pay, the two old addresses keep no withholding (`docs/product/ROAD-9.md`) | claude account2 | doing | `fix/documents-of-the-chantier` |  |
+| T291 | **A payment stays a payment.** a. done; b. done: one single door to pay, the site ticket keeps the withholding (`docs/product/ROAD-10.md`, step 7) | claude | done | `fix/road-10-b` |  |
 | T292 | « Annuler cette quantité » on an accepted site entry (`docs/product/ROAD-9.md`) | — | todo | — |  |
 | T293 | A payment keeps photos and PDF, never a voice; a cancelled receipt frees its entry (`docs/product/ROAD-9.md`) | — | todo | — | T290 |
 | T294 | Received order not cancelled; a reception takes only the lines of its order; supplier of the invoice = supplier of the order (`docs/product/ROAD-9.md`) | claude account2 | done | `fix/documents-of-the-chantier` |  |
 | T295 | Money given back is counted, client and subcontractor (`docs/product/ROAD-9.md`) | — | todo | — | T291 |
 | T296 | Repayment of the advance on the cumulated work (`docs/product/ROAD-9.md`) | — | todo | — | accountant |
-| T297 | Unit of the article; no payment dated years ahead (`docs/product/ROAD-9.md`) | claude | todo | `fix/road-10-b` | T290 |
+| T297 | Unit of the article; no payment dated years ahead (`docs/product/ROAD-9.md`) | claude | done | `fix/road-10-b` | T290 |
 | T298 | Dead code of the second opinion (`docs/product/ROAD-9.md`) | — | todo | — | T12 |
 | T299 | Duplicates of the second opinion (`docs/product/ROAD-9.md`) | — | todo | — | T12 |
 | T300 | **The folder page can be read.** Titles visible at 390 px, no button over another text, same list as the register; the same for the cards of « Ouvrages » (`docs/modules/project/REVUE-2026-12-27.md` §3.1) | claude (session « Screens ») | done | `fix/screens-quantities-words` |  |
 | T301 | **« Règles » tells the truth.** The screen and the engine read a missing line the same way (`docs/modules/project/REVUE-2026-12-27.md` §3.2) | claude (session « Chantiers ») | done | `fix/project-rules-ready` |  |
 | T302 | **Revisions never block.** Next free name, two people at once, an approved document goes back to draft (`docs/modules/project/REVUE-2026-12-27.md` §3.3) | claude (session « Chantiers ») | done | `fix/project-rules-ready` |  |
-| T303 | **Default rights that match the work.** Plans for the chef de chantier, delivery notes for the magasinier, Finance for finance, « Peut déposer » on by default. The gérant accepts the change for a company already there (`docs/modules/project/REVUE-2026-12-27.md` §3.4) | claude | todo | `fix/road-10-b` |  |
+| T303 | **Default rights that match the work.** Plans for the chef de chantier, delivery notes for the magasinier, « Peut déposer » on by default. The gérant accepts the change for a company already there (left out: finance adds in « Finance », not asked in ROAD-10; `docs/modules/project/REVUE-2026-12-27.md` §3.4) | claude | done | `fix/road-10-b` |  |
 | T304 | **One place for « who does what ».** Job and place in the chantier; the four old roles leave the screen, « Admin » is removed and not repaired. After three people tried it (`docs/modules/project/REVUE-2026-12-27.md` §3.5) | — | todo | — | T231 |
 | T305 | **Creating a chantier refuses mistakes.** Double click, same code, dates, typed date, amount, text lost by « Fermer » (`docs/modules/project/REVUE-2026-12-27.md` §3.6) | claude (session « Chantiers ») | done | `fix/project-rules-ready` |  |
 | T306 | **Delete an empty chantier, really close a finished one** (`docs/modules/project/REVUE-2026-12-27.md` §3.7) | — | todo | — |  |
@@ -279,8 +279,8 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T335 | **True words on a site request**: « Commande à valider », « Commandé », « Livré »; « Terminée » only when it is (`docs/product/ROAD-10.md`, step 2) | claude | done | `fix/road-10-a` |  |
 | T336 | **« Confier à… »** on a ticket, the person on the phone list, the open work of a person who leaves (`docs/product/ROAD-10.md`, step 3) | claude | done | `fix/road-10-a` |  |
 | T337 | **Fewer wrong doors**: « Lancer un processus » removed, its empty requests closed, two types leave the choice of a new ticket (`docs/product/ROAD-10.md`, step 4) | claude | done | `fix/road-10-a` |  |
-| T338 | **Dinars or millimes?** A question beside the amount, never a change (work of `chore/two-companies`, where it was wrongly called T208) (`docs/product/ROAD-10.md`, step 6) | claude | todo | `fix/road-10-b` |  |
-| T339 | **Two notices**: « C'est à vous », « Votre demande a une réponse » (`docs/product/ROAD-10.md`, step 10) | claude | todo | `fix/road-10-b` |  |
+| T338 | **Dinars or millimes?** A question beside the amount, never a change (work of `chore/two-companies`, where it was wrongly called T208) (`docs/product/ROAD-10.md`, step 6) | claude | done | `fix/road-10-b` |  |
+| T339 | **Two notices**: « C'est à vous », « Votre demande a une réponse » (`docs/product/ROAD-10.md`, step 10) | claude | done | `fix/road-10-b` |  |
 | T340 | Robot that types in the forms (`docs/product/ROAD-10.md`, step 11) | — | todo | — |  |
 | T341 | Stock place for a new chantier, « Créer cet article » inside an order (`docs/product/ROAD-10.md`, step 12) | — | todo | — |  |
 | T342 | What blocked the three people of T231 (`docs/product/ROAD-10.md`, step 14) | — | todo | — | T231 |

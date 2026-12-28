@@ -17,7 +17,7 @@ import { StatusComponent } from '@app/shared/ui/status.component';
     @if (mine(); as m) {
       <div class="title"><h2>Prévenu tout de suite</h2>@if (on()) { <hydra-status [tone]="mine()?.companyOn ? 'ok' : 'wait'" [label]="mine()?.companyOn ? 'Activé ici' : 'En pause'" /> }</div>
       <p>Une notification sur cet appareil quand il y a :</p>
-      <ul><li>un message urgent à écouter</li><li>une question pour vous</li><li>une réponse à votre message</li><li>un paiement à décider</li><li>une de vos demandes refusée</li></ul>
+      <ul><li>un message urgent à écouter</li><li>une question pour vous</li><li>une réponse à votre message</li><li>un paiement à décider</li><li>une demande, une commande ou un signalement qui arrive chez vous</li><li>la réponse à ce que vous avez demandé</li></ul>
       <p>Jamais de nom, de montant ni de chantier. {{ hours(m) }}</p>
       @if (!m.ready) { <p class="warn">Pas encore réglé sur ce serveur. Demandez à la personne qui installe HYDRA.</p> }
       @else if (!m.companyOn) { <p class="warn">Votre société a arrêté les notifications.</p> }

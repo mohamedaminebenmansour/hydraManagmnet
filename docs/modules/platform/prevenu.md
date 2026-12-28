@@ -11,7 +11,10 @@ The site gives nothing more: the chef d'équipe is told by the app he already ha
   another person who signs in on it is not told there, and the first one finds his yes again when he comes back.
   Removed from the list by another of his devices, it stays silent until he says yes on it again.
 - **PT2 — No name, no amount, no chantier.** « Un message urgent attend. » A phone lies on a table (same reason as MM5). The notice opens the right page, where the rights are checked as always.
-- **PT3 — Five things, nothing else:** an urgent message to listen to · a question to me · an answer to me · a payment to decide · my request refused. « To me » is the rule of « À faire » (`MyActionsSql`): who has the turn, his replacement when he is absent.
+- **PT3 — What is told, nothing else** (changed by D353, T339; five things before): an urgent message to listen to · a question to me · an answer to me · a payment to decide ·
+  « C'est à vous » : a step of any circuit reaches me (order, request of the chantier, signalement, document, contract), an accepted request is mine to prepare or to buy, a signalement is given to me, or is repaired and I said it ·
+  « Votre demande a une réponse » : what I asked is accepted, ordered or closed · my request refused.
+  « To me » is the rule of « À faire » (`MyActionsSql`): who has the turn, his replacement when he is absent. What I just did myself is never news for me. It is read from the step (`WaitingFor`), so a new kind of circuit is told without new code.
 - **PT4 — The company chooses the hours**: 07:00 to 19:00 by default, no Sunday by default. What arrives outside waits for the next opening. One exception, always told: a message marked « danger ».
 - **PT5 — Several in ten minutes = one notice.** The first leaves at once; what follows waits until ten minutes have passed and leaves together: « 3 choses vous attendent. » A danger does not wait behind something else.
 - **PT6 — Never inside the act.** A clock looks every 20 seconds at what is already written in the database. The service of notices is down: the message, the payment, the refusal are kept as always; the notice is tried three times, then given up. « À faire » still shows it.
@@ -30,6 +33,8 @@ The site gives nothing more: the chef d'équipe is told by the app he already ha
 | Company switch | On (each person still has to say yes). The gérant can stop it for everybody | « Entreprise », « E-mails et notifications » |
 | Danger at night | Always told, even at night and on Sunday | rule PT4 |
 | What is « an answer to me » | The office answered or closed my message, or the site answered the question I asked. A request made from my message is not told: it is not a question of minutes | `PushQuery` |
+| When a step counts as new | When it began, or when somebody gave it to me later (« Confier à… », replacement): a step given after five days is told | `WaitingFor` |
+| What is « ordered » | The order made for my request is confirmed. A draft order is not an answer | `PushQuery` |
 | What is « refused » | A request of the chantier, a site entry, a request for money, a payment or an order that I made | `PushQuery` |
 | How far a phone switched off is told | Four hours; only the last notice is shown | `PushSender` |
 
@@ -49,9 +54,12 @@ The site gives nothing more: the chef d'équipe is told by the app he already ha
 
 ## 6. Tests
 `PushJobTest` (real server and database, false push service): the five things, the hours, ten minutes, twice, another company, signed out, gone, service down, three tries. `WebPushTest`: the example of RFC 8291, the signature. The address outside the list, `http` and the redirection are in both.
+`TurnNoticeTest`: a request, an order, a payment, a signalement, a step given later, a refusal said once, another company.
 Front: `push-choice.spec.ts`. App (`hydra_v0`): `test/core/sync/office_news_test.dart`, `test/features/news_test.dart`. Played: `docs/product/SCENARIOS-2.md`, step 23.
 
 ## 7. Limits
+- The replacement of a person who becomes absent is told of the steps that arrive from then on; the steps already there are in « À faire » and in the e-mail of the morning.
+- A counting of the cash box, a RIB to check and money asked for a box are not told: they are in « À faire ».
 - **iPhone:** only when HYDRA is installed on the home screen (iOS 16.4 and after). The page explains the two presses.
 - A phone in « do not disturb », or a brand that stops background work, may show it late.
 - The app of the site is not told in the minute: at its next synchronisation (about every half hour while an answer is awaited, never exact on Android; some brands stop it).
