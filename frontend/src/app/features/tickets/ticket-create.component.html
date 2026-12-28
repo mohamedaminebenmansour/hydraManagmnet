@@ -8,13 +8,16 @@
     } @else {
       <h2>Que voulez-vous signaler ?</h2>
       <div class="types">
-        @for (t of catalog(); track t.code) {
+        @for (t of offered(); track t.code) {
           <button type="button" (click)="onSelectType(t.code)">
             <i class="pi {{ t.icon }}" [style.color]="t.colour" aria-hidden="true"></i>
             <span><strong>{{ t.label }}</strong><hydra-ar [of]="t.label" /> <small>{{ typeHelp[t.code] }}</small></span>
           </button>
         } @empty {
           @if (failed()) { <hydra-error text="Impossible de lire les types de signalement." (retry)="readCatalog()" /> }
+        }
+        @if (canAsk && offered().length) {
+          <a routerLink="/besoins"><hydra-icon name="stock" /><span><strong>J'ai besoin de…</strong><hydra-ar of="J'ai besoin de…" /> <small>Matériel, matériaux, engin : la demande part au dépôt et aux achats</small></span></a>
         }
       </div>
     }

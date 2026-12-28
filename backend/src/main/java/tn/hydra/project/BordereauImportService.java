@@ -5,7 +5,6 @@ import tn.hydra.event.DomainEventService;
 import tn.hydra.event.EventType;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
-import org.apache.poi.ss.usermodel.*;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
@@ -358,6 +357,10 @@ public class BordereauImportService {
         if (sheets.isEmpty())
             throw new BusinessRuleException("NO_HEADER_FOUND",
                     "Aucune feuille avec une ligne d'en-tête n'a été trouvée.");
+        if (sheets.stream().flatMap(x -> x.rows().stream()).noneMatch(x -> x.quantity() != null && x.quantity().signum() != 0))
+            throw new BusinessRuleException("NO_QUANTITY_FOUND",
+                    "Aucune quantité n'a été lue dans ce fichier : rien n'est importé. Mettez les titres « Désignation », « Unité » et « Quantité » "
+                            + "sur une même ligne, au-dessus des articles, puis réessayez.");
 
         // Find next version_no.
         Integer maxVersionNo = jdbc.queryForObject(
@@ -528,224 +531,8 @@ public class BordereauImportService {
     // EXCEL PARSING (multi-sheet)
     // ═══════════════════════════════════════════════════════════════
 
-     static List<ParsedSheet> parseWorkbook(byte[] bytes) throws IOException {
-        Workbook wb = tn.hydra.common.ExcelFile.open(bytes);
-        List<ParsedSheet> sheets = new ArrayList<>();
-        FormulaEvaluator evaluator = wb.getCreationHelper().createFormulaEvaluator();
-
-        for (int s = 0; s < wb.getNumberOfSheets(); s++) {
-            Sheet sheet = wb.getSheetAt(s);
-            String sheetName = sheet.getSheetName();
-
-            // Detect header row.
-            int headerRowIdx = -1;
-            int colNo = -1, colDesignation = -1, colUnit = -1, colQty = -1, colPrice = -1;
-
-            for (int r = 0; r < Math.min(sheet.getLastRowNum() + 1, 50); r++) {
-                Row row = sheet.getRow(r);
-                if (row == null) continue;
-                int matches = 0;
-                int foundNo = -1, foundDesig = -1, foundUnit = -1, foundQty = -1, foundPrice = -1;
-                for (int c = 0; c < row.getLastCellNum(); c++) {
-                    Cell cell = row.getCell(c);
-                    String val = getCellAsString(cell, evaluator);
-                    if (val == null) continue;
-                    String lower = val.toLowerCase().trim();
-                    if (foundNo < 0 && (lower.contains("n°") || lower.contains("n° prix") || lower.contains("numéro")
-                            || lower.contains("article") || lower.equals("n") || lower.equals("n°")
-                            || lower.equals("n° prix") || lower.equals("no") || lower.equals("art.")
-                            || lower.equals("prix n°"))) {
-                        foundNo = c; matches++;
-                    }
-                    if (foundDesig < 0 && (lower.contains("désignation") || lower.contains("designation")
-                            || lower.contains("libellé") || lower.contains("description")
-                            || lower.contains("désignation des ouvrages"))) {
-                        foundDesig = c; matches++;
-                    }
-                    if (foundUnit < 0 && (lower.contains("unité") || lower.contains("unite")
-                            || lower.equals("unit") || lower.equals("unité") || lower.equals("u") || lower.equals("u.m.")
-                            || lower.equals("u."))) {
-                        foundUnit = c; matches++;
-                    }
-                    if (foundQty < 0 && (lower.contains("quantité") || lower.contains("quantite")
-                            || lower.contains("qty") || lower.contains("qte") || lower.contains("qté")
-                            || lower.equals("q"))) {
-                        foundQty = c; matches++;
-                    }
-                    if (foundPrice < 0 && (lower.contains("prix") || lower.contains("unitaire")
-                            || lower.contains("p.u") || lower.equals("pu"))) {
-                        foundPrice = c; matches++;
-                    }
-                }
-                // Only accept the header if we found at least 2 DISTINCT columns
-                // and at least one is colNo or colDesignation. This prevents
-                // false matches on sheets like "Résultat attendu" where a
-                // data row happens to contain "quantité" and "non" (→ "no").
-                Set<Integer> distinctCols = new HashSet<>();
-                if (foundNo >= 0) distinctCols.add(foundNo);
-                if (foundDesig >= 0) distinctCols.add(foundDesig);
-                if (foundUnit >= 0) distinctCols.add(foundUnit);
-                if (foundQty >= 0) distinctCols.add(foundQty);
-                if (foundPrice >= 0) distinctCols.add(foundPrice);
-                if (distinctCols.size() >= 2 && (foundDesig >= 0 || foundNo >= 0)) {
-                    headerRowIdx = r;
-                    colNo = foundNo; colDesignation = foundDesig; colUnit = foundUnit;
-                    colQty = foundQty;
-                    // "N° Prix" matches both colNo (contains "n°") and colPrice
-                    // (contains "prix"). If they collided on the same column,
-                    // colPrice is wrong — search for the real price column.
-                    colPrice = foundPrice;
-                    if (colPrice >= 0 && colPrice == colNo) {
-                        colPrice = -1;
-                        // Re-scan this row for a price column that's NOT colNo.
-                        Row recheckRow = sheet.getRow(r);
-                        for (int c = 0; c < recheckRow.getLastCellNum(); c++) {
-                            if (c == colNo || c == colDesignation || c == colUnit || c == colQty) continue;
-                            Cell cell = recheckRow.getCell(c);
-                            String val = getCellAsString(cell, evaluator);
-                            if (val == null) continue;
-                            String lower = val.toLowerCase().trim();
-                            if (lower.contains("prix") || lower.contains("unitaire")
-                                    || lower.contains("p.u") || lower.equals("pu")) {
-                                colPrice = c;
-                                break;
-                            }
-                        }
-                    }
-                    break;
-                }
-            }
-
-            if (headerRowIdx < 0) continue; // skip sheets without a header row
-
-            List<ParsedRow> rows = new ArrayList<>();
-            List<String> currentSection = new ArrayList<>();
-            currentSection.add(sheetName); // sheet name = first element of section_path
-
-            for (int r = headerRowIdx + 1; r <= sheet.getLastRowNum(); r++) {
-                Row row = sheet.getRow(r);
-                if (row == null) continue;
-
-                String articleNo = colNo >= 0 ? getCellAsString(row.getCell(colNo), evaluator) : null;
-                String designation = colDesignation >= 0 ? getCellAsString(row.getCell(colDesignation), evaluator) : null;
-                String unitRaw = colUnit >= 0 ? getCellAsString(row.getCell(colUnit), evaluator) : null;
-                String qtyRaw = colQty >= 0 ? getCellAsString(row.getCell(colQty), evaluator) : null;
-                String priceRaw = colPrice >= 0 ? getCellAsString(row.getCell(colPrice), evaluator) : null;
-
-                // Skip fully empty rows.
-                if (isBlank(articleNo) && isBlank(designation) && isBlank(unitRaw) && isBlank(qtyRaw)) continue;
-
-                // §6 rule 8: skip TOTAL/SOUS-TOTAL/TVA/MONTANT/ARRÊTÉ rows.
-                if (isTotalRow(designation)) continue;
-
-                // §6 rule 2 + rule 7: section title — a row where either the
-                // designation or the articleNo has text, but there's no unit,
-                // no quantity, and no price. Handles merged cells where the
-                // section title is in the first column (articleNo).
-                String sectionText = !isBlank(designation) ? designation.trim()
-                        : (!isBlank(articleNo) ? articleNo.trim() : null);
-                // Section title: has text but no unit, no quantity, no price.
-                // This handles merged cells where the section title is in the
-                // first column (which looks like articleNo).
-                if (sectionText != null && isBlank(unitRaw) && isBlank(qtyRaw) && isBlank(priceRaw)) {
-                    // Determine the section level: roman numerals (I, II, III, IV)
-                    // are level 1 (after sheetName); numbered sections (41., 42., 1., 2.)
-                    // are level 2 (under the current level-1 section). Replace the
-                    // element at that level instead of accumulating all titles.
-                    if (isRomanNumeralSection(sectionText)) {
-                        while (currentSection.size() > 1) currentSection.remove(currentSection.size() - 1);
-                        currentSection.add(sectionText);
-                    } else if (isNumberedSection(sectionText)) {
-                        while (currentSection.size() > 2) currentSection.remove(currentSection.size() - 1);
-                        currentSection.add(sectionText);
-                    } else {
-                        currentSection.add(sectionText);
-                    }
-                    rows.add(new ParsedRow(new ArrayList<>(currentSection),
-                            null, sectionText, null, null, null, null, false));
-                    continue;
-                }
-
-                // Parse quantity.
-                BigDecimal quantity = null;
-                boolean qtyParseFailed = false;
-                if (!isBlank(qtyRaw)) {
-                    try { quantity = parseDecimal(qtyRaw); }
-                    catch (NumberFormatException e) { qtyParseFailed = true; }
-                }
-
-                // Parse unit price.
-                BigDecimal unitPrice = null;
-                if (!isBlank(priceRaw)) {
-                    try { unitPrice = parseDecimal(priceRaw); }
-                    catch (NumberFormatException e) { /* keep null */ }
-                }
-
-                rows.add(new ParsedRow(new ArrayList<>(currentSection),
-                        !isBlank(articleNo) ? articleNo.trim() : null,
-                        !isBlank(designation) ? designation.trim() : null,
-                        !isBlank(unitRaw) ? unitRaw.trim() : null,
-                        qtyRaw, quantity, unitPrice, qtyParseFailed));
-            }
-
-            if (!rows.isEmpty()) {
-                sheets.add(new ParsedSheet(sheetName, rows));
-            }
-        }
-
-        wb.close();
-        return sheets;
-    }
-
-    private static String getCellAsString(Cell cell, FormulaEvaluator evaluator) {
-        if (cell == null) return null;
-        return switch (cell.getCellType()) {
-            case STRING -> cell.getStringCellValue().trim();
-            case NUMERIC -> {
-                double d = cell.getNumericCellValue();
-                if (d == Math.floor(d) && !Double.isInfinite(d)) yield String.valueOf((long) d);
-                yield BigDecimal.valueOf(d).toPlainString();
-            }
-            case BOOLEAN -> String.valueOf(cell.getBooleanCellValue());
-            case FORMULA -> {
-                // Use cached value if available, otherwise evaluate.
-                try {
-                    CellValue cv = evaluator.evaluate(cell);
-                    if (cv == null) yield null;
-                    yield switch (cv.getCellType()) {
-                        case STRING -> cv.getStringValue().trim();
-                        case NUMERIC -> {
-                            double d = cv.getNumberValue();
-                            if (d == Math.floor(d) && !Double.isInfinite(d)) yield String.valueOf((long) d);
-                            yield BigDecimal.valueOf(d).toPlainString();
-                        }
-                        case BOOLEAN -> String.valueOf(cv.getBooleanValue());
-                        default -> null;
-                    };
-                } catch (Exception e) {
-                    try { yield cell.getStringCellValue().trim(); }
-                    catch (Exception e2) {
-                        try { yield BigDecimal.valueOf(cell.getNumericCellValue()).toPlainString(); }
-                        catch (Exception e3) { yield null; }
-                    }
-                }
-            }
-            default -> null;
-        };
-    }
-
-    private static boolean isBlank(String s) { return s == null || s.isBlank(); }
-
-    /** True when the title starts with a roman numeral (I, II, III, IV, V...). */
-    private static boolean isRomanNumeralSection(String title) {
-        String upper = title.toUpperCase().trim();
-        return upper.matches("^(I{1,3}|IV|V|VI{0,3}|IX|X)[\\s\\-—].*");
-    }
-
-    /** True when the title starts with a number followed by a dot (41., 42., 1., 2.). */
-    private static boolean isNumberedSection(String title) {
-        return title.trim().matches("^\\d+\\..*");
-    }
+    /** {@link BordereauSheetReader}. */
+    static List<ParsedSheet> parseWorkbook(byte[] bytes) throws IOException { return BordereauSheetReader.read(bytes); }
 
     /** Parse a decimal from text: remove spaces + non-breaking spaces, use comma as decimal separator. */
     static BigDecimal parseDecimal(String s) {

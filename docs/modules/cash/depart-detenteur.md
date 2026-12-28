@@ -22,6 +22,8 @@ matter, and never lose the box afterwards.**
 - **LV6 — An amount is said only to who may read the box**; without the right, the box is named without its balance.
 
 ## 4. Data, API, tests
+Tickets and approvals that wait for the person: T336, `docs/modules/process/README.md` §3.
+
 No migration. `GET /api/users/{id}/held`, `POST /api/users/{id}/deactivate` `{cutNow}` (`USER_DEACTIVATE`). Code: `cash/count/HeldMoney`, `user/DepartureService`,
 `features/users/leave-dialog.component`. Tests: `user/LeavingPersonTest`, `leave-dialog.spec.ts`.
 

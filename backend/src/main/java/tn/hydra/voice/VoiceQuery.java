@@ -218,7 +218,7 @@ public class VoiceQuery {
     /** opens: this person may open the record itself. */
     private List<Link> links(AppUser me, UUID id) {
         return jdbc.query("""
-                select l.target_id, l.kind, case l.kind when 'NEED' then concat_ws(' ', trim(to_char(r.quantity, 'FM999999990.999'), '.'), r.unit, r.what) else t.title end as title, coalesce(r.state, t.status) as state, l.known,
+                select l.target_id, l.kind, case l.kind when 'NEED' then concat_ws(' ', trim(to_char(r.quantity, 'FM999999990.999'), '.'), r.unit, r.what) else t.title end as title, coalesce(r.stage, r.state, t.status) as state, l.known,
                        case l.kind when 'NEED' then hydra_sees_request(l.target_id, ?) else hydra_has_permission(?, 'TICKET_READ') and hydra_sees_project(t.project_id, ?, 'TICKET_READ') end as opens
                   from site_message_link l left join site_request_now r on l.kind = 'NEED' and r.id = l.target_id left join ticket t on l.kind = 'PROBLEM' and t.id = l.target_id
                  where l.message_id = ? order by l.created_at, l.target_id
@@ -293,7 +293,7 @@ public class VoiceQuery {
         access.requireSeen(me, id);
         return jdbc.query("""
                 select x.* from site_message m cross join lateral (
-                  select r.id, 'NEED' as kind, concat_ws(' ', trim(to_char(r.quantity, 'FM999999990.999'), '.'), r.unit, r.what) as title, r.state, r.created_at from site_request_now r
+                  select r.id, 'NEED' as kind, concat_ws(' ', trim(to_char(r.quantity, 'FM999999990.999'), '.'), r.unit, r.what) as title, coalesce(r.stage, r.state) as state, r.created_at from site_request_now r
                    where r.org_id = m.org_id and r.project_id = m.project_id and (r.state in ('DECIDE', 'SERVE') or r.state = 'DONE' and r.created_at > now() - interval '30 days') and hydra_sees_request(r.id, ?)
                   union all
                   select t.id, 'PROBLEM', t.title, t.status, t.created_at from ticket t

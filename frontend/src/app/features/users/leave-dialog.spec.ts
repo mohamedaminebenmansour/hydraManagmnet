@@ -42,6 +42,21 @@ describe('Closing an account (T37 A11)', () => {
     f.destroy();
   });
 
+  it('counts the work that waits for the person, and the gérant gives it (T336)', async () => {
+    const { f, http, button } = await open([]);
+    const people = [{ id: 'u2', name: 'MO-B', role: 'Chef de projet', takes: 3 }];
+    http.expectOne('/api/work-left/u1').flush({ tickets: 1, steps: 2, gives: true, people });
+    f.detectChanges();
+    expect(document.body.textContent).toContain('1 signalement ouvert et 2 validations attendent cette personne.');
+    button('Confier')!.click();
+    const sent = http.expectOne('/api/work-left/u1/give');
+    expect(sent.request.body).toEqual({ toUserId: 'u2' });
+    sent.flush({ tickets: 0, steps: 0, gives: true, people: [] });
+    f.detectChanges();
+    expect(document.body.textContent).toContain('Tout son travail est confié.');
+    f.destroy();
+  });
+
   it('who holds nothing leaves in one click', async () => {
     const { f, http, button } = await open([]);
     button('Désactiver')!.click();

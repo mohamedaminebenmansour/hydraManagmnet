@@ -67,7 +67,7 @@ public class StepOpener {
                 r.version(), after);
         List<Step> rest = lines.stream().map(Line::step).filter(s -> s.order() > after).toList();
         Step done = byOwner == null ? null : lines.stream().map(Line::step).filter(s -> s.order() == after && !ApprovalChain.NOT_A_VISA.contains(s.key())).findFirst().orElse(null);
-        Next next = ApprovalChain.next(r.way(), rest, done == null ? null : new Given(done, byOwner), after == 0, r.way() == null ? null : facts(r), s -> holders(r.project(), s.role(), r.askedBy()));
+        Next next = ApprovalChain.next(r.way(), rest, done == null ? null : new Given(done, byOwner), after == 0, r.way() == null ? null : facts(r), s -> onTheSpot(r, s));
         next.passed().forEach(p -> passed(r, p, by));
         if (next.opens() == null) {
             if (given != null && next.note() != null) jdbc.update("update process_step_instance set note = ? where id = ?", next.note(), given);
@@ -91,6 +91,12 @@ public class StepOpener {
                   from app_user u join project p on p.id = ? and p.org_id = u.org_id
                  where u.is_active and case when ? = 'OWNER' then u.is_owner else hydra_holds_role(p.id, u.id, ?) end
                 """, (rs, i) -> new Holders(rs.getBoolean(1), rs.getBoolean(2)), asker, project, role, role);
+    }
+
+    /** To do the work of a step, the person named for the chantier counts too, as {@link StepAssignee} says; a visa asks who holds the role. */
+    private Holders onTheSpot(Request r, Step s) {
+        Holders h = holders(r.project(), s.role(), r.askedBy());
+        return h.anyone() || r.way() != null && s.visa() ? h : new Holders(assignee.resolveAssigneeByRole(r.project(), s.role()) != null, h.others());
     }
 
     private void insert(Request r, Next next, boolean paper, UUID by) {

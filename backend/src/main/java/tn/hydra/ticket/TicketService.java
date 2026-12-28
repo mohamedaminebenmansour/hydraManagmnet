@@ -59,7 +59,7 @@ public class TicketService {
     public record CatalogType(String code, String label, String icon, String colour,
                               Integer defaultDays, boolean requiresAfterPhoto,
                               List<Map<String, String>> categories,
-                              List<Map<String, String>> statuses) {}
+                              List<Map<String, String>> statuses, boolean offered) {}
 
     private static final String SELECT_SQL = """
             select t.id, t.title, t.description, t.status, t.priority,
@@ -311,8 +311,8 @@ public class TicketService {
             requireProjectAccess(me, projectId);
         }
         requireReadableDocument(auth, documentId);
-        if (assignedToId != null && !assignedToId.equals(current.get("assigned_to")))
-            requireUserInOrg(me, assignedToId);
+        String taker = assignedToId == null || assignedToId.equals(current.get("assigned_to")) ? null
+                : access.requireTaker(me, projectId != null ? projectId : (UUID) current.get("project_id"), (String) current.get("status"), assignedToId);
         if (priority != null && !PRIORITIES.contains(priority))
             throw new BusinessRuleException("INVALID_PRIORITY", "Priorité invalide");
 
@@ -333,6 +333,7 @@ public class TicketService {
         jdbc.update(sql.toString(), args.toArray());
 
         audit.log("TICKET_UPDATED", "ticket", id, null);
+        if (taker != null) insertComment(me.getOrgId(), id, me.getId(), "SYSTEM", "Confié à " + taker, null, null);
         return reload(id, me.getOrgId());
     }
 
@@ -453,44 +454,8 @@ public class TicketService {
 
     // ══════════════════ 7. CATALOG (labels for the UI) ══════════════════
 
-    /**
-     * The four signalement types with their French label, icon, colour, default
-     * delay, après-photo requirement, ordered categories, and the statuses
-     * valid for that type. The frontend reads labels only from here.
-     */
-    public List<CatalogType> catalog() {
-        List<CatalogType> out = new ArrayList<>();
-        for (TicketType t : TicketType.values()) {
-            List<Map<String, String>> cats = new ArrayList<>();
-            t.categories().forEach((code, label) -> cats.add(catEntry(code, label)));
-            out.add(new CatalogType(t.name(), t.label(), t.icon(), t.colour(),
-                    t.defaultDays(), t.requiresAfterPhoto(), cats, statusesFor(t)));
-        }
-        return out;
-    }
-
-    private static Map<String, String> catEntry(String code, String label) {
-        Map<String, String> m = new LinkedHashMap<>();
-        m.put("code", code);
-        m.put("label", label);
-        return m;
-    }
-
-    private static List<Map<String, String>> statusesFor(TicketType t) {
-        List<TicketStatus> order = t == TicketType.VISA_DOCUMENT
-                ? List.of(TicketStatus.DRAFT, TicketStatus.IN_REVIEW, TicketStatus.APPROVED,
-                          TicketStatus.IFC, TicketStatus.AS_BUILT)
-                : List.of(TicketStatus.OPEN, TicketStatus.IN_PROGRESS, TicketStatus.RESOLVED,
-                          TicketStatus.CLOSED, TicketStatus.CANCELLED);
-        List<Map<String, String>> out = new ArrayList<>();
-        for (TicketStatus s : order) {
-            Map<String, String> m = new LinkedHashMap<>();
-            m.put("code", s.name());
-            m.put("label", s.label());
-            out.add(m);
-        }
-        return out;
-    }
+    /** {@link TicketCatalog}. The frontend reads labels only from here. */
+    public List<CatalogType> catalog() { return TicketCatalog.all(); }
 
     // ══════════════════ 8. SEARCH ══════════════════
 
@@ -708,8 +673,18 @@ public class TicketService {
         if (TicketWorkflow.targetForAction("REOPEN", type, current) != null && canCreatorOwnerOrManager(me, t)) out.add("REOPEN");
         if (TicketWorkflow.targetForAction("CANCEL", type, current) != null && canCreatorOwnerOrManager(me, t)) out.add("CANCEL");
         out.add("COMMENT");
-        if (!Set.of(TicketStatus.CLOSED, TicketStatus.CANCELLED, TicketStatus.AS_BUILT).contains(current)) out.add("ADD_PHOTO");
+        if (TicketAccess.OVER.contains(current.name())) return out;
+        out.add("ADD_PHOTO");
+        if (canCreatorOwnerOrManager(me, t)) out.add("ASSIGN");
         return out;
+    }
+
+    /** T336: who may have it, for who may give it. */
+    public List<TicketAccess.Taker> takers(Authentication auth, UUID id) {
+        AppUser me = users.findByEmail(auth.getName()).orElseThrow();
+        Map<String, Object> t = requireTicket(me, id);
+        requireCreatorOwnerOrManager(me, t);
+        return access.takers(me, (UUID) t.get("project_id"));
     }
 
     // ══════════════════ 11. COMMENTS + TIMELINE ══════════════════

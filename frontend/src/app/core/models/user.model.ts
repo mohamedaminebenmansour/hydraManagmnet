@@ -29,6 +29,9 @@ export interface UserDto {
 }
 
 /** T37 A11: company money a person still holds (GET /api/users/{id}/held). */
+/** T336: what waits for a person who leaves. people: who may take it (the gérant only reads them), takes: how many of these things. */
+export interface WorkLeft { tickets: number; steps: number; gives: boolean; people: { id: string; name: string; role: string | null; takes: number }[] }
+
 export interface HeldItem {
   kind: 'BOX' | 'GAP' | 'TICKET' | 'ADVANCE';
   potId: string | null;

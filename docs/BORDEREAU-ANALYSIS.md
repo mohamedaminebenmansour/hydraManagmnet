@@ -291,6 +291,9 @@ Import rules derived from this:
 3. A line with a unit but no quantity = keep it with quantity 0 and a warning.
 4. Duplicate `article_no` inside the same section = keep both, warn.
 5. Unknown unit = keep `unit_raw`, set `unit` null, warn.
+6. The header is the best of the first 50 rows: the most columns, and first of all a designation and a quantity. A title above the table that speaks of « N° » and « prix » is not a header (T323).
+7. An article on two rows (number and designation; then price in words, unit, quantity, price) is one article with its number. The price in words is dropped only when it is recognised; any other text joins the designation. A numbered title followed by articles without a number stays a title.
+8. A file where no quantity at all is read is refused with a sentence that says how to correct it. Nothing is stored.
 
 ---
 

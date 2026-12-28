@@ -43,7 +43,8 @@ Files over 400 lines (18/12/2026). Do not make them longer: put new logic in a n
 
 | File | Lines |
 |---|---|
-| `BordereauImportService.java` | 1049 |
+| `BordereauImportService.java` | 835 |
+| `BordereauSheetReader.java` | 241 |
 | `ProjectService.java` | 706 |
 | `BordereauService.java` | 667 |
 | `OuvrageService.java` | 644 |

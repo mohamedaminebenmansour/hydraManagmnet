@@ -13,12 +13,13 @@ const catalog = [{ code: 'PROBLEME', label: 'Problème chantier', icon: 'pi-flag
 const site = (id: string) => ({ id, name: 'PRJ-' + id, code: null, status: 'ACTIF' });
 
 describe('« Signaler un problème » (T127)', () => {
-  let http: HttpTestingController;
+  let http: HttpTestingController, rights = ['TICKET_WRITE'];
+  beforeEach(() => rights = ['TICKET_WRITE']);
   function open(type: string | null, sites: string[]) {
     localStorage.removeItem('hydra.signalement.chantier');
     TestBed.configureTestingModule({ providers: [provideZoneChangeDetection(), provideHttpClient(withInterceptors([apiInterceptor])), provideHttpClientTesting(), provideRouter([]), MessageService,
       { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(type ? { type } : {}) } } },
-      { provide: AuthService, useValue: { can: (p: string) => p === 'TICKET_WRITE', me: () => null } }] });
+      { provide: AuthService, useValue: { can: (p: string) => rights.includes(p), me: () => null } }] });
     const f = TestBed.createComponent(TicketCreateComponent);
     http = TestBed.inject(HttpTestingController);
     f.detectChanges();
@@ -36,6 +37,17 @@ describe('« Signaler un problème » (T127)', () => {
     expect(f.nativeElement.querySelector('.types')).toBeNull();
     TestBed.resetTestingModule();
     expect(open(null, ['1']).nativeElement.querySelectorAll('.types button').length).toBe(2);
+  });
+
+  it('« Demande » and « Visa de document » are no longer offered; a need goes to « J\'ai besoin de… » (T337)', () => {
+    const old = { code: 'DEMANDE', label: 'Demande', icon: 'pi-question', colour: 'blue', defaultDays: 3, categories: [], offered: false };
+    catalog.push(old as never);
+    rights = ['TICKET_WRITE', 'FIELD_CREATE'];
+    const f = open('DEMANDE', ['1']);
+    catalog.pop();
+    expect(f.componentInstance.selectedType()).toBeNull();
+    expect([...f.nativeElement.querySelectorAll('.types strong')].map((e: HTMLElement) => e.textContent)).toEqual(['Problème chantier', 'Tâche', 'J\'ai besoin de…']);
+    expect(f.nativeElement.querySelector('.types a').getAttribute('href')).toBe('/besoins');
   });
 
   it('the only chantier is chosen; with two, nothing is guessed', () => {

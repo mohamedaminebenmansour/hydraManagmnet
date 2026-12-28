@@ -121,6 +121,11 @@ public class TicketController {
         return ResponseEntity.ok(service.setStatus(auth, id, status));
     }
 
+    /** T336, « Confier à… »: the people who may have this ticket. Giving it is PUT /{id} with assignedToId. */
+    @GetMapping("/{id}/people")
+    @PreAuthorize("hasAuthority('PERM_TICKET_WRITE')")
+    public List<TicketAccess.Taker> people(@PathVariable UUID id, Authentication auth) { return service.takers(auth, id); }
+
     /** Allowed next statuses for the current status (empty when terminal). */
     @GetMapping("/{id}/transitions")
     @PreAuthorize("hasAuthority('PERM_TICKET_READ')")

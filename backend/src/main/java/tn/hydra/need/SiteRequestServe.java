@@ -38,8 +38,9 @@ public class SiteRequestServe {
     public record Said(UUID key, String words) {}
 
     private record Request(UUID id, UUID projectId, String kind, String what, UUID itemId, BigDecimal quantity, BigDecimal served, String unit, LocalDate neededOn, UUID articleId, UUID partyId,
-                           String serve, UUID serveBy, String state, UUID draftId, String asker) {}
+                           String serve, UUID serveBy, String state, UUID draftId, String asker, String stage) {}
 
+    private static final String WORD = "WORD";
     private static final ZoneId TUNIS = ZoneId.of("Africa/Tunis");
 
     private final JdbcTemplate jdbc;
@@ -142,7 +143,7 @@ public class SiteRequestServe {
     @Transactional
     public void say(Authentication auth, UUID id, Said s) {
         AppUser me = query.me(auth);
-        Request r = serving(me, id, s == null ? null : s.key(), null);
+        Request r = serving(me, id, s == null ? null : s.key(), WORD);
         if (r == null) return;
         act(me, r, s.key(), "WORD", null, null, null, null, words(s.words(), true));
     }
@@ -174,21 +175,22 @@ public class SiteRequestServe {
         query.requireSeen(me, id);
         jdbc.queryForList("select id from site_request where id = ? and org_id = ? for update", UUID.class, id, me.getOrgId());
         return jdbc.queryForObject("""
-                select r.id, r.project_id, r.kind, r.what, r.item_id, r.quantity, r.served, r.unit, r.needed_on, r.article_id, r.party_id, r.serve, r.serve_by, r.state, r.draft_id, coalesce(a.full_name, a.email)
+                select r.id, r.project_id, r.kind, r.what, r.item_id, r.quantity, r.served, r.unit, r.needed_on, r.article_id, r.party_id, r.serve, r.serve_by, r.state, r.draft_id, coalesce(a.full_name, a.email), r.stage
                   from site_request_now r join app_user a on a.id = r.asked_by where r.id = ? and r.org_id = ?
                 """, (rs, i) -> new Request(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4), rs.getObject(5, UUID.class), rs.getBigDecimal(6), rs.getBigDecimal(7),
                 rs.getString(8), rs.getObject(9, LocalDate.class), rs.getObject(10, UUID.class), rs.getObject(11, UUID.class), rs.getString(12), rs.getObject(13, UUID.class), rs.getString(14),
-                rs.getObject(15, UUID.class), rs.getString(16)), id, me.getOrgId());
+                rs.getObject(15, UUID.class), rs.getString(16), rs.getString(17)), id, me.getOrgId());
     }
 
-    /** need: STORE or BUY for an act of the store or of the buyer, whoever has it now; null: the person who has it. */
+    /** need: STORE or BUY for an act of the store or of the buyer, whoever has it now; null: the person who has it; WORD: the same person, who may also say that what was ordered came (T335). */
     private void requireServing(AppUser me, Request r, String need) {
-        if (!Boolean.TRUE.equals(jdbc.queryForObject("select hydra_serves_request(?, ?, ?, ?)", Boolean.class, r.projectId(), need == null ? r.serve() : need, need == null ? r.serveBy() : null, me.getId()))) {
+        if (!Boolean.TRUE.equals(jdbc.queryForObject("select hydra_serves_request(?, ?, ?, ?)", Boolean.class, r.projectId(), need == null || WORD.equals(need) ? r.serve() : need, need == null || WORD.equals(need) ? r.serveBy() : null, me.getId()))) {
             throw new AccessDeniedException("Cette demande attend une autre personne.");
         }
         if (!"SERVE".equals(r.state())) {
             throw new BusinessRuleException("REQUEST_NOT_OPEN", "DECIDE".equals(r.state()) ? "Cette demande n'est pas encore acceptée." : "Cette demande est déjà terminée : rechargez la page.");
         }
+        if (r.stage() != null && !WORD.equals(need)) throw new BusinessRuleException("REQUEST_ORDERED", "Cette demande est déjà commandée : elle attend sa livraison.");
     }
 
     /** Asked in words or with a photo: the person who serves says which item it is. */
@@ -197,7 +199,7 @@ public class SiteRequestServe {
         if (!"MATERIAL".equals(r.kind())) throw new BadRequestException("PLAN_KIND", "Seul le matériel sort du dépôt.");
         if (chosen == null) throw new BadRequestException("ITEM_REQUIRED", "Dites de quel matériel il s'agit.");
         query.requireItem(me, chosen);
-        return new Request(r.id(), r.projectId(), r.kind(), r.what(), chosen, null, r.served(), r.unit(), r.neededOn(), r.articleId(), r.partyId(), r.serve(), r.serveBy(), r.state(), r.draftId(), r.asker());
+        return new Request(r.id(), r.projectId(), r.kind(), r.what(), chosen, null, r.served(), r.unit(), r.neededOn(), r.articleId(), r.partyId(), r.serve(), r.serveBy(), r.state(), r.draftId(), r.asker(), r.stage());
     }
 
     private static BigDecimal quantity(Request r, BigDecimal typed) {

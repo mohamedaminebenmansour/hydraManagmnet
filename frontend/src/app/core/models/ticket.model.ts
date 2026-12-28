@@ -71,6 +71,8 @@ export interface TicketCatalogType {
   colour: string;
   defaultDays: number | null;
   requiresAfterPhoto: boolean;
+  /** false: no longer in the choice of a new signalement; the old ones stay readable (T337). */
+  offered?: boolean;
   categories: { code: string; label: string }[];
   statuses: { code: string; label: string }[];
 }

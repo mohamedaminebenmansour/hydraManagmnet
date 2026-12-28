@@ -7,8 +7,9 @@ small { color: var(--hy-ink-2); font-size: var(--hy-text-s); font-weight: 400; }
 .chosen hydra-button { margin-inline-start: auto; }
 
 .types { display: grid; gap: var(--hy-2); }
-.types button { display: flex; align-items: center; gap: var(--hy-3); min-height: var(--hy-touch-site); padding: var(--hy-2) var(--hy-4); border: 1px solid var(--hy-line);
-  border-radius: var(--hy-r); background: var(--hy-surface); color: var(--hy-ink); font: inherit; text-align: start; cursor: pointer; }
+.types button, .types a { display: flex; align-items: center; gap: var(--hy-3); min-height: var(--hy-touch-site); padding: var(--hy-2) var(--hy-4); border: 1px solid var(--hy-line);
+  border-radius: var(--hy-r); background: var(--hy-surface); color: var(--hy-ink); font: inherit; text-align: start; text-decoration: none; cursor: pointer; }
+.types a hydra-icon { color: var(--hy-brand); font-size: var(--hy-title); }
 .types i { font-size: var(--hy-title); }
 .types span { display: grid; }
 
@@ -19,8 +20,8 @@ fieldset button { min-height: var(--hy-touch); padding: 0 var(--hy-4); border: 1
 fieldset button[aria-pressed='true'] { border-color: var(--hy-brand); background: var(--hy-brand-soft); color: var(--hy-brand-strong); }
 fieldset p { flex: 1 1 100%; }
 
-.types button:hover, fieldset button:hover { border-color: var(--hy-brand); }
-.types button:focus-visible, fieldset button:focus-visible, .check input:focus-visible { outline: 3px solid var(--hy-focus); outline-offset: 1px; }
+.types button:hover, .types a:hover, fieldset button:hover { border-color: var(--hy-brand); }
+.types button:focus-visible, .types a:focus-visible, fieldset button:focus-visible, .check input:focus-visible { outline: 3px solid var(--hy-focus); outline-offset: 1px; }
 
 select { min-width: 0; text-overflow: ellipsis; }
 .check { display: flex; align-items: center; gap: var(--hy-3); min-height: var(--hy-touch); font-weight: 600; cursor: pointer; }

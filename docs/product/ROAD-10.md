@@ -1,0 +1,53 @@
+# ROAD-10 — true words, nobody forgotten, one way to pay (28/12/2026)
+
+> **The order of work from today.** It replaces the order of ROAD-9: its tasks keep their numbers, only the order changes.
+> Asked by the owner on 28/12/2026. Ten steps now, then ten steps later, with the test by three people in the middle.
+
+## 1. Why these steps
+Five reviews of the running application (27 and 28/12/2026) found few missing functions and many small lies: a request « Terminée » that is not
+ordered, a payment that waits for a person who left, a door that leads nowhere, a refusal nobody understands. These come before any new page.
+
+## 2. The steps
+Status here is the only place that says it for the whole road; the detail of a task is in `TASKS.md`.
+
+| Step | Task | What | Finished when | Status |
+|---|---|---|---|---|
+| 1 | T334 | **Nobody who left.** No new step to a closed account; a person who is there first | A payment asked after a departure reaches somebody, or says why not | done |
+| 2 | T335 | **True words on a site request.** « Commande à valider », « Commandé », « Livré » | « Terminée » only when delivered or answered | done |
+| 3 | T336 | **« Confier à… »** on a ticket; who has it on the phone list; the leave window gives the work to somebody | A ticket without a person gets one in two touches | done |
+| 4 | T337 | **Fewer wrong doors.** « Lancer un processus » removed, empty requests closed, two types leave the choice of a new ticket | No « Demande à traiter » without a paper | done |
+| 5 | T323 | **Price list import.** Best header, article on two rows, refusal without quantities | A two-row list keeps numbers, units, quantities | done |
+| 6 | T338 | **Dinars or millimes?** One question, never a change by itself | `45500` typed for `45,500` is asked | todo |
+| 7 | T291 b | **One way to pay.** The two old addresses are removed | Every payment keeps the withholding tax | todo |
+| 8 | T297 | **Unit of the article, dates years ahead** | Refused on the server and beside the box | todo |
+| 9 | T303 | **Rights that match the work** | The gérant of a company already there accepts the change | todo |
+| 10 | T339 | **Two notices**: « C'est à vous », « Votre demande a une réponse » | Order, request, payment and ticket reach a device | todo |
+| 11 | T340 | Robot that types in the forms | Every form of the menu is filled and saved by the robot | later |
+| 12 | T341 | Stock place for a new chantier, and « Créer cet article » inside an order | First delivery without calling the office | later |
+| 13 | T325 | Starting money of the cash box | An empty box says what to do | later |
+| — | **T231** | **Test with three people**: a site manager, a finance person, the owner of the company | Each does five tasks without help | later |
+| 14 | T342 | What blocked them, nothing else | The same people do it again without help | later |
+| 15 | T343 | « Voir » opens the order: supplier, lines, price | The approver decides without another page | later |
+| 16 | T344 | One list of problem kinds, with « Fuite » | Same words on the ticket, the map and the voices | later |
+| 17 | T345 | The journal shows before and after | Fewer lines with « — » | later |
+| 18 | T292 | Cancel an accepted quantity | With a reason, never erased | later |
+| 19 | T315 | One named checker, one count | The same number on the home page, the bell and the e-mail | later |
+| 20 | T346 | Settings tell the truth; the morning e-mail proposed in « Mise en route » | A new company answers once | later |
+
+## 3. How
+- Two branches: `fix/road-10-a` (steps 1 to 5), then `fix/road-10-b` cut from it (steps 6 to 10). One commit per step, or more. **Merge the first one first.**
+- For each step: a test that fails on the code of today, the smallest repair, the related tests, the application played on 1440 px and 390 px.
+- No new module before T231 (ROAD-9 §4 stays true).
+
+## 4. What was found and chosen
+One paragraph per step, written when the step is finished.
+
+**Step 1 (T334).** A new step goes to an active account; somebody who is there comes before somebody absent. When nobody of the role is left, « le travail est fait » is passed when a visa still comes after it, and written « Passé : personne n'a le rôle… ». When no visa comes after, or for the last step that pays, the gérant has it and reads why: money never leaves unseen. Steps already open are not moved here; step 3 gives them to somebody when a person leaves. Test `NobodyWhoLeftTest`.
+
+**Step 2 (T335).** No later migration had replaced the view of V153, so V197 writes it again. The code `SERVE` stays until the end and a new column `stage` says « Commande à valider » or « Commandé »: every reader that asks « is it finished? » (evening, voices kept, « déjà demandé », the file of a chantier, the phone) becomes right without a change, and the buyer loses the line in « À faire » once the order is sent. « Livré le … » needs every line of the order to be received. An order closed before the end serves only what came, and the rest is to order again. Who serves may still end it with a word, for companies that do not write their deliveries. One old check of `SiteRequestTest` said that a confirmed order ends the request: it now continues until the delivery.
+
+**Step 3 (T336).** The server already changed the person of a ticket; nothing on the page offered it, and it accepted somebody who had left or who does not see the chantier. Now « Confier à… » shows the people who may have it: two touches, and it is written in the timeline. It respects `TicketAccess`: given by the gérant, who made it, or who runs the chantier. On a phone the card of the list shows « Responsable ». The leave window counts open tickets and approvals; the gérant gives them to one person, each thing only to who may do it, and what is left stays counted. An approval is not given to the person who asked for it. Closing the account is never blocked by this work: the access can always be cut at once.
+
+**Step 4 (T337).** « Lancer un processus » asked for a chantier and a kind, then sent a request with an invented number: the person who received it could open nothing. The page and its three links are gone; the old address opens « Processus ». V198 closes the empty requests still waiting, only those that belong to no payment, order, request, signalement, document or contract; the reason is on the request and in the journal; nothing is deleted. « Demande » and « Visa de document » are no longer offered for a new signalement; the server says which types are offered, still accepts all of them, and the old ones open as before. The choice shows « J'ai besoin de… ».
+
+**Step 5 (T323).** The reader took the first row with two known words as the header, so a title « Appel d'offres N° … » beside « Sous détail de prix » lost every quantity. Now the best of the first 50 rows wins. An article on two rows keeps its number, unit, quantity and price. A header « Désignation et prix en lettres » no longer hides the price column. A file without any quantity is refused with a sentence, and nothing is stored. The reading of the workbook is now in `BordereauSheetReader`. The example file of the tests gives exactly the same 53 lines as before, compared cell by cell with the old code.

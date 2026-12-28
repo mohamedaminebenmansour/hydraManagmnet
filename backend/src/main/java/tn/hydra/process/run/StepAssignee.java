@@ -40,7 +40,7 @@ public class StepAssignee {
      *      process still starts (don't hard-fail a payment because the finance
      *      user was removed from the project last week).
      *   2) OWNER → org owner directly (legacy).
-     *   3) First project_member holding that business role via user_role+role.code.
+     *   3) First active project_member holding that business role via user_role+role.code, somebody who is not absent if there is one (T334).
      */
     public UUID resolveAssigneeByRole(UUID projectId, String assigneeRole) {
         if (assigneeRole == null || assigneeRole.isBlank()) return null;
@@ -99,6 +99,7 @@ public class StepAssignee {
                     select u.id from app_user u
                     where u.org_id = (select org_id from project where id = ?)
                       and u.is_owner = true
+                      and coalesce(u.is_active, true)
                     order by u.email asc
                     limit 1
                     """,
@@ -106,15 +107,16 @@ public class StepAssignee {
             return ownerRows.isEmpty() ? null : ownerRows.get(0);
         }
 
-        // ── (3) Other roles → must be a project_member AND hold the business role
+        // ── (3) Other roles → must be a project_member AND hold the business role.
+        //    Never a closed account (T334); a person who is there before one who is absent.
         List<UUID> rows = jdbc.queryForList(
                 """
                 select pm.user_id from project_member pm
                 join app_user u on u.id = pm.user_id
                 join user_role ur on ur.user_id = u.id
                 join role r on r.id = ur.role_id
-                where pm.project_id = ? and r.code = ?
-                order by u.email asc
+                where pm.project_id = ? and r.code = ? and coalesce(u.is_active, true)
+                order by (u.absent_until is not null and u.absent_until >= current_date), u.email asc
                 limit 1
                 """,
                 UUID.class, projectId, assigneeRole);

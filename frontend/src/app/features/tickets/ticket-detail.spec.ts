@@ -36,6 +36,21 @@ describe('One signalement (T131)', () => {
     expect(words(f)).not.toContain('Ouvrage');
   });
 
+  it('« Confier à… » gives it in two touches, only when the server says so (T336)', () => {
+    expect(words(page())).not.toContain('Confier à…');
+    const taken = { ...T, assignedToId: 'u2', assignedToName: 'MO-B' };
+    api.actions.and.returnValue(of(['ASSIGN', 'ADD_PHOTO']));
+    api.people = jasmine.createSpy().and.returnValue(of([{ id: 'u2', name: 'MO-B', role: 'Conducteur' }]));
+    api.give = jasmine.createSpy().and.returnValue(of(taken as any));
+    const f = page(), touch = (word: string) => { Array.from(document.querySelectorAll('button')).find(b => b.textContent!.includes(word))!.click(); f.detectChanges(); };
+    touch('Confier à…');
+    api.get.and.returnValue(of(taken as any));
+    touch('MO-B');
+    expect(api.give).toHaveBeenCalledOnceWith('t1', 'u2');
+    expect(f.nativeElement.querySelector('dl').textContent).toContain('MO-B');
+    f.destroy();
+  });
+
   it('plays the voice said on the phone, beside the photos (T129)', () => {
     api.photos.and.returnValue(of([{ id: 'v1', phase: 'VOICE', downloadUrl: '/voix.m4a' } as any]));
     const el = page().nativeElement as HTMLElement;

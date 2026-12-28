@@ -17,7 +17,7 @@ export const COLUMNS: GridColumn[] = [
   { key: 'status', label: 'État', kind: 'status' },
   { key: 'due', label: 'Échéance', sub: 'late', card: 'date' },
   { key: 'place', label: 'Chantier', sub: 'spot', card: 'place' },
-  { key: 'person', label: 'Responsable' },
+  { key: 'person', label: 'Responsable', card: 'amount' },
 ];
 
 export function filtersOf(catalog: TicketCatalogType[], projects: Project[]): FilterDef[] {

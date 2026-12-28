@@ -83,6 +83,81 @@ class SiteRequestTest extends WebCompany {
         assertThat(where(lead, r)).startsWith("Accepté, à commander : ");
     }
 
+    /** T335: « Terminée » only when it is delivered or answered. The order waits for its visa, then it is ordered, then it comes, in one or two times. */
+    @Test
+    void anOrder_isNotTheEnd_theDeliveryIs() {
+        bought(coupling, "10", "1");
+        String r = need(lead, "MATERIAL", coupling, "20");
+        yes(foreman, r);
+        ok(post(keeper, PATH + "/" + r + "/to-buy", "{}"));
+        String order = text(ok(post(buyer, PATH + "/" + r + "/order", "{\"key\":\"" + UUID.randomUUID() + "\"}")), "$.orderId");
+        orderIs(order, "PENDING_APPROVAL");
+        assertThat(state(lead, r)).isEqualTo("SERVE");
+        assertThat(where(lead, r)).startsWith("Commande à valider");
+        assertThat(waiting(buyer, "SITE_NEED")).as("the buyer has done his part").isZero();
+        assertThat(num(ok(get(buyer, PATH + "?view=todo")), "$.total")).isEqualByComparingTo("0");
+        assertThat(num(ok(get(lead, PATH + "?view=mine&state=OPEN")), "$.total")).isEqualByComparingTo("1");
+        assertThat(num(ok(get(lead, PATH + "?state=ORDER_VISA")), "$.total")).isEqualByComparingTo("1");
+        assertThat(num(ok(get(lead, PATH + "?state=DONE")), "$.total")).isEqualByComparingTo("0");
+        refused(post(lead, PATH + "/" + r + "/cancel", "{}"), 409, "REQUEST_STARTED");
+        refused(post(buyer, PATH + "/" + r + "/order", "{\"key\":\"" + UUID.randomUUID() + "\"}"), 409, "REQUEST_ORDERED");
+
+        orderIs(order, "CONFIRMED");
+        assertThat(state(lead, r)).isEqualTo("SERVE");
+        assertThat(where(lead, r)).isEqualTo("Commandé, sans date de livraison.");
+        delivered(order, 12);
+        assertThat(state(lead, r)).isEqualTo("SERVE");
+        assertThat(where(lead, r)).isEqualTo("Commandé, une partie est livrée, sans date pour le reste.");
+        UUID last = delivered(order, 8);
+        assertThat(state(lead, r)).isEqualTo("DONE");
+        assertThat(where(lead, r)).startsWith("Livré le ");
+        jdbc.update("update bon_livraison set status = 'CANCELLED' where id = ?", last);
+        assertThat(state(lead, r)).as("a delivery taken back opens it again").isEqualTo("SERVE");
+
+        orderIs(order, "CLOSED");                                                         // the rest will not come
+        assertThat(where(lead, r)).startsWith("Accepté, à commander : ").contains("Déjà servi : 12 sur 20.");
+        assertThat(waiting(buyer, "SITE_NEED")).isEqualTo(1);
+    }
+
+    /** What was asked in words has no quantity to compare; and who serves may say it came, when nobody writes the delivery. */
+    @Test
+    void anOrderInWords_waitsForItsDelivery_orForAWord() {
+        List<String> two = List.of(need(lead, "OTHER", "Une cabane", null, ""), need(lead, "OTHER", "Un portail", null, ""));
+        for (String r : two) {
+            UUID order = order(site, coupling, "1", "10", "CONFIRMED");
+            jdbc.update("update site_request set status = 'ACCEPTED', serve = 'BUY', accepted_at = now() where id = ?::uuid", r);
+            jdbc.update("insert into site_request_act (id, org_id, request_id, kind, order_id, created_by) values (?, ?, ?::uuid, 'ORDER', ?, ?)", UUID.randomUUID(), org, r, order, gerantId);
+            assertThat(state(lead, r)).isEqualTo("SERVE");
+            assertThat(where(lead, r)).startsWith("Commandé");
+            if (r.equals(two.getFirst())) delivered(order.toString(), 1);
+            else ok(post(buyer, PATH + "/" + r + "/say", "{\"key\":\"" + UUID.randomUUID() + "\",\"words\":\"Arrivé ce matin\"}"));
+            assertThat(state(lead, r)).isEqualTo("DONE");
+        }
+    }
+
+    /** Ordered and in time is not late; its day passed is late. The voice that became this request is kept until it came. */
+    @Test
+    void ordered_isLateOnlyWhenItsDayHasPassed() {
+        bought(coupling, "10", "1");
+        String r = need(lead, "MATERIAL", coupling, "20", ",\"urgent\":true");
+        jdbc.update("update site_request set status = 'ACCEPTED', serve = 'BUY', accepted_at = now() - interval '9 days', created_at = now() - interval '9 days' where id = ?::uuid", r);
+        UUID order = order(site, coupling, "20", "10", "CONFIRMED");
+        jdbc.update("insert into site_request_act (id, org_id, request_id, kind, quantity, order_id, created_by) values (?, ?, ?::uuid, 'ORDER', 20, ?, ?)", UUID.randomUUID(), org, r, order, gerantId);
+        for (int days : new int[] {5, -1}) {
+            jdbc.update("update purchase_order set expected_at = current_date + ? where id = ?", days, order);
+            assertThat(JsonPath.<Boolean>read(ok(get(lead, PATH + "/" + r)), "$.row.late")).isEqualTo(days < 0);
+        }
+    }
+
+    private void orderIs(String order, String status) { jdbc.update("update purchase_order set status = ? where id = ?::uuid", status, order); }
+
+    private UUID delivered(String order, int quantity) {
+        UUID paper = id("insert into bon_livraison (org_id, project_id, bc_id, location_id, status, received_at, created_by) values (?, ?, ?::uuid, ?, 'POSTED', now(), ?) returning id", org, site, order, siteStore, gerantId);
+        jdbc.update("insert into bon_livraison_line (org_id, bon_livraison_id, bc_line_id, item_id, qty_received, uom, created_by) select org_id, ?, id, item_id, ?, uom, created_by from purchase_order_line where purchase_order_id = ?::uuid",
+                paper, quantity, order);
+        return paper;
+    }
+
     @Test
     void aPartIsGiven_theRestIsSent_neverMoreThanAsked() {
         stock(coupling, siteStore, 5);
@@ -246,6 +321,8 @@ class SiteRequestTest extends WebCompany {
         String order = text(ok(post(gerant, PATH + "/" + r + "/order", "{\"key\":\"" + UUID.randomUUID() + "\"}")), "$.orderId");
         owned(r);
         jdbc.update("update purchase_order set status = 'CONFIRMED' where id = ?::uuid", order);
+        assertThat(state(lead, r)).isEqualTo("SERVE");                                  // T335 (the owner, 28/12/2026): ordered is not finished
+        delivered(order, 20);
         assertThat(state(lead, r)).isEqualTo("DONE");
     }
 

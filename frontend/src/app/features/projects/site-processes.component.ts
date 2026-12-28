@@ -29,7 +29,6 @@ export function processDetail(p: MyTask): string {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stack">
-      <div><hydra-button label="Lancer un processus" icon="send" link="/processes/start" [params]="{ projectId: siteId() }" /></div>
       @if (failed()) { <hydra-error text="Impossible de lire les processus du chantier." (retry)="load()" /> }
       @else if (all()) {
         <div class="card">

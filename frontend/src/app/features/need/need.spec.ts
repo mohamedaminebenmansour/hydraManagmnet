@@ -122,6 +122,8 @@ describe('« J\'ai besoin de… » (T164)', () => {
     expect(needTitle(ROW)).toBe('20 u Manchon 63');
     expect(needTitle({ quantity: 2, unit: null, what: 'Soudeur' })).toBe('2 × Soudeur');
     expect(needLook('SERVE').label).toBe('Acceptée');
+    expect(needLook('ORDER_VISA').label).toBe('Commande à valider');
+    expect(needLook('ORDERED').label).toBe('Commandé');
     for (const subjectType of ['SITE_REQUEST', 'SITE_NEED', 'NEED_WHY']) expect(actionTarget({ subjectType, stepInstanceId: 's', instanceId: 'i', subjectId: 'r1' }, () => true)).toEqual([['/besoins'], { demande: 'r1' }]);
   });
 });

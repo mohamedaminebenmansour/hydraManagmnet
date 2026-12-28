@@ -156,7 +156,7 @@ public class SiteRequestAsk {
         query.requireSeen(me, id);
         String[] now = jdbc.queryForObject("select status, asked_by::text from site_request where id = ? and org_id = ? for update", (rs, i) -> new String[] {rs.getString(1), rs.getString(2)}, id, me.getOrgId());
         if (!me.getId().toString().equals(now[1])) throw new BusinessRuleException("NOT_YOURS", "Seule la personne qui a demandé retire sa demande.");
-        boolean served = Boolean.TRUE.equals(jdbc.queryForObject("select served > 0 or draft_id is not null or state = 'DONE' from site_request_now where id = ?", Boolean.class, id));
+        boolean served = Boolean.TRUE.equals(jdbc.queryForObject("select served > 0 or draft_id is not null or stage is not null or state = 'DONE' from site_request_now where id = ?", Boolean.class, id));
         if (!"PENDING".equals(now[0]) && !"ACCEPTED".equals(now[0]) || served) {
             throw new BusinessRuleException("REQUEST_STARTED", "Cette demande est déjà servie ou terminée : voyez avec la personne qui s'en occupe.");
         }
