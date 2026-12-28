@@ -8,8 +8,8 @@ import { PERM } from '@app/core/permissions';
 import {
   CashPot, CashMovement, BalanceResponse, PostResponse,
   MovementTimeline,
-  StatementLine, CashSummary,
-  mapPot, mapMovement, mapStatementLine, mapCashSummary, mapBalance,
+  CashSummary,
+  mapPot, mapMovement, mapCashSummary, mapBalance,
   formatAmount,
 } from '@app/core/models/cash.model';
 
@@ -284,28 +284,6 @@ export class CashService {
   }
 
   // ── ÉTAT DE CAISSE / PARTY SUMMARY / EXPORT (TASK 2 backend) ─────
-
-  /**
-   * GET /api/cash/pots/{id}/statement?from=&to=&projectId= — Excel-like
-   * "état de caisse" for one pot: ordered lines (POSTED + DRAFT/PENDING),
-   * each carrying date / bon / tiers / nature / désignation / mode / réf /
-   * facture / montant / statut / projet. Single JOINed query on backend.
-   */
-  getStatement(potId: string, filters?: {
-    from?: string; to?: string; projectId?: string;
-  }): Observable<StatementLine[]> {
-    let params: Record<string, string> = {};
-    if (filters?.from) params['from'] = filters.from;
-    if (filters?.to) params['to'] = filters.to;
-    if (filters?.projectId) params['projectId'] = filters.projectId;
-    return this.http.get<AnyRaw[]>(`/api/cash/pots/${potId}/statement`, { params }).pipe(
-      map(list => (Array.isArray(list) ? list : []).map(mapStatementLine)),
-      catchError(err => {
-        this.toastError(err, 'État de caisse indisponible');
-        return of([]);
-      })
-    );
-  }
 
   /**
    * GET /api/parties/{id}/cash-summary?projectId=optional — fiche tiers money

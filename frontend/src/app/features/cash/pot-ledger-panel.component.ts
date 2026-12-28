@@ -14,7 +14,7 @@ import { BalanceResponse, CashPot, formatAmount, isBox } from '@app/core/models/
 import { ButtonComponent } from '@app/shared/ui/button.component';
 
 /**
- * V1.1 — under the pot hero: the four balance cards (Écrit · dont non réel · Réel · En transit, R2 + R3)
+ * V1.1 — under the pot hero: the money on its way, and the calculation behind the balance (R2 + R3, T319)
  * and, with CASH_POT_MANAGE, the holder of a cash box (the person who clicks « Reçu »).
  * A separate component so pot-detail does not grow (FE-08).
  */
@@ -27,36 +27,31 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
         Le solde s'affiche après le comptage de la caisse.</p>
     }
     @if (visible(); as b) {
+      @if (b.transitOut > 0 || b.transitIn > 0 || b.transitGap > 0) {
+        <p class="plp-hidden"><i class="pi pi-truck" aria-hidden="true"></i>&ngsp;
+          @if (b.transitIn > 0) { <span>{{ fmt(b.transitIn) }} en route, pas encore comptés à l'arrivée. </span> }
+          @if (b.transitOut > 0) { <span>{{ fmt(b.transitOut) }} sortis, pas encore reçus de l'autre côté. </span> }
+          @if (b.transitGap > 0) { <span>{{ fmt(b.transitGap) }} envoyés mais pas arrivés : <a [routerLink]="'/tresorerie/ecarts'" [queryParams]="{ state: 'OPEN' }">à décider</a></span> }</p>
+      }
+      @if (b.nonReal !== 0) {
+      <details>
+      <summary>Voir le calcul</summary>
       <div class="plp-cards" role="group" aria-label="Soldes de la caisse">
         <div class="plp-card">
-          <div class="plp-label">Écrit</div>
+          <div class="plp-label">Solde</div>
           <div class="plp-value" [class.neg]="b.balance < 0">{{ fmt(b.balance) }}</div>
         </div>
         <div class="plp-card">
-          <div class="plp-label">dont non réel</div>
+          <div class="plp-label">dont prêts, cautions, avances</div>
           <div class="plp-value muted">{{ fmt(b.nonReal) }}</div>
-          <small>prêts, cautions, avances, mouvements internes…</small>
         </div>
         <div class="plp-card strong">
-          <div class="plp-label">Réel</div>
+          <div class="plp-label">Sans eux</div>
           <div class="plp-value" [class.neg]="b.real < 0">{{ fmt(b.real) }}</div>
         </div>
-        <div class="plp-card" [class.transit]="b.transitOut > 0 || b.transitIn > 0">
-          <div class="plp-label"><i class="pi pi-truck" aria-hidden="true"></i> En transit</div>
-          <div class="plp-value">
-            @if (b.transitOut > 0) { <span>sorti {{ fmt(b.transitOut) }}</span> }
-            @if (b.transitIn > 0) { <span>à recevoir {{ fmt(b.transitIn) }}</span> }
-            @if (b.transitOut === 0 && b.transitIn === 0) { <span>—</span> }
-          </div>
-        </div>
-        @if (b.transitGap > 0) {
-          <div class="plp-card transit">
-            <div class="plp-label"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> Écart de transit</div>
-            <div class="plp-value">{{ fmt(b.transitGap) }}</div>
-            <small>envoyé mais pas reçu : <a [routerLink]="'/tresorerie/ecarts'" [queryParams]="{ state: 'OPEN' }">à décider</a></small>
-          </div>
-        }
       </div>
+      </details>
+      }
     }
     @if (canManage && isBox(pot())) {
       <div class="plp-holder">
@@ -84,12 +79,13 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
     .plp-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin: var(--hy-3) 0; }
     .plp-card { background: var(--hy-surface); border: 1px solid var(--hy-line); border-radius: var(--hy-r); padding: 10px var(--hy-3); }
     .plp-card.strong { border-color: var(--hy-ok); background: var(--hy-ok-soft); }
-    .plp-card.transit { border-color: var(--hy-wait); background: var(--hy-wait-soft); color: var(--hy-wait); }
+    summary { display: inline-flex; align-items: center; min-height: var(--hy-touch); color: var(--hy-brand-strong); font-weight: 600; cursor: pointer; }
+    summary:focus-visible { outline: 3px solid var(--hy-focus); }
     .plp-label { font-size: var(--hy-text-s); color: var(--hy-ink-2); }
     .plp-value { font-size: var(--hy-text-l); font-weight: 700; display: flex; flex-direction: column; }
     .plp-value.muted { color: var(--hy-ink-2); }
     .plp-value.neg { color: var(--hy-bad); }
-    .plp-card small, .plp-holder small { color: var(--hy-ink-2); font-size: var(--hy-text-s); }
+    .plp-holder small { color: var(--hy-ink-2); font-size: var(--hy-text-s); }
     .plp-reason { width: 100%; font: inherit; border: 1px solid var(--hy-line); border-radius: var(--hy-r-s); padding: var(--hy-2); }
     .plp-holder { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hy-2); margin: var(--hy-2) 0 var(--hy-3); }
   `]

@@ -239,7 +239,7 @@ public class MovementReads {
                        process_instance_id, created_by, created_at, posted_by, posted_at,
                        voided_by, voided_at, void_reason,
                        claimed_amount, assessed_amount, variance_reason, document_id,
-                       payment_mode, payment_ref, voucher_no, nature, invoice_ref
+                       payment_mode, payment_ref, voucher_no, nature, invoice_ref, number, received_amount
                 from cash_movement
                 where org_id = ?
                 """);

@@ -64,6 +64,8 @@ T25 does three things:
   le relevé de la caisse … »). A ticket above the cap is accepted alone, as before (V1.8), with its visa.
 - **CB12 — Nothing validated changes.** A validated relevé is frozen. A mistake is corrected on the payment (« Contre-passer », T3). A draft may be abandoned
   (its tickets go back to « Saisies de terrain »).
+- **CB13 — One figure, one list** (T319). The page of a box or an account shows one balance: what is in it. Money on its way is a sentence under it, never added. Loans, guarantees and
+  advances are behind « Voir le calcul ». One list of operations, between two dates; a transfer counted short shows what arrived, and what was sent under it.
 
 ## 4. Screens
 

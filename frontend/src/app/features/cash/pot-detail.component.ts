@@ -15,8 +15,8 @@ import { PotLedgerPanelComponent } from './pot-ledger-panel.component';
 import { CashBoxCardComponent } from './count/cash-box-card.component';
 import { BankAccountCardComponent } from './bank/bank-account-card.component';
 import { balanceText,
-  CashMovement, CashPot, StatementLine,
-  PaymentMode, PAYMENT_MODE_LABEL, PAYMENT_MODE_ICON, NATURE_LABEL,
+  CashMovement, CashPot,
+  PaymentMode, PAYMENT_MODE_LABEL, NATURE_LABEL,
   formatAmount, formatDate,
   movementTypeVisual, movementStatusVisual, movementPending, potDirection, potTypeVisual, isBox } from '@app/core/models/cash.model';
 import { HistoryComponent } from '@app/shared/history/history.component';
@@ -25,12 +25,8 @@ import { StartMarkComponent } from '@app/features/depart/start-mark.component';
 /**
  * PotDetailComponent — /tresorerie/caisses/:potId
  *
- * Shows the caisse: name + big balance + movement history (card list) +
- * an Excel-like "État de caisse" table (TASK 4) calling the statement API
- * with optional from/to filters. Each row carries Date / Bon / Tiers /
- * Nature / Désignation / Mode / Montant / Statut — the same columns as a
- * paper caisse sheet. Status chips are French (Brouillon / En attente /
- * Comptabilisé / Annulé).
+ * T319: one balance and one list, as a table or as cards, between two dates.
+ * The rest of the calculation is behind « Voir le calcul ».
  */
 @Component({
     selector: 'app-pot-detail',
@@ -55,16 +51,13 @@ export class PotDetailComponent implements OnInit {
   balance = signal<number | null | undefined>(undefined);
   readonly balanceText = balanceText;
 
-  protected readonly operations = new OperationList((size, skip) => this.cashService.listMovements({ potId: this.potId, size, skip }));
+  readonly operations = new OperationList((size, skip) => this.cashService.listMovements({ potId: this.potId, size, skip, from: this.ymd(this.from), to: this.ymd(this.to) }));
 
   // Dual view toggle — defaults to 'table' (Excel mental model for BTP users)
   mvViewMode = this.viewModeService.forPage('movements', matchMedia('(max-width: 600px)').matches ? 'cards' : 'table'); // on a phone the table hides the amounts
 
-  // TASK 4 — État de caisse
-  statement = signal<StatementLine[]>([]);
-  stmtLoading = signal(false);
-  stmtFrom: Date | null = null;
-  stmtTo: Date | null = null;
+  from: Date | null = null;
+  to: Date | null = null;
 
   potId = '';
 
@@ -97,7 +90,6 @@ export class PotDetailComponent implements OnInit {
 
     this.partyService.loadParties().subscribe();
     this.operations.load();
-    this.reloadStatement();
   }
 
   counted = signal(0);
@@ -107,20 +99,11 @@ export class PotDetailComponent implements OnInit {
     this.counted.update(n => n + 1);
     this.cashService.getBalance(this.potId).subscribe(b => this.balance.set(b));
     this.operations.load();
-    this.reloadStatement();
   }
 
-  /** (TASK 4) Load the état de caisse from /pots/{id}/statement with date filters. */
-  reloadStatement(): void {
-    if (!this.potId) return;
-    this.stmtLoading.set(true);
-    this.cashService.getStatement(this.potId, {
-      from: this.stmtFrom ? this.toYmd(this.stmtFrom) : undefined,
-      to:   this.stmtTo   ? this.toYmd(this.stmtTo)   : undefined,
-    }).subscribe(lines => {
-      this.statement.set(lines);
-      this.stmtLoading.set(false);
-    });
+  /** T319: what this box received or gave. A transfer counted short on arrival entered for what arrived. */
+  here(m: CashMovement): number {
+    return m.movementType === 'TRANSFER' && this.incoming(m) && m.status === 'POSTED' && m.receivedAmount != null ? m.receivedAmount : m.amount;
   }
 
   /** Seen from this box: a transfer that arrives here is money in. */
@@ -131,14 +114,10 @@ export class PotDetailComponent implements OnInit {
     return this.incoming(m) ? '+' : '−';
   }
 
-  // V26 label helpers for the statement table
+  // V26 label helpers
   modeLabel(m: string | null | undefined): string {
     if (!m) return '';
     return PAYMENT_MODE_LABEL[m as PaymentMode] ?? m;
-  }
-  modeIcon(m: string | null | undefined): string {
-    if (!m) return 'pi-circle';
-    return PAYMENT_MODE_ICON[m as PaymentMode] ?? 'pi-circle';
   }
   natureLabel(n: string | null | undefined): string {
     if (!n) return '';
@@ -155,7 +134,8 @@ export class PotDetailComponent implements OnInit {
     return this.cashService.potById(id)?.name ?? '';
   }
 
-  private toYmd(d: Date): string {
+  private ymd(d: Date | null): string | undefined {
+    if (!d) return undefined;
     const y = d.getFullYear();
     const m = String(d.getMonth() + 1).padStart(2, '0');
     const day = String(d.getDate()).padStart(2, '0');

@@ -1,5 +1,5 @@
 import { signal } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, Subscription } from 'rxjs';
 
 import { CashMovement } from '@app/core/models/cash.model';
 
@@ -14,13 +14,17 @@ export class OperationList {
   /** Not read is not « no operation »: the page says so and proposes to try again. */
   readonly failed = signal(false);
 
+  private asked: Subscription | null = null;
+
   constructor(private readonly ask: (size: number, skip: number) => Observable<CashMovement[] | null>) {}
 
   load(next = false): void {
-    if (this.asksMore()) return;
+    if (next && this.asksMore()) return;
+    this.asked?.unsubscribe();                                   // other dates chosen meanwhile: only the last question counts
+    this.asksMore.set(false);
     (next ? this.asksMore : this.loading).set(true);
     const seen = next ? this.rows() : [];
-    this.ask(PART, seen.length).subscribe(list => {
+    this.asked = this.ask(PART, seen.length).subscribe(list => {
       this.failed.set(!list);
       if (list) {
         // A payment made by somebody meanwhile moves the others by one: never the same line twice.

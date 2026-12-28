@@ -148,110 +148,6 @@
   i { font-size: var(--hy-text-s); color: var(--st-color, var(--hy-ink-2)); }
 }
 
-// ============================================================================
-//  ÉTAT DE CAISSE (TASK 4) — Excel-like statement table
-// ============================================================================
-.pd-statement {
-  margin-top: 18px;
-  background: var(--hy-surface);
-  border: 1px solid var(--hy-line);
-  border-radius: var(--hy-r-l);
-  padding: var(--hy-4) 18px 18px;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
-
-  .pds-head {
-    display: flex; flex-wrap: wrap; gap: 10px;
-    align-items: center; justify-content: space-between;
-    margin-bottom: var(--hy-3);
-    h2 {
-      font-size: var(--hy-text); font-weight: 700; color: var(--hy-ink);
-      display: inline-flex; align-items: center; gap: var(--hy-2);
-      margin: 0;
-      i { color: var(--hy-brand); font-size: var(--hy-text-l); }
-    }
-    .pds-filters {
-      display: inline-flex; align-items: center; gap: var(--hy-2); flex-wrap: wrap;
-    }
-  }
-
-  .pds-loading, .pds-empty {
-    padding: 22px; text-align: center; color: var(--hy-ink-2);
-    i { font-size: var(--hy-title); display: block; margin-bottom: 6px; color: var(--hy-ink-2); }
-    p { margin: 0 0 2px; font-weight: 600; }
-    small { color: var(--hy-ink-2); }
-  }
-
-  .pds-table-wrap {
-    overflow-x: auto;  // mobile horizontal scroll — design rule
-    -webkit-overflow-scrolling: touch;
-    border: 1px solid var(--hy-line);
-    border-radius: var(--hy-r);
-  }
-  .pds-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: var(--hy-text-s);
-    min-width: 880px;  // forces horizontal scroll on mobile, not ugly squish
-
-    thead th {
-      text-align: left;
-      padding: 9px 10px;
-      font-weight: 700; color: var(--hy-ink-2);
-      background: var(--hy-ground);
-      border-bottom: 1px solid var(--hy-line);
-      white-space: nowrap;
-      &.num { text-align: right; }
-    }
-    tbody tr {
-      cursor: pointer;
-      border-bottom: 1px solid var(--hy-line);
-      transition: background 0.12s ease;
-      &:hover { background: var(--hy-ground); }
-      &.row-draft { background: var(--hy-wait-soft); }
-      &.row-draft:hover { background: var(--hy-wait-soft); }
-      td {
-        padding: 9px 10px;
-        color: var(--hy-ink);
-        vertical-align: middle;
-        white-space: nowrap;
-        &.num { text-align: right; font-variant-numeric: tabular-nums; }
-        &.c-label { white-space: normal; max-width: 280px; color: var(--hy-ink); }
-        &.c-amt {
-          font-weight: 700;
-          color: var(--hy-ink-2);
-          &.in { color: var(--hy-ok); }
-          &.out { color: var(--hy-bad); }
-        }
-        &.c-bon { font-family: 'Sarasa Mono SC', monospace; color: var(--hy-ink-2); font-size: var(--hy-text-s); }
-      }
-    }
-  }
-
-  // Visual chips inside cells
-  .nat-chip {
-    display: inline-block;
-    padding: 2px var(--hy-2); border-radius: 999px;
-    background: var(--hy-brand-soft); color: var(--hy-brand-strong);
-    font-size: var(--hy-text-s); font-weight: 600;
-  }
-  .mode-chip {
-    display: inline-flex; align-items: center; gap: var(--hy-1);
-    padding: 2px 7px; border-radius: 999px;
-    background: var(--hy-ground); color: var(--hy-ink-2);
-    font-size: var(--hy-text-s); font-weight: 600;
-    i { font-size: var(--hy-text-s); color: var(--hy-ink-2); }
-  }
-  .mv-status {
-    font-size: var(--hy-text-s); font-weight: 700;
-    padding: 2px 7px; border-radius: 999px;
-    background: var(--st-soft, var(--hy-ground));
-    color: var(--st-color, var(--hy-ink-2));
-    display: inline-flex; align-items: center; gap: var(--hy-1);
-    white-space: nowrap;
-    i { font-size: var(--hy-text-s); color: var(--st-color, var(--hy-ink-2)); }
-  }
-}
-
 // ═══════════════════════════════════════════════════════════════
 // DUAL VIEW (table + cards) — Excel-like dense rows for BTP users
 // ═══════════════════════════════════════════════════════════════
@@ -341,6 +237,10 @@
 .pd-bank { color: var(--hy-ink-2); font-size: var(--hy-text-s); margin: 6px 0 0; }
 
 @media (max-width: 600px) {
+  .pdm-head-right { flex-wrap: wrap; width: 100%; p-datepicker { flex: 1 1 140px; } .pdm-count { flex: 1 0 100%; } }
   .pd-hero { grid-template-columns: 56px minmax(0, 1fr); }
   .pd-hero .pd-balance-wrap { grid-column: 1 / -1; text-align: left; }
 }
+
+// T319: under an amount or a label, in the only list.
+.pd-movements td small, .mv-right small { display: block; color: var(--hy-ink-2); font-size: var(--hy-text-s); font-weight: 400; }

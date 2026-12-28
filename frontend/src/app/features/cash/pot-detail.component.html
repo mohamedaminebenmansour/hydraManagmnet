@@ -46,91 +46,14 @@
       </div>
     }
 
-    <!-- ÉTAT DE CAISSE (TASK 4) — Excel-like statement table -->
-    <section class="pd-statement">
-      <header class="pds-head">
-        <h2><i class="pi pi-table"></i> État de caisse</h2>
-        <div class="pds-filters">
-          <p-datepicker [(ngModel)]="stmtFrom" dateFormat="dd/mm/yy"
-                        [showIcon]="true" placeholder="Du" appendTo="body"
-                        (onSelect)="reloadStatement()" (onClear)="reloadStatement()" />
-          <p-datepicker [(ngModel)]="stmtTo" dateFormat="dd/mm/yy"
-                        [showIcon]="true" placeholder="Au" appendTo="body"
-                        (onSelect)="reloadStatement()" (onClear)="reloadStatement()" />
-          <hydra-button label="Actualiser" icon="retry" kind="quiet" (press)="reloadStatement()" />
-        </div>
-      </header>
-
-      @if (stmtLoading()) {
-        <div class="pds-loading"><i class="pi pi-spin pi-spinner"></i> Chargement de l'état…</div>
-      } @else if (statement().length === 0) {
-        <div class="pds-empty">
-          <i class="pi pi-inbox"></i>
-          <p>Aucune opération sur la période sélectionnée.</p>
-        </div>
-      } @else {
-        <div class="pds-table-wrap">
-          <table class="pds-table">
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>Bon</th>
-                <th>Tiers</th>
-                <th>Nature</th>
-                <th>Désignation</th>
-                <th>Mode</th>
-                <th class="num">Montant</th>
-                <th>Statut</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (s of statement(); track s.id) {
-                <tr [routerLink]="['/tresorerie/operations', s.id]"
-                    [class.row-posted]="s.status === 'POSTED'"
-                    [class.row-draft]="s.status === 'DRAFT'">
-                  <td class="c-date">{{ formatDate(s.movementDate) }}</td>
-                  <td class="c-bon">{{ s.voucherNo || '—' }}</td>
-                  <td class="c-party">{{ s.partyName || '—' }}</td>
-                  <td class="c-nat">
-                    @if (s.nature) {
-                      <span class="nat-chip">{{ natureLabel(s.nature) }}</span>
-                    } @else { — }
-                  </td>
-                  <td class="c-label">{{ s.label || '—' }}</td>
-                  <td class="c-mode">
-                    @if (s.paymentMode) {
-                      <span class="mode-chip" [title]="modeLabel(s.paymentMode)">
-                        <i class="pi" [class]="modeIcon(s.paymentMode)"></i>
-                        {{ modeLabel(s.paymentMode) }}
-                      </span>
-                    } @else { — }
-                  </td>
-                  <td class="c-amt num"
-                      [class.in]="incoming(s)"
-                      [class.out]="!incoming(s)">
-                    {{ mvSign(s) }}{{ fmt(s.amount) }}
-                  </td>
-                  <td class="c-status">
-                    <span class="mv-status" [style.--st-color]="sv(s.status, false).color"
-                          [style.--st-soft]="sv(s.status, false).soft">
-                      <i class="pi" [class]="sv(s.status, false).icon"></i>
-                      {{ sv(s.status, false).label }}
-                    </span>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      }
-    </section>
-
-    <!-- Movement history — DUAL VIEW: table (Excel-like) or cards -->
+    <!-- T319: the only list of the box; table or cards -->
     <section class="pd-movements">
       <header class="pdm-head">
         <h2><i class="pi pi-list"></i> Opérations</h2>
         <div class="pdm-head-right">
           @if (operations.rows().length || !operations.failed()) { <span class="pdm-count">{{ operations.rows().length }}{{ operations.more() ? ' premières' : operations.rows().length > 1 ? ' opérations' : ' opération' }}</span> }
+          <p-datepicker [(ngModel)]="from" dateFormat="dd/mm/yy" [showIcon]="true" [showClear]="true" placeholder="Du" ariaLabel="Du" appendTo="body" (onSelect)="operations.load()" (onClear)="operations.load()" />
+          <p-datepicker [(ngModel)]="to" dateFormat="dd/mm/yy" [showIcon]="true" [showClear]="true" placeholder="Au" ariaLabel="Au" appendTo="body" (onSelect)="operations.load()" (onClear)="operations.load()" />
           <div class="view-toggle">
             <hydra-button label="Tableau" icon="todo" kind="quiet" (press)="viewModeService.set('movements', 'table')" [style.class]="mvViewMode() === 'table' ? 'vt-active' : ''" />
             <hydra-button label="Cartes" icon="menu" kind="quiet" (press)="viewModeService.set('movements', 'cards')" [style.class]="mvViewMode() === 'cards' ? 'vt-active' : ''" />
@@ -145,8 +68,8 @@
       } @else if (operations.rows().length === 0) {
         <div class="pdm-empty">
           <i class="pi pi-inbox"></i>
-          <p>Aucune opération sur cette caisse.</p>
-          <small>Encaissez ou payez pour voir l'historique ici.</small>
+          @if (from || to) { <p>Aucune opération entre ces dates.</p> }
+          @else { <p>Aucune opération sur cette caisse.</p> <small>Encaissez ou payez pour voir l'historique ici.</small> }
         </div>
       } @else {
         <!-- TABLE VIEW (Excel-like dense rows) -->
@@ -156,6 +79,7 @@
               <thead>
                 <tr>
                   <th>Date</th>
+                  <th>Bon</th>
                   <th>Libellé</th>
                   <th>Tiers</th>
                   <th>Type</th>
@@ -170,7 +94,8 @@
                       [class.row-posted]="m.status === 'POSTED'"
                       [class.row-draft]="m.status === 'DRAFT'">
                     <td class="c-date">{{ formatDate(m.movementDate) }}</td>
-                    <td class="c-label">{{ m.label || tv(m.movementType).label }}</td>
+                    <td class="c-bon">{{ m.voucherNo || '—' }}</td>
+                    <td class="c-label">{{ m.label || tv(m.movementType).label }}@if (m.nature) { <small>{{ natureLabel(m.nature) }}</small> }</td>
                     <td class="c-party">{{ partyName(m.partyId) || '—' }}</td>
                     <td class="c-type">
                       <i class="pi" [class]="tv(m.movementType).icon"
@@ -184,7 +109,8 @@
                     <td class="c-amt num"
                         [class.in]="incoming(m)"
                         [class.out]="!incoming(m)">
-                      {{ mvSign(m) }}{{ fmt(m.amount) }}
+                      {{ mvSign(m) }}{{ fmt(here(m)) }}
+                      @if (here(m) !== m.amount) { <small>sur {{ fmt(m.amount) }} envoyés</small> }
                     </td>
                     <td class="c-status">
                       <span class="mv-status"
@@ -212,6 +138,7 @@
                   <div class="mv-label">{{ m.label || tv(m.movementType).label }}</div>
                   <div class="mv-meta">
                     <span class="mv-date">{{ formatDate(m.movementDate) }}</span>
+                    @if (m.voucherNo) { <span>Bon {{ m.voucherNo }}</span> }
                     @if (partyName(m.partyId)) {
                       <span class="mv-party">
                         <i class="pi pi-user"></i> {{ partyName(m.partyId) }}
@@ -227,8 +154,9 @@
                 </div>
                 <div class="mv-right">
                   <div class="mv-amount" [class.in]="incoming(m)" [class.out]="!incoming(m)">
-                    {{ mvSign(m) }}{{ fmt(m.amount) }}
+                    {{ mvSign(m) }}{{ fmt(here(m)) }}
                   </div>
+                  @if (here(m) !== m.amount) { <small>sur {{ fmt(m.amount) }} envoyés</small> }
                   <span class="mv-status" [style.--st-color]="sv(m.status, pd(m)).color" [style.--st-soft]="sv(m.status, pd(m)).soft">
                     <i class="pi" [class]="sv(m.status, pd(m)).icon"></i> {{ sv(m.status, pd(m)).label }}
                   </span>
