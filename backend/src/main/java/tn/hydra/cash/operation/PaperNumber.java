@@ -27,7 +27,7 @@ public class PaperNumber {
     private static final String SQL = ("""
             with asked as (select hydra_cash_project(?, ?, null) as site, KEY(?) as key)
             select m.movement_date, m.amount, coalesce(p.name, m.label) as who, coalesce(s.name, b.name) as place, hydra_sees_money(m.project_id, m.from_pot_id, m.to_pot_id, m.created_by, ?) as seen
-              from asked k join cash_movement m on m.org_id = ? and KEY(m.voucher_no) = k.key and k.key <> ''
+              from asked k join cash_movement m on m.org_id = ? and m.voucher_no is not null and KEY(m.voucher_no) = k.key and k.key <> ''
               left join party p on p.id = m.party_id left join cash_pot b on b.id = m.from_pot_id left join project s on s.id = hydra_cash_project(m.project_id, m.from_pot_id, null)
              where m.movement_type = 'OUT' and m.id is distinct from ?::uuid
                and (hydra_cash_project(m.project_id, m.from_pot_id, null) is not distinct from k.site or m.party_id = ?::uuid or m.amount = ?)
