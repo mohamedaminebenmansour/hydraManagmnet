@@ -83,7 +83,7 @@ public class LateSteps {
         UUID project = (UUID) s.get("project_id"), now = (UUID) s.get("assignee_user_id");
         String role = (String) s.get("assignee_role");
         List<UUID> named = jdbc.queryForList("""
-                select a.substitute_user_id from project_role_assignee a join app_user u on u.id = a.substitute_user_id and u.is_active and (u.absent_until is null or u.absent_until < current_date)
+                select a.substitute_user_id from project_role_named a join app_user u on u.id = a.substitute_user_id and u.is_active and (u.absent_until is null or u.absent_until < current_date)
                  where a.project_id = ? and upper(a.role_code) = upper(?) and a.substitute_user_id is distinct from ? and a.substitute_user_id is distinct from ?
                 """, UUID.class, project, role, s.get("created_by"), now);
         if (!named.isEmpty()) {

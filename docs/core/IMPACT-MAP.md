@@ -147,7 +147,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `plc_problem` | V193 | ticket | place |  |
 | `price_request` | V144 | purchase | — |  |
 | `price_request_line` | V144 | purchase | stock |  |
-| `process_instance` | V17 | config, process, purchase | cash, check, dossier, market, need, period, subcontract, withholding | ⚠ |
+| `process_instance` | V17 | cash, config, process, purchase | check, dossier, market, need, period, subcontract, withholding | ⚠ |
 | `process_step_approval` | V40 | process | check, dossier |  |
 | `process_step_document` | V17 | process | — |  |
 | `process_step_instance` | V17 | process, purchase | cash, check, config, dossier, need, period | ⚠ |
@@ -159,7 +159,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `project_article` | V105 | project | article, market, mobile, need, purchase, quality, stock, subcontract |  |
 | `project_member` | V8 | auth, config, project | document, field, mobile, process, role, security, ticket, user, voice | ⚠ |
 | `project_process_template` | V18 | process | — |  |
-| `project_role_assignee` | V27 | process | project |  |
+| `project_role_assignee` | V27 | process | — |  |
 | `project_start_skip` | V108 | project | — |  |
 | `purchase_order` | V32 | purchase | cash, config, cost, dossier, field, find, letter, need, period, process, subcontract |  |
 | `purchase_order_line` | V32 | — | config, cost, field, letter, need, process, purchase, stock, subcontract |  |

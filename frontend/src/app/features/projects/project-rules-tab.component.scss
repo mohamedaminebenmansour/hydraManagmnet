@@ -9,6 +9,8 @@ h3 { margin: 0 0 6px; font-size: var(--hy-text); color: var(--hy-ink); display: 
 table { width: 100%; border-collapse: collapse; font-size: var(--hy-text-s); }
 th { text-align: left; color: var(--hy-ink-2); font-weight: 600; padding: 6px var(--hy-2); border-bottom: 1px solid var(--hy-line); }
 td { padding: var(--hy-2); border-bottom: 1px solid var(--hy-line); vertical-align: middle; }
+.to-confirm { margin-bottom: var(--hy-3); }
+.confirm-actions { display: flex; flex-wrap: wrap; gap: var(--hy-2); margin-top: var(--hy-1); }
 .rt-role { font-weight: 600; color: var(--hy-ink); }
 .rt-select { min-width: 180px; }
 .absence-info { margin-top: var(--hy-1); display: flex; align-items: center; gap: 6px; }

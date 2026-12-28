@@ -44,10 +44,12 @@ public class MovementPosting {
     private final BalanceVisibility visibility;
     private final CashAccounts cashAccounts;
     private final MovementReads movementReads;
+    private final ApprovalOfPayment approval;
 
     public MovementPosting(JdbcTemplate jdbc, EventLogService audit, CashAccess cashAccess, MovementRows movementRows,
                            DomainEventService domainEvents, LedgerRules ledger, AllocationService allocations, CashCountRules counts,
-                           BalanceVisibility visibility, CashAccounts cashAccounts, MovementReads movementReads) {
+                           BalanceVisibility visibility, CashAccounts cashAccounts, MovementReads movementReads, ApprovalOfPayment approval) {
+        this.approval = approval;
         this.jdbc = jdbc;
         this.audit = audit;
         this.cashAccess = cashAccess;
@@ -66,7 +68,7 @@ public class MovementPosting {
      * For OUT/TRANSFER: enforces no-negative-balance guard on from_pot.
      *
      * OUT movements require either:
-     *   (a) a linked COMPLETED PAYMENT_APPROVAL process instance, OR
+     *   (a) the COMPLETED approval of this very payment ({@link ApprovalOfPayment}), OR
      *   (b) caller is owner AND ?force=true is explicitly passed.
      * This prevents "naked" OUT posting bypassing the approval workflow.
      * IN/TRANSFER are not affected (no workflow required for v1).
@@ -104,13 +106,7 @@ public class MovementPosting {
 
         // Naked-OUT guard: OUT must come from a completed workflow (or owner force)
         if ("OUT".equals(type)) {
-            boolean hasCompletedProcess = false;
-            if (processInstanceId != null) {
-                Integer cnt = jdbc.queryForObject(
-                        "select count(*) from process_instance where id = ? and status = 'COMPLETED'",
-                        Integer.class, processInstanceId);
-                hasCompletedProcess = cnt != null && cnt > 0;
-            }
+            boolean hasCompletedProcess = approval.completed(processInstanceId) && approval.fits(row, processInstanceId);
             if (!hasCompletedProcess && !force) {
                 throw new BusinessRuleException("PAYMENT_REQUIRES_APPROVAL",
                         "Les sorties d'argent (OUT) doivent passer par le workflow PAYMENT_APPROVAL. " +

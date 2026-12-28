@@ -12,7 +12,7 @@ One approval engine for every document: rules, steps, who approves, absences. «
 | Screens | `frontend/src/app/features/process/` |
 | Pages | `/mes-actions`, `/qui-bloque` (gérant), `/processus` |
 | API | `/api/my-actions`, `/api/blockers`, `/api/size-circuit`, `/api/process`, `/api/processes`, `/api/projects/{projectId}/pending-approvals`, `/api/projects/{projectId}/process-role-assignees`, `/api/projects/{projectId}/process-roles-needed`, `/api/projects/{projectId}/process-templates`, `/api/projects/{projectId}/processes` |
-| Tables | `process_template`, `process_template_step`, `process_instance`, `process_step_instance`, `process_step_approval`, `process_step_document`, `project_process_template`, `project_role_assignee`, `process_version`, `process_version_step` (V128) |
+| Tables | `process_template`, `process_template_step`, `process_instance`, `process_step_instance`, `process_step_approval`, `process_step_document`, `project_process_template`, `project_role_assignee` (`named_by`, `stopped_at`, view `project_role_named`, V196), `process_version`, `process_version_step` (V128) |
 | Permissions | `PROCESS_ADMIN` |
 | Tests | `backend/src/test/java/tn/hydra/process/` |
 
@@ -21,7 +21,11 @@ One approval engine for every document: rules, steps, who approves, absences. «
 - Is a circuit on for a chantier? Only `ApprovalRuleService.switches` says it, to the engine and to every page (T301, `RulesTabTest`). No row = on. Never read `project_process_template.enabled` elsewhere.
 - Never write a second approval engine: implement `ProcessSubjectHandler` in your module.
 - Whoever starts a visa cannot approve it; the gérant may, and it is recorded (D135). Written in `StepRights.ownRequest` (the approval and the page) and in `MyActionsSql` (the lists): change both.
-- Who may act on a step = SQL `hydra_holds_role`.
+- Who may act on a step = SQL `hydra_holds_role`, or the person named for the chantier, read only in the view `project_role_named` (never the table).
+- **Who names whom** (D351, V196, `run/Naming`, `GerantStepTest`): the step of the gérant and its replacement are given by the gérant only. Nobody names themselves: not as the person, not as the replacement, not on a running step. A chantier administrator gives a step to somebody who holds its role. Nobody enters a chantier or raises their own role on it alone (`project/MemberRules`).
+- A name the gérant did not give (`stopped_at`) does not count and is not deleted: it waits in « Mes actions » (`ROLE_TO_NAME`) and on the tab « Règles », where he confirms or removes it.
+- **HYDRA chooses the circuit** (D351, `CircuitChosenByHydraTest`) of a payment, an order and a request of the chantier, from `ApprovalRuleService.findRule`, wherever it is sent from. `/api/processes/start` serves a signalement of the chantier only.
+- **An approval belongs to one payment** (D351, `cash/movement/ApprovalOfPayment`, `ApprovalOfThisPaymentTest`): same amount, person and chantier, used once. Its number is written by the circuit, never received from a screen or a phone.
 - « What waits for me » has one definition, `MyActionsSql`: the bell, « Mes actions » and the home page read it (D155), and « Qui bloque quoi » reads it for the company and for each person (D196). A new kind goes there, in `ACTION_TYPE_LABELS` and in `home-lines.ts`. `MONEY_CHECK` (T125): money received or sent that its author may not validate alone.
 - « À décider » (T69) shows and groups the visas; it never approves by another way than `ProcessService.completeStep` (DL1–DL8).
 - `ProcessService` is only a door: read the class of `run/` or `template/` that it calls.
@@ -44,7 +48,7 @@ Older notes from November 2026, useful for detail; **the code and the documents 
 - `backend/docs/PAYMENT_APPROVAL_DESK.md`
 - `frontend/docs/ui-process-templates.md`
 
-Who may act on a running request (T52, `ApprovalPersonTest`): **stop** it = its author, the gérant or an admin of the chantier; **give a step** to someone else = the gérant or an admin of the chantier.
+Who may act on a running request (T52, `ApprovalPersonTest`): **stop** it = its author, the gérant or an admin of the chantier; **give a step** to someone else = the gérant or an admin of the chantier (D351, §3).
 
 ## 5. State and next step
 Split `ProcessService` in small steps (T14): the approval models are out, in `process/template/`; the requests come out in `process/run/`. Classes: `TemplateReads`, `TemplateWriter`, `TemplateSteps`, `TemplateConditions`, `TemplateSentence`, `ProjectTemplates`; `ProcessAccess` says who may use them. In `run/`: `RoleAssignees` (who approves on a chantier), `RolesNeeded`, `StepAssignee` (which person receives a step), `StepRights` (who may act), `StepReassign`, `RequestReads`, `ApprovalDesk`, `MyTasks`, `RequestStart` (start and stop), `StepApproval`, `StepRefusal`, `DocumentOwner`. `ProcessService` is now only the door and the shapes of the answers. `ApprovalLifeTest` (T46) holds today's behaviour through the page addresses: it stays unchanged during the split.

@@ -45,7 +45,7 @@ public class StepRights {
                     Integer.class, assigneeUserId);
             if (absentOrInactive != null && absentOrInactive > 0) {
                 Integer subMatch = jdbc.queryForObject(
-                        "select count(*) from project_role_assignee where project_id = ? and upper(role_code) = upper(?) and substitute_user_id = ?",
+                        "select count(*) from project_role_named where project_id = ? and upper(role_code) = upper(?) and substitute_user_id = ?",
                         Integer.class, projectId, assigneeRole, me.getId());
                 if (subMatch != null && subMatch > 0) return;
             }
@@ -91,6 +91,12 @@ public class StepRights {
     public boolean holdsRole(UUID projectId, UUID userId, String role) {
         return Boolean.TRUE.equals(jdbc.queryForObject(
                 "select hydra_holds_role(?, ?, ?)", Boolean.class, projectId, userId, role));
+    }
+
+    /** The person or the replacement named for this role on this chantier, when the name counts (V196). */
+    boolean named(UUID projectId, UUID userId, String role) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("select exists (select 1 from project_role_named where project_id = ? and upper(role_code) = upper(?) and ? in (user_id, substitute_user_id))",
+                Boolean.class, projectId, role, userId));
     }
 
     /** Somebody of the company can act on a step of this role, even when no member of the chantier holds it. */

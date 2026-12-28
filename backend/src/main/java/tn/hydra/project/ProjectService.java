@@ -359,7 +359,7 @@ public class ProjectService {
             throw new BusinessRuleException("INVALID_ROLE", "Rôle de projet invalide");
         boolean upload = canUpload == null || canUpload;
         AppUser target = activeUserInOrg(userId, me.getOrgId());
-
+        MemberRules.notOneself(me, target.getId(), null, role);
         List<Map<String, Object>> existing = jdbc.queryForList("""
                 select 1 from project_member
                 where project_id = ? and user_id = ?
@@ -387,7 +387,6 @@ public class ProjectService {
             throw new BusinessRuleException("INVALID_ROLE", "Rôle de projet invalide");
         boolean upload = canUpload == null || canUpload;
         AppUser target = activeUserInOrg(userId, me.getOrgId());
-
         List<Map<String, Object>> rows = jdbc.queryForList(
                 "select project_role from project_member where project_id = ? and user_id = ?",
                 projectId, target.getId());
@@ -395,6 +394,7 @@ public class ProjectService {
             throw new BusinessRuleException("MEMBER_NOT_FOUND", "Membre introuvable");
         // cannot demote the last ADMIN/MANAGER
         String currentRole = (String) rows.get(0).get("project_role");
+        MemberRules.notOneself(me, target.getId(), currentRole, projectRole);
         if (("ADMIN".equals(currentRole) || "MANAGER".equals(currentRole))
                 && !"ADMIN".equals(projectRole) && !"MANAGER".equals(projectRole)
                 && countLeaders(projectId) <= 1)
