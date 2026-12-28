@@ -22,6 +22,17 @@ const OWNER = 'OWNER';
     @if (failed()) { <hydra-error text="Impossible de lire les accès aux dossiers." (retry)="load()" /> }
     @else if (page()) {
       <p class="hint">Dites quels rôles ouvrent chaque dossier. Le choix vaut pour vos chantiers d'aujourd'hui et pour les prochains.</p>
+      @if (page()!.offer.length) {
+        <section class="offer" aria-label="Accès proposés">
+          <h2>HYDRA propose d'ouvrir ces dossiers</h2>
+          <ul>@for (o of page()!.offer; track $index) { <li><strong>{{ o.role }}</strong> : voir{{ o.canUpload ? ', ajouter' : '' }} et télécharger dans « {{ o.folder }} »</li> }</ul>
+          <p class="hint">Ces personnes en ont besoin pour leur travail. Le dossier des prix reste fermé. Rien ne change tant que vous n'avez pas accepté.</p>
+          @if (page()!.mayAccept) {
+            <div class="line"><hydra-button kind="main" icon="approve" label="Accepter" [busy]="busy()" (press)="answer(true)" />
+              @if (!refused()) { <hydra-button label="Garder mes accès" [disabled]="busy()" (press)="answer(false)" /> } @else { <span class="hint">Vos accès sont gardés.</span> }</div>
+          } @else { <p class="hint">Le gérant décide.</p> }
+        </section>
+      }
       <div class="split">
         <nav aria-label="Dossiers">
           @for (f of shown(); track f.code) {
@@ -45,6 +56,7 @@ const OWNER = 'OWNER';
             @if (f.holdsPrices) { <p class="hint">Le bordereau importé, avec les prix du client, est rangé ici. Le reste du dossier « {{ parentName(f) }} » garde ses propres accès.</p> }
             @if (f.source === 'PARENT' && !drafts()[f.code]) {
               <p>Les mêmes rôles que « {{ parentName(f) }} » ouvrent ce dossier.</p>
+              @for (a of f.also; track a.roleCode) { <p><strong>{{ roleName(a.roleCode) }}</strong> aussi : voir{{ a.canUpload ? ', ajouter' : '' }} et télécharger.</p> }
               <div class="line"><hydra-button icon="rights" label="Choisir des accès à part" (press)="apart(f)" /></div>
             } @else {
               <div class="grid" role="table" [attr.aria-label]="'Qui ouvre ' + f.name">
@@ -86,6 +98,8 @@ const OWNER = 'OWNER';
     nav button:focus-visible { outline: 3px solid var(--hy-focus); outline-offset: 2px; }
     nav .sub { margin-inline-start: var(--hy-4); font-weight: 400; }
     section { display: grid; gap: var(--hy-3); min-width: 0; }
+    .offer { padding: var(--hy-4); border: 1px solid var(--hy-brand); border-radius: var(--hy-r); background: var(--hy-brand-soft); }
+    .offer ul { display: grid; gap: var(--hy-1); margin: 0; padding-inline-start: var(--hy-5); }
     .title, .line { display: flex; flex-wrap: wrap; gap: var(--hy-3); align-items: center; }
     .grid { border: 1px solid var(--hy-line); border-radius: var(--hy-r); background: var(--hy-surface); }
     .row { display: grid; grid-template-columns: minmax(0, 1fr) repeat(5, 92px); align-items: center; min-height: var(--hy-touch); padding: 0 var(--hy-3); border-bottom: 1px solid var(--hy-line); }
@@ -164,7 +178,21 @@ export class FolderDefaultsComponent {
   /** The sub-folder starts with the rights of its main folder. */
   protected apart(f: FolderDefault): void {
     const parent = this.page()?.folders.find(p => p.code === f.parentCode);
-    this.drafts.update(d => ({ ...d, [f.code]: [...(parent?.rights ?? [])] }));
+    this.drafts.update(d => ({ ...d, [f.code]: [...(parent?.rights ?? []), ...f.also] }));
+  }
+
+  protected readonly refused = signal(false);
+  protected roleName(code: string): string { return this.page()?.roles.find(r => r.code === code)?.label ?? code; }
+
+  protected answer(yes: boolean): void {
+    this.busy.set(true);
+    this.api.answer(yes).subscribe({
+      next: p => {
+        this.busy.set(false); this.page.set(p); this.refused.set(!yes);
+        this.msgs.add({ severity: 'success', summary: yes ? 'Accès ouverts' : 'Rien ne change', detail: yes ? "Pour vos chantiers d'aujourd'hui et les prochains." : 'Vous pourrez encore accepter ici.' });
+      },
+      error: e => { this.busy.set(false); this.msgs.add({ severity: 'error', summary: 'Non enregistré', detail: serverMessage(e, 'Réessayez.'), life: 10000 }); },
+    });
   }
 
   protected drop(code: string): void { this.drafts.update(({ [code]: _, ...rest }) => rest); }

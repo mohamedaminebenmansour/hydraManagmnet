@@ -6,6 +6,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.hydra.audit.EventLogService;
+import tn.hydra.cash.movement.MoneyDay;
+import tn.hydra.cash.payable.AllocationService;
 import tn.hydra.cash.voucher.PaymentModes;
 import tn.hydra.cash.voucher.VoucherService;
 import tn.hydra.process.ApprovalRuleService;
@@ -14,6 +16,7 @@ import tn.hydra.process.RuleMatcher;
 import tn.hydra.purchase.PurchaseOrderService;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
+import tn.hydra.withholding.PaymentWithholding;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -36,7 +39,7 @@ import java.util.function.Consumer;
  *      ProcessService ──▶ CashService     (auto-post on COMPLETED — see hook)
  *      CashService    ──▶ (no ProcessService dep — stays pure)
  *
- *  REST entry: CashController POST /api/cash/movements/submit-payment
+ *  No REST entry of its own (T291b): /api/cash/operations for the office, the entry of the site for its tickets.
  *
  *  v1 scope: only OUT (supplier/subcontractor payments).
  *  v2 may extend to TRANSFER (central → chantier top-ups requiring approval).
@@ -59,6 +62,8 @@ public class PaymentFacade {
     private final tn.hydra.cash.rib.PartyRibRules ribs;
     private final VoucherService vouchers;
     private final tn.hydra.cash.circuit.PayTotal totals;
+    private final PaymentWithholding withholdings;
+    private final AllocationService allocations;
 
     public PaymentFacade(CashService cashService,
                          ProcessService processService,
@@ -69,7 +74,9 @@ public class PaymentFacade {
             DomainEventService domainEvents,
                          tn.hydra.cash.rib.PartyRibRules ribs,
                          VoucherService vouchers,
-                         tn.hydra.cash.circuit.PayTotal totals) {
+                         tn.hydra.cash.circuit.PayTotal totals, PaymentWithholding withholdings, AllocationService allocations) {
+        this.withholdings = withholdings;
+        this.allocations = allocations;
         this.totals = totals;
         this.vouchers = vouchers;
         this.ribs = ribs;
@@ -87,7 +94,7 @@ public class PaymentFacade {
     // ══════════════════════════════════════════════════════════════
 
     /**
-     * Body for POST /api/cash/movements/submit-payment.
+     * What a payment asks. No address of its own: the office uses /api/cash/operations, the site its entry (T291b).
      * Mirrors CreateMovementRequest but pinned to OUT (fromPotId only) —
      * the facade injects movement_type=OUT and processInstanceId=null,
      * then links the process after starting it.
@@ -135,8 +142,11 @@ public class PaymentFacade {
             // T25 (CB8): REAL (default) or ADVANCE, « avance à justifier », followed per person and not a cost
             String moneyKind
     ) {
-        @com.fasterxml.jackson.annotation.JsonCreator
-        public SubmitPaymentRequest {}
+        /** The same payment for the net that leaves: « demandé » and « réglé » are both before the tax, their difference does not move. */
+        SubmitPaymentRequest settledFor(java.math.BigDecimal net, java.math.BigDecimal tax) {
+            return new SubmitPaymentRequest(fromPotId, net, movementDate, projectId, partyId, label, note, claimedAmount == null ? net : claimedAmount.subtract(tax), net,
+                    varianceReason, paymentMode, paymentRef, voucherNo, nature, invoiceRef, bcId, factureId, noInvoiceReason, mode, moneyKind);
+        }
 
         /** Before T25 (always a real payment). */
         public SubmitPaymentRequest(UUID fromPotId, java.math.BigDecimal amount, java.time.LocalDate movementDate,
@@ -204,12 +214,27 @@ public class PaymentFacade {
      */
     @Transactional
     public SubmitPaymentResponse submitPayment(Authentication auth, SubmitPaymentRequest req) {
-        return submitPayment(auth, req, id -> {});
+        return submitPayment(auth, req, (PaymentWithholding.Choice) null);
+    }
+
+    /** T291b: the amount is what the third party is settled for; the tax of its rule is kept, as in the form of the office. choice: null = that rule. */
+    @Transactional
+    public SubmitPaymentResponse submitPayment(Authentication auth, SubmitPaymentRequest req, PaymentWithholding.Choice choice) {
+        AppUser me = users.findByEmail(auth.getName()).orElseThrow(() -> new IllegalStateException("Unknown user: " + auth.getName()));
+        java.math.BigDecimal settled = req.assessedAmount() != null ? req.assessedAmount() : req.amount();
+        PaymentWithholding.Proposal tax = advance(req) ? null
+                : withholdings.propose(me.getOrgId(), req.partyId(), req.factureId(), settled, req.movementDate() == null ? java.time.LocalDate.now() : req.movementDate(), choice);
+        SubmitPaymentRequest net = tax == null || !tax.applies() ? req : req.settledFor(tax.net(), settled.subtract(tax.net()));
+        return submitPayment(auth, net, id -> {
+            withholdings.write(me, id, req.factureId(), tax, choice);
+            if (tax != null && tax.applies()) allocations.checkAtPosting(me.getOrgId(), id);
+        });
     }
 
     /** onDraft: what the caller still writes on the payment before its visa starts (the tax withheld, T101). */
     @Transactional
     public SubmitPaymentResponse submitPayment(Authentication auth, SubmitPaymentRequest req, Consumer<UUID> onDraft) {
+        MoneyDay.require(req.movementDate());
         boolean advance = advance(req);
         PaymentModes.Resolved mode = vouchers.resolve(auth, req.mode(), req.paymentMode(), req.paymentRef(), req.fromPotId());
         // (a) Create the DRAFT OUT movement — CashService does all validation

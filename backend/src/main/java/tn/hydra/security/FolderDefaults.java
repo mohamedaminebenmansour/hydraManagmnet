@@ -31,6 +31,12 @@ public class FolderDefaults {
     public static final String PRICES = "02_TECH.BORDEREAUX";
     private static final String OWNER = "OWNER";
 
+    /** T303: who also opens a sub-folder that follows its main folder. It ends as soon as somebody chooses for this sub-folder, in the company or on a chantier. */
+    static final List<MatrixRow> ALSO = List.of(
+            new MatrixRow("02_TECH.PLANS",  "CHEF_CHANTIER", true, false, true, false, false),
+            new MatrixRow("02_TECH.FICHES", "CHEF_CHANTIER", true, false, true, false, false),
+            new MatrixRow("05_ACHAT.BL",    "MAGASIN",       true, true,  true, false, false));
+
     /** STANDARD: the values of HYDRA. COMPANY: chosen by the company. PARENT: follows its main folder. */
     public enum Source { STANDARD, COMPANY, PARENT }
 
@@ -41,12 +47,16 @@ public class FolderDefaults {
         Rights readable() { return new Rights(roleCode, true, canUpload, canDownload, canApprove, canDelete); }
     }
 
-    /** byHand: chantiers where somebody changed this folder on the chantier itself. */
-    public record Folder(String code, String name, String parentCode, Source source, boolean holdsPrices, int byHand, List<Rights> rights) {}
+    /** byHand: chantiers where somebody changed this folder on the chantier itself. also: who opens it besides those of its main folder (T303). */
+    public record Folder(String code, String name, String parentCode, Source source, boolean holdsPrices, int byHand, List<Rights> rights, List<Rights> also) {}
 
     public record RoleName(String code, String label, boolean seesPrices) {}
 
-    public record Page(List<Folder> folders, List<RoleName> roles, int chantiers) {}
+    /** What the second edition opens, for a company that still follows the first. */
+    public record Offer(String folder, String role, boolean canUpload) {}
+
+    /** offer: empty when the company follows the values of today. mayAccept: only the gérant widens rights for everybody at once. */
+    public record Page(List<Folder> folders, List<RoleName> roles, int chantiers, List<Offer> offer, boolean mayAccept) {}
 
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
@@ -62,7 +72,9 @@ public class FolderDefaults {
         return users.findByEmail(auth.getName()).orElseThrow();
     }
 
-    public Page page(UUID orgId) {
+    public Page page(AppUser me) {
+        UUID orgId = me.getOrgId();
+        boolean second = second(orgId);
         Map<String, List<Rights>> own = own(orgId);
         Map<String, Integer> byHand = byHand(orgId);
         List<Folder> folders = jdbc.query("""
@@ -72,7 +84,7 @@ public class FolderDefaults {
             String code = rs.getString(1), parent = rs.getString(3);
             List<Rights> mine = own.get(key(code)), rights = mine != null ? mine : standard(code);
             Source source = mine != null ? Source.COMPANY : rights.isEmpty() && parent != null ? Source.PARENT : Source.STANDARD;
-            return new Folder(code, rs.getString(2), parent, source, PRICES.equals(code), byHand.getOrDefault(key(code), 0), rights);
+            return new Folder(code, rs.getString(2), parent, source, PRICES.equals(code), byHand.getOrDefault(key(code), 0), rights, source == Source.PARENT && second ? also(code) : List.of());
         }, orgId);
         List<RoleName> roles = jdbc.query("""
                 select distinct on (r.code) r.code, r.label,
@@ -80,7 +92,32 @@ public class FolderDefaults {
                   from role r where r.org_id = ? or r.org_id is null order by r.code, (r.org_id is null)
                 """, (rs, n) -> new RoleName(rs.getString(1), rs.getString(2), rs.getBoolean(3)), orgId);
         Integer chantiers = jdbc.queryForObject("select count(*) from project where org_id = ?", Integer.class, orgId);
-        return new Page(folders, roles, chantiers == null ? 0 : chantiers);
+        return new Page(folders, roles, chantiers == null ? 0 : chantiers, second ? List.of() : offer(folders, roles), Boolean.TRUE.equals(me.getIsOwner()));
+    }
+
+    private static List<Offer> offer(List<Folder> folders, List<RoleName> roles) {
+        return folders.stream().filter(f -> f.source() == Source.PARENT).flatMap(f -> also(f.code()).stream().map(r -> new Offer(f.name(),
+                roles.stream().filter(x -> x.code().equals(r.roleCode())).map(RoleName::label).findFirst().orElse(r.roleCode()), r.canUpload()))).toList();
+    }
+
+    /** The company follows the values of today; one that was there before waits for its gérant. */
+    private boolean second(UUID orgId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("select folder_edition >= 2 from organization where id = ?", Boolean.class, orgId));
+    }
+
+    private static List<Rights> also(String code) { return ALSO.stream().filter(m -> m.prefix().equals(code)).map(Rights::of).toList(); }
+
+    /** The gérant has something to answer: said once on the home page, then it stays on the page of the folders. */
+    public boolean waits(AppUser me) {
+        return Boolean.TRUE.equals(me.getIsOwner()) && Boolean.TRUE.equals(jdbc.queryForObject(
+                "select folder_edition < 2 and folder_edition_said_at is null from organization where id = ?", Boolean.class, me.getOrgId()));
+    }
+
+    /** yes: the chantiers of today and of tomorrow follow, except where somebody chose for the sub-folder. */
+    @Transactional
+    public void answer(AppUser gerant, boolean yes) {
+        jdbc.update("update organization set folder_edition = case when ? then 2 else folder_edition end, folder_edition_said_at = now() where id = ? and folder_edition < 2", yes, gerant.getOrgId());
+        audit.log("FOLDER_DEFAULT_CHANGED", "organization", gerant.getOrgId(), "{\"edition\":2,\"accepted\":" + yes + "}");
     }
 
     /** The rights a new folder starts with. Empty: it follows its main folder. */

@@ -16,7 +16,8 @@ import java.util.UUID;
 @Service
 class PushQuery {
 
-    private static final Map<String, PushKind> TURN = Map.of("CASH_MOVEMENT", PushKind.PAYMENT, "VOICE_REPLY", PushKind.QUESTION, "CASH_TO_FIX", PushKind.REFUSED, "ORDER_TO_FIX", PushKind.REFUSED);
+    /** T339: a step of any other circuit is a TURN too. */
+    private static final Map<String, PushKind> TURN = Map.of("CASH_MOVEMENT", PushKind.PAYMENT, "PROBLEM", PushKind.TURN, "SITE_NEED", PushKind.TURN, "VOICE_REPLY", PushKind.QUESTION, "CASH_TO_FIX", PushKind.REFUSED, "ORDER_TO_FIX", PushKind.REFUSED);
 
     private record Voice(boolean danger, boolean urgent, UUID heardBy, UUID heldBy, Instant givenAt, UUID answeredBy) {}
 
@@ -37,10 +38,11 @@ class PushQuery {
         List<WaitingFor.Wait> turns = waits.read(org, people, subjects);
         Map<UUID, Voice> voices = voices(org, turns.stream().filter(w -> w.subject().equals("VOICE")).map(WaitingFor.Wait::id).distinct().toArray(UUID[]::new));
         for (WaitingFor.Wait w : turns) {
-            if (!w.subject().equals("VOICE")) out.add(new PushRules.Thing(w.person(), TURN.get(w.subject()), w.id(), w.since()));
+            if (!w.subject().equals("VOICE")) out.add(new PushRules.Thing(w.person(), TURN.getOrDefault(w.subject(), PushKind.TURN), w.id(), w.since()));
             else voice(w, voices.get(w.id()), out);
         }
         out.addAll(told(org, people, oldest));
+        out.addAll(replies(org, people, oldest));
         out.removeIf(t -> t.at().isBefore(oldest) || t.at().isBefore(since.get(t.person())));
         return out;
     }
@@ -85,5 +87,28 @@ class PushQuery {
                  where who = any(?) and who is distinct from by
                 """, (rs, i) -> new PushRules.Thing(rs.getObject(1, UUID.class), PushKind.valueOf(rs.getString(2)), rs.getObject(3, UUID.class), rs.getTimestamp(4).toInstant()),
                 org, from, org, from, org, from, org, from, people);
+    }
+
+    /** T339: my request came to its end by somebody else, in any circuit; what I asked is ordered; the signalement I made is closed. A refusal already told above, or that comes back to me to correct, is not said twice. */
+    private List<PushRules.Thing> replies(UUID org, UUID[] people, Instant oldest) {
+        Timestamp from = Timestamp.from(oldest);
+        return jdbc.query("""
+                with ended as (select i.id, i.subject_type, i.subject_id, i.status, i.created_by, s.completed_at as at, s.completed_by as by
+                                 from process_instance i join lateral (select x.completed_at, x.completed_by from process_step_instance x
+                                                                        where x.instance_id = i.id and x.completed_at is not null order by x.completed_at desc limit 1) s on true
+                                where i.org_id = ? and i.status in ('COMPLETED', 'REJECTED') and i.updated_at > ?)
+                select who, kind, id, at from (
+                  select e.created_by as who, case e.status when 'COMPLETED' then 'REPLY' else 'REFUSED' end as kind, e.id, e.at, e.by from ended e
+                   where e.status = 'COMPLETED' or e.subject_type not in ('CASH_MOVEMENT', 'PURCHASE_ORDER', 'SITE_REQUEST')
+                  union all
+                  select r.asked_by, 'REPLY', a.id, greatest(a.created_at, e.at), coalesce(e.by, a.created_by) from site_request_act a join site_request r on r.id = a.request_id
+                    join purchase_order o on o.id = a.order_id and o.status = 'CONFIRMED' left join ended e on e.subject_type = 'PURCHASE_ORDER' and e.status = 'COMPLETED' and e.subject_id = o.id
+                   where a.org_id = ? and a.kind = 'ORDER' and (a.created_at > ? or e.at is not null)
+                  union all
+                  select t.created_by, 'REPLY', t.id, c.created_at, c.author_id from ticket_comment c join ticket t on t.id = c.ticket_id
+                   where c.org_id = ? and c.created_at > ? and c.kind = 'STATUS_CHANGE' and c.to_status in ('CLOSED', 'CANCELLED') and t.status = c.to_status) t
+                 where who = any(?) and who is distinct from by
+                """, (rs, i) -> new PushRules.Thing(rs.getObject(1, UUID.class), PushKind.valueOf(rs.getString(2)), rs.getObject(3, UUID.class), rs.getTimestamp(4).toInstant()),
+                org, from, org, from, org, from, people);
     }
 }

@@ -398,7 +398,7 @@ public class PurchaseOrderService {
             }
             line.setQtyOrdered(req.qtyOrdered());
         }
-        if (req.uom() != null && !req.uom().isBlank()) line.setUom(req.uom());
+        if (req.uom() != null && !req.uom().isBlank()) line.setUom(tn.hydra.stock.ItemUnit.of(items.findByIdAndOrgId(line.getItemId(), po.getOrgId()).orElseThrow(), req.uom()));
         if (req.unitPrice() != null) line.setUnitPrice(req.unitPrice());
         if (req.notes() != null) line.setNotes(req.notes().isBlank() ? null : req.notes());
         line.setUpdatedAt(Instant.now());
@@ -779,7 +779,7 @@ public class PurchaseOrderService {
         if (req.qtyOrdered() == null || req.qtyOrdered().compareTo(BigDecimal.ZERO) <= 0) {
             throw new BadRequestException("BC_LINE_QTY_INVALID", "qtyOrdered doit être > 0");
         }
-        String uom = req.uom() != null && !req.uom().isBlank() ? req.uom() : item.getUom();
+        String uom = tn.hydra.stock.ItemUnit.of(item, req.uom());
         PurchaseOrderLine line = new PurchaseOrderLine();
         line.markNew();
         line.setOrgId(po.getOrgId());

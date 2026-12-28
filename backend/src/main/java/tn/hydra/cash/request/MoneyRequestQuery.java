@@ -4,6 +4,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tn.hydra.cash.UsualAmounts;
+import tn.hydra.guard.ControlGate;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 
@@ -18,12 +20,14 @@ public class MoneyRequestQuery {
 
     /** canAnswer: waiting, and not my own. movementStatus: where the money is. */
     public record Row(UUID id, UUID potId, String potName, BigDecimal amount, String reason, String askedBy, Instant askedAt, String status, String decidedBy,
-                      Instant decidedAt, String refuseReason, UUID movementId, String movementStatus, UUID usualSource, boolean canAnswer) {}
+                      Instant decidedAt, String refuseReason, UUID movementId, String movementStatus, UUID usualSource, boolean canAnswer, List<ControlGate.Point> points) {}
 
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
+    private final UsualAmounts usual;
 
-    public MoneyRequestQuery(JdbcTemplate jdbc, AppUserRepository users) {
+    public MoneyRequestQuery(JdbcTemplate jdbc, AppUserRepository users, UsualAmounts usual) {
+        this.usual = usual;
         this.jdbc = jdbc;
         this.users = users;
     }
@@ -43,6 +47,7 @@ public class MoneyRequestQuery {
                 rs.getString("reason"), rs.getString("asked_name"), rs.getTimestamp("captured_at").toInstant(), rs.getString("status"), rs.getString("decided_name"),
                 rs.getTimestamp("decided_at") == null ? null : rs.getTimestamp("decided_at").toInstant(), rs.getString("refuse_reason"),
                 rs.getObject("movement_id", UUID.class), rs.getString("movement_status"), rs.getObject("usual_source", UUID.class),
-                "PENDING".equals(rs.getString("status")) && (Boolean.TRUE.equals(me.getIsOwner()) || !me.getId().equals(rs.getObject("asked_by", UUID.class)))), me.getOrgId(), me.getId());
+                "PENDING".equals(rs.getString("status")) && (Boolean.TRUE.equals(me.getIsOwner()) || !me.getId().equals(rs.getObject("asked_by", UUID.class))),
+                "PENDING".equals(rs.getString("status")) ? usual.forBox(me.getOrgId(), rs.getObject("pot_id", UUID.class), rs.getBigDecimal("amount")) : List.of()), me.getOrgId(), me.getId());
     }
 }

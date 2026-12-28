@@ -32,8 +32,7 @@ import tn.hydra.cash.ledger.BankPotService;
 import tn.hydra.cash.ledger.CashLedgerController;
 import tn.hydra.cash.ledger.CorrectionService;
 import tn.hydra.cash.ledger.TransitService;
-import tn.hydra.cash.payable.PayableController;
-import tn.hydra.cash.payable.PayableService;
+import tn.hydra.cash.operation.OperationService;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.period.MonthChecks.Check;
 import tn.hydra.period.PeriodCloseService.CloseRequest;
@@ -94,7 +93,7 @@ class BeforeTrialTest {
     @Autowired private BankController bankApi;
     @Autowired private CashCountService counts;
     @Autowired private CashGapService gaps;
-    @Autowired private PayableController payables;
+    @Autowired private OperationService operations;
     @Autowired private ProcessService visas;
     @Autowired private PurchaseOrderService orders;
     @Autowired private BonLivraisonService deliveries;
@@ -471,15 +470,16 @@ class BeforeTrialTest {
 
     /** Pays a part of the invoice by bank transfer; the gérant goes through every step of the visa. */
     private UUID pay(UUID invoice, String amount, LocalDate day) {
-        PaymentFacade.SubmitPaymentResponse p = as(finance1, auth -> payables.pay(invoice, new PayableService.PayRequest(bank,
-                new BigDecimal(amount), day, "VIREMENT", null, null), auth)).getBody();
+        UUID paid = as(finance1, auth -> operations.save(auth, new OperationService.Request(UUID.randomUUID(), "OUT", true, null, new BigDecimal(amount), day, bank,
+                null, null, null, invoice, null, "Test V1.10", null, null, null, null, null, null, null, null, "VIREMENT", null, null))).id();
+        UUID visa = owner.queryForObject("select process_instance_id from cash_movement where id = ?", UUID.class, paid);
         for (int i = 0; i < 3; i++) {
             UUID step = owner.queryForObject("""
                     select id from process_step_instance where instance_id = ? and status = 'PENDING' order by step_order limit 1
-                    """, UUID.class, p.processInstanceId());
-            as(gerant, auth -> visas.completeStep(auth, p.processInstanceId(), step, new ProcessService.CompleteStepRequest("ok", null)));
+                    """, UUID.class, visa);
+            as(gerant, auth -> visas.completeStep(auth, visa, step, new ProcessService.CompleteStepRequest("ok", null)));
         }
-        return p.movement().id();
+        return paid;
     }
 
     private static void refused(String code, org.assertj.core.api.ThrowableAssert.ThrowingCallable call) {

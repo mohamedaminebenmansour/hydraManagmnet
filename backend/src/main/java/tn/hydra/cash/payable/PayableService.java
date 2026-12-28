@@ -8,11 +8,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import tn.hydra.cash.PaymentFacade;
-import tn.hydra.cash.voucher.PaymentModes;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.exception.ResourceNotFoundException;
-import tn.hydra.purchase.FactureQuery;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 
@@ -28,26 +25,12 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * V1.3 (D143): « À payer ». The treasurer pays an invoice from the list; it goes through the normal payment visa
- * ({@link PaymentFacade}), the gérant approves. « Sans facture »: suppliers paid with no invoice yet, until linked.
+ * V1.3 (D143): « À payer ». The list of what is owed; an invoice is paid by the one form, {@code cash/operation} (T291b). « Sans facture »: suppliers paid with no invoice yet, until linked.
  */
 @Service
 public class PayableService {
 
     static final String PERMISSION = "CASH_SUBMIT";
-
-    /** amount: what is left when empty. */
-    public record PayRequest(UUID fromPotId, BigDecimal amount, LocalDate movementDate, String paymentMode,
-                             String paymentRef, String note, PaymentModes.Choice mode) {
-        @com.fasterxml.jackson.annotation.JsonCreator
-        public PayRequest {}
-
-        /** Before V1.9 (the family of the mode only). */
-        public PayRequest(UUID fromPotId, BigDecimal amount, LocalDate movementDate, String paymentMode,
-                          String paymentRef, String note) {
-            this(fromPotId, amount, movementDate, paymentMode, paymentRef, note, null);
-        }
-    }
 
     public record LinkRequest(UUID factureId) {}
 
@@ -61,18 +44,14 @@ public class PayableService {
 
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
-    private final FactureQuery factures;
-    private final PaymentFacade payments;
     private final AllocationService allocations;
     private final PayableQuery owed;
 
-    public PayableService(JdbcTemplate jdbc, AppUserRepository users, FactureQuery factures, PaymentFacade payments,
+    public PayableService(JdbcTemplate jdbc, AppUserRepository users,
                           AllocationService allocations, PayableQuery owed) {
         this.owed = owed;
         this.jdbc = jdbc;
         this.users = users;
-        this.factures = factures;
-        this.payments = payments;
         this.allocations = allocations;
     }
 
@@ -82,27 +61,6 @@ public class PayableService {
 
     public byte[] exportToPay(Authentication auth, PayableQuery.Filter f) {
         return owed.export(me(auth), PERMISSION, f);
-    }
-
-    @Transactional
-    public PaymentFacade.SubmitPaymentResponse pay(Authentication auth, UUID factureId, PayRequest req) {
-        AppUser me = me(auth);
-        if (req == null || req.fromPotId() == null) {
-            throw new BadRequestException("POT_REQUIRED", "Choisissez le compte ou la caisse qui paie.");
-        }
-        Map<String, Object> f = visibleFacture(me, factureId);
-        BigDecimal amount = req.amount() != null ? req.amount()
-                : factures.balance(me.getOrgId(), factureId).leftToPay();
-        if (amount == null || amount.signum() <= 0) {
-            throw new BadRequestException("AMOUNT_INVALID", "Le montant à payer doit être supérieur à zéro.");
-        }
-        String reference = (String) f.get("reference");
-        return payments.submitPayment(auth, new PaymentFacade.SubmitPaymentRequest(
-                req.fromPotId(), amount, req.movementDate() == null ? LocalDate.now() : req.movementDate(),
-                (UUID) f.get("project_id"), (UUID) f.get("supplier_party_id"),
-                "Facture " + (reference == null ? "" : reference), req.note(), null, null, null,
-                req.paymentMode(), req.paymentRef(), null, null, reference, (UUID) f.get("bc_id"), factureId,
-                null, req.mode()));
     }
 
     @Transactional

@@ -101,7 +101,7 @@ class PushJobTest extends WebCompany {
         String money = signIn(person("FINANCE"));
         FalsePushService.Browser boss = yes(gerant), desk = yes(money);
         UUID supplier = party("SUPPLIER", "ST-1");
-        ok(post(money, "/api/cash/movements/submit-payment", "{\"movementType\":\"OUT\",\"fromPotId\":\"" + bank + "\",\"amount\":900,\"movementDate\":\"" + today + "\",\"projectId\":\"" + site
+        ok(post(money, "/api/cash/operations", "{\"key\":\"" + UUID.randomUUID() + "\",\"kind\":\"OUT\",\"send\":true,\"fromPotId\":\"" + bank + "\",\"amount\":900,\"date\":\"" + today + "\",\"projectId\":\"" + site
                 + "\",\"partyId\":\"" + supplier + "\",\"label\":\"Travaux\",\"paymentMode\":\"CHEQUE\",\"paymentRef\":\"0001\",\"noInvoiceReason\":\"Avance\"}"));
         look();
         assertThat(SERVICE.notices).as("his own draft is not news for him").isEmpty();

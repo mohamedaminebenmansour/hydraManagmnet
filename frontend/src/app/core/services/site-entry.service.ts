@@ -1,12 +1,15 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { ControlPoint } from './control.service';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { AcceptBody, Choice, EntryOptions, NewEntry, PaperKind, PaperOrigin, SiteEntryDetail, SiteEntryPage } from '@app/core/models/site-entry.model';
 import type { Refusal } from '@app/shared/refusal.component';
 
 type Params = Record<string, string | string[]>;
 const API = '/api/field-entries';
+
+/** The tax the office form would keep on the same payment. why: nothing is kept, and here is why. */
+export interface SiteTax { name: string; why: string | null; settled: number; amount: number; net: number; }
 
 /** V1.8 — /api/field-entries. Errors are left to the caller. */
 @Injectable({ providedIn: 'root' })
@@ -15,6 +18,10 @@ export class SiteEntryService {
 
   list(params: Params): Observable<SiteEntryPage> {
     return this.http.get<SiteEntryPage>(API, { params });
+  }
+
+  tax(payment: Params): Observable<SiteTax | null> {
+    return this.http.get<{ withholding: SiteTax | null }>('/api/cash/operations/check', { params: payment }).pipe(map(p => p.withholding));
   }
 
   export(params: Params): Observable<Blob> {
@@ -42,6 +49,9 @@ export class SiteEntryService {
   }
 
   /** What the company's checks say of this decision; writes nothing. */
+  /** T338: « Vouliez-vous dire 20 TND ? », while the amount is typed. */
+  amount(projectId: string, amount: number): Observable<ControlPoint[]> { return this.http.get<ControlPoint[]>(`${API}/amount`, { params: { projectId, amount } }); }
+
   check(id: string, body: AcceptBody): Observable<ControlPoint[]> {
     return this.http.post<ControlPoint[]>(`${API}/${id}/check`, body);
   }

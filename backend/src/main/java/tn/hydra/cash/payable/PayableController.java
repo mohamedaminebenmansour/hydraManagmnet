@@ -1,6 +1,5 @@
 package tn.hydra.cash.payable;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -12,7 +11,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import tn.hydra.cash.PaymentFacade;
 
 import java.util.UUID;
 
@@ -20,7 +18,7 @@ import java.util.UUID;
  * V1.3 (D143) « À payer ». Everything needs {@code CASH_SUBMIT}.
  *   GET  /api/payables?(filters)&page&size                what we owe (T149): invoices, and validated work whose invoice has not come; oldest due date first
  *   GET  /api/payables/export?(filters)                   Excel of the filtered rows
- *   POST /api/payables/{factureId}/pay                    payment request (visa) for an invoice
+ *   An invoice is paid by the one form, POST /api/cash/operations (T291b).
  *   GET  /api/payables/without-invoice(/export)           suppliers paid without an invoice
  *   POST /api/payables/without-invoice/{movementId}/link  link the payment to the invoice that has arrived
  */
@@ -49,13 +47,6 @@ public class PayableController {
             @RequestParam(required = false) UUID projectId, @RequestParam(required = false) UUID supplierId,
             @RequestParam(required = false) String kind, @RequestParam(required = false) String due, @RequestParam(required = false) String q, Authentication auth) {
         return excel(service.exportToPay(auth, new PayableQuery.Filter(projectId, supplierId, kind, due, q)), "a-payer.xlsx");
-    }
-
-    @PostMapping("/{factureId}/pay")
-    @PreAuthorize("hasAuthority('PERM_CASH_SUBMIT')")
-    public ResponseEntity<PaymentFacade.SubmitPaymentResponse> pay(
-            @PathVariable UUID factureId, @RequestBody PayableService.PayRequest req, Authentication auth) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.pay(auth, factureId, req));
     }
 
     @GetMapping("/without-invoice")

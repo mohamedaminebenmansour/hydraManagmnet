@@ -13,6 +13,7 @@ import tn.hydra.cash.count.BalanceVisibility;
 import tn.hydra.cash.count.CashCountRules;
 import tn.hydra.cash.ledger.CurrentAccounts;
 import tn.hydra.cash.ledger.LedgerRules;
+import tn.hydra.cash.movement.MoneyDay;
 import tn.hydra.cash.rib.PartyRibRules;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.exception.BadRequestException;
@@ -134,7 +135,8 @@ public class OperationPreview {
                 me.getOrgId(), a.projectId(), a.fromPotId(), a.toPotId(), a.date()))) {
             out.add(new Line("BLOCK", "month", "Le mois du " + a.date().format(DAY) + " est clôturé : choisissez une date dans un mois ouvert."));
         }
-        farDate(a.date()).ifPresent(out::add);
+        if ("OUT".equals(kind) && MoneyDay.tooFar(a.date())) out.add(new Line("BLOCK", "late", MoneyDay.words(a.date())));
+        else farDate(a.date()).ifPresent(out::add);
         boolean noSource = false;
         boolean mayPost = has(auth, "PERM_CASH_POST");
         if ("OUT".equals(kind)) {
@@ -142,7 +144,7 @@ public class OperationPreview {
                 out.addAll(approval(me, a, ask.amount()));
                 out.addAll(alreadyThere(me, a));
                 for (ControlGate.Point p : checks.points(me, a)) {
-                    if (p.mode() == Control.Mode.REASON) asked.add(p);
+                    if (p.mode() == Control.Mode.REASON || p.instead() != null) asked.add(p);        // T338: its button is beside it
                     else out.add(new Line(p.mode().name(), p.code() == Control.PAY_CASH ? "money" : "late", p.text()));
                 }
                 subcontractors.before(me, ask).ifPresent(out::add);      // his account counts the whole (RS7)
@@ -177,13 +179,16 @@ public class OperationPreview {
                 out.add(new Line("INFO", "approve", "Une autre personne valide : l'opération reste en brouillon."));
             }
         }
-        if ("TRANSFER".equals(kind) && a.toPotId() != null) out.addAll(arrival(me, a));
+        if ("TRANSFER".equals(kind) && a.toPotId() != null) {
+            out.addAll(arrival(me, a));
+            if (amount) asked.addAll(checks.toBox(me, a));
+        }
         if (!"IN".equals(kind)) after(auth, me, a.fromPotId(), amount ? a.amount().negate() : null).ifPresent(out::add);
         if (!"OUT".equals(kind)) after(auth, me, a.toPotId(), amount ? a.amount() : null).ifPresent(out::add);
         return new Preview(out, out.stream().noneMatch(l -> "BLOCK".equals(l.level())), mayPost, noSource, tax, !"OUT".equals(a.kind()) || "ADVANCE".equals(a.moneyKind()) || a.partyId() == null && a.factureId() == null ? List.of() : withholdings.rules(me.getOrgId(), a.date()), asked);
     }
 
-    /** A year typed wrong goes unseen: nothing forbids the date, it is only said. Two months ahead leaves room for post-dated cheques. */
+    /** A year typed wrong goes unseen: it is said here; a payment beyond six months is refused (T297). Two months ahead leaves room for post-dated cheques. */
     static Optional<Line> farDate(LocalDate day) {
         if (day == null) return Optional.empty();
         LocalDate today = LocalDate.now();

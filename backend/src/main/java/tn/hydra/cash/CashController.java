@@ -21,12 +21,11 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Cash REST endpoints — pots + movements + balance + submit-payment.
+ * Cash REST endpoints — pots + movements + balance. A payment is sent by /api/cash/operations (T291b).
  *
  * Permission model (PERM_* authorities — seeded in V22__cash_permissions.sql):
  *   PERM_CASH_READ   — list/get pots, balances, movements (also party reads)
  *   PERM_CASH_DRAFT  — create/update DRAFT movement
- *   PERM_CASH_SUBMIT — submit-payment (start PAYMENT_APPROVAL workflow)
  *   PERM_CASH_POST   — POST a DRAFT movement (IN, or owner force on OUT)
  *   PERM_CASH_VOID   — VOID a POSTED movement
  *   PERM_PARTY_MANAGE — create/update parties (sous-traitants / fournisseurs)
@@ -43,13 +42,11 @@ import java.util.UUID;
 public class CashController {
 
     private final CashService svc;
-    private final PaymentFacade paymentFacade;
     private final BalanceVisibility visibility;
 
-    public CashController(CashService svc, PaymentFacade paymentFacade, BalanceVisibility visibility) {
+    public CashController(CashService svc, BalanceVisibility visibility) {
         this.visibility = visibility;
         this.svc = svc;
-        this.paymentFacade = paymentFacade;
     }
 
     // ══════════════════════════════════════════════════════════════
@@ -300,28 +297,6 @@ public class CashController {
             @RequestParam(required = false, defaultValue = "false") boolean force,
             Authentication auth) {
         return ResponseEntity.ok(svc.postMovement(auth, id, force));
-    }
-
-    /**
-     * POST /api/cash/movements/submit-payment — orchestrates the full payment flow:
-     *   (a) create DRAFT OUT movement
-     *   (b) start PAYMENT_APPROVAL workflow (subject = movement)
-     *   (c) link movement ← process_instance.id
-     *   (d) audit CASH_MOVEMENT_SUBMITTED
-     * Body: { fromPotId, amount, movementDate, projectId?, partyId?, label?, note? }
-     * Returns 201 with { movement, processInstanceId }
-     *
-     * On COMPLETED workflow, ProcessService calls CashService.onProcessCompletedPostMovement
-     * which flips the movement to POSTED (this is automatic — the frontend just needs
-     * to show the running process timeline and let the approver click Valider).
-     */
-    @PostMapping("/movements/submit-payment")
-    @PreAuthorize("hasAuthority('PERM_CASH_SUBMIT')")
-    public ResponseEntity<PaymentFacade.SubmitPaymentResponse> submitPayment(
-            @RequestBody PaymentFacade.SubmitPaymentRequest req,
-            Authentication auth) {
-        PaymentFacade.SubmitPaymentResponse resp = paymentFacade.submitPayment(auth, req);
-        return ResponseEntity.status(HttpStatus.CREATED).body(resp);
     }
 
     /**

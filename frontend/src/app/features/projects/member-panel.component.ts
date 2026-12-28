@@ -63,7 +63,8 @@ export class MemberPanelComponent {
   protected readonly free = computed(() => { const inside = new Set(this.members().map(m => m.userId)); return this.people().filter(p => !inside.has(p.id)); });
   protected readonly who = signal<PickOption | null>(null);
   protected readonly role = signal('ENGINEER');
-  protected readonly upload = signal(false);
+  /** On for a new person, as on the server: who works on a chantier hands in photos and papers (T303). */
+  protected readonly upload = signal(true);
   protected readonly dirty = signal(false);
   protected readonly missing = signal(false);
   protected readonly failed = signal(false);
@@ -75,7 +76,7 @@ export class MemberPanelComponent {
       untracked(() => {
         const t = this.target();
         this.who.set(null); this.dirty.set(false); this.missing.set(false);
-        this.role.set(t?.projectRole ?? 'ENGINEER'); this.upload.set(!!t?.canUpload);
+        this.role.set(t?.projectRole ?? 'ENGINEER'); this.upload.set(t?.canUpload ?? true);
         if (!t && !this.people().length) this.loadPeople();
       });
     });

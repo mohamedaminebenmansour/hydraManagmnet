@@ -47,6 +47,10 @@ describe('Home page: lines (T19)', () => {
     expect(lineView(line('CASH_COUNT', { target: 'p-1' }), all).params).toEqual({ compter: '1' });
   });
 
+  it('the new rights of the folders open their own part of « Entreprise » (T303)', () => {
+    expect(lineView(line('FOLDER_RIGHTS'), all)).toEqual(jasmine.objectContaining({ link: '/entreprise', params: { onglet: 'dossiers' } }));
+  });
+
   it('a delivery opens the reception already filled; without the right to see orders, never the list of orders', () => {
     expect(lineView(line('DELIVERY', { target: 'bc-1' }), all).params).toEqual({ bcId: 'bc-1' });
     expect(lineView(line('DELIVERY', { count: 2 }), has('PURCHASE_READ')).link).toBe('/stock/commandes');

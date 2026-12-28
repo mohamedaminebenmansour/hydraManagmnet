@@ -6,7 +6,7 @@ import { PickComponent, PickOption } from '@app/shared/forms/pick.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { moneyText } from '@app/shared/ui/money.component';
-import { KnownPrice, OrderDraft, amountOf, emptyLine, priceNote } from './order-line';
+import { KnownPrice, OrderDraft, amountOf, emptyLine, priceNote, unitNote } from './order-line';
 
 /** The lines of an order being typed. The unit comes from the article; another price of the same supplier is said beside the price. */
 @Component({
@@ -35,6 +35,7 @@ import { KnownPrice, OrderDraft, amountOf, emptyLine, priceNote } from './order-
             <hydra-money-input [inputId]="'o-price-' + i" [value]="l.price" (valueChange)="set(i, { price: $event })" />
           </div>
           <div class="sum"><span class="as-label">Montant HT</span><strong>{{ money(amount(l.qty, l.price)) }}</strong></div>
+          @if (other(l); as t) { <p class="note warn"><hydra-icon name="late" /> <span>{{ t }}</span></p> }
           @if (note(l); as n) {
             <p class="note" [class.warn]="n.different"><hydra-icon [name]="n.different ? 'late' : 'info'" /> <span>{{ n.text }}</span>
               @if (!n.different) { <hydra-button kind="quiet" label="Reprendre ce prix" (press)="set(i, { price: n.price })" /> }</p>
@@ -71,6 +72,7 @@ export class OrderLinesComponent {
 
   protected name(id: string | null): string { return this.items().find(i => i.id === id)?.name ?? ''; }
   protected note(l: OrderDraft) { return priceNote(l.itemId, l.uom, l.price, this.known()); }
+  protected other(l: OrderDraft) { return unitNote(this.items().find(x => x.id === l.itemId)?.uom, l.uom); }
   protected choose(i: number, o: PickOption | null): void { this.set(i, { itemId: o?.id ?? null, uom: this.items().find(x => x.id === o?.id)?.uom ?? '' }); }
   protected set(i: number, change: Partial<OrderDraft>): void { this.lines.update(all => all.map((l, n) => n === i ? { ...l, ...change } : l)); }
   protected add(): void { this.lines.update(all => [...all, emptyLine()]); }

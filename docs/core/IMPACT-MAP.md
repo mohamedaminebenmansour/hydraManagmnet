@@ -60,7 +60,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `document_revision` | V10 | — | cash, document, dossier, field, letter, market, place, process, project, proof, takeout, ticket |  |
 | `document_tag` | V10 | — | — | orpheline |
 | `domain_event` | V47 | event | — |  |
-| `event_log` | V1 | audit | cash, period, user |  |
+| `event_log` | V1 | audit | cash, period, process, user |  |
 | `extra_work` | V134 | market | — |  |
 | `extra_work_file` | V134 | market | — |  |
 | `extra_work_setting` | V134 | market | — |  |
@@ -125,7 +125,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `notice_sent` | V103 | notice | — |  |
 | `notice_setting` | V103 | notice | — |  |
 | `number_format` | V121 | common | — |  |
-| `organization` | V1 | config | cash, dossier, field, letter, market, organization, purchase, subcontract, takeout, tax, trial, user, voice, withholding |  |
+| `organization` | V1 | config, security | cash, dossier, field, letter, market, organization, purchase, subcontract, takeout, tax, trial, user, voice, withholding |  |
 | `ouvrage` | V36 | project | config, place, ticket |  |
 | `paper_proof` | V195 | proof | dossier |  |
 | `party` | V20 | cash, config, withholding | article, check, cost, dossier, field, find, letter, machine, market, mobile, need, opening, period, place, process, proof, purchase, start, stock, subcontract, tax, ticket, timeline, trial, voice | ⚠ |
@@ -147,10 +147,10 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `plc_problem` | V193 | ticket | place |  |
 | `price_request` | V144 | purchase | — |  |
 | `price_request_line` | V144 | purchase | stock |  |
-| `process_instance` | V17 | cash, config, process, purchase | check, dossier, market, need, period, subcontract, withholding | ⚠ |
+| `process_instance` | V17 | cash, config, process, purchase | check, dossier, market, need, notice, period, subcontract, withholding | ⚠ |
 | `process_step_approval` | V40 | process | check, dossier |  |
 | `process_step_document` | V17 | process | — |  |
-| `process_step_instance` | V17 | process, purchase | cash, check, config, dossier, need, period | ⚠ |
+| `process_step_instance` | V17 | process, purchase | cash, check, config, dossier, need, notice, period | ⚠ |
 | `process_template` | V17 | cash, process | config, dossier, project | ⚠ |
 | `process_template_step` | V17 | cash, process | dossier, need, project | ⚠ |
 | `process_version` | V128 | — | process |  |
@@ -161,7 +161,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `project_process_template` | V18 | process | — |  |
 | `project_role_assignee` | V27 | process | — |  |
 | `project_start_skip` | V108 | project | — |  |
-| `purchase_order` | V32 | purchase | cash, config, cost, dossier, field, find, letter, need, period, process, subcontract |  |
+| `purchase_order` | V32 | purchase | cash, config, cost, dossier, field, find, letter, need, notice, period, process, subcontract |  |
 | `purchase_order_line` | V32 | — | config, cost, field, letter, need, process, purchase, stock, subcontract |  |
 | `purchase_tax` | V114 | purchase | cash, withholding |  |
 | `purchase_tax_value` | V114 | purchase | — |  |
@@ -189,7 +189,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `site_problem` | V137 | mobile | ticket |  |
 | `site_problem_media` | V137 | mobile | — |  |
 | `site_request` | V153 | need | dossier, field, notice, process, subcontract, timeline, trial, voice |  |
-| `site_request_act` | V153 | need | dossier, subcontract, trial |  |
+| `site_request_act` | V153 | need | dossier, notice, subcontract, trial |  |
 | `site_request_photo` | V153 | need | dossier |  |
 | `site_resource` | V126 | field, machine | article, config, mobile, need, place, subcontract, timeline | ⚠ |
 | `site_resource_rate` | V126 | field | — |  |
@@ -245,9 +245,9 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `tax_calendar_item` | V86 | cash | withholding |  |
 | `tax_rate` | V109 | tax | — |  |
 | `tax_rate_use` | V109 | tax | — |  |
-| `ticket` | V1 | config, process, ticket | cash, field, market, mobile, place, user, voice | ⚠ |
+| `ticket` | V1 | config, process, ticket | cash, field, market, mobile, notice, place, user, voice | ⚠ |
 | `ticket_attachment` | V49 | mobile, ticket | — | ⚠ |
-| `ticket_comment` | V50 | ticket | config |  |
+| `ticket_comment` | V50 | ticket | config, notice, process |  |
 | `ticket_heard` | V194 | ticket | — |  |
 | `ticket_spot` | V190 | ticket | — |  |
 | `toxic_pair_override` | V1 | user | — |  |

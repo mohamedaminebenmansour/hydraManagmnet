@@ -39,3 +39,9 @@ export function quickDates(kind: QuickDates, now = new Date()): { label: string;
   const today = { label: 'Aujourd\'hui', value: iso(now.getDate()) };
   return [today, kind === 'past' ? { label: 'Hier', value: iso(now.getDate() - 1) } : { label: 'Fin du mois', value: iso(0, now.getMonth() + 1) }];
 }
+
+/** T297: money is not dated years ahead; the server says the same (cash/movement/MoneyDay). '' when the date is possible. */
+export function tooFarAhead(iso: string, now = new Date()): string {
+  const limit = new Date(now.getFullYear(), now.getMonth() + 6, now.getDate());
+  return iso && iso > limit.toLocaleDateString('sv-SE') ? "Cette date est à plus de 6 mois : vérifiez l'année." : '';
+}

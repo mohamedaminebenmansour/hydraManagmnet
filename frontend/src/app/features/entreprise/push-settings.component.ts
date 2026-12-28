@@ -17,7 +17,7 @@ import { StatusComponent } from '@app/shared/ui/status.component';
     @else if (saved(); as s) {
       <div class="title"><h2>Notifications sur les appareils</h2><hydra-status [tone]="s.on && s.ready ? 'ok' : 'off'" [label]="s.on && s.ready ? 'Permises' : 'Arrêtées'" /></div>
       @if (!s.ready) { <p class="warn">Aucune notification ne peut partir de ce serveur pour l'instant : sa clé n'est pas réglée. Vous pouvez déjà choisir.</p> }
-      <p>Message urgent, question, réponse, paiement à décider, demande refusée. Chaque personne dit oui elle-même dans « Mon compte ». {{ people(s.people) }}</p>
+      <p>Message urgent, question, paiement à décider, « C'est à vous », « Votre demande a une réponse ». Chaque personne dit oui elle-même dans « Mon compte ». {{ people(s.people) }}</p>
       <label class="on"><input type="checkbox" [checked]="on()" (change)="on.set(!on())" /><strong>Permettre les notifications</strong></label>
       @if (on()) {
         <div class="hours">

@@ -10,7 +10,7 @@ export interface PriceNote { text: string; price: number; different: boolean }
 
 export const emptyLine = (): OrderDraft => ({ itemId: null, qty: null, uom: '', price: null });
 const round = (n: number) => Math.round(n * 1000) / 1000;
-const unit = (u: string) => u.trim().toLowerCase();
+const unit = (u: string) => u.replace('²', '2').replace('³', '3').replace(/[\s.]/g, '').toLowerCase();
 
 export const amountOf = (qty: number | null | undefined, price: number | null | undefined): number | null => qty == null || price == null ? null : round(qty * price);
 
@@ -21,6 +21,11 @@ export function totalOf(lines: { qty: number | null; price: number | null }[]): 
 }
 
 /** What to say beside a price: nothing when it is the same; the other price, its document and the gap when it is not. */
+/** T297: the unit written is not the one of the article, so nothing could be added in stock. The server refuses it too (stock/ItemUnit). */
+export function unitNote(ofItem: string | undefined, written: string): string {
+  return ofItem && unit(written) && unit(written) !== unit(ofItem) ? `Cet article se compte en ${ofItem} : écrivez la quantité en ${ofItem}.` : '';
+}
+
 export function priceNote(itemId: string | null, uom: string, price: number | null, known: KnownPrice[]): PriceNote | null {
   const k = known.find(x => x.itemId === itemId && unit(x.uom) === unit(uom));
   if (!k || price === k.price) return null;

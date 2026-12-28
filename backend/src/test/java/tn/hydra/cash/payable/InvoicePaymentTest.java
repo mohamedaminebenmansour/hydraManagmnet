@@ -15,6 +15,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import tn.hydra.cash.CashService;
 import tn.hydra.cash.PaymentFacade;
+import tn.hydra.cash.operation.OperationQuery;
+import tn.hydra.cash.operation.OperationService;
 import tn.hydra.cash.ledger.CashLedgerController;
 import tn.hydra.cash.ledger.CorrectionService;
 import tn.hydra.common.BusinessRuleException;
@@ -71,6 +73,8 @@ class InvoicePaymentTest {
     @Autowired private FactureService invoices;
     @Autowired private FactureController invoiceApi;
     @Autowired private PayableController payables;
+    @Autowired private OperationService operations;
+    @Autowired private OperationQuery form;
     @Autowired private ProjectService projects;
 
     @BeforeAll
@@ -303,13 +307,13 @@ class InvoicePaymentTest {
         UUID f = invoice("F-060", "100", null);
         assertThatThrownBy(() -> as(site, auth -> payables.list(null, null, null, null, null, 0, 50, auth)))
                 .isInstanceOf(AccessDeniedException.class);
-        assertThatThrownBy(() -> as(site, auth -> payables.pay(f, payRequest("10"), auth))).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> as(site, auth -> operations.save(auth, payRequest(f, "10")))).isInstanceOf(AccessDeniedException.class);
 
         UUID otherOrg = owner.queryForObject("insert into organization (name) values (?) returning id", UUID.class,
                 "V13 SOC-B " + UUID.randomUUID());
         Person stranger = person(otherOrg, true, null);
         assertThat(as(stranger, auth -> payables.list(null, null, null, null, null, 0, 50, auth)).total()).isZero();
-        assertThatThrownBy(() -> as(stranger, auth -> payables.pay(f, payRequest("10"), auth)))
+        assertThatThrownBy(() -> as(stranger, auth -> operations.save(auth, payRequest(f, "10"))))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
 
@@ -365,12 +369,20 @@ class InvoicePaymentTest {
         return as(finance, auth -> invoices.validate(auth, id, "Facture de test sans commande")).id();
     }
 
-    private PayableService.PayRequest payRequest(String amount) {
-        return new PayableService.PayRequest(pot, amount == null ? null : new BigDecimal(amount), LocalDate.now(), "VIREMENT", null, null);
+    private OperationService.Request payRequest(UUID facture, String amount) {
+        return new OperationService.Request(UUID.randomUUID(), "OUT", true, null, new BigDecimal(amount), LocalDate.now(), pot, null, null, null, facture, null,
+                "Test V1.3", null, null, null, null, null, null, null, null, "VIREMENT", null, null);
     }
 
-    private PaymentFacade.SubmitPaymentResponse pay(UUID facture, String amount) {
-        return as(finance, auth -> payables.pay(facture, payRequest(amount), auth)).getBody();
+    private record Paid(Movement movement, UUID processInstanceId) {}
+
+    private record Movement(UUID id) {}
+
+    /** amount null: what the form proposes, which is what is left. */
+    private Paid pay(UUID facture, String amount) {
+        String asked = amount != null ? amount : as(finance, auth -> form.prepare(auth, "OUT", null, facture)).amount().toPlainString();
+        UUID id = as(finance, auth -> operations.save(auth, payRequest(facture, asked))).id();
+        return new Paid(new Movement(id), owner.queryForObject("select process_instance_id from cash_movement where id = ?", UUID.class, id));
     }
 
     private PaymentFacade.SubmitPaymentRequest request(String amount, UUID to, UUID facture, String reason) {

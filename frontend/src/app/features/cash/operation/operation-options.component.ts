@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { DateInputComponent } from '@app/shared/forms/date-input.component';
+import { tooFarAhead } from '@app/shared/forms/date-text';
 import { AuthService } from '@app/core/auth.service';
 import { MONEY_KIND_LABELS, NATURE_OPTIONS } from '@app/core/models/cash.model';
 import { PERM } from '@app/core/permissions';
@@ -24,7 +25,7 @@ import { OperationState } from './operation.state';
       <span>Plus d'options</span><em>{{ summary() }}</em><hydra-icon name="more" [class.up]="open()" />
     </button>
     <div id="op-more" class="in" [hidden]="!open()">
-      <hydra-field label="Date" for="op-date" [error]="s.tried() ? s.problems().date : ''">
+      <hydra-field label="Date" for="op-date" [error]="(s.kind() === 'OUT' && far(s.date())) || (s.tried() ? s.problems().date : '')">
         <hydra-date-input inputId="op-date" quick="past" [value]="s.date()" (valueChange)="s.date.set($event)" />
       </hydra-field>
 
@@ -104,6 +105,7 @@ import { OperationState } from './operation.state';
 })
 export class OperationOptionsComponent {
   protected readonly s = inject(OperationState);
+  protected readonly far = tooFarAhead;
   private readonly purchases = inject(PurchaseService);
   private readonly seesOrders = inject(AuthService).can(PERM.PURCHASE_READ);
   readonly open = signal(false);

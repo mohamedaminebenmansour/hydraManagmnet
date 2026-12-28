@@ -634,7 +634,7 @@ public class StockService {
         m.setOrgId(me.getOrgId());
         m.setMoveType(type);
         m.setQty(qty);
-        m.setUom(req.uom() != null && !req.uom().isBlank() ? req.uom().trim() : item.getUom());
+        m.setUom(ItemUnit.of(item, req.uom()));
         m.setMoveDate(req.moveDate() != null ? req.moveDate() : LocalDate.now());
         m.setFromLocationId(from != null ? from.getId() : null);
         m.setToLocationId(to != null ? to.getId() : null);
