@@ -16,6 +16,7 @@ import { serverMessage } from '@app/core/services/bank.service';
 import { CashCountService } from '@app/core/services/cash-count.service';
 import { UserService } from '@app/core/services/user.service';
 import { CountDialogComponent } from './count-dialog.component';
+import { NumberInputComponent } from '@app/shared/forms/number-input.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 
 /**
@@ -25,7 +26,7 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
 @Component({
     selector: 'app-cash-box-card',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [ButtonComponent, FormsModule, RouterLink, ButtonModule, DialogModule, InputNumberModule, InputTextModule, SelectModule,
+    imports: [ButtonComponent, FormsModule, RouterLink, ButtonModule, DialogModule, InputNumberModule, InputTextModule, NumberInputComponent, SelectModule,
         CountDialogComponent],
     template: `
     @if (box(); as b) {
@@ -80,12 +81,12 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
       </div>
       <div class="field">
         <label for="cbc-days">À compter tous les … jours</label>
-        <p-inputnumber locale="fr-FR" inputId="cbc-days" [(ngModel)]="everyDays" [min]="1" [max]="92" placeholder="Pas de rappel" />
+        <hydra-number-input #days inputId="cbc-days" [decimals]="0" placeholder="Pas de rappel" [(value)]="everyDays" />
         <small>Après deux fois ce délai sans comptage, la caisse ne reçoit plus d'argent. Vide : aucun rappel.</small>
       </div>
       <div class="actions">
         <hydra-button label="Fermer" kind="quiet" (press)="settingsVisible.set(false)" />
-        <hydra-button label="Enregistrer" icon="save" kind="main" [busy]="busy()" (press)="saveSettings()" />
+        <hydra-button label="Enregistrer" icon="save" kind="main" [busy]="busy()" [disabled]="days.wrong()" (press)="saveSettings()" />
       </div>
     </p-dialog>
 

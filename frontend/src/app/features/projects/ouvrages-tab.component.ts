@@ -1,7 +1,6 @@
-import { Component, Input, Output, EventEmitter, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnInit, computed, inject, signal, viewChildren } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { InputTextModule } from 'primeng/inputtext';
-import { InputNumberModule } from 'primeng/inputnumber';
 import { SelectModule } from 'primeng/select';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { DialogModule } from 'primeng/dialog';
@@ -16,6 +15,7 @@ import {
   ouvrageCharacteristics
 } from '@app/core/models/ouvrage.model';
 import { EmptyStateComponent } from '@app/shared/empty-state.component';
+import { NumberInputComponent } from '@app/shared/forms/number-input.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 
 /**
@@ -34,7 +34,7 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
 @Component({
     selector: 'app-ouvrages-tab',
     imports: [ButtonComponent, FormsModule,
-        InputTextModule, InputNumberModule, SelectModule,
+        InputTextModule, NumberInputComponent, SelectModule,
         ToggleSwitchModule, DialogModule, TooltipModule,
         EmptyStateComponent,
     ],
@@ -72,6 +72,7 @@ export class OuvragesTabComponent implements OnInit {
   formCharacteristics: Record<string, any> = {};
   formTroncons: Troncon[] = [];
   saving = signal(false);
+  private readonly boxes = viewChildren(NumberInputComponent);
 
   showDeleteDialog = false;
   deleteTarget: Ouvrage | null = null;
@@ -126,7 +127,7 @@ export class OuvragesTabComponent implements OnInit {
   }
 
   save(): void {
-    if (!this.projectId || !this.formName.trim()) { return; }
+    if (!this.projectId || !this.formName.trim() || this.boxes().some(b => b.wrong())) { return; }
     this.saving.set(true);
     const chars: Record<string, any> = { ...this.formCharacteristics };
     Object.keys(chars).forEach(k => {

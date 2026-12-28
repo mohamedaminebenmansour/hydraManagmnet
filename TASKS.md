@@ -7,7 +7,7 @@ Update this file **in the same branch** as the work. Newest handoff note first.
 **Current phase (27/12/2026): repair, then one real month.** Five reviews on one day say the same: stop adding.
 **The order of work is `docs/product/ROAD-9.md`**: waves, lanes that can run together, the gate. ROAD.md to ROAD-7.md are history. Take the first `todo` of the lowest wave.
 **Next**, in this order: 1. finish wave 1 (T291b, T323, T297); 2. wave 2; 3. three people (T231) and the real data protected (O6, O9 to O12); 4. one real month beside the Excel (T12). No new module before.
-Next free on 27/12/2026: task **T333**, decision **D351**, migration **V196**.
+Next free on 27/12/2026: task **T334**, decision **D351**, migration **V196**.
 The order is a proposal of account2; the owner may change it at any time.
 
 ## Road (what we build, and when; the detail is in each task)
@@ -243,11 +243,11 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T298 | Dead code of the second opinion (`docs/product/ROAD-9.md`) | — | todo | — | T12 |
 | T299 | Duplicates of the second opinion (`docs/product/ROAD-9.md`) | — | todo | — | T12 |
 | T300 | **The folder page can be read.** Titles visible at 390 px, no button over another text, same list as the register; the same for the cards of « Ouvrages » (`docs/modules/project/REVUE-2026-12-27.md` §3.1) | claude (session « Screens ») | done | `fix/screens-quantities-words` |  |
-| T301 | **« Règles » tells the truth.** The screen and the engine read a missing line the same way (`docs/modules/project/REVUE-2026-12-27.md` §3.2) | claude (session « Chantiers ») | review | `fix/project-rules-ready` |  |
-| T302 | **Revisions never block.** Next free name, two people at once, an approved document goes back to draft (`docs/modules/project/REVUE-2026-12-27.md` §3.3) | claude (session « Chantiers ») | review | `fix/project-rules-ready` |  |
+| T301 | **« Règles » tells the truth.** The screen and the engine read a missing line the same way (`docs/modules/project/REVUE-2026-12-27.md` §3.2) | claude (session « Chantiers ») | done | `fix/project-rules-ready` |  |
+| T302 | **Revisions never block.** Next free name, two people at once, an approved document goes back to draft (`docs/modules/project/REVUE-2026-12-27.md` §3.3) | claude (session « Chantiers ») | done | `fix/project-rules-ready` |  |
 | T303 | **Default rights that match the work.** Plans for the chef de chantier, delivery notes for the magasinier, Finance for finance, « Peut déposer » on by default. The gérant accepts the change for a company already there (`docs/modules/project/REVUE-2026-12-27.md` §3.4) | — | todo | — |  |
 | T304 | **One place for « who does what ».** Job and place in the chantier; the four old roles leave the screen, « Admin » is removed and not repaired. After three people tried it (`docs/modules/project/REVUE-2026-12-27.md` §3.5) | — | todo | — | T231 |
-| T305 | **Creating a chantier refuses mistakes.** Double click, same code, dates, typed date, amount, text lost by « Fermer » (`docs/modules/project/REVUE-2026-12-27.md` §3.6) | claude (session « Chantiers ») | review | `fix/project-rules-ready` |  |
+| T305 | **Creating a chantier refuses mistakes.** Double click, same code, dates, typed date, amount, text lost by « Fermer » (`docs/modules/project/REVUE-2026-12-27.md` §3.6) | claude (session « Chantiers ») | done | `fix/project-rules-ready` |  |
 | T306 | **Delete an empty chantier, really close a finished one** (`docs/modules/project/REVUE-2026-12-27.md` §3.7) | — | todo | — |  |
 | T307 | **Adding a document in one step.** File first, title and type filled, French messages, the file is never lost (`docs/modules/project/REVUE-2026-12-27.md` §3.8) | — | todo | — |  |
 | T308 | **A person who left can be removed; phone and « Fonction » are kept** (`docs/modules/project/REVUE-2026-12-27.md` §3.9) | — | todo | — |  |
@@ -275,6 +275,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T330 | **A document follows its chantier** (`docs/product/ROAD-9.md`) | claude account2 | done | `fix/documents-of-the-chantier` |  |
 | T331 | Small gaps of the real workflow (`docs/product/ROAD-9.md`) | — | todo | — | T12 |
 | T332 | Approving a document waits for a file being uploaded on it: `DocumentService.update` takes `DocumentRepository.lock` (`docs/product/ROAD-9.md`) | — | todo | — | T302 |
+| T333 | **A number typed with a comma is never ten times too big**: value of the contract, sizes of an ouvrage, pieces of a cash count, days between two counts | claude account2 | review | `fix/contract-amount` |  |
 | T42 | **Road step 34.** What is missing: before the work of a subcontractor (G0), before the month closes (G7) | claude | done | `feature/what-is-missing-before` | T200 |
 | T66 | **New « Prévision »**: picture of the 13 weeks, minimum and lowest week, a line tried in another week by drag or buttons, nothing stored (`docs/modules/cash/prevision-13-semaines.md` PV11, D186). No migration | claude | done (PR #176) | `claude/project-thread-b5p9kp` | T31, T45 |
 | T67 | **Design study, step 1**: menu that can be narrowed, « Bon de caisse » button on site, right main button for finance, header number (`docs/product/design-study-2026-12/README.md`). Front only. Left: the five pages of the site manager | account2 | done (PR #191) | `feature/design-step-1` | T56, T58, T60 |
@@ -475,6 +476,7 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 - **ROAD-9 and the first repairs (claude account2, 27/12/2026), asked by the owner.** Branch `fix/documents-of-the-chantier`, no migration, no screen. Done: T330, T290, T294, T291a, D348 to D350, each with a test that failed before.
   The four review documents of PR 320 to 323 are in this branch, and the `TASKS.md` conflict of 322 is solved here. Merged (PR 325). Left: T291b.
 - **Screens (session « Screens », 27/12/2026).** Branch `fix/screens-quantities-words`, front only: T300, T312, T313, 867 front tests green. `hydra-number-input` is the one box for a quantity. « Nouvelle révision » and « Supprimer » are now on the page of the document. Left: 100 old decimal boxes counted by the guard; a payment to a subcontractor without an invoice may still say « coûts » (`ChainQuery`). Not tried on a real phone.
+- **Numbers with a comma (claude account2, 27/12/2026), asked by the owner.** Branch `fix/contract-amount`, T333, no migration. `350000,5` was kept as 3 500 005 on a new or changed chantier, with no message. These boxes are now `hydra-money-input` and `hydra-number-input` (`decimals` 0: a whole number); a page reads `wrong()` before it saves. 8 tests type key by key (`shared/forms/type-keys.testing.ts`).
 - **Chantiers (session « Chantiers », 27/12/2026).** Branch `fix/project-rules-ready` (it replaces `fix/project-rules-revisions`, brought onto the new `main`): T301, T302, T305, no migration. « Règles », the roles needed and the start checklist ask `ApprovalRuleService.switches`. `SiteChecks` refuses a double click, wrong dates, a used code, a negative amount. Left: T332; a new file puts back to draft an approved document only, not one « En revue »; the server still accepts an unknown type of chantier (the demo uses one). `SpeedTest` fails on the PC of the owner, on `main` too: read it on GitHub. Not tried in the running app.
 - **Review of the base: chantier, folders, people (claude account2, 27/12/2026).** `docs/modules/project/REVUE-2026-12-27.md`, T300 to T311. Not tried: a real phone, a real bordereau, an order with its visa.
 - **T285 to T289 (claude account2, 27/12/2026), asked by the owner: traceability and one inbox.** Branch `feature/road-8-proof` (V195, D344 to D347). Start with `docs/modules/proof/README.md`. Done: the entries behind each attachement and décompte,

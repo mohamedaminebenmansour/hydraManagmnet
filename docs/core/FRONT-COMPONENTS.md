@@ -35,7 +35,7 @@ All are standalone, `OnPush`, with `input()` / `output()`. States to show on the
 |---|---|
 | `hydra-field` | Label, « facultatif », help, origin of a filled value, error under the field |
 | `hydra-money-input` | Accepts `1250,5` and `1 250,500`; shows 3 decimals; a 4th decimal is refused, never rounded |
-| `hydra-number-input` | A quantity, a percentage, a factor: accepts `2.5` and `2,5`; one decimal too many is refused, never rounded (`decimals`, 3 by default). Never `type="number"` with `[value]` for a decimal: it loses digits (T312) |
+| `hydra-number-input` | A quantity, a percentage, a factor: accepts `2.5` and `2,5`; one decimal too many is refused, never rounded (`decimals`, 3 by default; 0 for a whole number, a comma is then refused). A page reads `wrong()` before it saves (T333). Never `type="number"` with `[value]` for a decimal: it loses digits (T312) |
 | `hydra-pick` | One choice in a list with search: accents ignored, keyboard, finger. Same piece for third party (`remote`: search on the server), chantier and account. `remember="chantier"` puts the last choice of this device first (T138) |
 | `hydra-date-input` | Always jj/mm/aaaa; `quick="past"` adds « Aujourd'hui » and « Hier », `quick="due"` « Aujourd'hui » and « Fin du mois » (T138) |
 | `hydra-choice` | Two to four choices side by side, icon + word |

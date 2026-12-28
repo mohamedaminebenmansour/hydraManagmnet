@@ -129,7 +129,8 @@
 .oc-troncon {
   display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
 }
-.oc-tr-inp { width: 110px; }
+.oc-tr-inp { display: flex; align-items: center; gap: var(--hy-1); width: 160px; white-space: nowrap; }
+.oc-troncon .oc-tr-inp, .unit { text-transform: none; } /* mm is not MM */
 .oc-tr-pn { width: 90px; }
 .oc-tr-rm {
   width: 24px; height: 24px; border-radius: 50%;

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, model, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, model, output, signal, untracked, viewChildren } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MessageService } from 'primeng/api';
 import { DialogModule } from 'primeng/dialog';
@@ -8,6 +8,7 @@ import { formatAmount } from '@app/core/models/cash.model';
 import { CountResult, DENOMINATIONS, countTotal } from '@app/core/models/cash-count.model';
 import { serverMessage } from '@app/core/services/bank.service';
 import { CashCountService } from '@app/core/services/cash-count.service';
+import { NumberInputComponent } from '@app/shared/forms/number-input.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 
 /**
@@ -17,7 +18,7 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
 @Component({
     selector: 'app-count-dialog',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [ButtonComponent, FormsModule, DialogModule, InputNumberModule, InputTextModule],
+    imports: [ButtonComponent, FormsModule, DialogModule, InputNumberModule, InputTextModule, NumberInputComponent],
     template: `
     <p-dialog [header]="result() ? 'Résultat du comptage' : 'Compter la caisse'" [(visible)]="visible" [modal]="true"
               [style]="{ width: 'min(560px, 96vw)' }">
@@ -48,8 +49,7 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
             @for (d of denominations; track d) {
               <div class="cell">
                 <label [for]="'cnt-' + d">{{ label(d) }}</label>
-                <p-inputnumber locale="fr-FR" [inputId]="'cnt-' + d" [ngModel]="pieces()[d] ?? null" (ngModelChange)="set(d, $event)"
-                               [min]="0" [max]="100000" placeholder="0" styleClass="w-100" />
+                <hydra-number-input [inputId]="'cnt-' + d" [decimals]="0" placeholder="0" [value]="pieces()[d] ?? null" (valueChange)="set(d, $event)" />
               </div>
             }
           </div>
@@ -114,9 +114,11 @@ export class CountDialogComponent {
   note = signal('');
   busy = signal(false);
   result = signal<CountResult | null>(null);
-  /** null = nothing typed yet: an empty box must be typed as 0, never guessed. */
+  private readonly boxes = viewChildren(NumberInputComponent);
+  /** null = nothing typed yet, or a number of pieces that cannot be read (T333): an empty box must be typed as 0, never guessed. */
   total = computed<number | null>(() => {
     if (this.onlyTotal()) return this.typedTotal();
+    if (this.boxes().some(b => b.wrong())) return null;
     return Object.values(this.pieces()).some(n => n != null) ? countTotal(this.pieces()) : null;
   });
 

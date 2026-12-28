@@ -10,10 +10,10 @@ import { decimalText, readDecimal } from './number-text';
   selector: 'hydra-number-input',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <input class="hy-input" type="text" [attr.inputmode]="negative() ? null : 'decimal'" autocomplete="off" [placeholder]="placeholder()" [id]="inputId()" [value]="text()"
+    <input class="hy-input" type="text" [attr.inputmode]="negative() ? null : decimals() ? 'decimal' : 'numeric'" autocomplete="off" [placeholder]="placeholder()" [id]="inputId()" [value]="text()"
            [attr.aria-invalid]="wrong() || null" [attr.aria-describedby]="wrong() ? inputId() + '-wrong' : null"
            (input)="typed($any($event.target).value)" (blur)="leave()" (focus)="$any($event.target).select()" />
-    @if (wrong()) { <small [id]="inputId() + '-wrong'" role="alert">Un nombre, avec {{ decimals() }} chiffres au plus après la virgule.</small> }
+    @if (wrong()) { <small [id]="inputId() + '-wrong'" role="alert">{{ decimals() ? 'Un nombre, avec ' + decimals() + ' chiffres au plus après la virgule.' : 'Un nombre entier, sans virgule.' }}</small> }
   `,
   styles: `
     :host { display: block; flex: 1 1 auto; min-width: 0; }
@@ -24,15 +24,15 @@ import { decimalText, readDecimal } from './number-text';
 export class NumberInputComponent {
   readonly inputId = input.required<string>();
   readonly value = model<number | null>(null);
-  /** How many decimals the server keeps for this number. */
+  /** How many decimals the server keeps for this number. 0: a whole number (pieces, days). */
   readonly decimals = input(3);
   readonly negative = input(false);
   readonly placeholder = input('');
   protected readonly text = signal('');
   private readonly left = signal(true);
   private readonly read = computed(() => readDecimal(this.text(), this.decimals(), this.negative()));
-  /** « - » alone is the beginning of a number: it is said only when the person leaves. */
-  protected readonly wrong = computed(() => this.read() === undefined && (this.left() || !/^\s*[-−]?[.,]?\s*$/.test(this.text())));
+  /** A page reads it before it saves: while it is true, `value` is null (T333). « - » alone is the beginning of a number: it is said only when the person leaves. */
+  readonly wrong = computed(() => this.read() === undefined && (this.left() || !/^\s*[-−]?[.,]?\s*$/.test(this.text())));
 
   constructor() {
     // A value given by the page is written in full; while typing, the text of the person stays as it is.
