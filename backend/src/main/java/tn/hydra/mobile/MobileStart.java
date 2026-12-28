@@ -1,5 +1,6 @@
 package tn.hydra.mobile;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -31,12 +32,20 @@ import java.util.UUID;
 @RestController
 public class MobileStart {
 
-    /** news: when the phone may say « le bureau a répondu » by itself, null = the company wants none (T184). trades: the names, as an app of before T140 reads them; tradeLooks: the same trades with a picture and their name in Arabic and English. */
-    public record Start(UUID personId, String personName, List<String> rights, List<Site> sites, List<String> trades, List<Look> tradeLooks, List<Kind> problems, PhoneService.Setting setting, PushService.SiteHours news) {}
+    /** news: when the phone may say « le bureau a répondu » by itself, null = the company wants none (T184). machines (T355): the names of the machines of the company; always there, so that the app knows that this server reads machines. trades: the names, as an app of before T140 reads them; tradeLooks: the same trades with a picture and their name in Arabic and English. */
+    public record Start(UUID personId, String personName, List<String> rights, List<Site> sites, List<String> trades, List<Look> tradeLooks, List<Kind> problems, PhoneService.Setting setting, PushService.SiteHours news, List<String> machines) {}
 
     /** speakers: who may have said a voice of WhatsApp shared from this phone (T183).
+     *  companies, machines (T354, T355): the subcontractors of the chantier, the machines of its last sheet.
      *  team: the people of the last sheet of the day, « comme hier »; for who leads a team, the last sheet of this team. */
-    public record Site(UUID id, String name, List<Article> articles, List<Last> team, List<Speaker> speakers) {}
+    public record Site(UUID id, String name, List<Article> articles, List<Last> team, List<Speaker> speakers, @JsonInclude(JsonInclude.Include.NON_EMPTY) List<Company> companies,
+                       @JsonInclude(JsonInclude.Include.NON_EMPTY) List<LastMachine> machines) {}
+
+    /** T354 (sur-le-chantier.md SC6): a subcontractor of this chantier, by his contract: the trades and the machines he already had. Never an amount. */
+    public record Company(UUID contractId, String company, List<String> trades, List<String> machines) {}
+
+    /** T355: a machine of the last sheet, ours when contractId is null. */
+    public record LastMachine(String name, BigDecimal count, UUID contractId, String company) {}
 
     /** One of userId, partyId, or a name used before; company: the subcontractor of this name. */
     public record Speaker(UUID userId, UUID partyId, String name, String company) {}
@@ -85,15 +94,19 @@ public class MobileStart {
                     .filter(a -> a.startsWith(RIGHT)).map(a -> a.substring(RIGHT.length())).sorted().toList();
             Map<UUID, List<Article>> articles = articles(me);
             Map<UUID, List<Last>> team = lastTeams(me);
+            Map<UUID, List<Company>> companies = companies(me);
+            Map<UUID, List<LastMachine>> machines = lastMachines(me);
             List<VoiceQuery.Sender> speakers = voices.start(auth).senders();
             List<Site> sites = (rights.contains("FIELD_CREATE") ? entries.carriers(me) : entries.paperSites(me)).stream().map(p -> new Site(p.id(), p.label(), articles.getOrDefault(p.id(), List.of()),
-                    team.getOrDefault(p.id(), List.of()), speakers.stream().filter(s -> s.projects().contains(p.id()) || p.id().equals(s.projectId())).map(Reader::speaker).toList())).toList();
+                    team.getOrDefault(p.id(), List.of()), speakers.stream().filter(s -> s.projects().contains(p.id()) || p.id().equals(s.projectId())).map(Reader::speaker).toList(),
+                    companies.getOrDefault(p.id(), List.of()), machines.getOrDefault(p.id(), List.of()))).toList();
             List<Look> trades = jdbc.query("select name, picture, name_ar, name_en from site_resource where org_id = ? and kind = 'PEOPLE' and archived_at is null order by name", (rs, i) -> {
                 WorkPictures.Trade rule = WorkPictures.trade(rs.getString(1));
                 return new Look(rs.getString(1), or(rs.getString(2), rule.picture()), or(rs.getString(3), rule.ar()), or(rs.getString(4), rule.en()));
             }, me.getOrgId());
             List<Kind> problems = TicketType.PROBLEME.categories().entrySet().stream().map(c -> new Kind(c.getKey(), c.getValue())).toList();
-            return new Start(me.getId(), me.getFullName(), rights, sites, trades.stream().map(Look::name).toList(), trades, problems, phones.setting(me.getOrgId()), notices.siteHours(me));
+            return new Start(me.getId(), me.getFullName(), rights, sites, trades.stream().map(Look::name).toList(), trades, problems, phones.setting(me.getOrgId()), notices.siteHours(me),
+                    jdbc.queryForList("select name from site_resource where org_id = ? and kind = 'MACHINE' and archived_at is null order by name", String.class, me.getOrgId()));
         }
 
         private static Speaker speaker(VoiceQuery.Sender s) {
@@ -118,6 +131,39 @@ public class MobileStart {
                 out.computeIfAbsent(rs.getObject("project_id", UUID.class), p -> new ArrayList<>())
                         .add(new Last(rs.getString("name"), rs.getBigDecimal("quantity"), rs.getBigDecimal("hours"), rs.getObject("contract_id", UUID.class), rs.getString("company")));
             }, me.getOrgId(), me.getId());
+            return out;
+        }
+
+        /** A contract received for good is finished: his people are no longer proposed (a retention released by a guarantee is not the end). The caller keeps the chantiers of this person only. */
+        private Map<UUID, List<Company>> companies(AppUser me) {
+            Map<UUID, List<Company>> out = new HashMap<>();
+            jdbc.query("""
+                    select c.project_id, c.id, t.name, coalesce(array_agg(distinct r.name order by r.name) filter (where r.kind = 'PEOPLE'), '{}'),
+                           coalesce(array_agg(distinct r.name order by r.name) filter (where r.kind = 'MACHINE'), '{}')
+                      from sub_contract c join party t on t.id = c.party_id
+                      left join site_day_line l on l.org_id = c.org_id and l.contract_id = c.id left join site_resource r on r.id = l.resource_id and r.archived_at is null
+                     where c.org_id = ? and c.archived_at is null and c.retention_release_basis is distinct from 'RECEPTION_DEFINITIVE' group by c.project_id, c.id, t.name order by t.name, c.id
+                    """, rs -> {
+                out.computeIfAbsent(rs.getObject(1, UUID.class), p -> new ArrayList<>())
+                        .add(new Company(rs.getObject(2, UUID.class), rs.getString(3), List.of((String[]) rs.getArray(4).getArray()), List.of((String[]) rs.getArray(5).getArray())));
+            }, me.getOrgId());
+            return out;
+        }
+
+        /** The machines of the last sheet that has one. A machine lent to a subcontractor is left out: the loan is said again each day, at the office (SC7). */
+        private Map<UUID, List<LastMachine>> lastMachines(AppUser me) {
+            Map<UUID, List<LastMachine>> out = new HashMap<>();
+            jdbc.query("""
+                    select d.project_id, r.name, max(l.quantity), l.contract_id, t.name
+                      from (select distinct on (x.project_id) x.id, x.project_id from site_day x where x.org_id = ? and x.day > current_date - 60
+                               and exists (select 1 from site_day_line y join site_resource z on z.id = y.resource_id where y.day_id = x.id and z.kind = 'MACHINE' and z.archived_at is null and y.lent_contract_id is null)
+                             order by x.project_id, x.day desc, x.id) d
+                      join site_day_line l on l.day_id = d.id and l.lent_contract_id is null join site_resource r on r.id = l.resource_id and r.kind = 'MACHINE' and r.archived_at is null
+                      left join sub_contract c on c.id = l.contract_id left join party t on t.id = c.party_id
+                     group by d.project_id, r.name, l.contract_id, t.name order by min(l.position)
+                    """, rs -> {
+                out.computeIfAbsent(rs.getObject(1, UUID.class), p -> new ArrayList<>()).add(new LastMachine(rs.getString(2), rs.getBigDecimal(3), rs.getObject(4, UUID.class), rs.getString(5)));
+            }, me.getOrgId());
             return out;
         }
 

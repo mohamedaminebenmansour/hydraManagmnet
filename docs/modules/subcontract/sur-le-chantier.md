@@ -10,7 +10,8 @@ Why: `docs/product/ROAD-11.md` §3.
 | **SC3** A fact, not a judgement | « 14 jours, 62 présences, 496 h, 180 ml acceptés ». Two different works are never added together: their number is said. No mark, no ranking, nothing is deducted from here |
 | **SC4** No sheet is not an absence | « Pas de fiche » when nobody wrote; « Une fiche, rien d'écrit sur lui » when the sheet does not name him. Rain, breakdown and waiting keep their word |
 | **SC5** « Prévu, personne vu » | Only when « La semaine » names him that day, a sheet of that chantier exists, and nothing says that he came: no line, no quantity. Shown to who reads the sheets. No message is sent to him |
-| **SC6** The phone | See `docs/modules/terrain-mobile.md`: his company, the trades and the machines already used. Never an amount, never the contract of another chantier |
+| **SC6** The phone | See `docs/modules/terrain-mobile.md`: his company, the trades and the machines already used. Never an amount, never the contract of another chantier. « Ajouter un sous-traitant »: two touches. A machine: one touch, « A travaillé », « En panne », « En attente », « Pluie »; the same touch again takes it back |
+| **SC7** Our machine lent to him | Is money: the phone never proposes it again and never counts it twice; the office says it on the sheet |
 
 **Pages.** Tab « Sur le chantier » of `/sous-traitants/:id` (`?onglet=chantier`), one month at a time, opens on the last month that says something about him.
 « Ce soir » (`docs/modules/place/ce-soir.md`) and « Hier » (`docs/modules/field/pointage.md` PT-17): « Nous : 4 personnes, 32 h », then one line for each subcontractor.

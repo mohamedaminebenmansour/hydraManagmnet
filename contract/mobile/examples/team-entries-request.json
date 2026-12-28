@@ -1,0 +1,49 @@
+{
+  "sentAt": "2026-12-24T08:00:00Z",
+  "entries": [
+    {
+      "id": "00000000-0000-4000-8000-000000000017",
+      "projectId": "00000000-0000-4000-8000-0000000000a1",
+      "kind": "TEAM",
+      "capturedAt": "2026-12-24T07:54:00Z",
+      "files": 0,
+      "team": [
+        {
+          "trade": "Maçon",
+          "count": 4,
+          "hours": 8
+        },
+        {
+          "trade": "Manœuvre",
+          "count": 6,
+          "hours": 8
+        },
+        {
+          "trade": "Coffreur",
+          "count": 3,
+          "hours": 8,
+          "contractId": "00000000-0000-4000-8000-0000000000d1"
+        }
+      ],
+      "machines": [
+        {
+          "name": "Compacteur",
+          "count": 1,
+          "hours": 8
+        },
+        {
+          "name": "Grue",
+          "count": 1,
+          "hours": 0,
+          "idle": "RAIN"
+        },
+        {
+          "name": "Pelle Exemple",
+          "count": 1,
+          "hours": 8,
+          "contractId": "00000000-0000-4000-8000-0000000000d1"
+        }
+      ]
+    }
+  ]
+}

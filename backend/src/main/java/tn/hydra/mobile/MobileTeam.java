@@ -26,7 +26,7 @@ import java.util.UUID;
 
 /**
  * T130 (SV11): « Équipe du jour » said on the phone writes the sheet of the day (T59), with the rules of the office page. The phone says the
- * people only: machines, note, quantities and names already on the sheet stay (PT-12); its count stays in site_day_phone.
+ * people and, since T355, the machines it touched: the rest of the sheet, note, quantities and names stay (PT-12); its count stays in site_day_phone.
  */
 @Service
 public class MobileTeam {
@@ -58,7 +58,9 @@ public class MobileTeam {
         }
         List<NewLine> people = e.team() == null ? List.of() : e.team().stream()
                 .map(t -> new NewLine("PEOPLE", t.trade(), t.count(), t.hours(), null, null, null, t.contractId(), null)).toList();
-        if (people.isEmpty()) throw new BadRequestException("TEAM_EMPTY", "Dites qui est présent aujourd'hui.");
+        List<NewLine> machines = e.machines() == null ? List.of() : e.machines().stream()
+                .map(m -> new NewLine("MACHINE", m.name(), m.count() == null ? BigDecimal.ONE : m.count(), m.idle() == null ? m.hours() : BigDecimal.ZERO, m.idle(), null, null, m.contractId(), null)).toList();
+        if (people.isEmpty() && machines.isEmpty()) throw new BadRequestException("TEAM_EMPTY", "Dites qui est présent aujourd'hui.");
 
         Instant captured = e.capturedAt() == null || e.capturedAt().isAfter(Instant.now()) ? Instant.now() : e.capturedAt();
         LocalDate day = captured.atZone(TUNIS).toLocalDate();
@@ -68,7 +70,8 @@ public class MobileTeam {
             throw new BusinessRuleException("DAY_EXISTS", "La fiche de ce jour est déjà écrite par " + sheet.day().authorName() + ". Voyez ensemble ce qui change.");
         }
         List<NewLine> lines = new ArrayList<>(people.stream().map(p -> withArticle(p, sheet)).toList());
-        if (sheet != null) sheet.lines().stream().filter(l -> !"PEOPLE".equals(l.kind()) || l.idleReason() != null || l.lentId() != null)
+        machines.stream().filter(m -> !lent(m, sheet)).map(m -> withArticle(m, sheet)).forEach(lines::add);
+        if (sheet != null) sheet.lines().stream().filter(l -> stays(l, !people.isEmpty(), machines))
                 .map(l -> new NewLine(l.kind(), l.name(), l.quantity(), l.hours(), l.idleReason(), l.articleId(), l.fuel(), l.contractId(), l.lentId())).forEach(lines::add);
         String note = e.note() != null && !e.note().isBlank() ? e.note() : sheet == null ? null : sheet.day().note();
         service.save(auth, new SiteDayService.NewDay(id, e.projectId(), day, note, sheet == null ? null : sheet.day().version(), lines, List.of(), null, null, null, null), List.of());
@@ -80,11 +83,26 @@ public class MobileTeam {
         return true;
     }
 
-    /** The article the office gave to this trade stays, when the sheet names one only. */
+    /** What the phone did not say stays: a loan, people who waited, a machine that nobody touched, everybody when only machines were said. */
+    private static boolean stays(SiteDayQuery.Line l, boolean peopleSaid, List<NewLine> machines) {
+        if (l.lentId() != null) return true;
+        if ("PEOPLE".equals(l.kind())) return !peopleSaid || l.idleReason() != null;
+        return machines.stream().noneMatch(m -> same(l, m));
+    }
+
+    /** SC7: our machine is already written as lent on this sheet; it is not counted twice. */
+    private static boolean lent(NewLine m, SiteDayQuery.Sheet sheet) {
+        return sheet != null && m.contractId() == null && sheet.lines().stream().anyMatch(l -> l.lentId() != null && l.kind().equals(m.kind()) && l.name().equalsIgnoreCase(name(m)));
+    }
+
+    private static boolean same(SiteDayQuery.Line l, NewLine n) { return l.kind().equals(n.kind()) && l.name().equalsIgnoreCase(name(n)) && Objects.equals(l.contractId(), n.contractId()); }
+
+    private static String name(NewLine n) { return n.name() == null ? "" : n.name().trim(); }
+
+    /** The article and the fuel that the office gave to this trade or this machine stay, when the sheet has one line of it only. */
     private static NewLine withArticle(NewLine p, SiteDayQuery.Sheet sheet) {
-        if (sheet == null || p.name() == null) return p;
-        List<UUID> articles = sheet.lines().stream().filter(l -> "PEOPLE".equals(l.kind()) && l.idleReason() == null && l.name().equalsIgnoreCase(p.name().trim())
-                && Objects.equals(l.contractId(), p.contractId())).map(SiteDayQuery.Line::articleId).toList();
-        return articles.size() != 1 ? p : new NewLine(p.kind(), p.name(), p.quantity(), p.hours(), null, articles.getFirst(), null, p.contractId(), p.lentTo());
+        if (sheet == null) return p;
+        List<SiteDayQuery.Line> old = sheet.lines().stream().filter(l -> l.lentId() == null && same(l, p) && (l.idleReason() == null || "MACHINE".equals(l.kind()))).toList();
+        return old.size() != 1 ? p : new NewLine(p.kind(), p.name(), p.quantity(), p.hours(), p.idleReason(), old.getFirst().articleId(), old.getFirst().fuel(), p.contractId(), p.lentTo());
     }
 }
