@@ -6,9 +6,10 @@
       @if (t.overdue) { <hydra-status tone="bad" label="En retard" /> }
     </div>
 
-    @if (canWrite() && (primaryAction() || secondaryActions().length || visaTransitions().length)) {
+    @if (canWrite() && (primaryAction() || canGive() || secondaryActions().length || visaTransitions().length)) {
       <div class="actions">
         @if (primaryAction(); as a) { <hydra-button class="first" kind="main" [icon]="a === 'START' ? 'work' : 'ok'" [label]="actionLabels[a]" [busy]="sending()" (press)="doAction(a)" /> }
+        @if (canGive()) { <hydra-button [kind]="t.assignedToName || primaryAction() ? 'plain' : 'main'" icon="person" label="Confier à…" [disabled]="sending()" (press)="giving.set(true)" /> }
         @for (v of visaTransitions(); track v) { <hydra-button icon="approve" [label]="statusV(v).label" [busy]="sending()" (press)="doAction(v)" /> }
         @for (a of secondaryActions(); track a) { <hydra-button [icon]="a === 'REOPEN' ? 'redo' : 'remove'" [label]="actionLabels[a]" [disabled]="sending()" (press)="doAction(a)" /> }
       </div>
@@ -42,6 +43,7 @@
     </div>
     <hydra-history kind="TICKET" [id]="t.id" [mark]="t" />
   </hydra-page>
+  <app-ticket-give [ticket]="t.id" [now]="t.assignedToId" [(open)]="giving" (given)="loadAll()" />
   <app-ticket-resolve [ticket]="t" [after]="afterCount()" [(open)]="resolving" (resolved)="loadAll()" />
 } @else if (notFound()) {
   <hydra-empty icon="problem" text="Ce signalement n'existe pas, ou vous n'y avez pas accès." action="Voir les problèmes" (press)="back()" />

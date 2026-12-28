@@ -1,14 +1,18 @@
 package tn.hydra.ticket;
 
 import org.springframework.jdbc.core.JdbcTemplate;
+import tn.hydra.common.BusinessRuleException;
 import tn.hydra.user.AppUser;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /** Who may read a ticket: one answer for its pages, its photos and the papers linked to it. The lists use the same rule in SQL ({@code readVisibilityFragment}). */
 public final class TicketAccess {
+
+    static final Set<String> OVER = Set.of("CLOSED", "CANCELLED", "AS_BUILT");
 
     private final JdbcTemplate jdbc;
 
@@ -29,6 +33,24 @@ public final class TicketAccess {
         // a private task, or a task of the office: only its creator, its responsible person and the gérant
         if ("TACHE".equals(t.get("type")) && (Boolean.TRUE.equals(t.get("is_private")) || projectId == null)) return false;
         return projectId == null || seesChantier(me, projectId);
+    }
+
+    public record Taker(UUID id, String name, String role) {}
+
+    /** T336: who may have this ticket: works in the company, and may act on the tickets of its chantier; the people of the chantier first. */
+    List<Taker> takers(AppUser me, UUID projectId) {
+        return jdbc.query("""
+                select u.id, coalesce(u.full_name, u.email), case when u.is_owner then 'Gérant' else (select min(r.label) from user_role k join role r on r.id = k.role_id where k.user_id = u.id) end
+                  from app_user u where u.org_id = ? and u.is_active and hydra_has_permission(u.id, 'TICKET_WRITE') and (?::uuid is null or hydra_sees_project(?, u.id, 'TICKET_READ'))
+                 order by exists (select 1 from project_member m where m.project_id = ? and m.user_id = u.id) desc, 2
+                """, (rs, i) -> new Taker(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3)), me.getOrgId(), projectId, projectId, projectId);
+    }
+
+    /** « Confier à… »: the name of the person, when this ticket still waits and this person may have it. */
+    String requireTaker(AppUser me, UUID projectId, String status, UUID person) {
+        if (OVER.contains(status)) throw new BusinessRuleException("TICKET_OVER", "Ce signalement est terminé : il ne se confie plus.");
+        return takers(me, projectId).stream().filter(p -> p.id().equals(person)).findFirst().map(Taker::name)
+                .orElseThrow(() -> new BusinessRuleException("NOT_FOR_THIS_PERSON", "Cette personne ne voit pas les signalements de ce chantier, ou elle n'est plus dans l'entreprise."));
     }
 
     boolean seesChantier(AppUser me, UUID projectId) {

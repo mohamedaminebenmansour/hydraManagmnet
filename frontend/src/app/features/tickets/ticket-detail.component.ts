@@ -17,6 +17,7 @@ import { IconComponent } from '@app/shared/ui/icon.component';
 import { PageComponent } from '@app/shared/ui/page.component';
 import { StatusComponent } from '@app/shared/ui/status.component';
 import { statusTone, statusVisual, typeVisual } from './signalement-visual';
+import { TicketGiveComponent } from './ticket-give.component';
 import { TicketPhotosComponent } from './ticket-photos.component';
 import { NOTE_MIN, TicketResolveComponent } from './ticket-resolve.component';
 
@@ -27,7 +28,7 @@ type Refusal = { status?: number; error?: { message?: string } };
     selector: 'app-ticket-detail',
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [ButtonComponent, EmptyComponent, ErrorComponent, FieldComponent, HistoryComponent, IconComponent, PageComponent, RouterLink, StatusComponent,
-        TicketPhotosComponent, TicketResolveComponent],
+        TicketGiveComponent, TicketPhotosComponent, TicketResolveComponent],
     templateUrl: './ticket-detail.component.html',
     styleUrl: './ticket-detail.component.scss'
 })
@@ -47,6 +48,8 @@ export class TicketDetailComponent implements OnInit {
   problem = signal('');
   sending = signal(false);
   resolving = signal(false);
+  giving = signal(false);
+  canGive = computed(() => this.canWrite() && this.actions().includes('ASSIGN'));
   commentBody = signal('');
   commenting = signal(false);
   private ticketId = '';

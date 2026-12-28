@@ -311,8 +311,8 @@ public class TicketService {
             requireProjectAccess(me, projectId);
         }
         requireReadableDocument(auth, documentId);
-        if (assignedToId != null && !assignedToId.equals(current.get("assigned_to")))
-            requireUserInOrg(me, assignedToId);
+        String taker = assignedToId == null || assignedToId.equals(current.get("assigned_to")) ? null
+                : access.requireTaker(me, projectId != null ? projectId : (UUID) current.get("project_id"), (String) current.get("status"), assignedToId);
         if (priority != null && !PRIORITIES.contains(priority))
             throw new BusinessRuleException("INVALID_PRIORITY", "Priorité invalide");
 
@@ -333,6 +333,7 @@ public class TicketService {
         jdbc.update(sql.toString(), args.toArray());
 
         audit.log("TICKET_UPDATED", "ticket", id, null);
+        if (taker != null) insertComment(me.getOrgId(), id, me.getId(), "SYSTEM", "Confié à " + taker, null, null);
         return reload(id, me.getOrgId());
     }
 
@@ -708,8 +709,18 @@ public class TicketService {
         if (TicketWorkflow.targetForAction("REOPEN", type, current) != null && canCreatorOwnerOrManager(me, t)) out.add("REOPEN");
         if (TicketWorkflow.targetForAction("CANCEL", type, current) != null && canCreatorOwnerOrManager(me, t)) out.add("CANCEL");
         out.add("COMMENT");
-        if (!Set.of(TicketStatus.CLOSED, TicketStatus.CANCELLED, TicketStatus.AS_BUILT).contains(current)) out.add("ADD_PHOTO");
+        if (TicketAccess.OVER.contains(current.name())) return out;
+        out.add("ADD_PHOTO");
+        if (canCreatorOwnerOrManager(me, t)) out.add("ASSIGN");
         return out;
+    }
+
+    /** T336: who may have it, for who may give it. */
+    public List<TicketAccess.Taker> takers(Authentication auth, UUID id) {
+        AppUser me = users.findByEmail(auth.getName()).orElseThrow();
+        Map<String, Object> t = requireTicket(me, id);
+        requireCreatorOwnerOrManager(me, t);
+        return access.takers(me, (UUID) t.get("project_id"));
     }
 
     // ══════════════════ 11. COMMENTS + TIMELINE ══════════════════

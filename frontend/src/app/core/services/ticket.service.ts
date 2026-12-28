@@ -23,6 +23,8 @@ export interface CommentResponse {
   id: string; body: string; authorId: string; authorName: string | null; createdAt: string;
 }
 
+export interface TicketTaker { id: string; name: string; role: string | null }
+
 @Injectable({ providedIn: 'root' })
 export class TicketService {
   private http = inject(HttpClient);
@@ -53,6 +55,10 @@ export class TicketService {
   update(id: string, body: TicketUpsert): Observable<Ticket> {
     return this.http.put<any>(`/api/tickets/${id}`, this.normalize(body)).pipe(map(mapTicket));
   }
+
+  /** T336: who may have this ticket, and « Confier à… ». A field that is not sent does not change. */
+  people(id: string): Observable<TicketTaker[]> { return this.http.get<TicketTaker[]>(`/api/tickets/${id}/people`); }
+  give(id: string, assignedToId: string): Observable<Ticket> { return this.http.put<any>(`/api/tickets/${id}`, { assignedToId }).pipe(map(mapTicket)); }
 
   /** POST /api/tickets/{id}/status?status=XX — move along the workflow. */
   setStatus(id: string, status: string): Observable<Ticket> {

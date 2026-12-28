@@ -6,11 +6,12 @@ import { UserService } from '@app/core/services/user.service';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
+import { WorkLeftComponent } from './work-left.component';
 
 /** T37 A11 (D179): closing an account, with the company money the person still holds. The access can always be cut at once. */
 @Component({
   selector: 'app-leave-dialog',
-  imports: [RouterLink, PanelComponent, ButtonComponent, IconComponent],
+  imports: [RouterLink, PanelComponent, ButtonComponent, IconComponent, WorkLeftComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-panel kind="window" title="Désactiver le compte" [open]="!!person()" (openChange)="!$event && person.set(null)">
@@ -32,6 +33,7 @@ import { PanelComponent } from '@app/shared/ui/panel.component';
         } @else {
           <p>{{ p.fullName }} ne tient ni caisse ni avance. Son accès sera coupé tout de suite, partout.</p>
         }
+        <app-work-left [person]="p.id" />
         @if (failed()) { <p class="bad" role="alert">{{ failed() }}</p> }
       }
       <hydra-button foot kind="quiet" label="Annuler" (press)="person.set(null)" />

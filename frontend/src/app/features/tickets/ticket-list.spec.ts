@@ -8,7 +8,8 @@ import { MessageService } from 'primeng/api';
 import { AuthService } from '@app/core/auth.service';
 import { Ticket } from '@app/core/models/ticket.model';
 import { emptyQuery } from '@app/shared/list/list-query';
-import { readTab, rowOf, searchOf } from './ticket-list';
+import { cardOf } from '@app/shared/list/grid.component';
+import { COLUMNS, readTab, rowOf, searchOf } from './ticket-list';
 import { TicketsComponent } from './tickets.component';
 
 const ticket = (o: Partial<Ticket>) => ({ id: 't1', title: 'Pompe en panne', status: 'OPEN', typeLabel: 'Problème chantier', dueAt: '2026-12-02', overdue: true, projectName: 'PRJ-B', ...o }) as Ticket;
@@ -29,6 +30,8 @@ describe('Signalements: the list (T203)', () => {
     expect(readTab({ tab: 'all' })['state']).toBeUndefined();
     expect(readTab({ tab: 'mine', state: 'verify' })['state']).toBe('verify');
   });
+
+  it('on a phone too, the card says who has it (T336)', () => expect(cardOf(COLUMNS)['person']).toBe('amount'));
 
   it('a line says who has it, and that it is late in words', () => {
     expect(rowOf(ticket({}))).toEqual(jasmine.objectContaining({ due: '02/12/2026', late: 'En retard', person: 'Personne', place: 'PRJ-B' }));

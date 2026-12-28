@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable, map, catchError, of } from 'rxjs';
 import { seen } from '@app/core/edition';
 import { ROLE_OPTIONS, roleVisual } from '@app/shared/hydra-design';
-import { HeldItem, UserCreate, UserDto, UserOptionDto, UserUpdate, RoleAssign, UserActivity, UserSummary } from '@app/core/models/user.model';
+import { HeldItem, WorkLeft, UserCreate, UserDto, UserOptionDto, UserUpdate, RoleAssign, UserActivity, UserSummary } from '@app/core/models/user.model';
 
 export interface RoleOption { code: string; label: string; icon: string; color: string; soft: string }
 
@@ -65,6 +65,10 @@ export class UserService {
 
   /** T37 A11: the company money this person still holds. */
   held(id: string): Observable<HeldItem[]> { return this.http.get<HeldItem[]>(`/api/users/${id}/held`); }
+
+  /** T336: the tickets and the approvals that wait for this person, and giving them to somebody. */
+  workLeft(id: string): Observable<WorkLeft> { return this.http.get<WorkLeft>(`/api/work-left/${id}`); }
+  giveWork(id: string, toUserId: string): Observable<WorkLeft> { return this.http.post<WorkLeft>(`/api/work-left/${id}/give`, { toUserId }); }
 
   /** cutNow: the access is closed before the money is handed over. */
   deactivate(id: string, cutNow: boolean): Observable<void> { return this.http.post<void>(`/api/users/${id}/deactivate`, { cutNow }); }

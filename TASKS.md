@@ -277,7 +277,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T333 | **A number typed with a comma is never ten times too big**: value of the contract, sizes of an ouvrage, pieces of a cash count, days between two counts | claude account2 | done | `fix/contract-amount` |  |
 | T334 | **Nobody who left.** A new step never goes to a closed account; a person who is there comes first (`docs/product/ROAD-10.md`, step 1) | claude | done | `fix/road-10-a` |  |
 | T335 | **True words on a site request**: « Commande à valider », « Commandé », « Livré »; « Terminée » only when it is (`docs/product/ROAD-10.md`, step 2) | claude | done | `fix/road-10-a` |  |
-| T336 | **« Confier à… »** on a ticket, the person on the phone list, the open work of a person who leaves (`docs/product/ROAD-10.md`, step 3) | claude | todo | `fix/road-10-a` |  |
+| T336 | **« Confier à… »** on a ticket, the person on the phone list, the open work of a person who leaves (`docs/product/ROAD-10.md`, step 3) | claude | done | `fix/road-10-a` |  |
 | T337 | **Fewer wrong doors**: « Lancer un processus » removed, its empty requests closed, two types leave the choice of a new ticket (`docs/product/ROAD-10.md`, step 4) | claude | todo | `fix/road-10-a` |  |
 | T338 | **Dinars or millimes?** A question beside the amount, never a change (work of `chore/two-companies`, where it was wrongly called T208) (`docs/product/ROAD-10.md`, step 6) | claude | todo | `fix/road-10-b` |  |
 | T339 | **Two notices**: « C'est à vous », « Votre demande a une réponse » (`docs/product/ROAD-10.md`, step 10) | claude | todo | `fix/road-10-b` |  |

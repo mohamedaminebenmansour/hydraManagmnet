@@ -18,6 +18,7 @@ Problems, reserves, requests, office tasks and document visas, with photos and a
 
 ## 3. Rules not to break
 - One visibility rule: `canRead` + `readVisibilityFragment`, used by every query.
+- **« Confier à… »** (T336, `TicketGivenTest`): the action `ASSIGN` of `/actions`, the people of `/{id}/people`, then `PUT /{id}` with `assignedToId`. Given by the gérant, who made it, or who runs the chantier; only to somebody who works in the company and may act on the tickets of this chantier; never when it is over. Written in the timeline.
 - Status changes only through `TicketWorkflow`.
 - Every action on one ticket starts with `requireTicket`: who cannot read the ticket cannot change it.
 - The number of a button of the list and the lines it opens use the same words of SQL (`TicketFilter`, T203). « Exporter Excel » reads the same list, page after page (`TicketExport`).
