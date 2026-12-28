@@ -58,11 +58,14 @@ public class MovementWriter {
 
     /**
      * Create a DRAFT movement. Validates type/pots/amount/date + caller has write access.
-     * processInstanceId may be set later (Phase 2) when a workflow starts.
+     * Its approval is written by the circuit only ({@link MovementApproval#linkProcessInstance}), never received.
      */
     @Transactional
     public MovementResponse createMovement(Authentication auth, CreateMovementRequest req) {
         AppUser me = cashAccess.currentUser(auth);
+        if (req.processInstanceId() != null) {
+            throw new BusinessRuleException("APPROVAL_NOT_FROM_A_SCREEN", "Le numéro d'une validation ne se donne pas : envoyez le paiement, HYDRA demande la validation.");
+        }
 
         // ── Claimed vs assessed normalization (TASK 1) ─────────────────
         // amount is the posting source of truth and stays in sync with
@@ -122,12 +125,12 @@ public class MovementWriter {
                    claimed_amount, assessed_amount, variance_reason,
                    payment_mode, payment_ref, voucher_no, nature, invoice_ref,
                    bc_id, facture_id, money_kind,
-                   status, process_instance_id, created_by, created_at)
+                   status, created_by, created_at)
                 values (?, ?, ?, ?, 'TND', ?, ?, ?, ?, ?, ?, ?,
                         ?, ?, ?,
                         ?, ?, ?, ?, ?,
                         ?, ?, ?,
-                        'DRAFT', ?, ?, now())
+                        'DRAFT', ?, now())
                 """, id, me.getOrgId(), normalizeType(req.movementType()), effectiveAmount,
                 Date.valueOf(req.movementDate()),
                 req.fromPotId(), req.toPotId(), resolvedProjectId, req.partyId(),
@@ -135,7 +138,6 @@ public class MovementWriter {
                 claimed, assessed, varianceReason,
                 paymentMode, paymentRef, voucherNo, nature, invoiceRef,
                 req.bcId(), req.factureId(), moneyKind,
-                req.processInstanceId(),
                 me.getId());
         // V1.3 (R7): a payment of an invoice never exceeds what is left to pay on it.
         if (req.factureId() != null && "OUT".equals(normalizeType(req.movementType()))) {

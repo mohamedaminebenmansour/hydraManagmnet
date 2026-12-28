@@ -44,7 +44,7 @@ public class RoleAssignees {
                        pra.substitute_user_id, su.full_name as substitute_name,
                        u.absent_until as user_absent_until,
                        su.absent_until as substitute_absent_until
-                from project_role_assignee pra
+                from project_role_named pra
                 join app_user u on u.id = pra.user_id
                 left join app_user su on su.id = pra.substitute_user_id
                 where pra.project_id = ?
@@ -106,6 +106,9 @@ public class RoleAssignees {
                 throw new BadRequestException("USER_ID_REQUIRED",
                         "L'utilisateur est obligatoire pour le rôle " + item.roleCode());
             }
+            Naming.place(me, item.roleCode());
+            Naming.other(me, item.userId());
+            Naming.other(me, item.substituteUserId());
             // (a) user exists + in org
             Integer userCnt = jdbc.queryForObject(
                     "select count(*) from app_user where id = ? and org_id = ?",
@@ -148,18 +151,19 @@ public class RoleAssignees {
             // Upsert: ON CONFLICT (project_id, role_code) DO UPDATE
             jdbc.update(
                     """
-                    insert into project_role_assignee (project_id, role_code, user_id, substitute_user_id, updated_at)
-                    values (?, upper(?), ?, ?, now())
+                    insert into project_role_assignee (project_id, role_code, user_id, substitute_user_id, named_by, updated_at)
+                    values (?, upper(?), ?, ?, ?, now())
                     on conflict (project_id, role_code)
                     do update set user_id = excluded.user_id,
                                   substitute_user_id = excluded.substitute_user_id,
+                                  named_by = excluded.named_by, stopped_at = null,
                                   updated_at = now()
                     """,
-                    projectId, item.roleCode().trim(), item.userId(), substituteId);
+                    projectId, item.roleCode().trim(), item.userId(), substituteId, me.getId());
 
             audit.log("PROJECT_ROLE_ASSIGNED", "project_role_assignee", projectId,
                     "{\"roleCode\":\"" + item.roleCode().trim().toUpperCase() +
-                    "\",\"userId\":\"" + item.userId() + "\"}");
+                    "\",\"userId\":\"" + item.userId() + "\"" + (substituteId == null ? "" : ",\"substituteUserId\":\"" + substituteId + "\"") + "}");
         }
 
         return listRoleAssignees(auth, projectId);
@@ -175,6 +179,7 @@ public class RoleAssignees {
         if (roleCode == null || roleCode.isBlank()) {
             throw new BadRequestException("ROLE_CODE_REQUIRED", "Le code rôle est obligatoire");
         }
+        Naming.place(me, roleCode);
         int rows = jdbc.update(
                 "delete from project_role_assignee where project_id = ? and upper(role_code) = upper(?)",
                 projectId, roleCode.trim());

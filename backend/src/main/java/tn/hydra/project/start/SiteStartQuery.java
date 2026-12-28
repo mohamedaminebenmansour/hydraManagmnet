@@ -79,7 +79,7 @@ class SiteStartQuery {
                   from process_template t join process_template_step s on s.template_id = t.id
                  where t.way is null and t.id = any(?::uuid[])
                    and not (s.assignee_role = 'OWNER' and exists (select 1 from app_user u where u.org_id = ? and u.is_owner and coalesce(u.is_active, true)))
-                   and not exists (select 1 from project_role_assignee a join app_user u on u.id = a.user_id and coalesce(u.is_active, true)
+                   and not exists (select 1 from project_role_named a join app_user u on u.id = a.user_id and coalesce(u.is_active, true)
                                     where a.project_id = ? and upper(a.role_code) = upper(s.assignee_role))
                    and not exists (select 1 from app_user u where u.org_id = ? and hydra_holds_role(?, u.id, s.assignee_role))
                  order by 1

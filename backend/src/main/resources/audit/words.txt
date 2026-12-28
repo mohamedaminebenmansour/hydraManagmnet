@@ -160,6 +160,7 @@ A PROCESS_STEP_ADDED = Étape ajoutée au modèle
 A PROCESS_STEP_UPDATED = Étape du modèle modifiée
 A PROCESS_STEP_DELETED = Étape du modèle supprimée
 A PROCESS_STEPS_REORDERED = Étapes du modèle remises en ordre
+A STEP_BACK_TO_GERANT = Étape revenue au gérant
 A PROCESS_STARTED = Circuit démarré
 A PROCESS_COMPLETED = Circuit terminé
 A PROCESS_REJECTED = Circuit refusé

@@ -428,6 +428,8 @@ export interface PendingApproval {
 export interface RoleNeeded {
   roleCode: string;
   currentAssignee: RoleAssignee | null;
+  /** For the gérant only (D351): a name that no longer counts until he confirms it. */
+  toConfirm?: { userId: string; userName: string; substituteUserId: string | null; substituteUserName: string | null } | null;
   candidates: RoleCandidate[];
 }
 
@@ -454,6 +456,7 @@ export function mapRoleNeeded(raw: any): RoleNeeded {
     currentAssignee: raw?.currentAssignee
       ? mapRoleAssignee(raw.currentAssignee)
       : null,
+    toConfirm: raw?.toConfirm ?? null,
     candidates: candidatesRaw.map((c: any) => ({
       userId: String(c?.userId ?? c?.user_id ?? ''),
       userName: String(c?.userName ?? c?.user_name ?? ''),

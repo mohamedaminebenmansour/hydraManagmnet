@@ -29,6 +29,7 @@ final class NoticeWords {
             word("VOICE_REPLY", "Question du bureau sur votre message", "Questions du bureau sur vos messages"),
             word("BANK_APPROVAL", "Ligne de banque à valider", "Lignes de banque à valider"),
             word("MONEY_CHECK", "Argent reçu ou envoyé, à valider", "Opérations d'argent à valider"),
+            word("ROLE_TO_NAME", "Personne qui valide, à confirmer", "Personnes qui valident, à confirmer"),
             word("MONEY_REQUEST", "Argent demandé par un chantier", "Demandes d'argent des chantiers"),
             word("PARTY_RIB", "RIB à valider", "RIB à valider"),
             word("CASH_GAP", "Écart de caisse à décider", "Écarts de caisse à décider"),

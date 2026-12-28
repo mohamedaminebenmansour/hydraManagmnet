@@ -73,6 +73,7 @@ export const ACTIONS: Record<string, string> = {
   PROCESS_TEMPLATE_CREATED: 'Modèle de circuit créé', PROCESS_TEMPLATE_COPIED: 'Modèle de circuit copié', PROCESS_TEMPLATE_UPDATED: 'Modèle de circuit modifié',
   PROCESS_TEMPLATE_DELETED: 'Modèle de circuit supprimé', PROCESS_TEMPLATE_ASSIGNED: 'Circuit attribué à un chantier', PROCESS_STEP_ADDED: 'Étape ajoutée au modèle',
   PROCESS_STEP_UPDATED: 'Étape du modèle modifiée', PROCESS_STEP_DELETED: 'Étape du modèle supprimée', PROCESS_STEPS_REORDERED: 'Étapes du modèle remises en ordre',
+  STEP_BACK_TO_GERANT: 'Étape revenue au gérant',
   PROCESS_STARTED: 'Circuit démarré', PROCESS_COMPLETED: 'Circuit terminé', PROCESS_REJECTED: 'Circuit refusé', PROCESS_CANCELLED: 'Circuit annulé',
   PROCESS_STEP_REASSIGNED: 'Étape confiée à une autre personne', STEP_STARTED: 'Étape commencée', STEP_COMPLETED: 'Étape validée', STEP_REJECTED: 'Étape refusée',
   STEP_PARTIAL_APPROVAL: "Un des visas de l'étape donné", STEP_COMPLETED_BY_SUBSTITUTE: 'Étape validée par le remplaçant', STEP_OWNER_OVERRIDE: 'Étape validée par le gérant à la place',

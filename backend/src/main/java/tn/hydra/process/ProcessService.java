@@ -380,8 +380,8 @@ public class ProcessService {
      * the current assignee (if any) + the candidate users the owner can pick.
      */
     public record RoleNeeded(
-            String roleCode,
-            RoleAssigneeResponse currentAssignee,
+            String roleCode, RoleAssigneeResponse currentAssignee,
+            tn.hydra.process.run.RolesNeeded.ToConfirm toConfirm,
             List<RoleCandidate> candidates) {}
 
     public record RoleCandidate(
