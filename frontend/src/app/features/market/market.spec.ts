@@ -230,6 +230,16 @@ describe('Marchés clients: starting position (T55)', () => {
     expect(document.body.textContent).toContain('Décompte n°4');
   });
 
+  it('money given back to the client is below zero, said on the account and in its row (T295, AR4)', () => {
+    const { f, el } = page(detail({ decomptes: [row], opening: null, receipts: [
+      { id: '1', number: 'OP-1', date: '2026-12-01', label: 'Virement client', amount: 9000, state: 'COUNTED' }, { id: '2', number: 'OP-2', date: '2026-12-05', label: 'Trop reçu', amount: -2000, state: 'GIVEN_BACK' }] }));
+    expect(flat(el.textContent!)).toContain('2 000,000 TND rendus au client, déjà enlevés');
+    press('Encaissements');
+    f.detectChanges();
+    expect(el.textContent).toContain('Rendu au client');
+    expect(flat(el.querySelector('hydra-grid tfoot')!.textContent!)).toContain('7 000,000');
+  });
+
   it('« Corriger »: an amount of the rates goes back to « proposed », the one of the paper stays (SD8)', async () => {
     const { f, http } = page(detail({ decomptes: [row], opening, openingLines: [{ key: '1|pose', quantity: 400 }] }));
     press('Corriger');

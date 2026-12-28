@@ -151,7 +151,7 @@ export class OperationState {
       kind: this.kind(), amount: this.amount(), fromPotId: this.from(), toPotId: this.to(), projectId: this.project(), partyId: this.party()?.id ?? null,
       factureId: this.invoice()?.id ?? null, nature: this.nature(), paymentMode: this.pay()?.kind ?? null, paymentRef: this.pay()?.reference || null, replaces: this.replaces(), date: this.date(),
       forPartyId: this.kind() === 'OUT' ? this.forParty() : null, deliveryRefs: this.asksDelivery() ? this.deliveries().trim() : null,
-      moneyKind: this.advance() ? 'ADVANCE' : null, bcId: this.kind() === 'OUT' ? this.bc() : null,
+      moneyKind: this.advance() || this.kind() === 'IN' && this.moneyKind() !== 'REAL' ? this.moneyKind() : null, bcId: this.kind() === 'OUT' ? this.bc() : null,
       ...(this.kind() === 'OUT' && (({ ruleId, none, amount }) => ({ withholdingRule: ruleId, withholdingNone: none ? 'true' : null, withholdingAmount: amount }))(this.withheld())),
       paper: this.file() ? 'true' : null, explained: this.noInvoice().trim() ? 'true' : null,
     }));

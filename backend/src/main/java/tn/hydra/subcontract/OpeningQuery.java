@@ -59,7 +59,7 @@ class OpeningQuery {
     /** SD5: a payment typed later with an older date (counted), and a payment inside the position that was cancelled since. */
     List<String> notices(AppUser me, Header h, Opening o, List<Payment> payments) {
         List<String> out = new ArrayList<>();
-        List<Payment> late = payments.stream().filter(p -> "PAID".equals(p.state()) && !p.date().isAfter(o.asOf())).toList();
+        List<Payment> late = payments.stream().filter(p -> AccountQuery.moved(p) && !p.date().isAfter(o.asOf())).toList();
         if (!late.isEmpty()) {
             BigDecimal sum = late.stream().map(Payment::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
             out.add((late.size() == 1 ? "1 paiement daté" : late.size() + " paiements datés") + " jusqu'au " + SubcontractWords.day(o.asOf())

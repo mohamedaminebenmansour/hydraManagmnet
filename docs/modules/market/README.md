@@ -28,6 +28,7 @@ the signed attachement; the server calculates the cumul, the lines A to J down t
 - (T91, D218) `Line.provisional`: a price the client has not signed; its `amount` is zero, so it is outside the market. Spec `docs/modules/project/articles-a-la-main.md`.
 - (T94, V122, D232) `delay/`: `DelayClock` (pure: end, days left, penalty), `StopRules` (pure: where a stop is), `DelayClocks` (the clock of every market). Ask « when does it end » only there; it is never stored. Spec `delai-et-arrets.md`.
 - (T349, V202, D355) One réception provisoire (`mkt_market.provisional_acceptance_on`, FC8), reserves of an order asked in time (RO1), age of a sample (EC9): `fin-de-chantier.md`, `delai-et-arrets.md`, `essais-chantier.md`.
+- (T295, V203, D357) Money given back to the client is taken off his last receipts (`MarketBills.afterGivingBack`, view `money_given_back`): `docs/modules/cash/argent-rendu.md`.
 - Front `frontend/src/app/features/market/`.
 - Rights `MARKET_READ`, `MARKET_WRITE`, `MARKET_ISSUE`.
 

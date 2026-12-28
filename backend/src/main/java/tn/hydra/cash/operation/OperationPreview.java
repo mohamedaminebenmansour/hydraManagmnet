@@ -150,6 +150,7 @@ public class OperationPreview {
                     if (p.mode() == Control.Mode.REASON || p.instead() != null) asked.add(p);        // T338: its button is beside it
                     else out.add(new Line(p.mode().name(), p.code() == Control.PAY_CASH ? "money" : "late", p.text()));
                 }
+                clients.givingBack(me, a).ifPresent(out::add);
                 subcontractors.before(me, ask).ifPresent(out::add);      // his account counts the whole (RS7)
             }
             deliveries.check(me, a.partyId(), a.factureId(), DeliveryRefs.read(a.deliveryRefs()), a.replaces())
@@ -173,7 +174,10 @@ public class OperationPreview {
                         .ifPresent(name -> out.add(new Line("INFO", "work", "Pour " + name + " : une fois payé, il attendra sur son compte, à déduire ou offrir.")));
             }
         } else if (amount) {
-            if ("IN".equals(kind)) clients.before(me, a).ifPresent(out::add);
+            if ("IN".equals(kind)) {
+                clients.before(me, a).ifPresent(out::add);
+                subcontractors.givingBack(me, a).ifPresent(out::add);
+            }
             BigDecimal limit = ledger.selfPostLimit(me.getOrgId());
             String partner = "TRANSFER".equals(kind) ? partners.refusal(me, a.toPotId(), a.amount()) : null;
             if (partner != null) {

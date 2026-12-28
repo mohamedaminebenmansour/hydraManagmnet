@@ -42,7 +42,7 @@ class MarketOpeningQuery {
     /** SD5: a receipt typed later with an older date (counted), and one inside the position that was cancelled since. */
     List<String> notices(AppUser me, Header h, Opening o, List<Receipt> receipts) {
         List<String> out = new ArrayList<>();
-        List<Receipt> late = receipts.stream().filter(r -> "COUNTED".equals(r.state()) && !r.date().isAfter(o.asOf())).toList();
+        List<Receipt> late = receipts.stream().filter(r -> ("COUNTED".equals(r.state()) || "GIVEN_BACK".equals(r.state())) && !r.date().isAfter(o.asOf())).toList();
         if (!late.isEmpty()) {
             BigDecimal sum = late.stream().map(Receipt::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
             out.add((late.size() == 1 ? "1 encaissement daté" : late.size() + " encaissements datés") + " jusqu'au " + MarketWords.day(o.asOf())

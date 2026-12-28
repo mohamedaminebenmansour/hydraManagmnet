@@ -48,6 +48,7 @@ const DEC_LOOK: Record<string, StatusLook> = {
   COUNTED: { label: 'Encaissé', icon: 'pi-check-circle', color: 'var(--hy-ok)', soft: 'var(--hy-ok-soft)' },
   OPENING: { label: 'Avant HYDRA', icon: 'pi-history', color: 'var(--hy-info)', soft: 'var(--hy-info-soft)' },
   RETENTION: { label: 'Retenue rendue', icon: 'pi-check-circle', color: 'var(--hy-ok)', soft: 'var(--hy-ok-soft)' },
+  GIVEN_BACK: { label: 'Rendu au client', icon: 'pi-undo', color: 'var(--hy-info)', soft: 'var(--hy-info-soft)' },
   COVERED: { label: 'Déjà compris', icon: 'pi-check', color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)' },
 };
 
@@ -136,11 +137,16 @@ export class MarketComponent {
     out.push(
       { label: 'Net des décomptes émis', amount: a.netIssued, tab: 'decomptes', note: `Après retenue de garantie ${this.money(a.retentionKept)}, retenues fiscales ${this.money(a.taxesKept)}` },
       { label: 'Dû par le client', amount: a.due, strong: true },
-      { label: 'Encaissé', amount: a.received, minus: true, tab: 'encaissements', note: this.data()!.opening?.received ? `dont ${this.money(this.data()!.opening!.received)} avant HYDRA` : undefined },
+      { label: 'Encaissé', amount: a.received, minus: true, tab: 'encaissements', note: this.receivedNote() },
       { label: 'Reste à encaisser', amount: a.left, strong: true },
     );
     return out;
   });
+  /** What « Encaissé » already holds: the money before HYDRA, less the money given back (T295). */
+  private receivedNote(): string | undefined {
+    const d = this.data()!, back = d.receipts.filter(r => r.state === 'GIVEN_BACK').reduce((n, r) => n - r.amount, 0);
+    return [d.opening?.received ? `dont ${this.money(d.opening.received)} avant HYDRA` : '', back ? `${this.money(back)} rendus au client, déjà enlevés` : ''].filter(Boolean).join(' ; ') || undefined;
+  }
   protected readonly lineColumns: GridColumn[] = [
     { key: 'articleNo', label: 'N°', kind: 'mono' }, { key: 'designation', label: 'Désignation', sub: 'unit' }, { key: 'quantityText', label: 'Quantité du marché' },
     { key: 'unitPrice', label: 'Prix unitaire HT', kind: 'money' }, { key: 'amount', label: 'Montant HT', kind: 'money' },
@@ -176,7 +182,7 @@ export class MarketComponent {
     { key: 'state', label: 'État', kind: 'status' }, { key: 'date', label: 'Date', kind: 'date' }, { key: 'label', label: 'Libellé', sub: 'number' }, { key: 'amount', label: 'Montant', kind: 'money' }, { key: 'pays', label: 'Paie' },
   ];
   protected readonly recRows = computed(() => (this.data()?.receipts ?? []).map(r => ({ ...r, state: r.state ?? 'COUNTED', number: r.state === 'OPENING' ? 'Total reçu avant HYDRA' : r.number ? `Opération ${r.number}` : '',
-    pays: r.state === 'COVERED' ? '' : r.state === 'RETENTION' ? 'La retenue de garantie' : placesText(this.data()?.life?.receipts.find(x => x.id === r.id)) })));
+    pays: r.state === 'COVERED' ? '' : r.state === 'RETENTION' ? 'La retenue de garantie' : r.state === 'GIVEN_BACK' ? 'Enlevé des derniers encaissements' : placesText(this.data()?.life?.receipts.find(x => x.id === r.id)) })));
   protected readonly recTotals = computed(() => ({ amount: (this.data()?.receipts ?? []).filter(r => r.state !== 'COVERED' && r.state !== 'RETENTION').reduce((n, r) => n + r.amount, 0) }));
 
   /** T88: the life of the bill shown, and the delay of the client. */
@@ -228,7 +234,7 @@ export class MarketComponent {
   }
 
   protected pickReceipt(r: Record<string, unknown>): void {
-    const d = this.data(), found = d?.receipts.find(x => x.id && x.id === r['id'] && x.state !== 'COVERED');
+    const d = this.data(), found = d?.receipts.find(x => x.id && x.id === r['id'] && x.state !== 'COVERED' && x.state !== 'GIVEN_BACK');
     if (d?.life?.rights.place && found) this.places().show(d, found);
   }
 
