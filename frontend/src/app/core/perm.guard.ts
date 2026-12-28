@@ -3,10 +3,10 @@ import { CanActivateFn, Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { AuthService } from './auth.service';
 
-/** Back to the home page, and it is said: a page that only disappears looks like a broken link. */
+/** T320: a page that says so and whom to ask, never the home page in silence: a page that only disappears looks like a broken link. */
 const noAccess = () => {
   inject(MessageService, { optional: true })?.add({ severity: 'warn', summary: 'Page non accessible', detail: "Votre compte n'a pas ce droit. Le gérant peut l'ajouter dans Réglages, Utilisateurs.", life: 7000 });
-  return inject(Router).createUrlTree(['/']);
+  return inject(Router).createUrlTree(['/sans-droit']);
 };
 
 /** A guard that says which right it asks for (AC-01: the menu and the page must ask for the same one). */

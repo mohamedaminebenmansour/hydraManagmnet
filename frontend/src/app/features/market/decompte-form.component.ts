@@ -29,7 +29,7 @@ import { figureLines, qtyText, readNumber, typedQty } from './market-words';
           <hydra-field label="Fin de la période" for="dc-end" help="Le dernier jour de l'attachement. Pas avant le décompte précédent.">
             <hydra-date-input inputId="dc-end" [value]="end()" (valueChange)="setEnd($event)" />
           </hydra-field>
-          <hydra-field label="N° donné par le client" for="dc-ref" [optional]="true" help="S'il numérote autrement (liste 52, J-02).">
+          <hydra-field label="N° donné par le client" for="dc-ref" [optional]="true" help="S'il numérote autrement.">
             <input #r id="dc-ref" class="hy-input" maxlength="40" [value]="clientRef()" (input)="clientRef.set(r.value); dirty.set(true)" />
           </hydra-field>
         </div>

@@ -54,7 +54,7 @@ import { marketErrors, readNumber } from './market-words';
           }
         </div>
         <hydra-choice label="Retenue de garantie calculée sur" [options]="bases" [value]="base()" (valueChange)="setBase($any($event))" />
-        <p class="hint">Retenue à la source et retenue de TVA : taux à confirmer par votre comptable (liste 52, K-02). Mettez 0 pour un client privé qui ne retient rien.</p>
+        <p class="hint">Retenue à la source et retenue de TVA : taux à confirmer par votre comptable. Mettez 0 pour un client privé qui ne retient rien.</p>
         <hydra-field label="Note" for="mk-note" [optional]="true">
           <textarea #n id="mk-note" class="hy-input" rows="2" maxlength="1000" [value]="note()" (input)="note.set(n.value); dirty.set(true)"></textarea>
         </hydra-field>

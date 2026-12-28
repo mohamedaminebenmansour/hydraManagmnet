@@ -10,7 +10,7 @@ Hiding a menu entry protects nothing: the address can be typed. The same right m
 | Door | Where |
 |---|---|
 | 1. Menu | `*.manifest.ts` |
-| 2. Page | `permGuard` in the routes |
+| 2. Page | `permGuard` in the routes. Refused: « Cette page n'est pas dans vos droits », with the name of the gérant (T320, `RightsGivers`); a false address says « Cette page n'existe pas » |
 | 3. API | `@PreAuthorize` |
 | 4. Rows | `hydra_sees_project`, then isolation per company |
 | 5. Columns and files | Prices, bank accounts; `folder_access` |

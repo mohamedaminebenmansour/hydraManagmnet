@@ -207,7 +207,7 @@ public class MovementApproval {
         // but the auth.log() inside ProcessService already emitted STEP_REJECTED
         // and PROCESS_REJECTED. This is the cash-side audit trail.)
         audit.logAs(orgId, rejectedBy, "CASH_MOVEMENT_REJECTED", "cash_movement", movementId,
-                "{\"reason\":\"process rejected\",\"rejectedBy\":\"" + rejectedBy + "\"}");
+                "{\"reason\":\"refusé dans le circuit\",\"rejectedBy\":\"" + rejectedBy + "\"}");
     }
 
     /** The request was taken back before the approval: a draft again, and nobody « refused » it. */

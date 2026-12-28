@@ -86,12 +86,12 @@ public class LocalFileStorage implements FileStorage {
         try {
             Path path = resolve(key);
             if (!Files.exists(path)) {
-                throw new FileStorageException("FILE_NOT_FOUND", "File not found");
+                throw new FileStorageException("FILE_NOT_FOUND", "Fichier introuvable.");
             }
             return new UrlResource(path.toUri());
         } catch (Exception e) {
             if (e instanceof FileStorageException fse) throw fse;
-            throw new FileStorageException("FILE_NOT_FOUND", "File not found", e);
+            throw new FileStorageException("FILE_NOT_FOUND", "Fichier introuvable.", e);
         }
     }
 

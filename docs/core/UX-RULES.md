@@ -55,6 +55,7 @@ inbox) and **GitHub** (history and review) — without their jargon.
 ## 7. Language and layout
 - French UI, site vocabulary (caisse, bon, décharge, chantier), no accounting jargon on screens
   for site users. Amounts with 3 decimals, space as thousands separator, « TND ».
+- French only, also in a refusal of the server; never a number of our own documents on a screen (T321, `UserWordsTest`).
 - Show the useful figure **before** the action (balance after this payment, remaining float).
 - Empty states always offer the next action (« Aucun bon — Nouveau bon de caisse »).
 - Mobile-friendly layouts for site roles (big touch targets, photo capture).

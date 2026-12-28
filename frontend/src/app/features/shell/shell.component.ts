@@ -127,7 +127,7 @@ export class ShellComponent implements OnInit {
     const here = locate(this.all(), url);
     if (here?.exact) return rememberPage(user, { label: here.page.tab.label, detail: here.place.label, path });
     this.reading = setTimeout(() => {
-      if (this.path === path) rememberPage(user, { label: titleOf(this.host.nativeElement.querySelector('main')), detail: here?.page.tab.label ?? 'Fiche', path });
+      if (this.path === path && !this.host.nativeElement.querySelector('app-closed-page')) rememberPage(user, { label: titleOf(this.host.nativeElement.querySelector('main')), detail: here?.page.tab.label ?? 'Fiche', path });
     }, 1500);
   }
 

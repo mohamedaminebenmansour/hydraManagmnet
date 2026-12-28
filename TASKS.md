@@ -261,8 +261,8 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T317 | A phone form asks before it loses text (`docs/product/ROAD-9.md`) | — | todo | — | T312 |
 | T318 | One question before closing a month or confirming an order (`docs/product/ROAD-9.md`) | claude account2 | done | `feature/road-11-c` |  |
 | T319 | Page of a cash box: one balance, one list (`docs/product/ROAD-9.md`) | claude account2 | done | `feature/road-11-c` |  |
-| T320 | « Cette page n'est pas dans vos droits » (`docs/product/ROAD-9.md`) | — | todo | — |  |
-| T321 | Words: English text, numbers, amounts in messages (`docs/product/ROAD-9.md`) | — | todo | — |  |
+| T320 | « Cette page n'est pas dans vos droits » (`docs/product/ROAD-9.md`) | claude account2 | done | `feature/road-11-c` |  |
+| T321 | Words: English text, numbers, amounts in messages (`docs/product/ROAD-9.md`) | claude account2 | done | `feature/road-11-c` |  |
 | T322 | Fewer choices per job (`docs/product/ROAD-9.md`) | — | todo | — | T231 |
 | T323 | **Import of a real price list reads its quantities** (`docs/product/ROAD-9.md`) | claude | done | `fix/road-10-a` | T305 |
 | T324 | Same bon number on two sites: warn (`docs/product/ROAD-9.md`) | claude account2 | done | `fix/road-11-a` |  |

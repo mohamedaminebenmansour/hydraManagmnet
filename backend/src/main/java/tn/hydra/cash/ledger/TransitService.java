@@ -73,7 +73,7 @@ public class TransitService {
         BigDecimal received = req == null || req.receivedAmount() == null ? amount : req.receivedAmount();
         if (received.signum() < 0 || received.compareTo(amount) > 0) {
             throw new BadRequestException("RECEIVED_AMOUNT_INVALID",
-                    "Le montant reçu doit être entre 0 et " + amount.toPlainString() + " TND.");
+                    "Le montant reçu doit être entre 0 et " + String.format(java.util.Locale.FRANCE, "%,.3f", amount) + " TND.");
         }
         jdbc.update("""
                 update cash_movement set status = 'POSTED', received_amount = ?, received_at = now(), received_by = ?

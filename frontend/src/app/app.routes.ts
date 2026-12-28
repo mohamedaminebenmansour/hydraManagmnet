@@ -8,6 +8,13 @@ const DEV = typeof ngDevMode === 'undefined' || !!ngDevMode;
 /** A page that draws PrimeNG pieces brings their colours with it: the sign-in, which has none, does not wait for them (T187). */
 const drawn = <T>(page: Promise<T>): Promise<T> => Promise.all([page, import('./core/theme-parts').then(m => m.dress())]).then(([p]) => p);
 
+/** T320: no silent return to the home page. They show nothing of the company, so they ask for no right. */
+const closed = () => import('./features/shell/closed-page.component').then(m => m.ClosedPageComponent);
+const CLOSED: Routes = [
+  { path: 'sans-droit', data: { why: 'RIGHT' }, loadComponent: closed },
+  { path: '**', data: { why: 'UNKNOWN' }, loadComponent: closed },
+];
+
 export const routes: Routes = [
   ...(DEV ? [{ path: 'modeles', loadComponent: () => drawn(import('./features/modeles/modeles.component')).then(m => m.ModelesComponent) }] : []),
   { path: 'login', loadComponent: () => import('./features/login/login.component').then(m => m.LoginComponent) },
@@ -24,7 +31,6 @@ export const routes: Routes = [
     path: '',
     canActivate: [authGuard],
     loadComponent: () => drawn(import('./features/shell/shell.component')).then(m => m.ShellComponent),
-    loadChildren: () => import('./app.pages').then(m => m.PAGES)
+    loadChildren: () => import('./app.pages').then(m => [...m.PAGES, ...CLOSED])
   },
-  { path: '**', redirectTo: '' }
 ];
