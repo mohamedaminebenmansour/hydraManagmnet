@@ -20,10 +20,12 @@ cheaper than it is and the partner is never paid back.
 - **CC5 — A partner who would owe the company is a warning**, with « vérifiez avec votre comptable »: the tax and legal treatment is the accountant's (open question K-17). If the bank
   did pay it, it must be written, so it is not refused.
 - **CC6 — Who**: created with `CASH_POT_MANAGE`; its balance needs `BANK_READ`, like a bank. Who prepares a payment sees its name only.
+- **CC7 — A large transfer to a current account is sent by the gérant** (D354, `cash/ledger/PartnerTransfers`): above the limit of the company, 5 000 TND at the start, changed in « Règles de la
+  trésorerie ». The limit is compared with the total to this account: 30 days back and everything to come. Below it, nothing changes. A reversal follows the same rule. The gérant finds the draft in « Mes actions ».
 - Not here: sharing profit with partners (a decision of the assembly, not a cost), and the mirror entry in the sister company's own HYDRA.
 
 ## 4. Data, API, tests
 V97: `cash_pot.type` CURRENT, `cash_pot.current_of` (ASSOCIATE, COMPANY). `POST /api/cash/pots/current`. Code: `cash/ledger/CurrentAccounts`,
-`features/cash/current-account-dialog.component`. Tests: `cash/ledger/CurrentAccountTest`, `current-account-dialog.spec.ts`.
+`features/cash/current-account-dialog.component`. V200: `company_profile.partner_transfer_limit`, function `hydra_partner_above`. Tests: `cash/ledger/CurrentAccountTest`, `PartnerTransferTest`, `current-account-dialog.spec.ts`.
 
 Click budget: finance, paid by a partner: the same as any payment, one account to choose.

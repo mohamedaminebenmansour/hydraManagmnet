@@ -157,6 +157,8 @@ export type BankCreateControl = 'NONE' | 'REVIEW' | 'APPROVAL';
 
 export interface CashSettings {
   selfPostLimit: number;
+  /** D354: total of 30 days to the account of a partner; above, the gérant sends it. */
+  partnerTransferLimit: number;
   bankCreateControl: BankCreateControl;
   /** D144: a count gap up to this amount is written off at once. */
   gapTolerance: number;

@@ -440,8 +440,8 @@ public class ProcessService {
         return requestStart.startByTemplateId(auth, projectId, templateId, subjectType, subjectId);
     }
     public StartProcessResponse startByTemplateId(Authentication auth, UUID projectId, UUID templateId, String subjectType,
-            UUID subjectId, String visibilityPermission) {
-        return requestStart.startByTemplateId(auth, projectId, templateId, subjectType, subjectId, visibilityPermission);
+            UUID subjectId, String visibilityPermission, java.math.BigDecimal askedAmount) {
+        return requestStart.startByTemplateId(auth, projectId, templateId, subjectType, subjectId, visibilityPermission, askedAmount);
     }
 
     // StepApproval: approve a step

@@ -6,6 +6,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.hydra.audit.EventLogService;
+import tn.hydra.cash.movement.CashAccess;
 import tn.hydra.cash.movement.MoneyDay;
 import tn.hydra.cash.payable.AllocationService;
 import tn.hydra.cash.voucher.PaymentModes;
@@ -64,6 +65,7 @@ public class PaymentFacade {
     private final tn.hydra.cash.circuit.PayTotal totals;
     private final PaymentWithholding withholdings;
     private final AllocationService allocations;
+    private final CashAccess cashAccess;
 
     public PaymentFacade(CashService cashService,
                          ProcessService processService,
@@ -74,7 +76,8 @@ public class PaymentFacade {
             DomainEventService domainEvents,
                          tn.hydra.cash.rib.PartyRibRules ribs,
                          VoucherService vouchers,
-                         tn.hydra.cash.circuit.PayTotal totals, PaymentWithholding withholdings, AllocationService allocations) {
+                         tn.hydra.cash.circuit.PayTotal totals, PaymentWithholding withholdings, AllocationService allocations, CashAccess cashAccess) {
+        this.cashAccess = cashAccess;
         this.withholdings = withholdings;
         this.allocations = allocations;
         this.totals = totals;
@@ -285,6 +288,8 @@ public class PaymentFacade {
                     "PROJECT_REQUIRED_FOR_PAYMENT",
                     "Choisissez le chantier de ce paiement, ou « Siège » pour un frais de bureau ou un impôt : c'est lui qui dit qui valide.");
         }
+
+        cashAccess.requireUse(me, "CASH_SUBMIT", projectId, movement.fromPotId());
 
         // (b) Resolve the approval rule that governs this payment and start it.
         //     ApprovalRuleService + RuleMatcher pick the template by

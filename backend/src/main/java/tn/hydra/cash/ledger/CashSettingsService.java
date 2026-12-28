@@ -25,17 +25,18 @@ public class CashSettingsService {
 
     /** gapTolerance (D144): a count gap up to this amount is written off at once; null on update = unchanged. */
     /** requireRib (D145): a bank transfer needs an approved RIB; null on update = unchanged. */
+    /** partnerTransferLimit (D354): above this total of 30 days, only the gérant sends money to the account of a partner; null on update = unchanged. */
     /** buyersCreateParty (D219): who orders or enters invoices may create a supplier; null on update = unchanged. */
-    public record CashSettings(BigDecimal selfPostLimit, String bankCreateControl, BigDecimal gapTolerance, Boolean requireRib, Boolean buyersCreateParty) {
+    public record CashSettings(BigDecimal selfPostLimit, String bankCreateControl, BigDecimal gapTolerance, Boolean requireRib, Boolean buyersCreateParty, BigDecimal partnerTransferLimit) {
         @com.fasterxml.jackson.annotation.JsonCreator
         public CashSettings {}
 
         public CashSettings(BigDecimal selfPostLimit, String bankCreateControl) {
-            this(selfPostLimit, bankCreateControl, null, null, null);
+            this(selfPostLimit, bankCreateControl, null, null, null, null);
         }
 
         public CashSettings(BigDecimal selfPostLimit, String bankCreateControl, BigDecimal gapTolerance) {
-            this(selfPostLimit, bankCreateControl, gapTolerance, null, null);
+            this(selfPostLimit, bankCreateControl, gapTolerance, null, null, null);
         }
     }
 
@@ -45,8 +46,10 @@ public class CashSettingsService {
     private final AppUserRepository users;
     private final LedgerRules rules;
     private final EventLogService audit;
+    private final PartnerTransfers partners;
 
-    public CashSettingsService(JdbcTemplate jdbc, AppUserRepository users, LedgerRules rules, EventLogService audit) {
+    public CashSettingsService(JdbcTemplate jdbc, AppUserRepository users, LedgerRules rules, EventLogService audit, PartnerTransfers partners) {
+        this.partners = partners;
         this.jdbc = jdbc;
         this.users = users;
         this.rules = rules;
@@ -58,7 +61,8 @@ public class CashSettingsService {
         return new CashSettings(rules.selfPostLimit(me.getOrgId()), rules.bankCreateControl(me.getOrgId()),
                 rules.gapTolerance(me.getOrgId()), jdbc.queryForObject(
                         "select exists (select 1 from company_profile where org_id = ? and require_rib)", Boolean.class, me.getOrgId()),
-                jdbc.queryForObject("select not exists (select 1 from company_profile where org_id = ? and not buyers_create_party)", Boolean.class, me.getOrgId()));
+                jdbc.queryForObject("select not exists (select 1 from company_profile where org_id = ? and not buyers_create_party)", Boolean.class, me.getOrgId()),
+                partners.limit(me.getOrgId()));
     }
 
     @Transactional
@@ -82,11 +86,15 @@ public class CashSettingsService {
         }
         boolean requireRib = req.requireRib() == null ? before.requireRib() : req.requireRib();
         boolean buyers = req.buyersCreateParty() == null ? before.buyersCreateParty() : req.buyersCreateParty();
+        BigDecimal partner = req.partnerTransferLimit() == null ? before.partnerTransferLimit() : req.partnerTransferLimit();
+        if (partner.signum() < 0 || partner.compareTo(new BigDecimal("100000000")) > 0) {
+            throw new BadRequestException("LIMIT_INVALID", "Le montant vers le compte d'un associé doit être entre 0 et 100 000 000 TND.");
+        }
         int n = jdbc.update("""
                 update company_profile set cash_self_post_limit = ?, bank_create_control = ?, cash_gap_tolerance = ?,
-                       require_rib = ?, buyers_create_party = ?, updated_at = now()
+                       require_rib = ?, buyers_create_party = ?, partner_transfer_limit = ?, updated_at = now()
                  where org_id = ?
-                """, limit, control, tolerance, requireRib, buyers, me.getOrgId());
+                """, limit, control, tolerance, requireRib, buyers, partner, me.getOrgId());
         if (n == 0) {
             throw new BusinessRuleException("COMPANY_PROFILE_MISSING",
                     "Complétez d'abord la fiche Entreprise, puis réglez les règles de trésorerie.");
@@ -95,8 +103,8 @@ public class CashSettingsService {
                 "{\"selfPostLimit\":[" + before.selfPostLimit() + "," + limit + "],\"bankCreateControl\":[\""
                         + before.bankCreateControl() + "\",\"" + control + "\"],\"gapTolerance\":[" + before.gapTolerance()
                         + "," + tolerance + "],\"requireRib\":[" + before.requireRib() + "," + requireRib
-                        + "],\"buyersCreateParty\":[" + before.buyersCreateParty() + "," + buyers + "]}");
-        return new CashSettings(limit, control, tolerance, requireRib, buyers);
+                        + "],\"buyersCreateParty\":[" + before.buyersCreateParty() + "," + buyers + "],\"partnerTransferLimit\":[" + before.partnerTransferLimit() + "," + partner + "]}");
+        return new CashSettings(limit, control, tolerance, requireRib, buyers, partner);
     }
 
     private AppUser me(Authentication auth) {

@@ -73,6 +73,25 @@ public class CashAccess {
         }
     }
 
+    /** D354: what an operation is written with. perm: the right of the act (CASH_DRAFT, CASH_SUBMIT, CASH_POST), asked on this very chantier. */
+    public void requireUse(AppUser me, String perm, UUID projectId, UUID... pots) {
+        if (projectId != null && !yes("select exists (select 1 from project p where p.id = ? and p.org_id = ? and hydra_sees_project(p.id, ?, ?))", projectId, me.getOrgId(), me.getId(), perm)) {
+            throw new ResourceNotFoundException("PROJECT_NOT_FOUND", "Projet introuvable ou accès refusé");
+        }
+        for (UUID pot : pots) {
+            // The box of a chantier, or the one I hold; an account of the company is offered by its name to who prepares a payment (T16).
+            if (pot != null && !yes("""
+                    select exists (select 1 from cash_pot c where c.id = ? and c.org_id = ?
+                       and (c.holder_id = ? or case when c.type = 'PROJECT' then hydra_sees_project(c.project_id, ?, ?)
+                                                    else hydra_has_permission(?, ?) or hydra_has_permission(?, 'BANK_READ') end))
+                    """, pot, me.getOrgId(), me.getId(), me.getId(), perm, me.getId(), perm, me.getId())) {
+                throw new ResourceNotFoundException("POT_NOT_FOUND", "Cette caisse n'est pas une des vôtres.");
+            }
+        }
+    }
+
+    private boolean yes(String sql, Object... args) { return Boolean.TRUE.equals(jdbc.queryForObject(sql, Boolean.class, args)); }
+
     /** Project member check — for project-scoped reads + writes on PROJECT pots. */
     public void requireProjectAccess(AppUser me, UUID projectId) {
         if (Boolean.TRUE.equals(me.getIsOwner())) return;

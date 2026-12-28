@@ -76,12 +76,14 @@ public class FactureService {
     private final InvoiceMatch match;
     private final InvoiceTaxes taxes;
     private final SubInvoices forWork;
+    private final OrderPrices prices;
 
     public FactureService(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit,
                           FactureRepository factures, FactureLineRepository facLines,
                           PurchaseOrderRepository pos, BonLivraisonRepository bls,
                           StockItemRepository items,
-            DomainEventService domainEvents, FactureRules rules, FactureQuery query, InvoiceMatch match, InvoiceTaxes taxes, SubInvoices forWork) {
+            DomainEventService domainEvents, FactureRules rules, FactureQuery query, InvoiceMatch match, InvoiceTaxes taxes, SubInvoices forWork, OrderPrices prices) {
+        this.prices = prices;
         this.forWork = forWork;
         this.taxes = taxes;
         this.match = match;
@@ -415,6 +417,9 @@ public class FactureService {
     @Transactional
     public FactureResponse validate(Authentication auth, UUID factureId) { return validate(auth, factureId, null); }
 
+    /** After {@link OrderPrices.ToApprove}: asked in its own transaction, the invoice stays a draft. */
+    public void askPrice(Authentication auth, OrderPrices.ToApprove price) { prices.ask(auth, currentUser(auth), price.order(), price.amount()); }
+
     /** reason: asked when the invoice does not agree with the delivery or the order (InvoiceMatch). */
     @Transactional
     public FactureResponse validate(Authentication auth, UUID factureId, String reason) {
@@ -435,6 +440,7 @@ public class FactureService {
         f.setStatus(FactureStatus.VALIDATED);
         f.setUpdatedAt(Instant.now());
         factures.saveAndFlush(f);
+        prices.accept(me, factureId);                // D354: what the order really costs is approved
         audit.log("STOCK_FACTURE_VALIDATED", "facture", f.getId(),
                 "{\"lineCount\":" + lineCount + "}");
         return toFactureResponse(f, projectName(f.getProjectId()),

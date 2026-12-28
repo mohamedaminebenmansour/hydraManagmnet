@@ -162,7 +162,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `project_role_assignee` | V27 | process | — |  |
 | `project_start_skip` | V108 | project | — |  |
 | `purchase_order` | V32 | purchase | cash, config, cost, dossier, field, find, letter, need, notice, period, process, subcontract |  |
-| `purchase_order_line` | V32 | — | config, cost, field, letter, need, process, purchase, stock, subcontract |  |
+| `purchase_order_line` | V32 | — | config, cost, field, letter, need, purchase, stock, subcontract |  |
 | `purchase_tax` | V114 | purchase | cash, withholding |  |
 | `purchase_tax_value` | V114 | purchase | — |  |
 | `push_device` | V171 | notice, security | — | ⚠ |
