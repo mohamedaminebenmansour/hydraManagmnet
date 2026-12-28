@@ -47,7 +47,7 @@ public class ToPriceQuery {
                      coalesce(b.supplier_party_id, po.supplier_party_id) as supplier_id, coalesce(po.number, po.reference) as doc,
                      case when d.bc_line_id is null then d.qty_received - (select coalesce(sum(x.qty), 0) from facture_line x
                                  join facture f on f.id = x.facture_id and f.status = 'VALIDATED' where x.bl_line_id = d.id)
-                          else least(d.qty_received, sum(d.qty_received) over (partition by d.bc_line_id order by b.received_at, d.id) - s.invoiced) end as left_qty
+                          else least(hydra_delivery_line_due(d.id), sum(hydra_delivery_line_due(d.id)) over (partition by d.bc_line_id order by b.received_at, d.id) - s.invoiced) end as left_qty
                 from bon_livraison_line d join bon_livraison b on b.id = d.bon_livraison_id and b.status = 'POSTED'
                 left join purchase_line_state s on s.bc_line_id = d.bc_line_id
                 left join purchase_order po on po.id = s.bc_id

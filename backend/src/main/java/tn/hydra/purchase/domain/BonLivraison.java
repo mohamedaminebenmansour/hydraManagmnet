@@ -83,6 +83,10 @@ public class BonLivraison implements Persistable<UUID> {
     @Column(name = "notes")
     private String notes;
 
+    /** T316: the person who received said that more than the order was really counted. */
+    @Column(name = "above_order", nullable = false)
+    private boolean aboveOrder;
+
     @Column(name = "created_by", nullable = false)
     private UUID createdBy;
 

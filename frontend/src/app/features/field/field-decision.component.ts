@@ -20,7 +20,7 @@ import { SiteEntryService } from '@app/core/services/site-entry.service';
 import { NATURE_OPTIONS } from '@app/core/models/cash.model';
 import { localDay } from '@app/core/models/payable.model';
 import {
-  AcceptBody, DraftLine, EntryOptions, SiteEntry, SiteEntryDetail, linesOf, overMarket, receivedLines,
+  AcceptBody, DraftLine, EntryOptions, SiteEntry, SiteEntryDetail, aboveOrder, linesOf, overMarket, receivedLines,
 } from '@app/core/models/site-entry.model';
 
 const NO_ORDER = { id: '', label: 'Sans commande' };
@@ -68,6 +68,7 @@ const NEW_STORE = 'new';
                 <hydra-number-input [inputId]="'fd-q' + i" [value]="l.quantity" (valueChange)="patch(i, { quantity: $event })" /></div>
             </div>
           }
+          @if (above(); as w) { <p class="warn"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> {{ w }} Est-ce bien compté ? L'acheteur décidera de garder ou de rendre.</p> }
           <hydra-button label="Ajouter un article" icon="add" kind="quiet" (press)="addLine()" />
         }
         @case ('CASH') {
@@ -124,7 +125,7 @@ const NEW_STORE = 'new';
         <hydra-control-points [points]="points()" [(reason)]="goOn" (correct)="meant($event)" />
         <div class="actions">
           @if (isInvoice()) { <hydra-button kind="main" icon="document" label="Créer la facture" link="/stock/factures/new" [params]="{ paper: entry().id }" /> }
-          @else { <hydra-button [label]="form() === 'PAPER' ? 'Classer' : 'Accepter'" icon="approve" kind="main" [busy]="busy()" [disabled]="!body() || !mayGoOn()" (press)="accept()" /> }
+          @else { <hydra-button [label]="yes()" icon="approve" kind="main" [busy]="busy()" [disabled]="!body() || !mayGoOn()" (press)="accept()" /> }
           <hydra-button label="Refuser…" icon="close" [disabled]="busy()" (press)="refusing.set(true)" />
           @if (!body() && !isInvoice()) { <small>Complétez les champs marqués *.</small> }
         </div>
@@ -205,6 +206,9 @@ export class FieldDecisionComponent {
     const found = (this.options()?.contracts ?? []).filter(c => c.articles.includes(this.article() ?? ''));
     return found.length ? [OUR_TEAM, ...found] : [];
   });
+  protected readonly yes = computed(() => this.form() === 'PAPER' ? 'Classer' : this.above() ? 'C\'est bien compté, accepter' : 'Accepter');
+  /** T316: a delivery above the order is written; the label of the button says it was counted. */
+  protected readonly above = computed(() => this.form() === 'RECEPTION' ? aboveOrder(this.lines()) : '');
   /** A small excess; the control of the company says the large one. */
   over = computed(() => this.points().some(p => p.code === 'SITE_OVER') ? null : overMarket(this.chosen(), this.quantity()));
   differs = computed(() => this.entry().amount != null && !!this.amount() && this.amount() !== this.entry().amount);
@@ -215,7 +219,7 @@ export class FieldDecisionComponent {
         const lines = receivedLines(this.lines());
         if (!lines || !this.location()) return null;
         const order = this.options()?.orders.find(o => o.id === this.order());
-        return { reception: { locationId: this.location() === NEW_STORE ? null : this.location(), bcId: order?.id ?? null, partyId: order ? order.partyId : this.party(), reference: this.entry().paperRef, lines } };
+        return { reception: { locationId: this.location() === NEW_STORE ? null : this.location(), bcId: order?.id ?? null, partyId: order ? order.partyId : this.party(), reference: this.entry().paperRef, lines, ...(this.above() ? { above: true } : {}) } };
       }
       case 'CASH':
         if (!this.pot() || !this.nature() || !this.amount() || !this.date() || this.far(this.date()) || (this.differs() && !this.difference().trim())) return null;

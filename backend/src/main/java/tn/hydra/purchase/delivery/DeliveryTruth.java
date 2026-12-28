@@ -30,12 +30,15 @@ public class DeliveryTruth {
 
     public record Share(String place, BigDecimal quantity) {}
 
-    /** counted = accepted + refused. missing: the paper says it and we did not accept it. onPaper null: not said. */
-    public record Line(UUID id, String item, String uom, BigDecimal onPaper, BigDecimal counted, BigDecimal refused, String reason, BigDecimal accepted, BigDecimal missing, List<Share> shares) {}
+    /** above the order (T316). quantity: 0 when the order needs it after all; decision null: the buyer has not decided. */
+    public record Surplus(BigDecimal quantity, BigDecimal ordered, String decision, String reason, String by, Instant at, String goneBy, Instant goneAt) {}
 
-    /** waitsForOther: this person typed it and another one can confirm. */
+    /** counted = accepted + refused. missing: the paper says it and we did not accept it. onPaper null: not said. */
+    public record Line(UUID id, String item, String uom, BigDecimal onPaper, BigDecimal counted, BigDecimal refused, String reason, BigDecimal accepted, BigDecimal missing, List<Share> shares, Surplus surplus) {}
+
+    /** waitsForOther: this person typed it and another one can confirm. canDecide, canGiveBack: the two words on what is above the order (T316). */
     public record Truth(LocalDate deliveredOn, Instant typedAt, String typedBy, String signer, String signerParty, String signerName, String place, boolean toConfirm, boolean canConfirm,
-                        boolean waitsForOther, String confirmedBy, Instant confirmedAt, boolean missing, boolean canClaim, String claimNote, String claimedBy, Instant claimedAt, List<Line> lines) {}
+                        boolean waitsForOther, String confirmedBy, Instant confirmedAt, boolean missing, boolean canClaim, String claimNote, String claimedBy, Instant claimedAt, boolean canDecide, boolean canGiveBack, List<Line> lines) {}
 
     /** id null: the store that this delivery will make (F6). */
     public record Place(UUID id, String name, boolean central) {}
@@ -50,10 +53,13 @@ public class DeliveryTruth {
     public static final String TO_INVOICE = """
             bl.status = 'POSTED' and exists (select 1 from bon_livraison_line g where g.bon_livraison_id = bl.id and g.qty_received > 0
               and case when g.bc_line_id is null then g.qty_received > (select coalesce(sum(x.qty), 0) from facture_line x join facture f on f.id = x.facture_id and f.status = 'VALIDATED' where x.bl_line_id = g.id)
-                  else (select sum(o.qty_received) from bon_livraison_line o join bon_livraison b on b.id = o.bon_livraison_id and b.status = 'POSTED'
+                  else (select sum(hydra_delivery_line_due(o.id)) from bon_livraison_line o join bon_livraison b on b.id = o.bon_livraison_id and b.status = 'POSTED'
                          where o.bc_line_id = g.bc_line_id and (b.received_at, o.id) <= (bl.received_at, g.id))
                      > (select coalesce(sum(x.qty), 0) from facture_line x join facture f on f.id = x.facture_id and f.status = 'VALIDATED' where x.bc_line_id = g.bc_line_id) end)
              and not exists (select 1 from facture f where f.bl_id = bl.id and f.status = 'VALIDATED')""";
+    /** T316: above the order, and the buyer has not decided; then decided « Rendre », and still here. */
+    public static final String SURPLUS = "bl.status = 'POSTED' and bl.above_order and exists (select 1 from delivery_surplus_now n where n.delivery_id = bl.id and n.decision is null and n.quantity > 0)";
+    public static final String TO_GIVE_BACK = "bl.status = 'POSTED' and bl.above_order and exists (select 1 from delivery_surplus_now n where n.delivery_id = bl.id and n.decision = 'RETURN' and n.gone_at is null)";
     public static final String TO_CONFIRM = "bl.status = 'POSTED' and bl.signer = 'SUB' and bl.confirmed_at is null";
 
     private final JdbcTemplate jdbc;
@@ -90,11 +96,19 @@ public class DeliveryTruth {
         Map<UUID, List<Share>> shares = new HashMap<>();
         jdbc.query("select s.line_id, p.name, s.quantity from bon_livraison_share s join bon_livraison_line l on l.id = s.line_id join stock_location p on p.id = s.location_id where l.bon_livraison_id = ? order by p.name",
                 rs -> { shares.computeIfAbsent(rs.getObject(1, UUID.class), x -> new ArrayList<>()).add(new Share(rs.getString(2), rs.getBigDecimal(3))); }, id);
+        Map<UUID, Surplus> above = new HashMap<>();
+        jdbc.query("""
+                select n.line_id, n.quantity, n.qty_ordered, n.decision, n.reason, coalesce(u.full_name, u.email), n.decided_at, coalesce(g.full_name, g.email), n.gone_at
+                  from delivery_surplus_now n left join app_user u on u.id = n.decided_by left join app_user g on g.id = n.gone_by where n.delivery_id = ?
+                """, rs -> { above.put(rs.getObject(1, UUID.class), new Surplus(rs.getBigDecimal(2), rs.getBigDecimal(3), rs.getString(4), rs.getString(5), rs.getString(6), instant(rs.getTimestamp(7)),
+                rs.getString(8), instant(rs.getTimestamp(9)))); }, id);
+        boolean decides = claims && above.values().stream().anyMatch(s -> s.goneAt() == null && s.quantity().signum() > 0) && sees(me, h.project(), "PURCHASE_WRITE"),
+                gives = can(auth, "PERM_STOCK_MOVE") && above.values().stream().anyMatch(s -> "RETURN".equals(s.decision()) && s.goneAt() == null) && sees(me, h.project(), "STOCK_MOVE");
         List<Line> lines = jdbc.query("""
                 select l.id, i.name, l.uom, l.on_paper, l.qty_received + l.refused, l.refused, l.refuse_reason, l.qty_received, greatest(coalesce(l.on_paper, 0) - l.qty_received, 0)
                   from bon_livraison_line l join stock_item i on i.id = l.item_id where l.bon_livraison_id = ? order by l.created_at, i.name, l.id
                 """, (rs, i) -> new Line(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getBigDecimal(4), rs.getBigDecimal(5), rs.getBigDecimal(6), rs.getString(7),
-                rs.getBigDecimal(8), rs.getBigDecimal(9), shares.getOrDefault(rs.getObject(1, UUID.class), List.of())), id);
+                rs.getBigDecimal(8), rs.getBigDecimal(9), shares.getOrDefault(rs.getObject(1, UUID.class), List.of()), above.get(rs.getObject(1, UUID.class))), id);
         boolean toConfirm = "POSTED".equals(h.status()) && "SUB".equals(h.signer()) && !h.confirmed(), missing = "POSTED".equals(h.status()) && lines.stream().anyMatch(l -> l.missing().signum() > 0);
         boolean mayConfirm = toConfirm && confirms && sees(me, h.project(), "STOCK_CONFIRM"), other = mayConfirm && ownWork(me, h);
         return jdbc.queryForObject("""
@@ -103,9 +117,9 @@ public class DeliveryTruth {
                   from bon_livraison b join app_user a on a.id = b.created_by join stock_location p on p.id = b.location_id left join party t on t.id = b.signer_party_id
                   left join app_user c on c.id = b.confirmed_by left join app_user k on k.id = b.claimed_by where b.id = ?
                 """, (rs, i) -> new Truth(rs.getObject(1, LocalDate.class), rs.getTimestamp(2).toInstant(), rs.getString(3), rs.getString(4), rs.getString(5), rs.getString(6), rs.getString(7),
-                toConfirm, mayConfirm && !other, other, rs.getString(8), rs.getTimestamp(9) == null ? null : rs.getTimestamp(9).toInstant(), missing,
+                toConfirm, mayConfirm && !other, other, rs.getString(8), instant(rs.getTimestamp(9)), missing,
                 missing && !h.claimed() && claims && sees(me, h.project(), "PURCHASE_WRITE"), rs.getString(10), rs.getString(11),
-                rs.getTimestamp(12) == null ? null : rs.getTimestamp(12).toInstant(), lines), id);
+                instant(rs.getTimestamp(12)), decides, gives, lines), id);
     }
 
     /** MV8: the subcontractor signed alone for a quantity we pay and he uses. One of ours looks, then says it is right. */
@@ -146,6 +160,8 @@ public class DeliveryTruth {
 
     /** Alone with this right, a person confirms their own work: a small company is not blocked. */
     private AppUser me(Authentication auth) { return users.findByEmail(auth.getName()).orElseThrow(() -> new AccessDeniedException("Unknown user")); }
+
+    private static Instant instant(java.sql.Timestamp t) { return t == null ? null : t.toInstant(); }
 
     private static boolean can(Authentication auth, String right) { return auth.getAuthorities().stream().anyMatch(a -> right.equals(a.getAuthority())); }
 

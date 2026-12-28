@@ -4,14 +4,17 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { LeftLine } from '../reception.api';
 
-/** What the person typed for one line. counted empty: « Conforme », the paper is right. shares: by place asked in the form. */
-export interface TypedLine extends LeftLine { paper: string; counted: string; refused: string; reason: string; shares: Record<string, string> }
+/** What the person typed for one line. counted empty: « Conforme », the paper is right. shares: by place asked in the form. more (T316): all was received, and some came again. */
+export interface TypedLine extends LeftLine { paper: string; counted: string; refused: string; reason: string; shares: Record<string, string>; more?: boolean }
 
 export const typedLine = (l: LeftLine): TypedLine => ({ ...l, paper: l.left > 0 ? qty(l.left) : '', counted: '', refused: '', reason: '', shares: {} });
 const value = (t: string): number => num(t) ?? 0;
 /** Counted less refused: what enters the stock. */
 export const accepted = (l: TypedLine): number => (num(l.counted) ?? value(l.paper)) - value(l.refused);
-export const arrived = (l: TypedLine): boolean => l.left > 0 && (value(l.paper) > 0 || value(l.counted) > 0);
+export const arrived = (l: TypedLine): boolean => (l.left > 0 || !!l.more) && (value(l.paper) > 0 || value(l.counted) > 0);
+
+/** T316: how much of this line is above what the order still waits for. */
+export const above = (l: TypedLine): number => arrived(l) ? Math.max(0, Math.round((accepted(l) - l.left) * 1000) / 1000) || 0 : 0;
 
 /** What is wrong in this line, in words; empty when it can be sent. The server refuses the same cases. */
 export function lineProblem(l: TypedLine): string {
@@ -21,10 +24,13 @@ export function lineProblem(l: TypedLine): string {
   if (l.toCount && !l.counted.trim()) return said('écrivez la quantité comptée. Ce matériel se compte à chaque livraison.');
   if (accepted(l) < 0) return said('on ne refuse pas plus que ce qui est arrivé.');
   if (value(l.refused) > 0 && !l.reason.trim()) return said('dites pourquoi une partie est refusée.');
-  if (accepted(l) > l.left) return said(`il reste ${qty(l.left)} ${l.uom} à recevoir. Pour plus, demandez au bureau de changer la commande.`);
   if (Object.values(l.shares).reduce((s, t) => s + value(t), 0) > accepted(l)) return said('vous partagez plus que ce qui est accepté.');
   return '';
 }
+
+/** T316: not an error but a question, asked once before the save: a wrong key looks the same as a full truck. */
+export const aboveQuestion = (l: TypedLine): string =>
+  `« ${l.item} » : il reste ${qty(l.left)} ${l.uom} à recevoir, et vous en écrivez ${qty(accepted(l))}. C'est ${qty(above(l))} ${l.uom} de plus que la commande.`;
 
 /** T143 (MV5 to MV7): one material of a delivery: the paper, what we count, what we refuse, and the part that goes to another place. */
 @Component({
@@ -34,7 +40,7 @@ export function lineProblem(l: TypedLine): string {
   template: `
     @let l = line();
     <strong>{{ l.item }} @if (l.toCount && l.left > 0) { <em><hydra-icon name="late" /> À compter</em> }</strong>
-    @if (l.left === 0) { <small>Déjà tout reçu</small> }
+    @if (l.left === 0 && !l.more) { <small>Déjà tout reçu</small> <div><hydra-button kind="quiet" icon="add" label="Il en est arrivé encore" (press)="set({ more: true })" /></div> }
     @else {
       <div class="two">
         <label>Sur le bon <span><input class="hy-input" inputmode="decimal" [attr.aria-label]="'Sur le bon, ' + l.item" [value]="l.paper" (input)="set({ paper: $any($event.target).value })" /> {{ l.uom }}</span></label>
@@ -50,6 +56,7 @@ export function lineProblem(l: TypedLine): string {
       @for (p of places(); track p.id) {
         <label class="share">dont {{ p.label }} <span><input class="hy-input" inputmode="decimal" placeholder="0" [attr.aria-label]="'Part pour ' + p.label + ', ' + l.item" [value]="l.shares[p.id] ?? ''" (input)="set({ shares: withShare(p.id, $any($event.target).value) })" /> {{ l.uom }}</span></label>
       }
+      @if (extra() > 0) { <p class="gap"><hydra-icon name="late" /> {{ qty(extra()) }} {{ l.uom }} de plus que la commande : l'acheteur décidera.</p> }
       @if (missing() > 0) { <p class="gap"><hydra-icon name="late" /> {{ qty(missing()) }} {{ l.uom }} à réclamer au fournisseur.</p> }
     }
   `,
@@ -76,6 +83,7 @@ export class DeliveryLineComponent {
   protected readonly qty = qty;
   /** Only once something was typed: a line not counted yet is not a gap. */
   protected readonly missing = computed(() => { const l = this.line(); return l.counted.trim() || l.refused.trim() ? Math.max(0, value(l.paper) - accepted(l)) || 0 : 0; });
+  protected readonly extra = computed(() => { const l = this.line(); return lineProblem(l) ? 0 : above(l); });
   protected set(p: Partial<TypedLine>): void { this.changed.emit({ ...this.line(), ...p }); }
   protected withShare(place: string, typed: string): Record<string, string> { return { ...this.line().shares, [place]: typed }; }
 }

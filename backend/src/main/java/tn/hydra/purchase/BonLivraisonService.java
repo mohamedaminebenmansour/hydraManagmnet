@@ -11,6 +11,7 @@ import tn.hydra.audit.EventLogService;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.exception.ResourceNotFoundException;
+import tn.hydra.purchase.delivery.AboveOrder;
 import tn.hydra.purchase.delivery.DeliveryMoves;
 import tn.hydra.purchase.domain.BonLivraison;
 import tn.hydra.purchase.domain.BonLivraisonLine;
@@ -65,6 +66,7 @@ public class BonLivraisonService {
     private final StockItemRepository items;
     private final StockLocationRepository locations;
     private final DeliveryMoves deliveryMoves;
+    private final AboveOrder above;
 
     private final DomainEventService domainEvents;
 
@@ -72,7 +74,7 @@ public class BonLivraisonService {
                                 BonLivraisonRepository bls, BonLivraisonLineRepository blLines,
                                 PurchaseOrderRepository pos, PurchaseOrderLineRepository poLines,
                                 StockItemRepository items, StockLocationRepository locations,
-                                DeliveryMoves deliveryMoves,
+                                DeliveryMoves deliveryMoves, AboveOrder above,
             DomainEventService domainEvents) {
         this.domainEvents = domainEvents;
         this.jdbc = jdbc;
@@ -85,6 +87,7 @@ public class BonLivraisonService {
         this.items = items;
         this.locations = locations;
         this.deliveryMoves = deliveryMoves;
+        this.above = above;
     }
 
     // ══════════════════════════════════════════════════════════════
@@ -131,7 +134,11 @@ public class BonLivraisonService {
     // ══════════════════════════════════════════════════════════════
 
     @Transactional
-    public BlResponse create(Authentication auth, CreateBlRequest req) {
+    public BlResponse create(Authentication auth, CreateBlRequest req) { return create(auth, req, false); }
+
+    /** counted (T316): more than the order was really counted; the buyer decides after. */
+    @Transactional
+    public BlResponse create(Authentication auth, CreateBlRequest req, boolean counted) {
         AppUser me = currentUser(auth);
         requirePermission(auth, "STOCK_MOVE", "create-bl");
         if (req.projectId() == null) throw new BadRequestException("PROJECT_REQUIRED", "projectId est requis");
@@ -182,6 +189,7 @@ public class BonLivraisonService {
         bl.setLocationId(req.locationId());
         bl.setDocumentId(req.documentId());
         bl.setNotes(req.notes());
+        bl.setAboveOrder(counted);
         bl.setCreatedBy(me.getId());
         bl.setCreatedAt(now);
         bl.setUpdatedAt(now);
@@ -331,7 +339,7 @@ public class BonLivraisonService {
             }
             // If line has a bcLineId, re-check the hard cap with the new qty
             if (line.getBcLineId() != null) {
-                checkHardCap(bl, line.getBcLineId(), req.qtyReceived(), line.getId());
+                above.refuse(bl, line.getBcLineId(), req.qtyReceived(), line.getId());
             }
             line.setQtyReceived(req.qtyReceived());
         }
@@ -426,12 +434,13 @@ public class BonLivraisonService {
             // Hard cap (if bcLineId set)
             if (line.getBcLineId() != null) {
                 DeliveryRules.sameOrder(jdbc, bl.getOrgId(), line.getBcLineId(), bl.getBcId());
-                checkHardCap(bl, line.getBcLineId(), line.getQtyReceived(), line.getId());
+                above.refuse(bl, line.getBcLineId(), line.getQtyReceived(), line.getId());
             }
         }
 
         DeliveryRules.refuseDuplicate(jdbc, me.getOrgId(), bl.getId(), true);   // a draft written before, or without its lines
 
+        above.write(bl, lines);
         int createdMoves = deliveryMoves.enter(auth, bl, lines);      // one IN per line and per place, in this transaction (T143)
 
         // ── ALL MOVES SUCCEEDED → flip BL to POSTED ──
@@ -583,42 +592,6 @@ public class BonLivraisonService {
         }
     }
 
-    /**
-     * Hard cap: SUM(qty_received) per bc_line_id across POSTED BLs, with the other lines of this BL, ≤ qty_ordered.
-     * Throws 409 BL_OVER_RECEIVE with the remaining qty in French.
-     *
-     * @param excludeLineId the line being edited (its own qty shouldn't count twice)
-     */
-    private void checkHardCap(BonLivraison bl, UUID bcLineId, BigDecimal lineQty, UUID excludeLineId) {
-        UUID orgId = bl.getOrgId();
-        // Get qty_ordered from the BC line
-        BigDecimal qtyOrdered = jdbc.queryForObject(
-                "select qty_ordered from purchase_order_line where id = ? and org_id = ?",
-                BigDecimal.class, bcLineId, orgId);
-        if (qtyOrdered == null) {
-            throw new ResourceNotFoundException("BC_LINE_NOT_FOUND",
-                    "Ligne de bon de commande introuvable pour la réception");
-        }
-        // Get already-received (POSTED BLs, excluding the current line being edited)
-        BigDecimal alreadyReceived = blLines.sumPostedReceivedForBcLine(orgId, bcLineId);
-        if (alreadyReceived == null) alreadyReceived = BigDecimal.ZERO;
-        // The BL is a draft: its lines are not in that sum. The same order line written twice here counts twice.
-        BigDecimal newQty = blLines.findByBonLivraisonIdAndOrgIdOrderByCreatedAt(bl.getId(), orgId).stream()
-                .filter(l -> bcLineId.equals(l.getBcLineId()) && !l.getId().equals(excludeLineId))
-                .map(BonLivraisonLine::getQtyReceived).reduce(lineQty, BigDecimal::add);
-
-        BigDecimal totalAfter = alreadyReceived.add(newQty);
-        if (totalAfter.compareTo(qtyOrdered) > 0) {
-            BigDecimal remaining = qtyOrdered.subtract(alreadyReceived);
-            throw new BusinessRuleException("BL_OVER_RECEIVE",
-                    "Quantité reçue supérieure à la quantité commandée. " +
-                    "Commandé : " + number(qtyOrdered) + ", déjà reçu : " + number(alreadyReceived) +
-                    ", cette réception : " + number(newQty) + ", restant possible : " + number(remaining) + ".");
-        }
-    }
-
-    private static String number(BigDecimal q) { return q.stripTrailingZeros().toPlainString().replace('.', ','); }
-
     private String projectName(UUID projectId) {
         try { return jdbc.queryForObject("select name from project where id = ?", String.class, projectId); }
         catch (Exception e) { return null; }
@@ -665,7 +638,7 @@ public class BonLivraisonService {
         if (req.bcLineId() != null) {
             DeliveryRules.sameOrder(jdbc, bl.getOrgId(), req.bcLineId(), bl.getBcId());
             DeliveryRules.sameArticle(jdbc, bl.getOrgId(), req.bcLineId(), req.itemId(), uom);
-            checkHardCap(bl, req.bcLineId(), req.qtyReceived(), null);
+            above.refuse(bl, req.bcLineId(), req.qtyReceived(), null);
         }
         uom = tn.hydra.stock.ItemUnit.of(item, uom);
 

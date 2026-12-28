@@ -38,9 +38,9 @@ public class TrueDelivery {
     /** counted null: « Conforme », the paper is right. A material « à compter » needs the number (MV6). */
     public record NewLine(UUID bcLineId, UUID itemId, String uom, BigDecimal onPaper, BigDecimal counted, BigDecimal refused, String reason, List<NewShare> shares) {}
 
-    /** id: of the screen, the same delivery sent twice is one. locationId or partyId: where it went; signer: US or SUB with signerPartyId. draft: kept, nothing enters. */
+    /** id: of the screen, the same delivery sent twice is one. locationId or partyId: where it went; signer: US or SUB with signerPartyId. draft: kept, nothing enters. above (T316): more than the order was really counted. */
     public record NewDelivery(UUID id, UUID projectId, UUID bcId, UUID locationId, UUID partyId, LocalDate day, String reference, String signer, UUID signerPartyId, String signerName,
-                              String note, Boolean draft, List<NewLine> lines) {}
+                              String note, Boolean draft, Boolean above, List<NewLine> lines) {}
 
     private record Ready(NewLine asked, BigDecimal onPaper, BigDecimal refused, BigDecimal accepted, String reason, Map<UUID, BigDecimal> shares) {}
 
@@ -89,7 +89,7 @@ public class TrueDelivery {
         UUID document = paper == null || paper.isEmpty() ? null : papers.keep(auth, d.projectId(), "05_ACHAT.BL", "Bon de livraison" + (ref == null ? "" : " " + ref), DocType.BON_LIVRAISON, paper);
         List<Ready> entering = lines.stream().filter(l -> l.accepted().signum() > 0).toList();
         BonLivraisonService.BlResponse bl = receipts.create(auth, new BonLivraisonService.CreateBlRequest(d.projectId(), d.bcId(), supplier, ref, main, document, blank(d.note(), 500),
-                entering.stream().map(l -> new BonLivraisonService.CreateBlLineRequest(l.asked().bcLineId(), l.asked().itemId(), l.accepted(), l.asked().uom(), null)).toList()));
+                entering.stream().map(l -> new BonLivraisonService.CreateBlLineRequest(l.asked().bcLineId(), l.asked().itemId(), l.accepted(), l.asked().uom(), null)).toList()), Boolean.TRUE.equals(d.above()));
         em.flush();
         jdbc.update("update bon_livraison set sent_id = ?, delivered_on = ?, signer = ?, signer_party_id = ?, signer_name = ? where id = ?",
                 d.id(), day, his ? "SUB" : "US", his ? d.signerPartyId() : null, blank(d.signerName(), 80), bl.id());

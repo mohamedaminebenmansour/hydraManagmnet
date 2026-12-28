@@ -112,6 +112,7 @@ export const ACTIONS: Record<string, string> = {
   STOCK_BL_LINE_REMOVED: 'Ligne de réception supprimée', STOCK_BL_POSTED: 'Réception validée', STOCK_BL_CANCELLED: 'Réception annulée',
   STOCK_HOLDER_ACT: 'Matériel rendu ou expliqué', STOCK_HOLDER_ACT_CANCELLED: 'Matériel rendu ou expliqué : annulé',
   STOCK_BL_CONFIRMED: 'Livraison confirmée', STOCK_BL_CLAIMED: 'Manque réclamé au fournisseur',
+  STOCK_BL_SURPLUS_KEEP: 'Livré en trop : gardé', STOCK_BL_SURPLUS_RETURN: 'Livré en trop : à rendre', STOCK_BL_SURPLUS_GONE: 'Livré en trop : reparti chez le fournisseur',
   STOCK_BL_DOCUMENT_LINKED: 'Document lié à la réception', PURCHASE_DELIVERY_PRICED: 'Livraison valorisée',
   STOCK_FACTURE_CREATED: 'Facture créée', STOCK_FACTURE_UPDATED: 'Facture modifiée', STOCK_FACTURE_LINE_UPDATED: 'Ligne de facture modifiée',
   STOCK_FACTURE_LINE_REMOVED: 'Ligne de facture supprimée', STOCK_FACTURE_VALIDATED: 'Facture validée', STOCK_FACTURE_GAP_ACCEPTED: 'Écart de facture accepté',
@@ -264,7 +265,7 @@ export function entityLook(type: string | null | undefined): Look {
 
 /** The facts worth reading in a line; a key that is not here (technical ids, flags) is not shown. */
 const FACTS: Record<string, string> = {
-  number: 'N°', voucherNo: 'Bon n°', reference: 'Réf.', name: 'Nom', nom: 'Nom', fullName: 'Nom', title: 'Titre', label: 'Libellé', email: 'E-mail', attemptedEmail: 'E-mail essayé',
+  number: 'N°', voucherNo: 'N° du bon papier', reference: 'Réf.', name: 'Nom', nom: 'Nom', fullName: 'Nom', title: 'Titre', label: 'Libellé', email: 'E-mail', attemptedEmail: 'E-mail essayé',
   amount: 'Montant', claimedAmount: 'Montant demandé', assessedAmount: 'Montant retenu', received: 'Reçu', counted: 'Compté', expected: 'Attendu', gap: 'Écart', net: 'Net',
   reason: 'Motif', comment: 'Commentaire', note: 'Note', explanation: 'Explication', varianceReason: "Motif de l'écart", bank: 'Banque', month: 'Mois', absentUntil: "Absent jusqu'au",
   lineCount: 'Lignes', lines: 'Lignes', folders: 'Dossiers', grants: 'Accès donnés', matched: 'Lignes rapprochées', new: 'Nouvelles lignes', photos: 'Photos', files: 'Pièces',

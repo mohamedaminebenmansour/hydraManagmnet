@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import tn.hydra.purchase.delivery.DeliveryTruth;
+import tn.hydra.purchase.delivery.SurplusDecision;
 import tn.hydra.purchase.delivery.TrueDelivery;
 
 import java.time.LocalDate;
@@ -37,8 +38,10 @@ public class ReceptionController {
 
     private final TrueDelivery deliveries;
     private final DeliveryTruth truth;
+    private final SurplusDecision surplus;
 
-    public ReceptionController(ReceptionQuery receptions, TrueDelivery deliveries, DeliveryTruth truth) {
+    public ReceptionController(ReceptionQuery receptions, TrueDelivery deliveries, DeliveryTruth truth, SurplusDecision surplus) {
+        this.surplus = surplus;
         this.receptions = receptions;
         this.deliveries = deliveries;
         this.truth = truth;
@@ -78,6 +81,17 @@ public class ReceptionController {
         truth.claimed(auth, id, claim == null ? null : claim.note());
         return read(auth, id);
     }
+
+    /** T316: the buyer keeps what came above the order, or gives it back. */
+    @PostMapping("/lines/{line}/surplus")
+    @PreAuthorize("hasAuthority('PERM_PURCHASE_WRITE')")
+    public DeliveryTruth.Truth decide(Authentication auth, @PathVariable UUID line, @RequestBody SurplusDecision.Decision decision) {
+        return read(auth, surplus.decide(auth, line, decision));
+    }
+
+    @PostMapping("/lines/{line}/gone")
+    @PreAuthorize("hasAuthority('PERM_STOCK_MOVE')")
+    public DeliveryTruth.Truth gone(Authentication auth, @PathVariable UUID line) { return read(auth, surplus.gone(auth, line)); }
 
     @GetMapping
     @PreAuthorize("hasAuthority('PERM_STOCK_VIEW')")

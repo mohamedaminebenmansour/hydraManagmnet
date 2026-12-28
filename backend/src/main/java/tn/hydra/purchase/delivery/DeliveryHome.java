@@ -9,7 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.hydra.user.AppUser;
 
-/** T143, home page: a delivery to confirm on my chantiers, and what is missing and not asked to the supplier yet. target: the delivery when there is one only. */
+/** T143, home page: a delivery to confirm on my chantiers, and what is missing and not asked to the supplier yet; T316: what came above the order, to decide, then to give back. target: the delivery when there is one only. */
 @Service
 public class DeliveryHome {
 
@@ -22,10 +22,12 @@ public class DeliveryHome {
     }
 
     @Transactional(readOnly = true)
-    public List<Todo> todo(AppUser me, boolean confirms, boolean buys) {
+    public List<Todo> todo(AppUser me, boolean confirms, boolean buys, boolean stores) {
         List<Todo> out = new ArrayList<>();
         if (confirms) out.add(count(me, "DELIVERY_CONFIRM", DeliveryTruth.TO_CONFIRM, "STOCK_CONFIRM"));
         if (buys) out.add(count(me, "DELIVERY_GAP", DeliveryTruth.GAP, "PURCHASE_WRITE"));
+        if (buys) out.add(count(me, "DELIVERY_SURPLUS", DeliveryTruth.SURPLUS, "PURCHASE_WRITE"));
+        if (stores) out.add(count(me, "DELIVERY_BACK", DeliveryTruth.TO_GIVE_BACK, "STOCK_MOVE"));
         return out;
     }
 

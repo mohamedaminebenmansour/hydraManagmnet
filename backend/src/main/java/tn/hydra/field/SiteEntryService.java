@@ -51,7 +51,13 @@ public class SiteEntryService {
 
     public record Line(UUID bcLineId, UUID itemId, BigDecimal quantity, String uom) {}
 
-    public record Reception(UUID locationId, UUID bcId, UUID partyId, String reference, List<Line> lines) {}
+    /** above (T316): more than the order was really counted. */
+    public record Reception(UUID locationId, UUID bcId, UUID partyId, String reference, List<Line> lines, Boolean above) {
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public Reception {}
+
+        public Reception(UUID locationId, UUID bcId, UUID partyId, String reference, List<Line> lines) { this(locationId, bcId, partyId, reference, lines, null); }
+    }
 
     public record Cash(UUID potId, BigDecimal amount, LocalDate date, UUID partyId, String nature, String label,
                        String differenceReason, PaymentWithholding.Choice withholding) {
@@ -183,7 +189,7 @@ public class SiteEntryService {
             lines.add(new BonLivraisonService.CreateBlLineRequest(l.bcLineId(), l.itemId(), l.quantity(), l.uom(), null));
         }
         BonLivraisonService.BlResponse bl = receipts.create(auth, new BonLivraisonService.CreateBlRequest(e.projectId(), r.bcId(),
-                r.partyId(), first(r.reference(), e.paperRef()), r.locationId() == null ? stores.only(query.me(auth), e.projectId()) : r.locationId(), e.documentId(), e.note(), lines));
+                r.partyId(), first(r.reference(), e.paperRef()), r.locationId() == null ? stores.only(query.me(auth), e.projectId()) : r.locationId(), e.documentId(), e.note(), lines), Boolean.TRUE.equals(r.above()));
         receipts.post(auth, bl.id());
         return bl.id();
     }

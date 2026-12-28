@@ -5,7 +5,7 @@ import { ControlPoint } from '@app/core/services/control.service';
 import { StatusLook } from '@app/shared/list/grid.component';
 
 /** T23 (D157): mirrors tn.hydra.purchase.match. */
-export type LineCode = 'OVER_INVOICE' | 'MISSING_FACTURE' | 'MISSING_BL' | 'PARTIAL_RECEIVE' | 'QTY_MISMATCH' | 'MATCHED';
+export type LineCode = 'OVER_INVOICE' | 'SURPLUS' | 'MISSING_FACTURE' | 'MISSING_BL' | 'PARTIAL_RECEIVE' | 'QTY_MISMATCH' | 'MATCHED';
 
 export interface LineState {
   bcLineId: string; bcId: string; order: string; supplierName: string | null; projectName: string; itemName: string; uom: string;
@@ -37,6 +37,7 @@ export interface Rule { mode: MatchMode; pricePct: number; priceMax: number }
 /** One word per state, the same as in the Excel file. Colour, icon and word together. */
 const LOOKS: Record<LineCode, StatusLook> = {
   OVER_INVOICE: { label: 'Facturé plus que reçu', icon: 'pi-times-circle', color: 'var(--hy-bad)', soft: 'var(--hy-bad-soft)' },
+  SURPLUS: { label: 'Livré en trop, à décider', icon: 'pi-question-circle', color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)' },
   QTY_MISMATCH: { label: 'Écart avec le stock', icon: 'pi-exclamation-triangle', color: 'var(--hy-bad)', soft: 'var(--hy-bad-soft)' },
   MISSING_FACTURE: { label: 'Reçu, à facturer', icon: 'pi-clock', color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)' },
   PARTIAL_RECEIVE: { label: 'Reçu en partie', icon: 'pi-truck', color: 'var(--hy-info)', soft: 'var(--hy-info-soft)' },

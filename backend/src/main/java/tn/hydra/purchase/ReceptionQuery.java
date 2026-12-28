@@ -32,7 +32,7 @@ public class ReceptionQuery {
 
     public record Filter(String q, String status, UUID projectId, LocalDate from, LocalDate to, String todo) {}
 
-    /** order: the legal number of the order, else its reference. todo (T143): CONFIRM, GAP, both « CONFIRM,GAP », or empty. */
+    /** order: the legal number of the order, else its reference. todo (T143, T316): CONFIRM, GAP, SURPLUS, BACK, several with a comma, or empty. */
     public record Row(UUID id, String reference, String order, String supplierName, UUID projectId, String projectName, String locationName, String status, LocalDate receivedAt, long lines, String todo) {}
 
     public record Page(List<Row> items, long total, int page, int size, Map<String, Long> statuses) {}
@@ -81,7 +81,7 @@ public class ReceptionQuery {
     public byte[] export(Authentication auth, Filter f) {
         List<Object[]> lines = rows(me(auth), f, " limit 10000").stream().map(r -> new Object[] {r.receivedAt(), r.reference(), r.order(), r.supplierName(), r.projectName(), r.locationName(),
                 r.lines(), switch (r.status()) { case "DRAFT" -> "Brouillon"; case "POSTED" -> "Réceptionné"; default -> "Annulé"; },
-                r.todo() == null ? null : r.todo().replace("CONFIRM", "À confirmer").replace("GAP", "À réclamer au fournisseur").replace(",", ", ")}).toList();
+                r.todo() == null ? null : r.todo().replace("CONFIRM", "À confirmer").replace("GAP", "À réclamer au fournisseur").replace("SURPLUS", "Livré en trop, à décider").replace("BACK", "À rendre au fournisseur").replace(",", ", ")}).toList();
         return ExcelTable.write("Réceptions", new String[] {"Date", "N° du bon", "Commande", "Fournisseur", "Chantier", "Lieu", "Lignes", "État", "À faire"}, lines);
     }
 
@@ -119,8 +119,7 @@ public class ReceptionQuery {
                 from purchase_order po left join party s on s.id = po.supplier_party_id
                 where po.org_id = ? and po.project_id = ? and po.status = 'CONFIRMED'
                   and exists (select 1 from purchase_order_line l where l.purchase_order_id = po.id
-                              and l.qty_ordered > coalesce((select sum(r.qty_received) from bon_livraison_line r join bon_livraison b on b.id = r.bon_livraison_id
-                                                            where r.bc_line_id = l.id and b.status = 'POSTED'), 0))""" + visible + " order by po.expected_at nulls last, po.created_at, po.id limit 200",
+                              and l.qty_ordered > hydra_line_received(l.id))""" + visible + " order by po.expected_at nulls last, po.created_at, po.id limit 200",
                 (rs, i) -> new ToReceive(rs.getObject("id", UUID.class), rs.getString("label"), rs.getString("supplier"),
                         rs.getDate("expected_at") == null ? null : rs.getDate("expected_at").toLocalDate()), args.toArray());
     }
@@ -137,8 +136,7 @@ public class ReceptionQuery {
         }
         return jdbc.query("""
                 select l.id, l.item_id, i.name, l.uom, l.qty_ordered,
-                       greatest(l.qty_ordered - coalesce((select sum(r.qty_received) from bon_livraison_line r join bon_livraison b on b.id = r.bon_livraison_id
-                                                          where r.bc_line_id = l.id and b.status = 'POSTED'), 0), 0) as remaining, coalesce(f.to_count, false)
+                       greatest(l.qty_ordered - hydra_line_received(l.id), 0) as remaining, coalesce(f.to_count, false)
                 from purchase_order_line l join purchase_order po on po.id = l.purchase_order_id join stock_item i on i.id = l.item_id left join item_family f on f.id = i.family_id
                 where po.id = ? and po.org_id = ? and po.status = 'CONFIRMED'""" + visible + " order by l.created_at, l.id",
                 (rs, i) -> new Left(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4), rs.getBigDecimal(5), rs.getBigDecimal(6), rs.getBoolean(7)), args.toArray());
@@ -148,7 +146,7 @@ public class ReceptionQuery {
         List<Object> args = new ArrayList<>();
         String where = where(me, f, args);
         return jdbc.query("select bl.id, bl.reference, coalesce(po.number, po.reference) as order_label, s.name as supplier, p.id as project_id, p.name as project, l.name as location, bl.status::text as status, "
-                + DAY + " as day, (select count(*) from bon_livraison_line x where x.bon_livraison_id = bl.id) as lines, nullif(concat_ws(',', case when " + DeliveryTruth.TO_CONFIRM + " then 'CONFIRM' end, case when " + DeliveryTruth.GAP + " then 'GAP' end), '') as todo" + FROM + where + " order by day desc, bl.created_at desc, bl.id" + tail,
+                + DAY + " as day, (select count(*) from bon_livraison_line x where x.bon_livraison_id = bl.id) as lines, nullif(concat_ws(',', case when " + DeliveryTruth.TO_CONFIRM + " then 'CONFIRM' end, case when " + DeliveryTruth.GAP + " then 'GAP' end, case when " + DeliveryTruth.SURPLUS + " then 'SURPLUS' end, case when " + DeliveryTruth.TO_GIVE_BACK + " then 'BACK' end), '') as todo" + FROM + where + " order by day desc, bl.created_at desc, bl.id" + tail,
                 (rs, i) -> row(rs), args.toArray());
     }
 
@@ -169,7 +167,7 @@ public class ReceptionQuery {
             w.append(" and bl.status::text = ?");
             args.add(f.status());
         }
-        if (!blank(f.todo())) w.append(" and ").append(switch (f.todo()) { case "CONFIRM" -> DeliveryTruth.TO_CONFIRM; case "GAP" -> DeliveryTruth.GAP; case "INVOICE" -> DeliveryTruth.TO_INVOICE; default -> throw new BadRequestException("FILTER_UNKNOWN", "Filtre inconnu : " + f.todo()); });
+        if (!blank(f.todo())) w.append(" and ").append(switch (f.todo()) { case "CONFIRM" -> DeliveryTruth.TO_CONFIRM; case "GAP" -> DeliveryTruth.GAP; case "SURPLUS" -> DeliveryTruth.SURPLUS; case "BACK" -> DeliveryTruth.TO_GIVE_BACK; case "INVOICE" -> DeliveryTruth.TO_INVOICE; default -> throw new BadRequestException("FILTER_UNKNOWN", "Filtre inconnu : " + f.todo()); });
         if (f.projectId() != null) { w.append(" and bl.project_id = ?"); args.add(f.projectId()); }
         if (f.from() != null) { w.append(" and ").append(DAY).append(" >= ?"); args.add(Date.valueOf(f.from())); }
         if (f.to() != null) { w.append(" and ").append(DAY).append(" <= ?"); args.add(Date.valueOf(f.to())); }

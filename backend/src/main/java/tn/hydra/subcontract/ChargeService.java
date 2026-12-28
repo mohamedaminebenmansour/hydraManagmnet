@@ -98,7 +98,7 @@ public class ChargeService {
                                       where l.org_id = sm.org_id and l.item_id = sm.item_id and l.unit_price is not null and po.status <> 'DRAFT'
                                         and po.status <> 'CANCELLED'
                                       order by po.ordered_at desc, l.created_at desc limit 1) lp on true
-                 where sm.org_id = ? and sm.project_id = ? and (g.move_id is not null or sm.move_type in ('OUT', 'DIRECT_USE') and f.type is distinct from 'HOLDER')
+                 where sm.org_id = ? and sm.project_id = ? and (g.move_id is not null or sm.move_type in ('OUT', 'DIRECT_USE') and sm.bl_line_id is null and f.type is distinct from 'HOLDER')
                    and (not ? or g.party_id = ?) and not hydra_sub_covered(?, sm.move_date, sm.created_at) and not exists (select 1 from stock_move r where r.reverses_id = sm.id)
                    and not exists (select 1 from sub_charge c where c.stock_move_id = sm.id and c.archived_at is null)
                  order by g.party_id = ? desc nulls last, sm.move_date desc, sm.created_at desc limit 200

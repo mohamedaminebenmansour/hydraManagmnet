@@ -103,7 +103,7 @@ export interface AcceptBody {
   /** T148: a new invoice copied from the paper, or the invoice or the delivery it proves. */
   paper?: { invoice?: unknown; factureId?: string; blId?: string };
   reception?: { locationId: string | null; bcId: string | null; partyId: string | null; reference: string | null;
-    lines: { bcLineId: string | null; itemId: string; quantity: number; uom: string | null }[] };
+    lines: { bcLineId: string | null; itemId: string; quantity: number; uom: string | null }[]; above?: boolean };
   cash?: { potId: string; amount: number; date: string; partyId: string | null; nature: string; differenceReason: string | null;
     withholding?: { none: boolean } };
   work?: { articleKey: string | null; quantity: number; uom: string | null; contractId?: string | null };
@@ -193,6 +193,12 @@ export function linesOf(order: EntryOrder | undefined): DraftLine[] {
   const open = order?.lines.filter(l => l.left > 0) ?? [];
   return open.length ? open.map(l => ({ bcLineId: l.id, itemId: l.itemId, uom: l.uom, quantity: null, left: l.left, item: l.item }))
     : [{ bcLineId: null, itemId: null, uom: null, quantity: null, left: null }];
+}
+
+/** T316: what is above the order, in words; empty when nothing is. */
+export function aboveOrder(lines: DraftLine[]): string {
+  const n = (v: number) => v.toLocaleString('fr-FR', { maximumFractionDigits: 3 });
+  return lines.filter(l => l.bcLineId && l.left != null && (l.quantity ?? 0) > l.left).map(l => `« ${l.item} » : ${n(l.quantity! - l.left!)} ${l.uom ?? ''} de plus que la commande.`).join(' ');
 }
 
 /** Lines with a quantity are received; a line at 0 or empty was not delivered. Null = nothing valid to send. */

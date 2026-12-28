@@ -51,9 +51,7 @@ public class PurchaseOrderListService {
      */
     static final String TO_RECEIVE = " " + """
             and po.status = 'CONFIRMED' and po.expected_at <= current_date and exists (
-               select 1 from purchase_order_line tl where tl.purchase_order_id = po.id and tl.qty_ordered > (
-                 select coalesce(sum(bl.qty_received), 0) from bon_livraison_line bl join bon_livraison b on b.id = bl.bon_livraison_id
-                  where bl.bc_line_id = tl.id and b.status = 'POSTED'))""";
+               select 1 from purchase_order_line tl where tl.purchase_order_id = po.id and tl.qty_ordered > hydra_line_received(tl.id))""";
 
     public record BcRow(UUID id, String reference, UUID projectId, String projectName, UUID supplierPartyId,
                         String supplierName, String status, LocalDate orderedAt, LocalDate expectedAt,

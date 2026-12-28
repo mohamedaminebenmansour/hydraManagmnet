@@ -51,6 +51,8 @@ final class NoticeWords {
             word("MACHINE_DOWN", "Engin en panne", "Engins en panne"),
             word("DELIVERY_CONFIRM", "Livraison à confirmer", "Livraisons à confirmer"),
             word("DELIVERY_GAP", "Livraison incomplète, à réclamer", "Livraisons incomplètes, à réclamer"),
+            word("DELIVERY_SURPLUS", "Livré en trop, à décider", "Livraisons en trop, à décider"),
+            word("DELIVERY_BACK", "Matériel à rendre au fournisseur", "Livraisons avec du matériel à rendre"),
             word("TICKET_FREE", "Problème signalé, sans responsable", "Problèmes signalés, sans responsable"),
             word("MY_TICKETS", "Signalement à traiter", "Signalements à traiter"),
             word("INVOICE_DRAFT", "Facture saisie, à valider", "Factures saisies, à valider"),
