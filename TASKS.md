@@ -7,7 +7,7 @@ Update this file **in the same branch** as the work. Newest handoff note first.
 **Current phase (27/12/2026): repair, then one real month.** Five reviews on one day say the same: stop adding.
 **The order of work is `docs/product/ROAD-11.md`** (owner, 28/12/2026): thirty steps in order, the test by three people after step 22. ROAD-9 and ROAD-10 keep the detail of their tasks, no longer their order; ROAD.md to ROAD-7.md are history.
 **Next**: the first `todo` of ROAD-11, parts A, B, C without waiting. Then the test, the real data protected (O6, O9 to O12) and one real month beside the Excel (T12, T232). No new module before.
-Next free on 28/12/2026: task **T358**, decision **D361**, migration **V206**.
+Next free on 28/12/2026: task **T358**, decision **D361**, migration **V207**.
 
 ## Road (what we build, and when; the detail is in each task)
 
