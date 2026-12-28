@@ -247,7 +247,7 @@ public class CashAccounts {
             throw new BusinessRuleException("CAISSE_INSUFFISANTE",
                     "Solde insuffisant dans la caisse « " + names.get(0) + " » : "
                             + (visibility.hiddenFromCaller(potId) ? "comptez d'abord la caisse, " : formatTnd(before) + " TND disponibles, ")
-                            + formatTnd(amount) + " TND demandés.");
+                            + formatTnd(amount) + " TND demandés. Une entrée d'argent manque ? Écrivez-la d'abord.");
         }
         return after;
     }

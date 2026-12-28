@@ -17,6 +17,8 @@ export interface BoxState {
   canCount: boolean;
   requestId: string | null;
   balanceHidden: boolean;
+  /** T325: never counted, and no money ever moved. */
+  untouched?: boolean;
 }
 
 export interface CountBody {
@@ -34,6 +36,9 @@ export interface CountResult {
   gap: number;
   gapId: string | null;
   gapStatus: 'OPEN' | 'DECIDED' | null;
+  /** T325: money that was there before HYDRA; mayKeepStart: this person may say so now. */
+  start?: boolean;
+  mayKeepStart?: boolean;
 }
 
 export interface CountRow {

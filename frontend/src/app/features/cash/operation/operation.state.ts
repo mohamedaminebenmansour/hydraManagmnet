@@ -1,6 +1,6 @@
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { Observable, catchError, debounceTime, distinctUntilChanged, forkJoin, of, switchMap, tap } from 'rxjs';
+import { Observable, Subject, catchError, debounceTime, distinctUntilChanged, forkJoin, map, merge, of, switchMap, tap } from 'rxjs';
 import { CashMovement } from '@app/core/models/cash.model';
 import { localDay, payProblem } from '@app/core/models/payable.model';
 import { PayChoiceState } from '@app/core/models/voucher.model';
@@ -79,6 +79,9 @@ export class OperationState {
   readonly tried = signal(false);
   readonly preview = signal<Preview>(NOTHING);
   readonly checking = signal(false);
+  /** T325: the same question again, because the box changed and not the form. */
+  private readonly again = new Subject<void>();
+  recheck(): void { this.again.next(); }
   readonly controlReason = signal('');
   readonly suggestions = signal<string[]>([]);
   readonly loadFailed = signal<string | null>(null);
@@ -155,8 +158,8 @@ export class OperationState {
       ...(this.kind() === 'OUT' && (({ ruleId, none, amount }) => ({ withholdingRule: ruleId, withholdingNone: none ? 'true' : null, withholdingAmount: amount }))(this.withheld())),
       paper: this.file() ? 'true' : null, explained: this.noInvoice().trim() ? 'true' : null,
     }));
-    toObservable(asked).pipe(
-      distinctUntilChanged(), tap(() => this.checking.set(true)), debounceTime(300),
+    merge(toObservable(asked).pipe(distinctUntilChanged()), this.again.pipe(map(() => asked()))).pipe(
+      tap(() => this.checking.set(true)), debounceTime(300),
       switchMap(text => this.api.check(JSON.parse(text)).pipe(catchError(() => of(null)))),
       takeUntilDestroyed(),
     ).subscribe(p => {

@@ -25,22 +25,27 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
       @if (result(); as r) {
         <dl class="res">
           <div><dt>Compté</dt><dd>{{ fmt(r.counted) }}</dd></div>
-          <div><dt>Attendu</dt><dd>{{ fmt(r.expected) }}</dd></div>
-          <div [class.bad]="r.gap !== 0" [class.good]="r.gap === 0">
+          @if (!r.start) { <div><dt>Attendu</dt><dd>{{ fmt(r.expected) }}</dd></div> }
+          @if (!r.start) {<div [class.bad]="r.gap !== 0" [class.good]="r.gap === 0">
             <dt><i class="pi" [class]="r.gap === 0 ? 'pi-check-circle' : 'pi-exclamation-triangle'" aria-hidden="true"></i> Écart</dt>
             <dd>{{ r.gap === 0 ? 'Aucun' : fmt(r.gap) }}</dd>
-          </div>
+          </div>}
         </dl>
         <p>
           Comptage {{ r.number }} enregistré.
-          @if (r.gapStatus === 'OPEN') { Le gérant décidera de cet écart. Vous pouvez l'expliquer ou compter à nouveau. }
+          @if (kept()) { Les {{ fmt(r.counted) }} sont le solde de départ de la caisse. }
+          @else if (r.start) { {{ r.mayKeepStart ? 'Cet argent était-il là avant HYDRA ?' : 'Le gérant confirmera que cet argent était là avant HYDRA. Il compte dans le solde après son accord.' }} }
+          @else if (r.gapStatus === 'OPEN') { Le gérant décidera de cet écart. Vous pouvez l'expliquer ou compter à nouveau. }
           @if (r.gapStatus === 'DECIDED') { Cet écart est sous la tolérance de la société : il est enregistré comme un coût. }
         </p>
         <div class="actions">
-          @if (r.gapStatus === 'OPEN' && !mine()) {
+          @if (r.mayKeepStart && !kept()) {
+            <hydra-button label="Oui, argent du départ" icon="ok" kind="main" [busy]="busy()" (press)="keep(r)" />
+          }
+          @if (r.gapStatus === 'OPEN' && !mine() && !kept()) {
             <hydra-button label="Expliquer l'écart" icon="claim" link="/tresorerie/ecarts" />
           }
-          <hydra-button label="Terminer" icon="approve" kind="main" (press)="visible.set(false)" />
+          <hydra-button label="Terminer" icon="approve" [kind]="r.mayKeepStart && !kept() ? 'quiet' : 'main'" (press)="visible.set(false)" />
         </div>
       } @else {
         <p class="hint">Comptez l'argent avant de regarder le solde. HYDRA affiche l'écart après l'enregistrement.</p>
@@ -84,7 +89,7 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
     .cell label { font-size: var(--hy-text-s); font-weight: 600; color: var(--hy-ink-2); }
     .total { font-size: var(--hy-text-l); margin: var(--hy-3) 0; }
     .link { background: none; border: 0; color: var(--hy-brand-strong); font: inherit; font-weight: 600; cursor: pointer; padding: 10px 0 0; }
-    .actions { display: flex; justify-content: flex-end; gap: var(--hy-2); margin-top: var(--hy-3); }
+    .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--hy-2); margin-top: var(--hy-3); }
     .res { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 0 0 var(--hy-3); }
     .res div { border: 1px solid var(--hy-line); border-radius: var(--hy-r); padding: 10px; }
     .res dt { font-size: var(--hy-text-s); color: var(--hy-ink-2); }
@@ -114,6 +119,8 @@ export class CountDialogComponent {
   note = signal('');
   busy = signal(false);
   result = signal<CountResult | null>(null);
+  /** T325: said on the spot that the money was there before HYDRA. */
+  kept = signal(false);
   private readonly boxes = viewChildren(NumberInputComponent);
   /** null = nothing typed yet, or a number of pieces that cannot be read (T333): an empty box must be typed as 0, never guessed. */
   total = computed<number | null>(() => {
@@ -130,6 +137,7 @@ export class CountDialogComponent {
         this.typedTotal.set(null);
         this.note.set('');
         this.result.set(null);
+        this.kept.set(false);
       });
     }, { allowSignalWrites: true });
   }
@@ -141,6 +149,14 @@ export class CountDialogComponent {
 
   set(d: string, n: number | null): void {
     this.pieces.set({ ...this.pieces(), [d]: n });
+  }
+
+  protected keep(r: CountResult): void {
+    this.busy.set(true);
+    this.svc.decide(r.gapId!, { decision: 'OPENING', note: null, chargedTo: null }).subscribe({
+      next: () => { this.busy.set(false); this.kept.set(true); this.counted.emit(r); },
+      error: err => { this.busy.set(false); this.msgs.add({ severity: 'error', summary: 'Solde de départ non enregistré', detail: serverMessage(err, 'Réessayez.') }); },
+    });
   }
 
   save(): void {

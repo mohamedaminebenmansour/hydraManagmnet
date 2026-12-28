@@ -59,15 +59,15 @@ public class CashGapService {
         this.rules = rules;
     }
 
-    /** Called by the count, in its transaction. A new count replaces the open gap of the previous one. */
-    Opened fromCount(AppUser me, UUID potId, UUID countId, String number, UUID holder, BigDecimal gap) {
+    /** Called by the count, in its transaction. A new count replaces the open gap of the previous one. start (T325): the money of before HYDRA is never a small gain of today, a person says it. */
+    Opened fromCount(AppUser me, UUID potId, UUID countId, String number, UUID holder, BigDecimal gap, boolean start) {
         jdbc.update("update cash_gap set status = 'REPLACED' where pot_id = ? and source = 'COUNT' and status = 'OPEN'", potId);
         if (gap.signum() == 0) return new Opened(null, null);
         UUID id = jdbc.queryForObject("""
                 insert into cash_gap (org_id, pot_id, source, count_id, holder_id, amount)
                 values (?, ?, 'COUNT', ?, ?, ?) returning id
                 """, UUID.class, me.getOrgId(), potId, countId, holder, gap);
-        if (gap.abs().compareTo(rules.gapTolerance(me.getOrgId())) > 0) return new Opened(id, "OPEN");
+        if (start || gap.abs().compareTo(rules.gapTolerance(me.getOrgId())) > 0) return new Opened(id, "OPEN");
         String why = "Écart sous la tolérance de la société";
         UUID movement = adjust(me, potId, gap, "REAL", "Écart de caisse " + number, why);
         close(me, id, "COMPANY", why, null, null, movement, true);

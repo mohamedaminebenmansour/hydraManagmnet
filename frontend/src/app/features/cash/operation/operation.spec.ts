@@ -24,6 +24,7 @@ describe('T21: one form for all money', () => {
   let withholding: unknown;
   /** D249: the checks that want a reason. */
   let points: unknown[];
+  let missing: unknown;
 
   beforeEach(() => {
     may = new Set(['CASH_DRAFT', 'CASH_SUBMIT', 'CASH_POST']);
@@ -34,6 +35,7 @@ describe('T21: one form for all money', () => {
     done = null;
     withholding = null;
     points = [];
+    missing = null;
   });
 
   /** Answers every waiting request with what the test gives, else with nothing special. */
@@ -46,7 +48,7 @@ describe('T21: one form for all money', () => {
       else if (url === '/api/projects/options') r.flush([{ id: 'p1', name: 'PRJ-A' }, { id: 'p2', name: 'PRJ-B' }]);
       else if (url.endsWith('/payment-settings')) r.flush(SETTINGS);
       else if (url.endsWith('/prepare')) r.flush(prepared);
-      else if (url.endsWith('/check')) r.flush({ lines, canSend: !lines.some(l => (l as { level: string }).level === 'BLOCK'), canPost: true, withholding, points, rules: withholding ? RULES : [] });
+      else if (url.endsWith('/check')) r.flush({ lines, canSend: !lines.some(l => (l as { level: string }).level === 'BLOCK'), canPost: true, withholding, points, missing, rules: withholding ? RULES : [] });
       else r.flush([]);
     };
     for (let i = 0; i < 4; i++) { http.match(r => r.method === 'GET').forEach(one); f.detectChanges(); tick(350); }
@@ -284,6 +286,31 @@ describe('T21: one form for all money', () => {
     open({ kind: 'OUT' }, PREPARED);
     f.componentInstance['s'].voucherNo.set(' 45 '); f.detectChanges(); tick(350);
     expect(http.match(r => r.url.endsWith('/check') && r.params.get('voucherNo') === '45').length).toBe(1);
+    flush();
+  }));
+
+  it('T325: without enough money the missing entry is written beside, and what is typed stays', fakeAsync(() => {
+    missing = { potId: 'x1', name: 'Caisse PRJ-A', start: false, mayCount: true };
+    open({ kind: 'OUT', fromPotId: 'x1', amount: 150 }, PREPARED, [{ level: 'BLOCK', icon: 'money', text: 'Solde insuffisant' }]);
+    const button = (words: string) => Array.from(f.nativeElement.querySelectorAll('.missing button') as NodeListOf<HTMLButtonElement>).find(b => b.textContent!.includes(words));
+    expect(button('au départ')).withContext('this box already moved').toBeUndefined();
+    click(button('Une entrée manque')!);
+    answer(PREPARED);
+    const inner = f.componentInstance['inner']()!;
+    expect(inner.s.kind()).toBe('IN');
+    expect(inner.s.to()).toBe('x1');
+    inner.done.emit({ id: 'm9', warnings: [] } as unknown as OperationResult);
+    missing = null;
+    f.componentInstance['closeEntry'](); f.detectChanges(); tick(350);
+    expect(http.match(r => r.url.endsWith('/check')).length).withContext('the same payment is checked again').toBeGreaterThan(0);
+    expect(f.componentInstance['s'].amount()).toBe(150);
+    flush();
+  }));
+
+  it('T325: a box that never held money is asked what it held', fakeAsync(() => {
+    missing = { potId: 'x1', name: 'Caisse PRJ-A', start: true, mayCount: true };
+    open({ kind: 'OUT', fromPotId: 'x1', amount: 150 }, PREPARED, [{ level: 'BLOCK', icon: 'money', text: 'Solde insuffisant' }]);
+    expect(f.nativeElement.querySelector('.missing').textContent).toContain('Quel était l\'argent au départ ?');
     flush();
   }));
 });

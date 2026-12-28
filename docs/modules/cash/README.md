@@ -52,6 +52,7 @@ Money of the company: bank accounts and cash boxes, payments, bank statement mat
 0k. `docs/modules/cash/compte-courant.md` — paid by a partner or a sister company, a debt and never our cash: rules CC1–CC6
 0g. `docs/modules/cash/bon-de-livraison.md` — delivery notes on a payment: rules BL1–BL6
 0j. `docs/modules/cash/depart-detenteur.md` — a person who leaves with a box, gap, ticket or advance: rules LV1–LV6
+0k. `docs/modules/cash/caisse-vide.md` — a new box is asked what it held, a box without enough money whether an entry is missing: rules CV1–CV5, `cash/count/NewBox`
 0h. `docs/modules/cash/avance-avant-paiement.md` — the open advance said before the next payment: rules AP1–AP6
 0m. `docs/modules/cash/demander-un-paiement.md` — asking for a payment, « le travail est fait », three circuits by amount: rules DP-A to DP-F
 0n. `docs/modules/cash/a-payer.md` — « À payer », the same total on every page, « On nous doit »: rules AP-1 to AP-7

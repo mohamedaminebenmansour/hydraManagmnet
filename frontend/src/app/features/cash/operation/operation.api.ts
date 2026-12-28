@@ -47,7 +47,11 @@ export interface Preview { lines: NextLine[]; canSend: boolean; canPost: boolean
   /** T101. rules: what may be chosen instead. */
   withholding?: Withheld | null; rules?: TaxInForce[];
   /** D249: the checks of the company that want a reason; those that warn or block are lines. */
-  points?: ControlPoint[] }
+  points?: ControlPoint[];
+  /** T325: the box that has not enough money. start: it never held any in HYDRA. */
+  missing?: MissingMoney | null }
+
+export interface MissingMoney { potId: string; name: string; start: boolean; mayCount: boolean }
 
 export interface OperationBody {
   key: string; kind: OperationKind; send: boolean; replaces: string | null; amount: number; date: string;

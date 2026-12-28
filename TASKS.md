@@ -7,7 +7,7 @@ Update this file **in the same branch** as the work. Newest handoff note first.
 **Current phase (27/12/2026): repair, then one real month.** Five reviews on one day say the same: stop adding.
 **The order of work is `docs/product/ROAD-11.md`** (owner, 28/12/2026): thirty steps in order, the test by three people after step 22. ROAD-9 and ROAD-10 keep the detail of their tasks, no longer their order; ROAD.md to ROAD-7.md are history.
 **Next**: the first `todo` of ROAD-11, parts A, B, C without waiting. Then the test, the real data protected (O6, O9 to O12) and one real month beside the Excel (T12, T232). No new module before.
-Next free on 28/12/2026: task **T358**, decision **D360**, migration **V206**.
+Next free on 28/12/2026: task **T358**, decision **D361**, migration **V206**.
 
 ## Road (what we build, and when; the detail is in each task)
 
@@ -266,7 +266,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T322 | Fewer choices per job (`docs/product/ROAD-9.md`) | — | todo | — | T231 |
 | T323 | **Import of a real price list reads its quantities** (`docs/product/ROAD-9.md`) | claude | done | `fix/road-10-a` | T305 |
 | T324 | Same bon number on two sites: warn (`docs/product/ROAD-9.md`) | claude account2 | done | `fix/road-11-a` |  |
-| T325 | Box below zero: « Une entrée manque ? » (`docs/product/ROAD-9.md`) | — | todo | — |  |
+| T325 | Box below zero: « Une entrée manque ? » (`docs/product/ROAD-9.md`) | claude account2 | done | `fix/road-11-a` |  |
 | T326 | Base of the taxes kept by the client (`docs/product/ROAD-9.md`) | — | todo | — | accountant |
 | T327 | Account with a main contractor (`docs/product/ROAD-9.md`) | — | todo | — | owner |
 | T328 | Invoice to the client (`docs/product/ROAD-9.md`) | — | todo | — | accountant |
