@@ -379,7 +379,8 @@ Tests: `backend/src/test/java/tn/hydra/<package>/`. Test DB: `hydra_test` on
 - `core/MONEY-PLAN.md` — **money plan** (T173, approved D267): five books, one door for papers, one list of what is due, the part of each role; model `core/maquette/plan-argent.html`
 - `docs/product/ROAD.md`: the twenty steps to real use (T153, D269): order, two lanes, what finished means, how any AI continues.
 - `docs/product/ROAD-2.md`: the review by every expert and steps 21 to 40, from « built » to « used » (T196); its §8 is the prompt for an account.
-- **`docs/product/ROAD-9.md`: the order of work since 27/12/2026** (repair, then one real month): waves, lanes, gate, D348 to D350. From five reviews: `docs/product/SECOND-OPINION-2026-12-27.md`, `docs/product/REVIEW-DAILY-WORK-2026-12-27.md`, `docs/product/ERP-COMPARISON-2026-12-27.md`, `docs/modules/project/REVUE-2026-12-27.md`; tests `DocumentOfTheChantierTest`, `OneTruckOnceTest`, `PaymentStaysAPaymentTest`.
+- **`docs/product/ROAD-10.md`: the order of work since 28/12/2026** (twenty steps, T231 in the middle).
+- `docs/product/ROAD-9.md`: detail of its tasks, their decisions and the gate (repair, then one real month): waves, lanes, gate, D348 to D350. From five reviews: `docs/product/SECOND-OPINION-2026-12-27.md`, `docs/product/REVIEW-DAILY-WORK-2026-12-27.md`, `docs/product/ERP-COMPARISON-2026-12-27.md`, `docs/modules/project/REVUE-2026-12-27.md`; tests `DocumentOfTheChantierTest`, `OneTruckOnceTest`, `PaymentStaysAPaymentTest`.
 - `docs/product/voice-and-contracts-2026-12/README.md`: what the real papers teach on the voice, the material and the contracts (T175, study, not approved): « À écouter », facts of a contract, clock of material, models.
 - `docs/modules/subcontract/argent-du-sous-traitant.md`: all the money of a subcontractor, workers, machines, requests that climb, company sizes, the law (T161, study).
 - `core/CHECKS.md` — which checks GitHub runs, when, and what to do when `main` is red

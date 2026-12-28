@@ -1,0 +1,43 @@
+# ROAD-10 — true words, nobody forgotten, one way to pay (28/12/2026)
+
+> **The order of work from today.** It replaces the order of ROAD-9: its tasks keep their numbers, only the order changes.
+> Asked by the owner on 28/12/2026. Ten steps now, then ten steps later, with the test by three people in the middle.
+
+## 1. Why these steps
+Five reviews of the running application (27 and 28/12/2026) found few missing functions and many small lies: a request « Terminée » that is not
+ordered, a payment that waits for a person who left, a door that leads nowhere, a refusal nobody understands. These come before any new page.
+
+## 2. The steps
+Status here is the only place that says it for the whole road; the detail of a task is in `TASKS.md`.
+
+| Step | Task | What | Finished when | Status |
+|---|---|---|---|---|
+| 1 | T334 | **Nobody who left.** No new step to a closed account; a person who is there first | A payment asked after a departure reaches somebody, or says why not | todo |
+| 2 | T335 | **True words on a site request.** « Commande à valider », « Commandé », « Livré » | « Terminée » only when delivered or answered | todo |
+| 3 | T336 | **« Confier à… »** on a ticket; who has it on the phone list; the leave window gives the work to somebody | A ticket without a person gets one in two touches | todo |
+| 4 | T337 | **Fewer wrong doors.** « Lancer un processus » removed, empty requests closed, two types leave the choice of a new ticket | No « Demande à traiter » without a paper | todo |
+| 5 | T323 | **Price list import.** Best header, article on two rows, refusal without quantities | A two-row list keeps numbers, units, quantities | todo |
+| 6 | T338 | **Dinars or millimes?** One question, never a change by itself | `45500` typed for `45,500` is asked | todo |
+| 7 | T291 b | **One way to pay.** The two old addresses are removed | Every payment keeps the withholding tax | todo |
+| 8 | T297 | **Unit of the article, dates years ahead** | Refused on the server and beside the box | todo |
+| 9 | T303 | **Rights that match the work** | The gérant of a company already there accepts the change | todo |
+| 10 | T339 | **Two notices**: « C'est à vous », « Votre demande a une réponse » | Order, request, payment and ticket reach a device | todo |
+| 11 | T340 | Robot that types in the forms | Every form of the menu is filled and saved by the robot | later |
+| 12 | T341 | Stock place for a new chantier, and « Créer cet article » inside an order | First delivery without calling the office | later |
+| 13 | T325 | Starting money of the cash box | An empty box says what to do | later |
+| — | **T231** | **Test with three people**: a site manager, a finance person, the owner of the company | Each does five tasks without help | later |
+| 14 | T342 | What blocked them, nothing else | The same people do it again without help | later |
+| 15 | T343 | « Voir » opens the order: supplier, lines, price | The approver decides without another page | later |
+| 16 | T344 | One list of problem kinds, with « Fuite » | Same words on the ticket, the map and the voices | later |
+| 17 | T345 | The journal shows before and after | Fewer lines with « — » | later |
+| 18 | T292 | Cancel an accepted quantity | With a reason, never erased | later |
+| 19 | T315 | One named checker, one count | The same number on the home page, the bell and the e-mail | later |
+| 20 | T346 | Settings tell the truth; the morning e-mail proposed in « Mise en route » | A new company answers once | later |
+
+## 3. How
+- Two branches: `fix/road-10-a` (steps 1 to 5), then `fix/road-10-b` cut from it (steps 6 to 10). One commit per step, or more. **Merge the first one first.**
+- For each step: a test that fails on the code of today, the smallest repair, the related tests, the application played on 1440 px and 390 px.
+- No new module before T231 (ROAD-9 §4 stays true).
+
+## 4. What was found and chosen
+One paragraph per step, written when the step is finished.
