@@ -72,6 +72,7 @@ public class SiteEntryChecks {
         if (a.work() != null && a.work().quantity() != null && a.work().quantity().signum() > 0 && a.work().articleKey() != null && !a.work().articleKey().isBlank()) {
             over(me, entry, a.work(), out);
             out.addAll(stretches.unplaced(me, entry, a.work()));
+            out.addAll(stretches.strange(me, entry, a.work()));
             twice(me, entry, "x.kind = 'WORK' and coalesce(x.article_key, x.asked_article_id::text) = ? and coalesce(x.done_quantity, x.quantity) = ?",
                     "la même quantité du même article", a.work().articleKey().trim(), a.work().quantity(), out);
         }

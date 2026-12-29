@@ -43,6 +43,9 @@ public class WorkStretches {
 
     private static final BigDecimal NOISE = new BigDecimal("0.5");
 
+    /** A pipe follows the ground and a place is said by eye: 5 % and one metre more are not a question. */
+    private static final BigDecimal LONGER = new BigDecimal("1.05");
+
     private final JdbcTemplate jdbc;
     private final CompanyLists lists;
     private final ControlRules rules;
@@ -192,6 +195,28 @@ public class WorkStretches {
                 : SiteDayService.number(rs.getBigDecimal(1)) + " " + rs.getString(2) + " du même article sont déjà comptés sur une ligne (" + rs.getString(3) + "). Dites où est ce travail."),
                 w.articleKey().trim(), days, entry, me.getOrgId(), placed);
     }
+
+    /** LI15: the same article already counted on these metres under another step, or more metres than the place has: asked, because it is nearly always a mistake paid twice. */
+    List<Found> strange(AppUser me, UUID entry, SiteEntryService.Work w) {
+        Stretch own = of(me.getOrgId(), entry), s = own == null ? w.stretch() : own;
+        if (s == null || s.lineId() == null || s.step() == null || s.fromPk() == null || s.toPk() == null || s.toPk().compareTo(s.fromPk()) <= 0) return List.of();   // a place that is not one is refused by keep
+        List<Found> out = new ArrayList<>(jdbc.query("""
+                with recursive up as (select e.id, e.corrects_id from site_entry e where e.id = ? union all select e.id, e.corrects_id from up u join site_entry e on e.id = u.corrects_id)
+                select m.step, sum(least(m.to_pk, ?) - greatest(m.from_pk, ?)), string_agg(distinct u.full_name || ', le ' || to_char(x.captured_at at time zone 'Africa/Tunis', 'DD/MM/YYYY'), ' ; ')
+                  from lin_measure m join site_entry x on x.id = hydra_entry_counts(m.entry_id) join app_user u on u.id = x.author_id
+                 where m.org_id = ? and m.line_id = ? and m.step <> ? and x.article_key = ? and m.from_pk < ? and m.to_pk > ? and hydra_entry_stretch(x.id) = m.entry_id and x.id not in (select id from up)
+                 group by m.step having sum(least(m.to_pk, ?) - greatest(m.from_pk, ?)) >= ? order by m.step
+                """, (rs, i) -> new Found(Control.SITE_PLACE, null, SiteDayService.number(rs.getBigDecimal(2)) + " m du même article sont déjà comptés ici, à l'étape « " + rs.getString(1) + " » (" + rs.getString(3)
+                        + "). Un article se compte une seule fois au même endroit : corrigez l'étape, ou dites pourquoi c'est un autre travail."),
+                entry, s.toPk(), s.fromPk(), me.getOrgId(), s.lineId(), s.step(), w.articleKey().trim(), s.toPk(), s.fromPk(), s.toPk(), s.fromPk(), NOISE));
+        BigDecimal all = s.toPk().subtract(s.fromPk());
+        if (length(unit(me.getOrgId(), projectOf(entry), w.articleKey().trim(), w.uom())) && w.quantity().compareTo(all.multiply(LONGER).add(BigDecimal.ONE)) > 0) {
+            out.add(new Found(Control.SITE_PLACE, null, SiteDayService.number(w.quantity()) + " m sont dits sur un endroit de " + SiteDayService.number(all) + " m. Corrigez la quantité ou l'endroit, ou dites pourquoi."));
+        }
+        return out;
+    }
+
+    private UUID projectOf(UUID entry) { return jdbc.queryForObject("select project_id from site_entry where id = ?", UUID.class, entry); }
 
     // ---- Words ----
 

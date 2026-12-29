@@ -130,6 +130,25 @@ class SameMetresTest extends WebCompany {
         assertThat(onSite()).isEqualTo("200");
     }
 
+    /** The bordereau pays an article once on a metre: the same article on the same metres under another step is asked, never counted in silence. */
+    @Test
+    void theSameArticle_underAnotherStep_isAsked() {
+        UUID first = UUID.randomUUID(), second = UUID.randomUUID();
+        ok(sheet(chief, 4, first, 100, stretch(0, 100)));
+        ok(accept(first, 100, null));
+        ok(sheet(other, 1, second, 80, stretch(0, 80).replace("Pose", "Remblai")));
+        refused(accept(second, 80, null), 409, "CONTROL_REASON_NEEDED");
+        assertThat(onSite()).isEqualTo("100");
+    }
+
+    /** 100 m of pipe do not fit on a place of 60 m. */
+    @Test
+    void moreMetresThanThePlace_isAsked() {
+        UUID first = UUID.randomUUID();
+        ok(sheet(chief, 4, first, 100, stretch(0, 60)));
+        refused(accept(first, 100, null), 409, "CONTROL_REASON_NEEDED");
+    }
+
     @Test
     void aSheetNamesALineOfItsChantier_only() {
         refused(sheet(chief, 1, UUID.randomUUID(), 10, stretch(0, 900)), 400, "LINE_OUTSIDE");

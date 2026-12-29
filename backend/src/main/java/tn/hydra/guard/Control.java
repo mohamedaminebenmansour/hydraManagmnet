@@ -66,7 +66,7 @@ public enum Control {
     SITE_OVER(Group.SITE, "Plus que le bordereau", "La quantité acceptée dépasse de beaucoup celle du bordereau : souvent un zéro de trop.", Mode.REASON, "Dépassement accepté", "%", new BigDecimal("20")),
     SITE_TWICE(Group.SITE, "Saisie déjà faite", "Le même jour, une autre saisie du chantier dit la même chose.", Mode.WARN),
 
-    SITE_PLACE(Group.SITE, "Quantité sans endroit", "Le même article est déjà compté : une fois avec son endroit sur une ligne, une fois sans. Personne ne peut dire si c'est le même travail.", Mode.REASON, "Chercher sur", "jours", new BigDecimal("60")),
+    SITE_PLACE(Group.SITE, "Quantité et endroit", "Le même article est déjà compté sans son endroit, ou au même endroit sous une autre étape, ou il y a plus de mètres que l'endroit. Personne ne peut dire si c'est le même travail.", Mode.REASON, "Chercher sur", "jours", new BigDecimal("60")),
 
     SITE_SELF(Group.SITE, "Vérifier sa propre saisie", "La personne qui a envoyé une quantité, une livraison ou un ticket l'accepte elle-même. Le gérant le peut toujours, et c'est écrit dans l'historique.", Mode.BLOCK),
 
