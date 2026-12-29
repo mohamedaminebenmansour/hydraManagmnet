@@ -7,7 +7,7 @@ Update this file **in the same branch** as the work. Newest handoff note first.
 **Current phase (29/12/2026): the chain from the photo to the money, then the site mode, then three people.**
 **The order of work is `docs/product/ROAD-12.md`** (owner, 29/12/2026): thirty steps, a stop after step 8 and the test by three people after step 16. ROAD-9 to ROAD-11 keep the detail of their tasks, no longer their order; ROAD.md to ROAD-7.md are history.
 **Next**: the first `todo` of ROAD-12, part A, without waiting. Then the site mode (part B), the test (T231), the real data protected (O6, O9 to O12) and one real month beside the Excel (T12, T232). No new module.
-Next free on 29/12/2026: task **T390**, decision **D364**, migration **V218** (V216 and V217 are on branch `fix/site-and-subcontractor`).
+Next free on 29/12/2026: task **T390**, decision **D364**, migration **V219** (V216, V217 and V218 are on branch `fix/site-and-subcontractor`).
 
 ## Road (what we build, and when; the detail is in each task)
 
@@ -301,14 +301,14 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T357 | One way to wait (`docs/product/ROAD-11.md`, step 21) | claude account2 | done | `feature/road-11-c` |  |
 | T358 | **Money of a subcontractor from the box of a chantier, when no chantier was said**: one answer in the preview, the contract, what is left to pay and the cost (`docs/product/ROAD-11.md`, C2-1) | claude account2 | done | `fix/road-11-e` | T295 |
 | T359 | **No grey button without its word; the robot plays the imports and the forms of a contract, a market and an order** (`docs/product/ROAD-11.md`, C2-10) | claude account2 | done | `feature/road-11-f` | T356, T340 |
-| T360 | The same metres count once (`docs/product/ROAD-12.md`, step 1) | claude | doing | `fix/site-and-subcontractor` | — |
-| T361 | The levels are kept (`docs/product/ROAD-12.md`, step 2) | claude | doing | `fix/site-and-subcontractor` | — |
-| T362 | Finance joins the PDF of an invoice, the office role imports the bordereau (`docs/product/ROAD-12.md`, step 3) | claude | doing | `fix/site-and-subcontractor` | — |
-| T363 | The conducteur closes a problem or gives it to somebody (`docs/product/ROAD-12.md`, step 4) | claude | doing | `fix/site-and-subcontractor` | — |
-| T364 | « Reprendre l'équipe » works also when our own people have names (`docs/product/ROAD-12.md`, step 5) | claude | doing | `fix/site-and-subcontractor` | — |
-| T365 | A correction keeps its article and « Fait par » (`docs/product/ROAD-12.md`, step 6) | claude | doing | `fix/site-and-subcontractor` | — |
-| T366 | The attachement in « Mes actions », printed with its metres, seen by who approves the payment (`docs/product/ROAD-12.md`, step 7) | claude | doing | `fix/site-and-subcontractor` | — |
-| T367 | The chain played by a robot (`docs/product/ROAD-12.md`, step 8) | claude | doing | `fix/site-and-subcontractor` | — |
+| T360 | The same metres count once (`docs/product/ROAD-12.md`, step 1) | claude | done | `fix/site-and-subcontractor` | — |
+| T361 | The levels are kept (`docs/product/ROAD-12.md`, step 2) | claude | done | `fix/site-and-subcontractor` | — |
+| T362 | Finance joins the PDF of an invoice, the office role imports the bordereau (`docs/product/ROAD-12.md`, step 3) | claude | done | `fix/site-and-subcontractor` | — |
+| T363 | The conducteur closes a problem or gives it to somebody (`docs/product/ROAD-12.md`, step 4) | claude | done | `fix/site-and-subcontractor` | — |
+| T364 | « Reprendre l'équipe » works also when our own people have names (`docs/product/ROAD-12.md`, step 5) | claude | done | `fix/site-and-subcontractor` | — |
+| T365 | A correction keeps its article and « Fait par » (`docs/product/ROAD-12.md`, step 6) | claude | done | `fix/site-and-subcontractor` | — |
+| T366 | The attachement in « Mes actions », printed with its metres, seen by who approves the payment (`docs/product/ROAD-12.md`, step 7) | claude | done | `fix/site-and-subcontractor` | — |
+| T367 | The chain played by a robot (`docs/product/ROAD-12.md`, step 8) | claude | done | `fix/site-and-subcontractor` | — |
 | T368 | A test version on a real phone (`docs/product/ROAD-12.md`, step 9) | — | todo | — | T367 |
 | T369 | Earth, rock and sand said by stretch, in metres (`docs/modules/line/metre-tranchee.md` step 3) (`docs/product/ROAD-12.md`, step 10) | — | todo | — | — |
 | T370 | « Travail » on one page (`docs/product/ROAD-12.md`, step 11) | — | todo | — | — |
@@ -528,6 +528,11 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 | 10 | The old sentence that quoted the decree beside the agreement of the public buyer is now a question | `contract-proofs.component.ts` |
 
 ## Handoff notes
+
+**29/12/2026, ROAD-12 part A, T360 to T367 (claude).** Branch `fix/site-and-subcontractor`, cut from `main`, with the documents of `docs/road-12` (PR 344) merged in. One commit per step. V216 (same metres once, D363), V217 (levels of the points), V218 (rain day, team).
+Choices taken: metres are compared for the same line, step and article; a quantity without a place asks the place or a reason (`SITE_PLACE`, 60 days, a setting); a correction keeps the article and « Fait par », what it says itself wins; the chantier says the advance of the contract; an attachement waits for who holds « Valider », late after 7 days; it is printed before the validation too, at the price of his contract (R12-2).
+The robot `367-the-chain.mjs` found two faults, repaired: a corrected stretch kept the metres it took off, a payment showed an attachement validated after it. It runs in the job `screens`.
+Left: nothing of part A on a real phone. **Stop here: the owner plays the chain before part B.** No part B was started.
 
 **29/12/2026, T306 completed (claude account2).** Branch `fix/closed-site-late-photo`, on top of `feature/road-11-f`: merged last. V215: a photo, a voice, a problem or a team noted before the closing of a chantier and sent after is kept; the papers of letters and deliveries too. Order: PR 341, PR 342, then this one. Next: the eight repairs of the subcontractor test (branch `fix/site-and-subcontractor`), then step 23.
 
