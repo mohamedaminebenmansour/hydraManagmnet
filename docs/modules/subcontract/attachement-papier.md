@@ -8,7 +8,7 @@
 | **AP2** The metres are seen before the validation | A draft shows the entries it would hold today, with their photos. The list is fixed by the validation (PV1) |
 | **AP3** One paper to sign | « Imprimer l'attachement et ses métrés »: before, period and cumul of each line, then by line the day, the place, the quantity, who measured, who checked, how many photos; two places to sign. A draft is printed too, with « En attente de validation »: people measure and sign before the office validates |
 | **AP4** His price, never the one of the client | The amounts are at the price of his contract. The price of the bordereau and the words of the client's article are never on this paper |
-| **AP5** Who approves the payment sees the metres | On the line to decide (« Attachement n°2 : 140 ml Pose ») and on the page of the approval, with the photos one press away. HYDRA takes the attachements of the invoice that is paid; without an invoice, the last one validated before the day of the payment. An advance pays no work: nothing is shown |
+| **AP5** Who approves the payment sees the metres | On the line to decide (« Attachement n°2 : 140 ml Pose ») and on the page of the approval, with the photos one press away. HYDRA takes the attachements of the invoice that is paid; without an invoice, the last one validated when it was paid: a correction validated later is not the work of this payment. An advance pays no work: nothing is shown |
 
 Rights: the paper and the list ask `SUBCONTRACT_READ` on the chantier; the metres of a payment ask the right to see that payment, and give no price.
 

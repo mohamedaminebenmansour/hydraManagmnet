@@ -94,13 +94,13 @@ public class WorkStretches {
     /** One at a time on a line: two people who accept the same metres at the same moment do not both pass. */
     public void lock(UUID line) { jdbc.query("select pg_advisory_xact_lock(hashtextextended(?, 0))", rs -> null, "lin_measure:" + line); }
 
-    /** Said on the sheet or measured; else what « Jusqu'où ? » said with this entry. Null: nobody said where. */
+    /** Its own place: on the sheet, measured, or said by « Jusqu'où ? » with this entry; else the place of what it corrects (T367). Null: nobody said where. */
     Stretch of(UUID org, UUID entry) {
         return jdbc.query("""
-                select m.line_id, m.step, m.from_pk, m.to_pk, 1 as n from lin_measure m where m.org_id = ? and m.entry_id = hydra_entry_stretch(?)
+                select m.line_id, m.step, m.from_pk, m.to_pk, case when m.entry_id = ? then 1 else 3 end as n from lin_measure m where m.org_id = ? and m.entry_id = hydra_entry_stretch(?)
                 union all select * from (select s.line_id, s.step, s.from_pk, s.to_pk, 2 from lin_seen s where s.org_id = ? and (s.id = ? or s.entry_id = ?) and s.cancelled_at is null and s.implied_by is null
                                           order by s.created_at desc limit 1) x order by n limit 1
-                """, (rs, i) -> new Stretch(rs.getObject(1, UUID.class), rs.getString(2), rs.getBigDecimal(3), rs.getBigDecimal(4)), org, entry, org, entry, entry).stream().findFirst().orElse(null);
+                """, (rs, i) -> new Stretch(rs.getObject(1, UUID.class), rs.getString(2), rs.getBigDecimal(3), rs.getBigDecimal(4)), entry, org, entry, org, entry, entry).stream().findFirst().orElse(null);
     }
 
     // ---- What is already there ----
@@ -145,7 +145,10 @@ public class WorkStretches {
         Stretch s = of(me.getOrgId(), entry);
         if (s == null && given == null) return;
         lock(s == null ? given.lineId() : s.lineId());
-        if (jdbc.queryForObject("select hydra_entry_stretch(?)", UUID.class, entry) == null) keep(me, site, entry, s == null ? given : s);
+        // the place it says itself is written with it; a correction that says none keeps the place of what it corrects
+        if (jdbc.queryForObject("select hydra_entry_stretch(?) is null or exists (select 1 from lin_seen s where s.org_id = ? and (s.id = ? or s.entry_id = ?) and s.cancelled_at is null and s.implied_by is null)", Boolean.class, entry, me.getOrgId(), entry, entry)) {
+            keep(me, site, entry, s == null ? given : s);
+        }
         s = of(me.getOrgId(), entry);
         String article = w.articleKey() == null ? "" : w.articleKey().trim();
         Held h = held(me.getOrgId(), entry, s, false).stream().filter(x -> x.articleKey().equals(article)).findFirst().orElse(null);

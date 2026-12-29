@@ -32,13 +32,13 @@ public class EntryPlaces {
         this.problems = problems;
     }
 
-    /** Measured first, then seen: one place for an entry. Absent: nobody said where. */
+    /** Measured first (a correction without a place has the place of what it corrects), then seen: one place for an entry. Absent: nobody said where. */
     public Map<UUID, Where> of(AppUser me, UUID site, Collection<UUID> entries) {
         Map<UUID, Where> out = new HashMap<>();
         if (entries.isEmpty()) return out;
         UUID[] ids = entries.toArray(UUID[]::new);
         Map<UUID, List<Point>> points = lines.points(me.getOrgId(), site);
-        for (String sql : List.of("select m.entry_id, m.line_id, l.name, m.from_pk, m.to_pk from lin_measure m join lin_line l on l.id = m.line_id where m.org_id = ? and m.entry_id = any (?)",
+        for (String sql : List.of("select x.id, m.line_id, l.name, m.from_pk, m.to_pk from lin_measure m join lin_line l on l.id = m.line_id, site_entry x where m.org_id = ? and x.id = any (?) and x.org_id = m.org_id and m.entry_id = hydra_entry_stretch(x.id)",
                 "select s.entry_id, s.line_id, l.name, min(s.from_pk), max(s.to_pk) from lin_seen s join lin_line l on l.id = s.line_id where s.org_id = ? and s.entry_id = any (?) and s.cancelled_at is null and s.implied_by is null group by s.entry_id, s.line_id, l.name")) {
             jdbc.query(sql, (rs, i) -> new Row(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getBigDecimal(4), rs.getBigDecimal(5)), me.getOrgId(), ids)
                     .forEach(r -> out.putIfAbsent(r.entry(), new Where(r.name() + " : " + Lines.stretch(points.getOrDefault(r.line(), List.of()), r.from().doubleValue(), r.to().doubleValue()), r.line(), r.from(), r.to(), null)));

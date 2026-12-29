@@ -88,6 +88,9 @@ class AttachmentPaperTest extends WebCompany {
         assertThat(num(work, "$[0].lines[0].quantity")).isEqualByComparingTo("140");
         assertThat(ok(get(boss, "/api/cash/movements/" + m + "/work"))).contains(a);
         assertThat(JsonPath.<List<String>>read(ok(get(gerant, "/api/my-actions/decisions")), "$.items[?(@.subjectId == '" + m + "')].work")).containsExactly("Attachement n°1 : 140 ml Pose");
+        approve(m, "CASH_MOVEMENT", boss, member("FINANCE", site), gerant);
+        validate(attachement(-10));
+        assertThat(JsonPath.<List<String>>read(ok(get(gerant, "/api/cash/movements/" + m + "/work")), "$[*].id")).as("a correction validated after the payment is not what it paid").containsExactly(a);
     }
 
     @Test

@@ -83,6 +83,22 @@ class SameMetresTest extends WebCompany {
         assertThat(onSite()).isEqualTo("100");
     }
 
+    /** T367, found by the robot: 60 m were said, only 50 are laid. The correction says its own place, so the last 10 m are free for the next team, and the paper names the right place. */
+    @Test
+    void aCorrectionThatSaysItsPlace_frees_whatItTakesOff() {
+        UUID first = UUID.randomUUID(), corrected = UUID.randomUUID(), next = UUID.randomUUID();
+        ok(measure(chief, first, 200, 260, 60));
+        ok(accept(first, 60, null));
+        ok(form(chief, "/api/field-entries", "entry", "{\"id\":\"" + corrected + "\",\"projectId\":\"" + site + "\",\"kind\":\"WORK\",\"quantity\":50,\"correctsId\":\"" + first + "\"}", "files", "image/png", 1));
+        ok(form(chief, "/api/places/lines/" + line + "/seen", "seen", "{\"id\":\"" + UUID.randomUUID() + "\",\"step\":\"Pose\",\"fromPk\":200,\"toPk\":250,\"entryId\":\"" + corrected + "\"}", "photo", "image/png", 0));
+        assertThat(text(ok(get(gerant, "/api/field-entries/" + corrected + "/options")), "$.place.words")).isEqualTo("T1 — Pose : de P3 à P3 + 50 m");
+        ok(accept(corrected, 50, null));
+        assertThat(step("accepted")).isEqualTo("50.0");
+        ok(measure(other, next, 250, 300, 50));
+        ok(accept(next, 50, null));
+        assertThat(onSite()).isEqualTo("100");
+    }
+
     /** « Jusqu'où ? » from the phone: no quantity. The office types it, and the stretch said is the one that counts. */
     @Test
     void whatThePhoneSaid_isTheSameStretch() {

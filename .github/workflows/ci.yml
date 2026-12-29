@@ -262,6 +262,17 @@ jobs:
         run: |
           npx playwright test screens --workers 3
           npx playwright test speed
+      # T367: from the photo of the site to the décompte of the client; every page must say the same quantity and the same amount.
+      - name: Play the chain of the metres
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        env:
+          PGHOST: 127.0.0.1
+          PGUSER: postgres
+          PGPASSWORD: hydra
+          PGDATABASE: hydra_screens
+          OUT: ${{ github.workspace }}/frontend/e2e-results/screens/la-chaine
+        run: node e2e/stories/367-the-chain.mjs
       - name: Keep the pictures
         if: always()
         uses: actions/upload-artifact@v4

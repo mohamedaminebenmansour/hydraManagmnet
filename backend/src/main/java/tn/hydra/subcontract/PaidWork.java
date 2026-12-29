@@ -14,7 +14,7 @@ import java.util.UUID;
 
 /**
  * T366 (docs/modules/subcontract/attachement-papier.md AP5): the work that a payment to a subcontractor pays, in metres, for who approves it. The attachements of its invoice; without an invoice, the last one
- * validated before its day. Nothing for an advance or a payment made in his place. No price. The caller has already asked the right to see the payment.
+ * validated when it was paid. Nothing for an advance or a payment made in his place. No price. The caller has already asked the right to see the payment.
  */
 @Component
 public class PaidWork {
@@ -33,13 +33,13 @@ public class PaidWork {
         if (movements.isEmpty()) return Map.of();
         List<Row> rows = jdbc.query("""
                 with pays as (
-                  select m.id, m.party_id, m.project_id, m.movement_date from cash_movement m
+                  select m.id, m.party_id, m.project_id, m.movement_date, coalesce(m.posted_at, now()) as at from cash_movement m
                    where m.org_id = ? and m.id = any (?) and m.movement_type = 'OUT' and m.money_kind is distinct from 'ADVANCE' and m.for_party_id is null
                 ), papers as (
                   select p.id as movement_id, s.attachment_id from pays p join payment_allocation x on x.movement_id = p.id join facture_situation s on s.facture_id = x.facture_id
                   union
                   select p.id, last.id from pays p join sub_contract c on c.org_id = ? and c.project_id = p.project_id and c.party_id = p.party_id and c.archived_at is null
-                    cross join lateral (select a.id from sub_attachment a where a.contract_id = c.id and a.status = 'VALIDATED' and a.archived_at is null and not a.opening and a.period_end <= p.movement_date
+                    cross join lateral (select a.id from sub_attachment a where a.contract_id = c.id and a.status = 'VALIDATED' and a.archived_at is null and not a.opening and a.period_end <= p.movement_date and a.validated_at <= p.at
                                          order by a.number desc limit 1) last
                    where not exists (select 1 from payment_allocation x where x.movement_id = p.id)
                 )

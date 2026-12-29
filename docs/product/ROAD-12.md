@@ -41,7 +41,7 @@ Size: S small, M medium, L large. Place: **O** office (`hydraManagmnet`), **P** 
 | 5 | T364 | O, S | « Reprendre l'équipe » works also when our own people have names; present with 0 hours on a rain day | The people of a subcontractor are never typed twice | done, PR of part A: V218, `pointage.md` PT-4b, FJ3 |
 | 6 | T365 | O, S | A correction keeps its article and « Fait par »; one figure for the advance still to take back | Page of the chantier = page of the contract | done, PR of part A: AV8. An article said in the correction wins over the one kept |
 | 7 | T366 | O, M | The attachement: waiting ones in « Mes actions », printed with its metres, the photos one press away; who approves the payment sees the metres. Never the price of the client on the paper of the subcontractor | Signed on paper without another file | done, PR of part A: `attachement-papier.md` AP1 to AP5. A draft is printed too, with « En attente de validation » |
-| 8 | T367 | O, M | **The chain played by a robot**: photo, check, attachement, payment, décompte, with a correction, a hole, a refund | The same quantity and the same amount on every page; it runs before each release | todo |
+| 8 | T367 | O, M | **The chain played by a robot**: photo, check, attachement, payment, décompte, with a correction, a hole, a refund | The same quantity and the same amount on every page; it runs before each release | done, PR of part A: `docs/core/SCREEN-TESTS.md`, in the job `screens` of GitHub. It found two faults, repaired: a corrected stretch kept the metres it took off; a payment showed an attachement validated after it |
 
 ### Part B — the site believes it (server first, `feature/site-mode`; then the same name in `hydra_v0`)
 | Step | Task | Place, size | What | Finished when | Status |
