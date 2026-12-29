@@ -789,6 +789,12 @@ explain_before = À expliquer avant | time
 explained_at = Expliqué le | time
 explanation = Pourquoi c'était urgent
 taken = Déjà pris au dépôt | bool
+lat = -
+lng = -
+accuracy_m = -
+position_at = -
+position_mocked = Position fausse | bool
+clock_gap_seconds = Écart de l'heure du téléphone (s) | number
 files_expected = -
 
 [site_request_act] Réponse (title = kind)

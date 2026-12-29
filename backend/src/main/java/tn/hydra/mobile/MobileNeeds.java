@@ -4,6 +4,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tn.hydra.field.SiteEntryIntake.FromPhone;
 import tn.hydra.field.WorkPictures;
 import tn.hydra.mobile.MobileEntry.Entry;
 import tn.hydra.need.SiteRequestAsk;
@@ -50,7 +51,7 @@ public class MobileNeeds {
     }
 
     @Transactional
-    public boolean receive(Authentication auth, Entry e, int files) {
+    public boolean receive(Authentication auth, Entry e, FromPhone from) {
         Need n = e.need() == null ? new Need("OTHER", null, null, null, null, null) : e.need();
         boolean taken = Boolean.TRUE.equals(n.taken());
         String kind = taken ? "MATERIAL" : KINDS.contains(n.kind() == null ? "" : n.kind()) ? n.kind() : "OTHER";
@@ -62,7 +63,8 @@ public class MobileNeeds {
                 select r.id from site_resource r join app_user u on u.org_id = r.org_id where u.email = ? and r.kind = ? and r.name = ? and r.archived_at is null limit 1
                 """, UUID.class, auth.getName(), kind, words).stream().findFirst().orElse(null);
         return requests.fromPhone(auth, new SiteRequestAsk.NewRequest(e.id(), e.projectId(), kind, words, known ? n.itemId() : null, resource, e.quantity(), known ? null : e.uom(), taken ? null : day,
-                n.urgent(), null, null, e.note(), e.capturedAt(), null, null, null), new SiteRequestAsk.FromPhone(files, taken));
+                n.urgent(), null, null, e.note(), e.capturedAt(), null, null, null), new SiteRequestAsk.FromPhone(from.files(), taken,
+                new SiteRequestAsk.Where(from.lat(), from.lng(), from.accuracyM(), from.positionAt(), from.mocked(), from.clockGap())));
     }
 
     // ---- What the phone offers ----

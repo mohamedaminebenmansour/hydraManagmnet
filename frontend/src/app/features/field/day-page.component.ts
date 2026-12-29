@@ -82,7 +82,7 @@ import { LoadingComponent } from '@app/shared/ui/loading.component';
           }
           <section class="wide">
             <h2>Photos</h2>
-            <div class="photos">@for (p of s.photos; track p.url) { <a [href]="p.url" target="_blank" rel="noopener"><img [src]="p.url" [alt]="p.title || 'Photo du chantier'" loading="lazy" /></a> }</div>
+            <div class="photos">@for (p of s.photos; track p.url) { <a [href]="p.url" target="_blank" rel="noopener"><img [src]="p.url" [alt]="p.title || 'Photo du chantier'" loading="lazy" /><small>{{ p.proof }}</small></a> }</div>
             @if (!s.photos.length) { <p class="none">Aucune photo ce jour.</p> }
           </section>
           @for (f of sheets(); track f.day.id) { <section class="wide noprint"><p class="none">Fiche{{ f.day.teamName ? ' de ' + f.day.teamName : '' }} écrite par {{ f.day.authorName }}.</p><hydra-history kind="SITE_DAY" [id]="f.day.id" [mark]="f" /></section> }

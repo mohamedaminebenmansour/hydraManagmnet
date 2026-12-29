@@ -184,8 +184,8 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `site_day_line` | V126 | field | article, machine, mobile, place, subcontract |  |
 | `site_day_phone` | V138 | mobile | — |  |
 | `site_day_worker` | V182 | field | — |  |
-| `site_entry` | V76 | field | article, cash, dossier, home, mobile, notice, period, place, process, project, proof, subcontract, trial |  |
-| `site_media` | V76 | field | cash, dossier, home, mobile, place, proof |  |
+| `site_entry` | V76 | field | article, cash, dossier, home, mobile, notice, period, place, process, project, proof, subcontract, ticket, trial |  |
+| `site_media` | V76 | field | cash, dossier, home, mobile, place, proof, ticket |  |
 | `site_meeting` | V185 | field | — |  |
 | `site_meeting_decision` | V185 | field | — |  |
 | `site_message` | V166 | voice | dossier, notice, period, place, process, subcontract, timeline, trial |  |
@@ -193,7 +193,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `site_message_part` | V166 | voice | dossier, mobile, notice, takeout |  |
 | `site_message_phone` | V169 | voice | mobile, notice |  |
 | `site_problem` | V137 | mobile | ticket |  |
-| `site_problem_media` | V137 | mobile | — |  |
+| `site_problem_media` | V137 | mobile | ticket |  |
 | `site_request` | V153 | need | dossier, field, mobile, notice, process, project, subcontract, timeline, trial, voice |  |
 | `site_request_act` | V153 | need | dossier, notice, subcontract, trial |  |
 | `site_request_photo` | V153 | need | dossier, mobile |  |

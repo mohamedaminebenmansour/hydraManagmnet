@@ -11,6 +11,8 @@ import { cacheSignalementLabels } from '@app/features/tickets/signalement-visual
 export interface PhotoResponse {
   id: string; documentId: string; phase: string; title: string;
   createdBy: string | null; createdAt: string; downloadUrl: string | null;
+  /** T392: what the photo proves, in the words of the server. */
+  proof?: string;
 }
 export interface TimelineEntry {
   id: string; kind: string; body: string | null;

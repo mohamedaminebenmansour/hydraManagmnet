@@ -26,7 +26,7 @@ export interface Special { id: string; lineId: string | null; pieceId?: string |
 export interface SpecialAsk { id: string; kind: string; fromPk: number | null; toPk: number | null; note: string | null; needs: string[] }
 
 export type EventKind = 'SEEN' | 'DEDUCED' | 'MEASURE' | 'PHOTO' | 'PROBLEM' | 'SOLVED' | 'SPECIAL' | 'READY';
-export interface PlaceEvent { kind: EventKind; at: string; dayOnly: boolean; title: string; detail: string | null; where: string; who: string; photo: string | null; link: string | null; accuracy: number | null }
+export interface PlaceEvent { kind: EventKind; at: string; dayOnly: boolean; title: string; detail: string | null; where: string; who: string; photo: string | null; link: string | null; accuracy: number | null; proof?: string | null }
 export interface PlaceStory { line: string; where: string; events: PlaceEvent[]; left: number }
 
 /** cost null: nobody wrote it, or this person does not see the costs. */
@@ -53,7 +53,7 @@ export interface PieceSize { label: string; kind: PieceKind; level: number; stee
 export interface Piece extends PieceSize { id: string; steps: StepDone[]; below: string[] }
 export interface Structure { id: string; ouvrageId: string; name: string; shape: Shape; version: number; pieces: Piece[] }
 
-export interface MapPhoto extends Spot { entryId: string; url: string; title: string; who: string; at: string; accuracy: number | null }
+export interface MapPhoto extends Spot { entryId: string; url: string; title: string; who: string; at: string; accuracy: number | null; proof?: string }
 export interface MapMessage extends Spot { ticketId: string; title: string; type: string; status: string; open: boolean; forWhom: string | null; at: string; kind?: string | null; voice?: MapVoice | null; photo?: string | null }
 /** T276. heard: who played it. */
 export interface MapVoice { erased: boolean; heard: string[] }

@@ -6,6 +6,7 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
+import tn.hydra.common.PhotoProof;
 import tn.hydra.common.ExcelTable;
 import tn.hydra.document.service.DownloadFile;
 import tn.hydra.document.service.FileStorage;
@@ -57,7 +58,7 @@ public class SiteEntryQuery {
 
     public record EntryPage(List<EntryRow> items, long total, int page, int size, BigDecimal totalAmount, long pending) {}
 
-    public record Media(UUID id, boolean imported, String mimeType, String url) {}
+    public record Media(UUID id, boolean imported, String mimeType, String url, String proof) {}
 
     /** T25 (CB11): the relevé de caisse of a « bon de caisse » (id null: none yet, potId = the box whose relevé takes it). */
     public record Batch(UUID id, String number, String status, UUID potId, String potName) {}
@@ -144,10 +145,11 @@ public class SiteEntryQuery {
         args.add(id);
         EntryRow entry = read(me, where, args).stream().findFirst().orElseThrow(SiteEntryQuery::notFound);
         return new Detail(entry, jdbc.query("""
-                select m.id, m.imported, r.mime_type from site_media m join document_revision r on r.document_id = m.document_id
+                select m.id, m.imported, r.mime_type,""" + PhotoProof.entry("e", "m") + """
+                  from site_media m join site_entry e on e.id = m.entry_id join document_revision r on r.document_id = m.document_id
                  where m.entry_id = ? and m.org_id = ? order by m.created_at, m.id
                 """, (rs, i) -> new Media(rs.getObject(1, UUID.class), rs.getBoolean(2), rs.getString(3),
-                "/api/field-entries/" + id + "/media/" + rs.getObject(1, UUID.class)), id, me.getOrgId()), "CASH".equals(entry.kind()) ? batch(me, id) : null, cancellable(me, entry), "WORK".equals(entry.kind()) && "PENDING".equals(entry.status()) ? checker(me, entry.projectId(), id) : null,
+                "/api/field-entries/" + id + "/media/" + rs.getObject(1, UUID.class), PhotoProof.of(rs)), id, me.getOrgId()), "CASH".equals(entry.kind()) ? batch(me, id) : null, cancellable(me, entry), "WORK".equals(entry.kind()) && "PENDING".equals(entry.status()) ? checker(me, entry.projectId(), id) : null,
                 "RECEPTION".equals(entry.kind()) ? arrivals.of(me, id) : null);
     }
 

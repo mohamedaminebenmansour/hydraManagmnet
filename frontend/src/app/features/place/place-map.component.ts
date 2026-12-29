@@ -41,7 +41,7 @@ import { StoryComponent } from './story.component';
       @if (list().length) { <section class="card" aria-label="Au même endroit"><h2>Au même endroit</h2><ul>@for (m of list(); track m.id) { <li><button type="button" (click)="together.set([]); pick(m.id)">{{ m.say }}</button></li> }</ul></section> }
       <p class="key"><span><i class="new"></i> photo récente (2 jours)</span><span><i class="week"></i> de la semaine</span><span><i class="old"></i> plus ancienne</span><span><i class="bad"></i> problème</span><span><i class="info"></i> message</span><span><i class="wait"></i> à préparer</span>@if (drawn()) { <span><i class="hole"></i> trou laissé</span><span>Touchez la ligne : son histoire s'ouvre.</span> }</p>
       @if (photo(); as p) { <section class="card shown" aria-label="Photo choisie"><a [href]="p.url" target="_blank" rel="noopener"><img [src]="p.url" [alt]="p.title || 'Photo du chantier'" /></a>
-        <div><b>{{ p.title || 'Photo du chantier' }}</b><small>{{ p.at | date: 'dd/MM/yyyy, HH:mm' }}, {{ p.who }}{{ p.accuracy ? ' · position à ' + near(p.accuracy) + ' m près' : '' }}</small><hydra-button icon="document" label="Ouvrir la saisie" [link]="'/terrain/' + p.entryId" /></div></section> }
+        <div><b>{{ p.title || 'Photo du chantier' }}</b><small>{{ p.who }}</small><small>{{ p.proof }}</small><hydra-button icon="document" label="Ouvrir la saisie" [link]="'/terrain/' + p.entryId" /></div></section> }
       @if (message(); as m) { <section class="card shown" aria-label="Message choisi">@if (m.photo; as url) { <a [href]="url" target="_blank" rel="noopener"><img [src]="url" [alt]="'Photo : ' + m.title" /></a> }<div class="said"><b><bdi>{{ m.title }}</bdi></b><small>{{ m.at | date: 'dd/MM/yyyy, HH:mm' }}{{ m.forWhom ? ', pour ' + m.forWhom : '' }}</small>
         @if (m.voice; as v) { <app-ticket-voice [ticketId]="m.ticketId" [erased]="v.erased" /><small>{{ heardBy(v) }}</small> }
         <hydra-button icon="open" label="Ouvrir" [link]="'/tickets/' + m.ticketId" /></div></section> }
@@ -118,7 +118,6 @@ export class PlaceMapComponent {
   protected readonly busy = signal(false);
   protected readonly tone = ticketTone;
   protected readonly heardBy = heardSay;
-  protected readonly near = Math.round;
   /** Base64, from the recorder. */
   protected readonly voice = signal<string | null>(null);
   protected readonly speaking = signal(false);

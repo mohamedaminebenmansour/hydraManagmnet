@@ -1,5 +1,6 @@
 package tn.hydra.ticket;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -10,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
+import tn.hydra.common.PhotoProof;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.document.domain.DocType;
 import tn.hydra.document.dto.DocumentResponse;
@@ -21,6 +23,8 @@ import tn.hydra.exception.ResourceNotFoundException;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.Instant;
 import java.util.*;
 
@@ -64,7 +68,10 @@ public class TicketPhotoService {
     }
 
     public record PhotoResponse(UUID id, UUID documentId, String phase, String title,
-                                UUID createdBy, Instant createdAt, String downloadUrl) {}
+                                UUID createdBy, Instant createdAt, String downloadUrl, @JsonInclude(JsonInclude.Include.NON_NULL) String proof) {
+
+        PhotoResponse(UUID id, UUID documentId, String phase, String title, UUID createdBy, Instant createdAt, String downloadUrl) { this(id, documentId, phase, title, createdBy, createdAt, downloadUrl, null); }
+    }
 
     // ══════════════════ 1. CREATE WITH PHOTOS (one transaction) ══════════════════
 
@@ -189,16 +196,18 @@ public class TicketPhotoService {
         AppUser me = users.findByEmail(auth.getName()).orElseThrow();
         Map<String, Object> t = requireTicketRow(me, ticketId);
         tickets.requireReadAccess(me, t);
-        return jdbc.queryForList("""
+        return jdbc.query("""
                 select ta.id, ta.ticket_id, ta.document_id, ta.phase, d.title, ta.created_by, ta.created_at,
-                       dr.id as revision_id
+                       dr.id as revision_id,""" + PhotoProof.columns("f", "f.captured_at is null", "ta.created_at") + """
                 from ticket_attachment ta
                 join document d on d.id = ta.document_id
                 left join document_revision dr on dr.document_id = d.id and dr.rev_label = d.current_rev
+                left join lateral (select p.captured_at, p.lat, p.accuracy_m, p.position_mocked, p.clock_gap_seconds from site_problem_media m join site_problem p on p.id = m.problem_id where m.document_id = ta.document_id
+                                   union all select e.captured_at, e.lat, e.accuracy_m, e.position_mocked, e.clock_gap_seconds from site_media m join site_entry e on e.id = m.entry_id where m.document_id = ta.document_id and not m.imported
+                                   limit 1) f on true
                 where ta.ticket_id = ? and ta.org_id = ?
                 order by ta.created_at, ta.id
-                """, ticketId, me.getOrgId()).stream()
-                .map(TicketPhotoService::toPhotoResponse).toList();
+                """, (rs, i) -> toPhotoResponse(rs), ticketId, me.getOrgId());
     }
 
     /** T363: the photo or the voice of a ticket is read by who reads the ticket, not by who opens the folder where it is kept. Null: no photo. */
@@ -420,19 +429,11 @@ public class TicketPhotoService {
         return att;
     }
 
-    private static PhotoResponse toPhotoResponse(Map<String, Object> r) {
-        UUID docId = (UUID) r.get("document_id");
-        UUID revId = (UUID) r.get("revision_id");
-        String downloadUrl = revId == null ? null : !"DELIVERABLE".equals(r.get("phase")) ? url((UUID) r.get("ticket_id"), (UUID) r.get("id"))
-                : "/api/documents/" + docId + "/revisions/" + revId + "/download";
-        return new PhotoResponse(
-                (UUID) r.get("id"),
-                docId,
-                (String) r.get("phase"),
-                (String) r.get("title"),
-                (UUID) r.get("created_by"),
-                toInstant(r.get("created_at")),
-                downloadUrl);
+    private static PhotoResponse toPhotoResponse(ResultSet rs) throws SQLException {
+        UUID id = rs.getObject("id", UUID.class), doc = rs.getObject("document_id", UUID.class), rev = rs.getObject("revision_id", UUID.class);
+        String phase = rs.getString("phase"), url = rev == null ? null : !"DELIVERABLE".equals(phase) ? url(rs.getObject("ticket_id", UUID.class), id) : "/api/documents/" + doc + "/revisions/" + rev + "/download";
+        return new PhotoResponse(id, doc, phase, rs.getString("title"), rs.getObject("created_by", UUID.class), toInstant(rs.getTimestamp("created_at")), url,
+                "DELIVERABLE".equals(phase) || "VOICE".equals(phase) ? null : PhotoProof.of(rs));
     }
 
     private static Instant toInstant(Object v) {
