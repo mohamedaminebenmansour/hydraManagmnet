@@ -34,6 +34,8 @@ export interface Decision {
   insteadOf?: string | null;
   /** Why it reached this person: above a limit, a doubt, nobody at the level below, no answer (T163). */
   note?: string | null;
+  /** The metres that a payment to a subcontractor pays: « Attachement n°2 : 140 ml Pose » (T366). */
+  work?: string | null;
 }
 
 export interface DecisionPage { items: Decision[]; total: number; late: number; others?: number; page: number; size: number }

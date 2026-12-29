@@ -10,7 +10,7 @@ import { CrewWeeksComponent } from './crew-weeks.component';
 import { CrewMonth, CrewPersonRow, CrewWeek, CrewYesterdaySite } from './crew.api';
 import { CrewNamesComponent } from './crew-names.component';
 import { DraftRow } from '../site-day-words';
-import { cellSay, crewSay, daySay, draftWorkers, markSay, markText, marked, oneLess, personSay, phoneDays, weekSay, workersBody, workersProblem, yesterdayLine, yesterdayTitle } from './crew-words';
+import { cellSay, crewSay, daySay, draftWorkers, markSay, markText, marked, rained, oneLess, personSay, phoneDays, weekSay, workersBody, workersProblem, yesterdayLine, yesterdayTitle } from './crew-words';
 
 const day = (n: number, more = {}) => ({ day: `2026-11-0${n}`, sheets: 1, people: 6, missing: false, ...more });
 const MONTH: CrewMonth = {
@@ -58,6 +58,15 @@ describe('Nos gens (T215, T216)', () => {
     expect(workersBody(away, 'a1').map(w => [w.mark, w.hours, w.articleId])).toEqual([['ABSENT', null, 'a1'], ['HALF', 4, 'a1']]);
     expect(workersProblem([draft[0], { ...draft[0], name: 'ali un' }])).toContain('deux fois');
     expect(workersProblem([{ ...draft[0], hours: '30' }])).toContain('24 au plus');
+  });
+
+  it('came and did not work: zero hours needs its reason, and is not an absence (T364)', () => {
+    const [ali, sami] = draftWorkers([worker('Ali Un'), worker('Sami Deux', 'ABSENT', 0)]);
+    expect(workersProblem([{ ...ali, hours: '0' }])).toContain('choisissez pourquoi');
+    const wet = [ali, sami].map(rained);
+    expect(workersProblem(wet)).toBe('');
+    expect(crewSay(wet)).toBe('1 présent (1 sans travail), 1 absent');
+    expect(workersBody(wet, '').map(w => [w.mark, w.hours, w.idleReason])).toEqual([['PRESENT', 0, 'RAIN'], ['ABSENT', null, null]]);
   });
 
   it('a person who gets a name leaves the number typed for the trade', () => {

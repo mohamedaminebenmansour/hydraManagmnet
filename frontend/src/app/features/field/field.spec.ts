@@ -170,6 +170,45 @@ describe('« Saisies de terrain » (V1.8)', () => {
     expect(f.nativeElement.textContent).toContain("vérifiez l'année");
   });
 
+  it('the metres already counted are taken out of the proposal, a stretch counted in full cannot be accepted (T360)', async () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), MessageService] });
+    const f = TestBed.createComponent(FieldDecisionComponent), http = TestBed.inject(HttpTestingController);
+    f.componentRef.setInput('entry', entry({ kind: 'WORK', amount: null, quantity: 100, uom: 'ML' }));
+    f.detectChanges();
+    http.expectOne('/api/field-entries/e1/options').flush({ parties: [], suggestedPartyId: null, locations: [], orders: [], items: [], pots: [], contracts: [],
+      articles: [{ key: 'a1', label: 'Pose', lot: 'LOT 1', unit: 'ML', market: 300, done: 100 }, { key: 'a2', label: 'Sable', lot: 'LOT 1', unit: 'ML', market: 300, done: 100 }, { key: 'a3', label: 'Fouille', lot: 'LOT 1', unit: 'ML', market: 300, done: 0 }],
+      place: { words: 'T1 — Pose, de P2 à P4', metres: 100, held: [{ articleKey: 'a1', metres: 60, by: 'le 18/12/2026 par MO-A' }, { articleKey: 'a2', metres: 100, by: 'le 18/12/2026 par MO-A' }] } });
+    const c = f.componentInstance;
+    c.setArticle('a1'); f.detectChanges();
+    expect(c.quantity()).withContext('the new metres only').toBe(40);
+    expect(f.nativeElement.textContent).toContain('60 m sont déjà comptés, 40 m sont nouveaux');
+    c.setArticle('a2'); f.detectChanges();
+    expect(c.body()).toBeNull();
+    expect(f.nativeElement.textContent).toContain('déjà compté en entier');
+    c.setArticle('a3'); f.detectChanges();
+    expect(c.quantity()).withContext('another work at the same place').toBe(100);
+    expect(c.body()?.work?.stretch).toBeUndefined();
+  });
+
+  it('a quantity corrected keeps its article and « Fait par », and asks again for another article (T365)', () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), MessageService] });
+    const http = TestBed.inject(HttpTestingController);
+    const open = (corrected: object | null) => {
+      const f = TestBed.createComponent(FieldDecisionComponent);
+      f.componentRef.setInput('entry', entry({ kind: 'WORK', amount: null, quantity: 95, uom: 'ML', correctsId: 'e0', askedArticleKey: corrected ? 'a1' : null }));
+      f.detectChanges();
+      http.expectOne('/api/field-entries/e1/options').flush({ parties: [], suggestedPartyId: null, locations: [], orders: [], items: [], pots: [],
+        contracts: [{ id: 'c1', label: 'ST-1', articles: ['a1', 'a2'] }], articles: [{ key: 'a1', label: 'Pose', lot: 'LOT 1', unit: 'ML', market: 300, done: 0 }, { key: 'a2', label: 'Sable', lot: 'LOT 1', unit: 'ML', market: 300, done: 0 }], corrected });
+      return f.componentInstance;
+    };
+    const his = open({ articleKey: 'a1', contractId: 'c1' });
+    expect(his.body()?.work).toEqual(jasmine.objectContaining({ articleKey: 'a1', quantity: 95, contractId: 'c1' }));
+    his.setArticle('a2');
+    expect(his.body()).withContext('another work: who did it is asked').toBeNull();
+    expect(open({ articleKey: 'a1', contractId: null }).team()).withContext('our own team').toBe('');
+    expect(open(null).article()).toBeNull();
+  });
+
   it('a zero too many: « Accepter » waits for a reason, and sends it (D249)', async () => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), MessageService] });
     const f = TestBed.createComponent(FieldDecisionComponent), http = TestBed.inject(HttpTestingController);

@@ -18,7 +18,7 @@ import { dayLetter, dayNumber, isSunday, markSay, markText, personSay } from './
       <tbody>
         @for (p of page().items; track p.id) {
           <tr><th scope="row" class="who">{{ p.name }}<small>{{ p.trade }}</small></th>
-            @for (d of days(); track d.day) { <td [class.sun]="sunday(d.day)" [class.half]="of(p, d) === 0.5" [class.gone]="of(p, d) === 0" [title]="say(p, d.day)">{{ text(p, d.day) }}</td> }
+            @for (d of days(); track d.day) { <td [class.sun]="sunday(d.day)" [class.half]="of(p, d) === 0.5" [class.gone]="text(p, d.day) === 'A'" [title]="say(p, d.day)">{{ text(p, d.day) }}</td> }
             <td class="end">{{ num(p.days) }}</td><td class="end">{{ p.absences || '' }}</td><td class="end">{{ num(p.hours) }}</td><td class="sign"></td></tr>
         }
       </tbody>

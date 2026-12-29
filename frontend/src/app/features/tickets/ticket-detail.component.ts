@@ -17,7 +17,7 @@ import { IconComponent } from '@app/shared/ui/icon.component';
 import { PageComponent } from '@app/shared/ui/page.component';
 import { StatusComponent } from '@app/shared/ui/status.component';
 import { statusTone, statusVisual, typeVisual } from './signalement-visual';
-import { TicketGiveComponent } from './ticket-give.component';
+import { TicketGiveComponent } from '@app/shared/ticket-give.component';
 import { TicketPhotosComponent } from './ticket-photos.component';
 import { NOTE_MIN, TicketResolveComponent } from './ticket-resolve.component';
 import { LoadingComponent } from '@app/shared/ui/loading.component';

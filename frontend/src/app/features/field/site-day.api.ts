@@ -5,6 +5,7 @@ import { AuthService } from '@app/core/auth.service';
 import { Choice, EntryArticle } from '@app/core/models/site-entry.model';
 import { TradeRule } from '@app/shared/phone-picture.component';
 import { CrewWorker } from './crew/crew.api';
+import { StretchBody, StretchLine } from '@app/shared/forms/stretch-words';
 import { PictureName } from '@app/shared/ui/picture.component';
 
 /** T59: « Fiches du jour », /api/site-days. Hours and quantities; an amount only in the list of trades and machines, for who sees the costs. */
@@ -34,7 +35,9 @@ export interface DayStart { today: DaySheet | null; before: DaySheet | null; res
   /** crew: the team of this sheet, null = the whole chantier. crews: those this person may write for. written: the other sheets of that day. trades: ready words not used yet. */
   crew?: Crew | null; crews?: Crew[]; written?: string[]; trades?: string[];
   /** T216: on = the company keeps the names of its people; those of the last sheet are proposed present. */
-  names?: { on: boolean; people: CrewWorker[] } }
+  names?: { on: boolean; people: CrewWorker[] };
+  /** T360: the lines of the chantier, to say where a quantity is. */
+  lines?: StretchLine[] }
 export interface DayStory {
   projectId: string; projectName: string; day: string; sheet: DaySheet | null; others?: DaySheet[]; works: DayWork[]; photos: { url: string; title: string }[];
   /** null: this person does not see the stock. */
@@ -44,10 +47,10 @@ export interface DayStory {
 export interface NewDay {
   id: string; projectId: string; day: string; note: string | null; version: number | null;
   lines: { kind: DayKind; name: string; quantity: number; hours: number; idleReason: Idle | null; articleId: string | null; fuel: number | null; contractId: string | null; lentTo?: string | null }[];
-  works: { id: string; articleId: string | null; quantity: number; uom: string | null }[];
+  works: { id: string; articleId: string | null; quantity: number; uom: string | null; stretch?: StretchBody | null }[];
   conditions: string[];
   teamId?: string | null; whole?: boolean;
-  workers?: { name: string; trade: string; mark: string; hours: number | null; articleId: string | null }[];
+  workers?: { name: string; trade: string; mark: string; hours: number | null; articleId: string | null; idleReason?: Idle | null }[];
 }
 /** origin: a machine is ours or hired, null = not said yet. */
 export interface SiteResource { id: string; kind: DayKind; name: string; hourCost: number | null; sheets: number; origin: 'OWN' | 'HIRED' | null; supplierId: string | null; supplier: string | null;

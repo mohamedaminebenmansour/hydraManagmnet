@@ -19,6 +19,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -81,8 +82,14 @@ public class SiteEntryQuery {
 
     /** What the decision form needs, for the kind of the entry only. */
     public record Options(List<Choice> parties, UUID suggestedPartyId, List<Choice> locations, List<Order> orders, List<Item> items,
-                          List<Choice> pots, List<Article> articles, List<Contract> contracts, List<Choice> joins) {
-        /** joins (T148): the invoices or the deliveries already typed, that a paper may prove. */
+                          List<Choice> pots, List<Article> articles, List<Contract> contracts, List<Choice> joins,
+                          WorkStretches.Place place, List<WorkStretches.Line> lines, Kept corrected) {
+        /** corrected (T365): what the office decided on the quantity that this one corrects. joins (T148): the invoices or the deliveries already typed, that a paper may prove. place, lines (T360): where the work is, or the lines to say it. */
+        Options(List<Choice> parties, UUID suggestedPartyId, List<Choice> locations, List<Order> orders, List<Item> items,
+                List<Choice> pots, List<Article> articles, List<Contract> contracts, List<Choice> joins) {
+            this(parties, suggestedPartyId, locations, orders, items, pots, articles, contracts, joins, null, List.of(), null);
+        }
+
         Options(List<Choice> parties, UUID suggestedPartyId, List<Choice> locations, List<Order> orders, List<Item> items,
                 List<Choice> pots, List<Article> articles, List<Contract> contracts) {
             this(parties, suggestedPartyId, locations, orders, items, pots, articles, contracts, List.of());
@@ -93,8 +100,10 @@ public class SiteEntryQuery {
     private final AppUserRepository users;
     private final FileStorage storage;
     private final SitePlaces stores;
+    private final WorkStretches stretches;
 
-    public SiteEntryQuery(JdbcTemplate jdbc, AppUserRepository users, FileStorage storage, SitePlaces stores) {
+    public SiteEntryQuery(JdbcTemplate jdbc, AppUserRepository users, FileStorage storage, SitePlaces stores, WorkStretches stretches) {
+        this.stretches = stretches;
         this.stores = stores;
         this.jdbc = jdbc;
         this.users = users;
@@ -191,6 +200,14 @@ public class SiteEntryQuery {
                 CHOICE, me.getOrgId(), me.getId(), me.getId());
     }
 
+    /** T365: proposed again when a quantity is corrected. articleKey null: outside the bordereau; contractId null: our own team. */
+    public record Kept(String articleKey, UUID contractId) {}
+
+    private Kept kept(UUID id) {
+        return jdbc.query("select o.article_key, o.contract_id from site_entry e join site_entry o on o.id = e.corrects_id and o.status = 'ACCEPTED' where e.id = ?",
+                (rs, i) -> new Kept(rs.getString(1), rs.getObject(2, UUID.class)), id).stream().findFirst().orElse(null);
+    }
+
     public Options options(AppUser me, UUID id) {
         requireVisible(me, id);
         Map<String, Object> e = jdbc.queryForMap("select kind, project_id, party_name, paper_kind from site_entry where id = ?", id);
@@ -204,7 +221,9 @@ public class SiteEntryQuery {
             return new Options(List.of(), supplier, List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), joins);
         }
         if ("WORK".equals(kind)) {
-            return new Options(List.of(), null, List.of(), List.of(), List.of(), List.of(), articles(org, project), contracts(org, project));
+            WorkStretches.Place place = stretches.place(org, id);
+            return new Options(List.of(), null, List.of(), List.of(), List.of(), List.of(), articles(org, project), contracts(org, project), List.of(), place,
+                    place != null ? List.of() : stretches.lines(me, project, jdbc.queryForObject("select (captured_at at time zone 'Africa/Tunis')::date from site_entry where id = ?", LocalDate.class, id)), kept(id));
         }
         List<Choice> parties = jdbc.query("select id, name from party where org_id = ? and active order by name", CHOICE, org);
         String name = (String) e.get("party_name");

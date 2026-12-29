@@ -20,7 +20,9 @@ NEXT.forEach(e => needs(chunk(e), next));
 
 const page = `${DIST}/browser/index.html`, html = readFileSync(page, 'utf8');
 const link = (file, low) => `<link rel="modulepreload" href="${file}"${low ? ' fetchpriority="low"' : ''}>`;
-const links = [...next].map(f => link(f, !first.has(f))).join('');
+// It runs before every other file and stands at the end of the page: without its name here it came last, and the whole application waited for it.
+const before = html.match(/<script src="(polyfills-[^"]+\.js)"/)?.[1];
+const links = (before ? link(before, false) : '') + [...next].map(f => link(f, !first.has(f))).join('');
 const bare = html.replace(/<link rel="modulepreload"[^>]*>/g, '');
 if (!bare.includes('</head>')) fail('index.html has no </head>');
 writeFileSync(page, bare.replace('</head>', `${links}</head>`));

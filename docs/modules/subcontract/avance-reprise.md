@@ -25,6 +25,7 @@ The account adds one line: due − paid **+ advance still open** = left to pay.
 | AV5 | A contract started before HYDRA: « Dont avance encore à reprendre » is a part of « Déjà payé ». Empty changes nothing (T55) | `OpeningService` |
 | AV6 | His advance is followed on his contract only: no more in « Avances ouvertes » nor in the alert of old advances, where it was a second total | `AdvanceQuery`, `AlertQuery` |
 | AV7 | Before an advance leaves: what will be open. Larger than the work left: red, « Avance trop grande ». Above the cap of the contract: orange. It never blocks | `SubcontractorDue` |
+| AV8 | **One figure for what must still come back** (T365). The page of the chantier says the figure of the contract: his advance still open, or what he has above his due. Before, it said the money given, with nothing taken off for his works | `SiteMoney.stillOut` |
 
 - **A payment is an advance only when it is marked « Avance ».** « Faire une avance » on the contract marks it. An older payment that nobody marked is repaid at once.
 - AS6 put the advance before the material. On the page it comes after « Dû »: it is money he already holds, not a deduction from his work.

@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import type { Idle } from '../site-day.api';
 
 /** « Pointage » (docs/modules/field/pointage.md), /api/crew: the sheets of the day read by month. */
 export interface CrewDay { day: string; sheets: number; people: number; missing: boolean }
@@ -12,12 +13,13 @@ export interface CrewMonth {
 
 export type CrewMark = 'PRESENT' | 'HALF' | 'ABSENT';
 /** One of our own employees on a sheet: a name, a trade, never more (D313). */
-export interface CrewWorker { id?: string; name: string; trade: string; mark: CrewMark; hours: number; articleId?: string | null }
+export interface CrewWorker { id?: string; name: string; trade: string; mark: CrewMark; hours: number; articleId?: string | null; idleReason?: Idle | null }
 export interface CrewPerson { id: string; name: string; trade: string; archived: boolean; lastDay: string | null; lastSite: string | null; version: number }
 export interface CrewPeople { on: boolean; canSwitch: boolean; canWrite: boolean; items: CrewPerson[]; total: number; page: number; size: number }
 
-export interface CrewMarkDay { day: string; days: number; hours: number }
-export interface CrewPersonRow { id: string; name: string; trade: string; marks: CrewMarkDay[]; days: number; halves: number; absences: number; hours: number }
+/** came: there, and no work that day (rain, breakdown, waiting). */
+export interface CrewMarkDay { day: string; days: number; hours: number; came?: boolean }
+export interface CrewPersonRow { id: string; name: string; trade: string; marks: CrewMarkDay[]; days: number; halves: number; absences: number; hours: number; came?: number }
 export interface CrewPersons { on: boolean; items: CrewPersonRow[]; total: number; page: number; size: number; days: number; absences: number; hours: number }
 export interface CrewWeek { from: string; to: string; sheets: number; missing: number; checkedBy: string | null; checkedAt: string | null; changed: string[]; mayCheck: boolean }
 

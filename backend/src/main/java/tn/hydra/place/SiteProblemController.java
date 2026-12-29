@@ -7,12 +7,14 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import tn.hydra.common.ExcelTable;
+import tn.hydra.ticket.TicketAccess;
 import tn.hydra.ticket.TicketProblems;
 
 import java.util.List;
@@ -54,6 +56,16 @@ public class SiteProblemController {
     @PostMapping
     @PreAuthorize("hasAuthority('PERM_TICKET_WRITE')")
     public Map<String, UUID> say(@RequestBody SiteProblems.Say body, Authentication auth) { return Map.of("id", problems.say(auth, access.me(auth), body)); }
+
+    /** T363, « Confier à… »: for who said it, and for who checks the chantier. */
+    @GetMapping("/{id}/people")
+    @PreAuthorize("hasAuthority('PERM_TICKET_WRITE')")
+    public List<TicketAccess.Taker> people(@PathVariable UUID id, Authentication auth) { return read.takers(auth, access.me(auth), id); }
+
+    @PutMapping("/{id}/person")
+    @PreAuthorize("hasAuthority('PERM_TICKET_WRITE')")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void give(@PathVariable UUID id, @RequestBody TicketProblems.Give body, Authentication auth) { read.give(auth, access.me(auth), id, body.personId()); }
 
     @PostMapping("/{id}/solve")
     @PreAuthorize("hasAuthority('PERM_TICKET_WRITE')")

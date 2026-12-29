@@ -36,14 +36,14 @@ import java.util.List;
  */
 final class StatementPdf {
 
-    private static final BaseFont REGULAR = font("DejaVuSans.ttf");
-    private static final BaseFont BOLD = font("DejaVuSans-Bold.ttf");
-    private static final Color INK = new Color(0x0F, 0x17, 0x2A);
-    private static final Color GREY = new Color(0x47, 0x55, 0x69);
-    private static final Color LINE = new Color(0xCB, 0xD5, 0xE1);
-    private static final Color SOFT = new Color(0xF1, 0xF5, 0xF9);
-    private static final Color BAD = new Color(0xB9, 0x1C, 0x1C);
-    private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    static final BaseFont REGULAR = font("DejaVuSans.ttf");
+    static final BaseFont BOLD = font("DejaVuSans-Bold.ttf");
+    static final Color INK = new Color(0x0F, 0x17, 0x2A);
+    static final Color GREY = new Color(0x47, 0x55, 0x69);
+    static final Color LINE = new Color(0xCB, 0xD5, 0xE1);
+    static final Color SOFT = new Color(0xF1, 0xF5, 0xF9);
+    static final Color BAD = new Color(0xB9, 0x1C, 0x1C);
+    static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private StatementPdf() {}
 
@@ -289,28 +289,28 @@ final class StatementPdf {
         return r.stripTrailingZeros().toPlainString().replace('.', ',');
     }
 
-    private static Paragraph title(String s) {
+    static Paragraph title(String s) {
         Paragraph p = new Paragraph(s, font(BOLD, 11, INK));
         p.setSpacingBefore(10);
         p.setSpacingAfter(4);
         return p;
     }
 
-    private static PdfPCell header(String s) {
+    static PdfPCell header(String s) {
         PdfPCell c = cell(s, font(BOLD, 8, GREY), Element.ALIGN_LEFT);
         c.setBackgroundColor(SOFT);
         return c;
     }
 
-    private static PdfPCell text(String s) {
+    static PdfPCell text(String s) {
         return cell(s, font(REGULAR, 8.5f, INK), Element.ALIGN_LEFT);
     }
 
-    private static PdfPCell number(String s) {
+    static PdfPCell number(String s) {
         return cell(s, font(REGULAR, 8.5f, INK), Element.ALIGN_RIGHT);
     }
 
-    private static PdfPCell span(String s, int columns) {
+    static PdfPCell span(String s, int columns) {
         PdfPCell c = cell(s, font(REGULAR, 8.5f, GREY), Element.ALIGN_LEFT);
         c.setColspan(columns);
         return c;
@@ -326,26 +326,26 @@ final class StatementPdf {
         return c;
     }
 
-    private static PdfPCell bare() {
+    static PdfPCell bare() {
         PdfPCell c = new PdfPCell();
         c.setBorder(Rectangle.NO_BORDER);
         c.setPadding(0);
         return c;
     }
 
-    private static Paragraph right(String s, Font f) {
+    static Paragraph right(String s, Font f) {
         Paragraph p = new Paragraph(s, f);
         p.setAlignment(Element.ALIGN_RIGHT);
         return p;
     }
 
-    private static PdfPTable table(float[] widths) {
+    static PdfPTable table(float[] widths) {
         PdfPTable t = new PdfPTable(widths);
         t.setWidthPercentage(100);
         return t;
     }
 
-    private static Font font(BaseFont base, float size, Color color) {
+    static Font font(BaseFont base, float size, Color color) {
         Font f = new Font(base, size);
         f.setColor(color);
         return f;

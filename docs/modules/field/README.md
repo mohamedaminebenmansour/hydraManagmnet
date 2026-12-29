@@ -29,6 +29,7 @@ Deliveries, work done and cash vouchers seen on site, with photos, checked once 
 - An entry comes in through `SiteEntryIntake`, its files through `SiteEntryFiles`, from the page and from the phone; `SiteEntryService` keeps the decision (T129).
 - A quantity said on the sheet of the day is an ordinary entry: it counts only after the check. Hours are never an expense (PA6).
 - Who did the work (`site_entry.contract_id`) is said by the person who checks, never guessed (QT2, QT3).
+- A correction keeps the article and « Fait par » of what it corrects (T365): the article the office took, else the one said on site. The person who checks sees both and may change them. An article said in the correction wins, and another article asks « Fait par » again.
 
 - A photographed invoice or delivery note is never only filed: `PaperBecomes` makes it an invoice, a receipt, or joins it to one (T148, PA2).
 

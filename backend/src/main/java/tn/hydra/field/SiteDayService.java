@@ -40,8 +40,13 @@ public class SiteDayService {
      *  fuel: litres put in a machine. contractId: people or machine of this subcontract, null = ours. lentTo: ours, working for this subcontract (FJ17). */
     public record NewLine(String kind, String name, BigDecimal quantity, BigDecimal hours, String idleReason, UUID articleId, BigDecimal fuel, UUID contractId, UUID lentTo) {}
 
-    /** id: made by the sender, so sending again does not count twice. */
-    public record NewWork(UUID id, UUID articleId, BigDecimal quantity, String uom) {}
+    /** id: made by the sender, so sending again does not count twice. stretch: where on a line, null = not said (T360). */
+    public record NewWork(UUID id, UUID articleId, BigDecimal quantity, String uom, WorkStretches.Stretch stretch) {
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public NewWork {}
+
+        public NewWork(UUID id, UUID articleId, BigDecimal quantity, String uom) { this(id, articleId, quantity, uom, null); }
+    }
 
     /** version null = a new sheet. conditions null = not said by this sender, what is written stays.
      *  workers null = this sender does not know the names, those written stay (T216).
@@ -61,9 +66,11 @@ public class SiteDayService {
     private final SiteTeams teams;
     private final SiteResourceService resources;
     private final CrewSheet crew;
+    private final WorkStretches stretches;
 
     public SiteDayService(JdbcTemplate jdbc, SiteEntryQuery entries, SiteEntryService works, SiteDayQuery query, EventLogService audit,
-                          SiteConditionService conditions, SiteTeams teams, SiteResourceService resources, CrewSheet crew) {
+                          SiteConditionService conditions, SiteTeams teams, SiteResourceService resources, CrewSheet crew, WorkStretches stretches) {
+        this.stretches = stretches;
         this.crew = crew;
         this.teams = teams;
         this.resources = resources;
@@ -113,6 +120,10 @@ public class SiteDayService {
                     first ? files : List.of());
             first = false;
             said.add(said(me, d.projectId(), w));
+            if (w.stretch() == null) continue;
+            stretches.keep(me, d.projectId(), w.id(), w.stretch());
+            String twice = stretches.said(me.getOrgId(), w.id(), w.articleId() == null ? null : w.articleId().toString());
+            if (twice != null) said.add(twice);
         }
         if (first && !files.isEmpty()) {
             works.create(auth, new SiteEntryService.NewEntry(UUID.nameUUIDFromBytes(("photos:" + d.id() + ":" + d.version()).getBytes()), d.projectId(), "WORK", when, null,

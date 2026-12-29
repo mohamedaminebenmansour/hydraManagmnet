@@ -1,4 +1,5 @@
 import { dateText } from '@app/shared/forms/date-text';
+import { pkSay, placeSay } from '@app/shared/forms/stretch-words';
 import { IconName } from '@app/shared/ui/icons';
 import type { Tone } from '@app/shared/ui/status.component';
 import { otherTeamSay, oursSay } from '../field/crew/crew-words';
@@ -6,6 +7,8 @@ import { num, qty } from '../field/site-day-words';
 import { AlertKind, Evening, EveningAlert, EveningSite, EveningWait, EveningWork, LinePoint, LineStep, Piece, PieceStep, Spot, Structure, WorkLine } from './place.api';
 
 /** The words of « Ce soir » and « Avancement ». « Environ » is always said for what was only seen: nobody may take it for a measure. */
+
+export { pkSay, placeSay };
 
 const days = (n: number) => n <= 1 ? `${n} jour` : `${n} jours`;
 export const count = (n: number, one: string, many: string) => `${qty(n)} ${n > 1 ? many : one}`;
@@ -70,17 +73,6 @@ export function eveningSay(e: Evening): string {
 }
 
 // ---- Lines ----
-
-/** « 0+352 » */
-export function pkSay(pk: number): string { const m = Math.round(pk); return `${Math.floor(m / 1000)}+${String(m % 1000).padStart(3, '0')}`; }
-
-/** « P12 », « P12 + 8 m »: people speak in points. */
-export function placeSay(points: readonly LinePoint[], pk: number): string {
-  const before = points.filter(p => p.pk <= pk + 0.5).at(-1);
-  if (!before) return pkSay(pk);
-  const more = Math.round(pk - before.pk);
-  return more ? `${before.label} + ${more} m` : before.label;
-}
 
 export function stepSay(s: LineStep, l: WorkLine): string {
   const all = l.to - l.from, seen = s.seen ? `environ ${metres(s.seen)} sur ${metres(all)}` : 'pas commencé';
@@ -159,4 +151,21 @@ export { num, qty };
 /** T253: the place chosen is not further than the start. Said twice is the usual case, and no fault of the person. */
 export function nothingNew(startChosen: boolean): string {
   return startChosen ? 'La fin est avant le début : changez « depuis ».' : "Rien de nouveau : cette étape est déjà notée jusqu'ici.";
+}
+
+/** T361: the points as they are pasted: what is known comes back in the box, so that saving again loses nothing. With levels, the titles say which column is which. */
+export function pointsText(points: readonly LinePoint[]): string {
+  const cells = (p: LinePoint) => [p.label, p.pk, p.lat ?? '', p.lng ?? ''];
+  if (!points.some(levelled)) return points.map(p => cells(p).join('\t').trimEnd()).join('\n');
+  return ['Point\tDistance\tLatitude\tLongitude\tTN\tFil d\'eau\tProfondeur\tDiamètre', ...points.map(p => [...cells(p), p.ground ?? '', p.pipe ?? '', p.depth ?? '', p.diameter ?? ''].join('\t'))].join('\n');
+}
+const levelled = (p: LinePoint) => [p.ground, p.pipe, p.depth, p.diameter].some(v => v != null);
+
+/** « Niveaux de 3 points sur 4 : profondeur de 1,30 à 1,75 m. » Empty: the plan gave none. */
+export function levelsSay(points: readonly LinePoint[]): string {
+  const known = points.filter(levelled);
+  if (!known.length) return '';
+  const deep = known.map(p => p.depth ?? (p.ground != null && p.pipe != null ? p.ground - p.pipe : null)).filter((d): d is number => d !== null);
+  const say = (d: number) => d.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return `Niveaux de ${known.length === points.length ? 'tous les points' : `${known.length} points sur ${points.length}`}${deep.length ? ` : profondeur de ${say(Math.min(...deep))} à ${say(Math.max(...deep))} m` : ''}.`;
 }

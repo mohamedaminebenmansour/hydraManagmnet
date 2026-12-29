@@ -122,6 +122,24 @@ class AdvanceRepaidTest extends WebCompany {
         assertThat(ok(get(gerant, "/api/cash/insight/accounts"))).doesNotContain("\"ADVANCE\"");
     }
 
+    /** T365, AV8: what must still come back is one figure, on the page of the chantier and on the page of the contract. */
+    @Test
+    void thePageOfTheChantier_saysTheAdvanceOfTheContract() {
+        ok(way("SHARE", "10", null, null));
+        pay(10000, true, 20);
+        chantierSays("10000");
+        work(4000, 10);                                                             // 40 000: repays 4 000
+        chantierSays("6000");
+        assertThat(num(read(), "$.account.advanceOpen")).isEqualByComparingTo("6000");
+        ok(way("ONCE", null, null, "Tout de suite"));                               // 38 000 due, 10 000 given: all is repaid
+        chantierSays("0");
+        pay(30000, false, 5);                                                       // 2 000 more than what is due
+        assertThat(num(read(), "$.account.left")).isEqualByComparingTo("-2000");
+        assertThat(num(read(), "$.account.advancePaid")).isEqualByComparingTo("2000");
+        chantierSays("2000");
+        assertThat(num(ok(get(gerant, "/api/cash/insight/dashboard/projects/" + otherSite)), "$.advanced")).as("another chantier").isEqualByComparingTo("0");
+    }
+
     /** T55 stays true: 0 changes nothing, and an advance of before HYDRA is repaid by the situations that follow. */
     @Test
     void theStartingPosition_keepsItsAdvance() {
@@ -177,6 +195,10 @@ class AdvanceRepaidTest extends WebCompany {
         assertThat(num(ok(get(gerant, "/api/parties/list?type=SUB")), "$.totalOwed")).as("Tiers").isEqualByComparingTo(amount);
         assertThat(num(ok(get(gerant, "/api/home")), "$.money.owed")).as("Accueil").isEqualByComparingTo(amount);
         assertThat(num(ok(get(gerant, "/api/subcontracts")), "$.rows[0].left")).as("liste").isEqualByComparingTo(amount);
+    }
+
+    private void chantierSays(String amount) {
+        assertThat(num(ok(get(gerant, "/api/cash/insight/dashboard/projects/" + site)), "$.advanced")).as("page du chantier").isEqualByComparingTo(amount);
     }
 
     private String read() { return ok(get(gerant, "/api/subcontracts/" + contract)); }

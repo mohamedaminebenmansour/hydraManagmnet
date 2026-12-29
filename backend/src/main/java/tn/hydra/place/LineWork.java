@@ -13,6 +13,7 @@ import tn.hydra.exception.BadRequestException;
 import tn.hydra.exception.ResourceNotFoundException;
 import tn.hydra.field.SiteEntryIntake;
 import tn.hydra.field.SiteEntryService.NewEntry;
+import tn.hydra.field.WorkStretches;
 import tn.hydra.place.LineMath.Near;
 import tn.hydra.place.LineMath.Point;
 import tn.hydra.place.LineMath.Span;
@@ -51,9 +52,11 @@ public class LineWork {
     private final Lines lines;
     private final PlacePhotos photos;
     private final SiteEntryIntake entries;
+    private final WorkStretches stretches;
     private final EventLogService audit;
 
-    public LineWork(JdbcTemplate jdbc, PlaceAccess access, Lines lines, PlacePhotos photos, SiteEntryIntake entries, EventLogService audit) {
+    public LineWork(JdbcTemplate jdbc, PlaceAccess access, Lines lines, PlacePhotos photos, SiteEntryIntake entries, WorkStretches stretches, EventLogService audit) {
+        this.stretches = stretches;
         this.jdbc = jdbc;
         this.access = access;
         this.lines = lines;
@@ -90,7 +93,7 @@ public class LineWork {
         } catch (DuplicateKeyException e) {
             throw new BusinessRuleException("LINE_NAME_TAKEN", "Une ligne « " + name + " » existe déjà sur ce chantier.");
         }
-        if (read != null) write(me, w.id(), read.points());
+        if (read != null) write(me, w.id(), read.points(), read.levels());
         audit.log("LINE_PLANNED", "lin_line", w.id(), "{}");
     }
 
@@ -107,14 +110,17 @@ public class LineWork {
         }
     }
 
-    private void write(AppUser me, UUID line, List<Point> points) {
+    /** LI14: a text that says no level keeps the levels already known; an empty column takes them off. */
+    private void write(AppUser me, UUID line, List<Point> said, boolean levels) {
         List<Point> old = held(me, line).points();
+        List<Point> points = levels ? said : said.stream().map(p -> old.stream().filter(o -> o.label().equals(p.label()) && Math.abs(o.pk() - p.pk()) < 0.005).findFirst().map(p::withLevels).orElse(p)).toList();
         int same = 0;                                                                                      // only what changed is written: the history stays readable
         while (same < old.size() && same < points.size() && old.get(same).equals(points.get(same))) same++;
         jdbc.update("delete from lin_point where line_id = ? and org_id = ? and position >= ?", line, me.getOrgId(), same);
         List<Object[]> rows = new ArrayList<>();
-        for (int i = same; i < points.size(); i++) rows.add(new Object[] {line, me.getOrgId(), i, points.get(i).label(), points.get(i).pk(), points.get(i).lat(), points.get(i).lng()});
-        jdbc.batchUpdate("insert into lin_point (line_id, org_id, position, label, pk, lat, lng) values (?, ?, ?, ?, ?, ?, ?)", rows);
+        for (int i = same; i < points.size(); i++) rows.add(new Object[] {line, me.getOrgId(), i, points.get(i).label(), points.get(i).pk(), points.get(i).lat(), points.get(i).lng(),
+                points.get(i).ground(), points.get(i).pipe(), points.get(i).depth(), points.get(i).diameter()});
+        jdbc.batchUpdate("insert into lin_point (line_id, org_id, position, label, pk, lat, lng, ground_level, pipe_level, depth, diameter_mm) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", rows);
     }
 
     @Transactional
@@ -233,7 +239,7 @@ public class LineWork {
         Held h = held(me, line);
         access.require(me, h.project(), PlaceAccess.SAY);
         if (!jdbc.queryForList("select 1 from lin_measure m join site_entry e on e.id = m.entry_id where m.entry_id = ? and m.org_id = ? and m.line_id = ? and e.author_id = ?", m.id(), me.getOrgId(), line, me.getId()).isEmpty()) return m.id();
-        jdbc.query("select pg_advisory_xact_lock(hashtextextended(?, 0))", rs -> null, "lin_measure:" + line);
+        stretches.lock(line);
         Lines.Step step = step(lines.of(me, h.project(), line).getFirst(), m.step());
         Span span = span(h, m.fromPk(), m.toPk());
         double twice = LineMath.common(step.parts().stream().filter(p -> !p.state().equals("SEEN")).map(p -> new Span(p.from().doubleValue(), p.to().doubleValue())).toList(), span);
@@ -242,7 +248,7 @@ public class LineWork {
                 .stream().findFirst().orElse(null);
         String note = "Mesuré sur « " + h.name() + " » : " + step.label() + ", de " + LineMath.pk(span.from()) + " à " + LineMath.pk(span.to()) + "." + (PlaceAccess.words(m.note(), 300) == null ? "" : " " + PlaceAccess.words(m.note(), 300));
         entries.create(auth, new NewEntry(m.id(), h.project(), "WORK", Instant.now(), null, note, null, null, m.quantity(), unit, null, null, m.articleId()), List.of());
-        jdbc.update("insert into lin_measure (entry_id, org_id, line_id, step, from_pk, to_pk) values (?, ?, ?, ?, ?, ?)", m.id(), me.getOrgId(), line, step.label(), LineMath.round(span.from()), LineMath.round(span.to()));
+        stretches.keep(me, h.project(), m.id(), new WorkStretches.Stretch(line, step.label(), LineMath.round(span.from()), LineMath.round(span.to())));
         return m.id();
     }
 

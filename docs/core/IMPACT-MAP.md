@@ -88,10 +88,10 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `let_letter` | V123 | letter | dossier, find, market |  |
 | `let_model` | V123 | letter | — |  |
 | `let_setting` | V123 | letter | — |  |
-| `lin_line` | V191 | place | config, ticket |  |
-| `lin_measure` | V191 | place | — |  |
-| `lin_point` | V191 | place | — |  |
-| `lin_seen` | V191 | place | — |  |
+| `lin_line` | V191 | place | config, field, ticket |  |
+| `lin_measure` | V191 | field | place |  |
+| `lin_point` | V191 | place | field |  |
+| `lin_seen` | V191 | place | field |  |
 | `lin_special` | V193 | place | config |  |
 | `lin_special_need` | V193 | place | — |  |
 | `machine_breakdown` | V164 | machine | field, timeline |  |
@@ -133,7 +133,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `party` | V20 | cash, config, withholding | article, check, cost, dossier, field, find, letter, machine, market, mobile, need, opening, period, place, process, proof, purchase, start, stock, subcontract, tax, ticket, timeline, trial, voice | ⚠ |
 | `party_rib` | V72 | cash | process |  |
 | `password_token` | V52 | auth | — |  |
-| `payment_allocation` | V70 | cash | check, dossier, period, withholding |  |
+| `payment_allocation` | V70 | cash | check, dossier, period, subcontract, withholding |  |
 | `payment_mode_def` | V77 | cash | — |  |
 | `payment_reason` | V101 | cash | — |  |
 | `payment_voucher` | V77 | cash | dossier |  |
@@ -220,14 +220,14 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `sub_advance_word` | V158 | subcontract | — |  |
 | `sub_amendment` | V89 | subcontract | — |  |
 | `sub_amendment_line` | V89 | subcontract | article, cash, stock |  |
-| `sub_attachment` | V87 | subcontract | article, cash, dossier, opening, period, project, proof, purchase, start, stock, tax |  |
-| `sub_attachment_line` | V87 | subcontract | article, purchase, stock, tax |  |
+| `sub_attachment` | V87 | subcontract | article, cash, dossier, opening, period, process, project, proof, purchase, start, stock, tax |  |
+| `sub_attachment_line` | V87 | subcontract | article, process, purchase, stock, tax |  |
 | `sub_charge` | V87 | subcontract | — |  |
-| `sub_contract` | V87 | subcontract | article, cash, config, dossier, field, find, letter, machine, market, mobile, need, opening, period, place, project, proof, purchase, start, stock, tax, voice |  |
+| `sub_contract` | V87 | subcontract | article, cash, config, dossier, field, find, letter, machine, market, mobile, need, opening, period, place, process, project, proof, purchase, start, stock, tax, voice |  |
 | `sub_contract_check` | V120 | subcontract | dossier |  |
 | `sub_contract_clause` | V120 | subcontract | — |  |
 | `sub_contract_fact` | V173 | subcontract | — |  |
-| `sub_contract_line` | V87 | subcontract | article, cash, config, field, proof, purchase, stock, tax |  |
+| `sub_contract_line` | V87 | subcontract | article, cash, config, field, process, proof, purchase, stock, tax |  |
 | `sub_contract_text` | V178 | subcontract | — |  |
 | `sub_day_added` | V173 | subcontract | — |  |
 | `sub_dispute` | V162 | subcontract | cash |  |

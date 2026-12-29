@@ -247,7 +247,7 @@ final class MyActionsSql {
                        case se.status when 'PENDING' then 'PENDING' when 'ACCEPTED' then 'DONE' else 'REJECTED' end, null::text,
                        se.received_at, se.decided_at, se.status = 'PENDING' and se.received_at < now() - interval '2 days',
                        concat_ws(' — ', case when se.quantity is not null then concat_ws(' ', trim(to_char(se.quantity, 'FM999999990.999'), '.'), se.uom) end,
-                                 coalesce(se.article_label, (select b.article_label from bordereau_article b where b.org_id = se.org_id and b.project_id = se.project_id and b.article_key = se.asked_article_id::text limit 1)),
+                                 coalesce(se.article_label, case when se.asked_article_id is not null then (select b.article_label from bordereau_article b where b.org_id = se.org_id and b.project_id = se.project_id and b.article_key = se.asked_article_id::text limit 1) end),
                                  se.paper_ref, se.party_name, left(se.note, 80)), se.amount,
                        case when se.status = 'PENDING' then 'TODO' else 'DONE' end
                   from site_entry se join project sj on sj.id = se.project_id
@@ -329,6 +329,14 @@ final class MyActionsSql {
                    and (me.sees_all or me.is_owner or hydra_has_permission(me.id, 'MARKET_READ') and exists (
                         select 1 from unnest(case bw.waits when 'ISSUE' then array['MARKET_ISSUE'] else array['MARKET_WRITE', 'CASH_DRAFT'] end) as may(perm)
                          where hydra_has_permission(me.id, may.perm) and hydra_sees_project(bw.project_id, me.id, may.perm)))
+                union all
+                -- T366: an attachement written waits for who may validate it; the page of the contract opens it
+                select sa.id, null::uuid, sc1.project_id, saj.name, 'SUB_ATTACHMENT', sc1.id, 'Attachement', 'Attachement à valider', 'PENDING', null::text,
+                       sa.created_at, null::timestamptz, sa.created_at < now() - interval '7 days', 'Attachement n°' || sa.number || ' — ' || sat.name || ', ' || sc1.reference,
+                       (select sum(round(sal.quantity * scl.unit_price, 3)) from sub_attachment_line sal join sub_contract_line scl on scl.id = sal.contract_line_id where sal.attachment_id = sa.id), 'TODO'
+                  from sub_attachment sa join sub_contract sc1 on sc1.id = sa.contract_id and sc1.archived_at is null join project saj on saj.id = sc1.project_id join party sat on sat.id = sc1.party_id
+                 where sa.org_id = me.org_id and sa.status = 'DRAFT' and sa.archived_at is null
+                   and (me.sees_all or me.is_owner or hydra_has_permission(me.id, 'SUBCONTRACT_VALIDATE') and hydra_sees_project(sc1.project_id, me.id, 'SUBCONTRACT_VALIDATE'))
                 union all
                 -- T289: a problem or a task waits for who has it; done, for who reported it; without anybody, for who may give it
                 select tq.id, null::uuid, tq.project_id, coalesce(tj.name, 'Bureau'), 'PROBLEM', tq.id, 'Problème',

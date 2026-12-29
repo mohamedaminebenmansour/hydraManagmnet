@@ -54,7 +54,12 @@ Since T359 it also plays, on every tab, what opens from a contract, a market and
 `GONE` means that a form saved before took the button away. The whole menu takes about ten minutes: parts can run side by side, each one makes its own company.
 Not played: the import « Contrôle » to its end (it needs the private file of names), the questions asked for one line of a table, and an order already delivered or invoiced.
 
+## The robot that plays the chain (T367)
+`frontend/e2e/stories/367-the-chain.mjs`: the photo of the chef de chantier, the check, the attachement, the payment, the décompte. In between, what really happens: 40 m said twice, a hole of 20 m, a correction after the signature, money given back.
+The right figures are calculated in the file, never read in HYDRA. Then it reads eleven places (the line, the contract, the proofs, « Quantités », the article, the market, the chantier, the payment, the paper to sign, and six pages as a person sees them): one different quantity or amount and it ends with 1.
+**It runs on GitHub in the job `screens`**, so before each merge and each release; by hand it takes less than a minute (settings: top of `lib.mjs`, `SHOTS=no` without pictures). A new page that shows a quantity or an amount of the chain gets one line in part 6.
+
 ## Not covered yet
-- Clicks inside a page on GitHub: only the opening of each page is checked there.
+- Clicks inside a page on GitHub: only the opening of each page is checked there, and the chain of the metres.
 - The GitHub pictures do not include the Playwright trace: it records typed values.
 - The server runs as `postgres`, not as `hydra_app`: row security is tested by the backend tests, not here.

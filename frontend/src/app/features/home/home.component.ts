@@ -43,7 +43,7 @@ const FIRST = 5;
         <div class="card start"><hydra-list-row icon="start" title="Mise en route" [detail]="s.done + ' sur ' + s.total + ' : ce qui manque pour bien démarrer.'" link="/mise-en-route" /></div>
       }
       @if (acts.tiles.length) { <app-home-shortcuts [tiles]="acts.tiles" [rest]="acts.rest" /> }
-      @if (says) { <app-reached-card class="reached" /> }
+      @if (says) { @defer (on immediate) { <app-reached-card class="reached" /> } }
       <div class="cols">
         <section class="todo" aria-label="À faire" [attr.aria-busy]="loading()">
           @if (error()) {
@@ -67,10 +67,10 @@ const FIRST = 5;
           }
         </section>
         <div class="side">
-          @if (seesDays) { <app-week-today /> }
-          @if (seesSites()) { <app-evening-card /><app-home-yesterday /> }
+          @if (seesDays) { @defer (on immediate) { <app-week-today /> } }
+          @if (seesSites()) { @defer (on immediate) { <app-evening-card /><app-home-yesterday /> } }
           @if (home()?.tickets; as t) { <app-home-tickets [tickets]="t" /> }
-          @if (watching()) { <app-home-watch [alerts]="home()?.alerts ?? []" [others]="home()?.othersWatch ?? 0" /> }
+          @if (watching()) { @defer (on immediate) { <app-home-watch [alerts]="home()?.alerts ?? []" [others]="home()?.othersWatch ?? 0" /> } }
           @if (home()?.money; as m) { @if (showsMoney(m)) { <app-home-money [money]="m" /> } }
           @if (home()?.sites; as sites) {
             <section class="card" aria-label="Mes chantiers">

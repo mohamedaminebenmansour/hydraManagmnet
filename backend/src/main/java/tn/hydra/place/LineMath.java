@@ -1,5 +1,7 @@
 package tn.hydra.place;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
@@ -16,7 +18,13 @@ final class LineMath {
     /** A part of a line, in metres from its start. */
     record Span(double from, double to) {}
 
-    record Point(String label, double pk, Double lat, Double lng) {}
+    /** ground, pipe, depth in metres and diameter in millimetres, as the plan says them (T361); absent when it does not. */
+    record Point(String label, double pk, Double lat, Double lng, @JsonInclude(JsonInclude.Include.NON_NULL) Double ground, @JsonInclude(JsonInclude.Include.NON_NULL) Double pipe,
+                 @JsonInclude(JsonInclude.Include.NON_NULL) Double depth, @JsonInclude(JsonInclude.Include.NON_NULL) Double diameter) {
+        Point(String label, double pk, Double lat, Double lng) { this(label, pk, lat, lng, null, null, null, null); }
+        boolean levelled() { return ground != null || pipe != null || depth != null || diameter != null; }
+        Point withLevels(Point p) { return new Point(label, pk, lat, lng, p.ground, p.pipe, p.depth, p.diameter); }
+    }
 
     /** pk: the place on the line that is the nearest. away: metres between the position and the line. */
     record Near(double pk, double away) {}

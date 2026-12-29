@@ -2,6 +2,9 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, injec
 import { DateInputComponent } from '@app/shared/forms/date-input.component';
 import { tooFarAhead } from '@app/shared/forms/date-text';
 import { NumberInputComponent } from '@app/shared/forms/number-input.component';
+import { StretchComponent } from '@app/shared/forms/stretch.component';
+import { StretchBody, newPart } from '@app/shared/forms/stretch-words';
+import { IconComponent } from '@app/shared/ui/icon.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { FieldWithholdingComponent } from './field-withholding.component';
 import { PaperChoicesComponent } from './paper-choices.component';
@@ -36,7 +39,7 @@ const NEW_STORE = 'new';
 @Component({
     selector: 'app-field-decision',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [LoadingComponent, ButtonComponent, ControlPointsComponent, PaperChoicesComponent, DateInputComponent, FieldWithholdingComponent, FormsModule, InputNumberModule, InputTextModule, NumberInputComponent, RefusalComponent, SelectModule],
+    imports: [LoadingComponent, ButtonComponent, ControlPointsComponent, PaperChoicesComponent, DateInputComponent, FieldWithholdingComponent, FormsModule, IconComponent, InputNumberModule, InputTextModule, NumberInputComponent, RefusalComponent, SelectModule, StretchComponent],
     template: `
     @if (options(); as o) {
       @switch (form()) {
@@ -116,6 +119,12 @@ const NEW_STORE = 'new';
                 <small>La quantité sera proposée dans l'attachement du sous-traitant.</small></div>
             }
           </div>
+          @if (options()?.place; as p) {
+            <p class="place"><hydra-icon name="site" /> <span>{{ p.words }} ({{ num(p.metres) }} m)</span></p>
+            @if (held(); as h) { <p class="warn"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+              {{ left() < 1 ? 'Ce morceau est déjà compté en entier' : num(h.metres) + ' m sont déjà comptés, ' + num(left()) + ' m sont nouveaux' }} ({{ h.by }}).
+              {{ left() < 1 ? 'Refusez cette saisie : un métrage ne se compte pas deux fois.' : 'La quantité proposée est celle des mètres nouveaux.' }}</p> }
+          } @else if (options()?.lines?.length) { <div class="place-ask"><hydra-stretch inputId="fd-where" [lines]="options()!.lines!" (said)="where.set($event)" /></div> }
           @if (over(); as w) { <p class="warn"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> {{ w }}</p> }
         }
       }
@@ -126,7 +135,7 @@ const NEW_STORE = 'new';
         <hydra-control-points [points]="points()" [(reason)]="goOn" (correct)="meant($event)" />
         <div class="actions">
           @if (isInvoice()) { <hydra-button kind="main" icon="document" label="Créer la facture" link="/stock/factures/new" [params]="{ paper: entry().id }" /> }
-          @else { <hydra-button [label]="yes()" icon="approve" kind="main" [busy]="busy()" [disabled]="!body() || !mayGoOn()" [why]="body() ? 'Écrivez le motif demandé, ou réglez ce qui bloque.' : 'Complétez les champs marqués *.'" (press)="accept()" /> }
+          @else { <hydra-button [label]="yes()" icon="approve" kind="main" [busy]="busy()" [disabled]="!body() || !mayGoOn()" [why]="why()" (press)="accept()" /> }
           <hydra-button label="Refuser…" icon="close" [disabled]="busy()" (press)="refusing.set(true)" />
         </div>
         @if (entry().kind === 'PAPER') { <app-paper-choices [entry]="entry()" [joins]="o.joins ?? []" [busy]="busy()" (joined)="join($event)" (moved)="moved.emit()" /> }
@@ -145,6 +154,7 @@ const NEW_STORE = 'new';
     .line { display: flex; gap: 10px; align-items: flex-end; margin-bottom: var(--hy-2); flex-wrap: wrap; } .item { flex: 1 1 200px; } .qty { flex: 0 1 150px; }
     .fixed { padding: 10px 0; font-weight: 700; }
     .warn { margin: var(--hy-3) 0 0; padding: 10px var(--hy-3); border-radius: var(--hy-r-s); background: var(--hy-wait-soft); color: var(--hy-wait); }
+    .place { display: flex; gap: var(--hy-2); margin: var(--hy-3) 0 0; font-weight: 600; } .place-ask { margin-top: var(--hy-3); }
     .becomes { margin: var(--hy-4) 0; color: var(--hy-ink-2); }
     .actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: var(--hy-3); }
     @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
@@ -210,6 +220,12 @@ export class FieldDecisionComponent {
   /** T316: a delivery above the order is written; the label of the button says it was counted. */
   protected readonly above = computed(() => this.form() === 'RECEPTION' ? aboveOrder(this.lines()) : '');
   /** A small excess; the control of the company says the large one. */
+  /** T360: what of this stretch is already counted for the article chosen; the metres that are left. */
+  protected readonly where = signal<StretchBody | null | undefined>(null);
+  protected readonly held = computed(() => this.options()?.place?.held.find(h => h.articleKey === this.article()) ?? null);
+  protected readonly left = computed(() => Math.round(((this.options()?.place?.metres ?? 0) - (this.held()?.metres ?? 0)) * 100) / 100);
+  protected readonly why = computed(() => this.body() ? 'Écrivez le motif demandé, ou réglez ce qui bloque.' : this.held() && this.left() < 1 ? 'Ces mètres sont déjà comptés : refusez la saisie.'
+    : this.where() === undefined ? 'Dites où : la fin doit être plus loin que le début.' : 'Complétez les champs marqués *.');
   over = computed(() => this.points().some(p => p.code === 'SITE_OVER') ? null : overMarket(this.chosen(), this.quantity()));
   differs = computed(() => this.entry().amount != null && !!this.amount() && this.amount() !== this.entry().amount);
 
@@ -229,7 +245,8 @@ export class FieldDecisionComponent {
         return this.isInvoice() ? null : {};
       default:
         if (this.article() == null || !this.quantity() || !(this.chosen()?.unit || this.uom().trim()) || (this.teams().length && this.team() == null)) return null;
-        return { work: { articleKey: this.article() || null, quantity: this.quantity()!, uom: this.uom().trim() || null, contractId: this.team() || null } };
+        if (this.where() === undefined || (this.held() && this.left() < 1)) return null;
+        return { work: { articleKey: this.article() || null, quantity: this.quantity()!, uom: this.uom().trim() || null, contractId: this.team() || null, ...(this.where() ? { stretch: this.where()! } : {}) } };
     }
   });
 
@@ -252,6 +269,7 @@ export class FieldDecisionComponent {
       next: found => {
         const o = { ...found, locations: found.locations.map(l => ({ ...l, id: l.id ?? NEW_STORE })) };
         this.options.set(o);
+        this.where.set(null);
         this.party.set(o.suggestedPartyId);
         // The only order still open for the supplier written on the paper is proposed; the person sees it and can change it.
         const open = o.suggestedPartyId ? o.orders.filter(x => x.partyId === o.suggestedPartyId && x.lines.some(l => l.left > 0)) : [];
@@ -262,7 +280,8 @@ export class FieldDecisionComponent {
         this.date.set(localDay(new Date(e.capturedAt)));
         this.quantity.set(e.quantity);
         this.uom.set(e.uom ?? '');
-        this.setArticle(o.articles.length ? o.articles.find(a => a.key === e.askedArticleKey)?.key ?? null : '');
+        const kept = o.corrected, said = kept && !kept.articleKey && !e.askedArticleKey ? '' : o.articles.find(a => a.key === (e.askedArticleKey ?? kept?.articleKey))?.key;
+        this.setArticle(o.articles.length ? said ?? null : '');
       },
       error: () => this.failed.set(true),
     });
@@ -275,7 +294,9 @@ export class FieldDecisionComponent {
 
   setArticle(key: string | null): void {
     this.article.set(key);
-    this.team.set(null);
+    this.quantity.set(newPart(this.entry().quantity, this.options()?.place?.metres ?? 0, this.held()?.metres ?? 0));
+    const kept = this.options()?.corrected;                                     // T365: the same work, so the same team, as long as it is offered
+    this.team.set(kept && (kept.articleKey ?? '') === key ? this.teams().find(t => t.id === (kept.contractId ?? ''))?.id ?? null : null);
   }
 
   setItem(i: number, itemId: string): void {

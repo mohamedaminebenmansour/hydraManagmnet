@@ -37,6 +37,7 @@ import java.util.UUID;
  *   GET    /api/subcontracts/{id}/statement.pdf       « Relevé du sous-traitant »
  *   POST   /api/subcontracts/{id}/attachments/preview?end= figures of an attachement before saving
  *   POST   /api/subcontracts/{id}/attachments         new attachement (draft)
+ *   GET    /api/subcontracts/attachments/{aid}/paper.pdf   the attachement with its metres, to sign
  *   PUT    /api/subcontracts/attachments/{aid}        change a draft
  *   POST   /api/subcontracts/attachments/{aid}/validate
  *   DELETE /api/subcontracts/attachments/{aid}?version= abandon a draft
@@ -60,12 +61,14 @@ public class SubcontractController {
     private final ContractDetail detail;
     private final ContractService contracts;
     private final AttachmentService attachments;
+    private final AttachmentPaper paper;
     private final ChargeService charges;
     private final AmendmentService amendments;
     private final OpeningService openings;
 
     public SubcontractController(SubcontractAccess access, AccountQuery accounts, ContractDetail detail, ContractService contracts,
-                                 AttachmentService attachments, ChargeService charges, AmendmentService amendments, OpeningService openings) {
+                                 AttachmentService attachments, ChargeService charges, AmendmentService amendments, OpeningService openings, AttachmentPaper paper) {
+        this.paper = paper;
         this.openings = openings;
         this.amendments = amendments;
         this.access = access;
@@ -193,6 +196,14 @@ public class SubcontractController {
     @PreAuthorize(WRITE)
     public Created open(@PathVariable UUID id, @RequestBody AttachmentService.AttachmentRequest body, Authentication auth) {
         return new Created(attachments.open(access.me(auth), id, body));
+    }
+
+    /** T366: the attachement with its metres, to sign. */
+    @GetMapping("/attachments/{aid}/paper.pdf")
+    @PreAuthorize(READ)
+    public ResponseEntity<byte[]> paper(@PathVariable UUID aid, Authentication auth) {
+        var me = access.me(auth);
+        return file(paper.pdf(me, aid), MediaType.APPLICATION_PDF, paper.fileName(me, aid));
     }
 
     @PutMapping("/attachments/{aid}")

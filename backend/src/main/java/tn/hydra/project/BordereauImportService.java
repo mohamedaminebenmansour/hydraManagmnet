@@ -469,7 +469,7 @@ public class BordereauImportService {
     /**
      * Store the Excel file through the normal document upload: the first import of
      * the chantier creates the document "Bordereau des prix", later imports add a
-     * revision to it. Permission errors (folder ACL / upload right) keep their own
+     * revision to it. T362: who may import may file it, the folder is not asked. Validation errors keep their own
      * message; any other failure cancels the import with FILE_NOT_SAVED_MESSAGE.
      * If the import rolls back later, the stored object is deleted.
      */
@@ -487,8 +487,8 @@ public class BordereauImportService {
                     .stream().findFirst().orElse(null);
             if (documentId == null) {
                 // ETUDE: doc_type has a DB check constraint; a new BORDEREAU value would need one more migration.
-                DocumentResponse doc = documents.upload(auth, folderId, BORDEREAU_DOCUMENT_TITLE, DocType.ETUDE,
-                        null, null, null, "Bordereau des prix importé depuis Excel.", file);
+                DocumentResponse doc = documents.fileForImport(auth, folderId, BORDEREAU_DOCUMENT_TITLE, DocType.ETUDE,
+                        "Bordereau des prix importé depuis Excel.", file);
                 // Flush rule: document / revision are written through JPA, which may keep them in
                 // the session until flush. JdbcTemplate reads (storage_key lookup) and the
                 // bordereau_version insert referencing the document go straight to the database
@@ -496,8 +496,8 @@ public class BordereauImportService {
                 entityManager.flush();
                 source = new SourceFile(doc.id(), doc.currentRev());
             } else {
-                RevisionResponse rev = revisions.uploadNewRevision(auth, documentId, file,
-                        "Import du bordereau — version " + versionNo, null);
+                RevisionResponse rev = revisions.fileForImport(auth, documentId, file,
+                        "Import du bordereau — version " + versionNo);
                 entityManager.flush(); // same flush rule as above (documents.save does not flush)
                 source = new SourceFile(documentId, rev.revLabel());
             }

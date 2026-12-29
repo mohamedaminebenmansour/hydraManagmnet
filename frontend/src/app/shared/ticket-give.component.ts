@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, effect, inject, input, model, output, signal, untracked } from '@angular/core';
 import { MessageService } from 'primeng/api';
+import { Observable } from 'rxjs';
 import { TicketService, TicketTaker } from '@app/core/services/ticket.service';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
@@ -41,6 +42,8 @@ export class TicketGiveComponent {
   private readonly msgs = inject(MessageService);
 
   readonly ticket = input.required<string>();
+  /** T363: true from the problems of a chantier, where who checks the chantier may give too. */
+  readonly place = input(false);
   /** Who has it now. */
   readonly now = input<string | null | undefined>(null);
   readonly open = model(false);
@@ -55,13 +58,14 @@ export class TicketGiveComponent {
   protected load(): void {
     this.people.set(null);
     this.problem.set('');
-    this.api.people(this.ticket()).subscribe({ next: p => this.people.set(p), error: e => this.problem.set(e?.error?.message ?? 'Lecture impossible. Réessayez.') });
+    (this.place() ? this.api.problemPeople(this.ticket()) : this.api.people(this.ticket())).subscribe({ next: p => this.people.set(p), error: e => this.problem.set(e?.error?.message ?? 'Lecture impossible. Réessayez.') });
   }
 
   protected give(p: TicketTaker): void {
     if (this.sending()) { return; }
     this.sending.set(p.id);
-    this.api.give(this.ticket(), p.id).subscribe({
+    const sent: Observable<unknown> = this.place() ? this.api.giveProblem(this.ticket(), p.id) : this.api.give(this.ticket(), p.id);
+    sent.subscribe({
       next: () => { this.sending.set(''); this.open.set(false); this.msgs.add({ severity: 'success', summary: `Confié à ${p.name}` }); this.given.emit(); },
       error: e => { this.sending.set(''); this.problem.set(e?.error?.message ?? 'Non enregistré. Réessayez.'); },
     });

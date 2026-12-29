@@ -27,7 +27,8 @@ A finance person who sees only some chantiers reads the company figures **of tho
   the month before (capped at its last day). A part of a month next to a whole month would always look smaller.
 - **TB4 — Encaissé** = entries of the chantier whose kind is `REAL` (money that stays: the client, a sale). **Payé** = exits of kind `REAL` (expenses).
   **Avancé** = exits − entries of the money that must come back (every kind other than `REAL` and `INTERNAL`: advance, loan, caution…, the « BACK » group of
-  `money_flow`). Transfers and internal money are none of the three.
+  `money_flow`). Transfers and internal money are none of the three. For one chantier, a subcontractor who has a contract there counts for the figure of his
+  contract, because his works repay his advance (AV8 of `../subcontract/avance-reprise.md`, T365).
   Reversed operations cancel themselves (the view gives them with the opposite sign).
 - **TB5 — Encaissé − payé, never « bénéfice ».** Engagé and Coût are **HT**, Encaissé and Payé are **TTC**: the page never subtracts one from the other and says it.
   The margin compares HT with HT only (TB11).

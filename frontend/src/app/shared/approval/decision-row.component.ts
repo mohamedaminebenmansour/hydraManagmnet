@@ -25,6 +25,7 @@ import { ACT, NEED_REASONS, REASONS, fileLink, nameOf, rulesOf, sinceText } from
     <div class="text">
       <p class="top"><strong>{{ name() }}</strong> <strong class="sum">{{ amount() }}</strong></p>
       <p class="soft">{{ detail() }}</p>
+      @if (d.work) { <p class="soft">{{ d.work }}</p> }
       @if (d.note) { <p>{{ d.note }}</p> }
       <p class="rules">
         @if (d.late) { <hydra-status tone="bad" label="En retard" /> }

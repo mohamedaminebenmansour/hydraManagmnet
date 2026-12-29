@@ -12,6 +12,7 @@
 | AD5 | The gérant always opens everything. A folder where nobody is left is for the gérant alone, it does not open again to the roles of its main folder |
 | AD6 | A role that does not see the prices elsewhere can be ticked on the folder of the prices: the screen says that it will read them there |
 | AD7 | The bordereau page names the Excel file only to who may open its folder |
+| AD11 | (T362) A file made by a job goes in its folder with the right of the job: who may import the bordereau files it, who writes an invoice joins its paper. The folder itself does not open to them |
 | AD9 | (D352, V199) The sub-folders match the work: the chef de chantier sees and downloads « Plans » and « Fiches techniques », the magasinier sees, adds to and downloads « Bons de livraison » (`FolderDefaults.ALSO`). Only while the sub-folder follows its main folder: a choice of the company or of a chantier wins, as in AD1 |
 | AD10 | (D352) A new company has AD9 at once (`organization.folder_edition` = 2). A company already there keeps its rights until its gérant accepts: a line on his home page, then « Accepter » or « Garder mes accès » in the tab « Dossiers ». Nobody else can answer. « Garder » is not asked again and can be changed later |
 | AD8 | The dialog of a chantier sends only what was changed, so the other rules keep following the company |

@@ -7,6 +7,7 @@ import { MessageService } from 'primeng/api';
 import { VoucherCardComponent } from '@app/features/cash/voucher/voucher-card.component';
 import { PaymentWithholdingComponent } from '@app/features/cash/withholding/payment-withholding.component';
 import { PaymentRibComponent } from '@app/features/cash/rib/payment-rib.component';
+import { PaidWorkComponent } from '@app/shared/proof/paid-work.component';
 import { PageComponent } from '@app/shared/ui/page.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { StatusComponent } from '@app/shared/ui/status.component';
@@ -43,7 +44,7 @@ import {
     selector: 'app-approval-desk',
     imports: [
         FormsModule, RouterLink,
-        DialogModule, TextareaModule, PaymentRibComponent, PaymentWithholdingComponent, VoucherCardComponent,
+        DialogModule, TextareaModule, PaymentRibComponent, PaymentWithholdingComponent, PaidWorkComponent, VoucherCardComponent,
         PageComponent, ButtonComponent, StatusComponent, LoadingComponent, EmptyComponent,
     ],
     styleUrl: './approval-desk.component.scss',
@@ -72,6 +73,7 @@ import {
           </div>
         </header>
 
+        @if (d.movementId && d.partyType === 'SUB') { <app-paid-work [movementId]="d.movementId" /> }
         @if (d.movementId) { <app-payment-withholding [movementId]="d.movementId" /> }
         @if (d.movementId) { <app-voucher-card [movementId]="d.movementId" /> }
         @if (d.movementId) { <app-payment-rib [movementId]="d.movementId" /> }

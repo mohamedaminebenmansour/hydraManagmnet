@@ -70,7 +70,7 @@ class SubcontractorDue {
 
     /** T167, AV7: said before it leaves. More than the work that is left can never be repaid by his situations: said first, and in red. */
     static Line advance(Account.Lines account, BigDecimal amount) {
-        BigDecimal open = account.left().signum() < 0 ? account.left().negate() : account.advanceOpen(), after = open.add(amount);
+        BigDecimal open = account.left().signum() < 0 ? account.advancePaid() : account.advanceOpen(), after = open.add(amount);
         BigDecimal rest = account.contractAmount().subtract(account.worksTtc()).max(BigDecimal.ZERO);
         if (after.compareTo(rest) > 0) {
             return new Line("DANGER", "money", "Avance trop grande : il aurait " + tnd(after) + " TND d'avance, et il ne reste que " + tnd(rest)

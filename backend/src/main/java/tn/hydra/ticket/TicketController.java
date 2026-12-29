@@ -186,6 +186,14 @@ public class TicketController {
         return voices.with(auth, id, photoService.listPhotos(auth, id));
     }
 
+    /** T363: seen by who reads the ticket. */
+    @GetMapping("/{id}/photos/{attachmentId}")
+    @PreAuthorize("hasAuthority('PERM_TICKET_READ')")
+    public ResponseEntity<org.springframework.core.io.Resource> photo(@PathVariable UUID id, @PathVariable UUID attachmentId, Authentication auth) {
+        tn.hydra.document.service.DownloadFile f = photoService.read(auth, id, attachmentId);
+        return ResponseEntity.ok().contentType(MediaType.parseMediaType(f.contentType())).cacheControl(org.springframework.http.CacheControl.noStore()).header("Content-Disposition", "inline").body(f.resource());
+    }
+
     /** T276: the voice left on the map. */
     @GetMapping("/{id}/voice")
     @PreAuthorize("hasAuthority('PERM_TICKET_READ')")

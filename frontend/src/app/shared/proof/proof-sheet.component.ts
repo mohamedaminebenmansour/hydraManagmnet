@@ -17,8 +17,8 @@ const FIRST = 5;
     @if (sheet(); as s) {
       <section aria-label="Preuves du chantier">
         <h3>Preuves du chantier</h3>
+        @if (s.state === 'NOT_YET') { <p class="note"><hydra-icon name="info" /> Brouillon : @if (s.lines.length) { voici ce que ce papier prouverait aujourd'hui. La liste se fixe à la validation. } @else { la liste des preuves se fixe à la validation. }</p> }
         @switch (s.state) {
-          @case ('NOT_YET') { <p class="note"><hydra-icon name="info" /> Brouillon : la liste des preuves se fixe à la validation.</p> }
           @case ('BEFORE') { <p class="note"><hydra-icon name="info" /> Ce papier a été validé avant que HYDRA garde les preuves : il n'a pas de liste.</p> }
           @case ('OPENING') { <p class="note"><hydra-icon name="info" /> Situation de départ : le travail d'avant HYDRA n'a pas de preuve ici.</p> }
           @default {

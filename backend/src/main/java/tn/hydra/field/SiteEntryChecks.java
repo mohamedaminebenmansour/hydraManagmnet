@@ -30,8 +30,10 @@ public class SiteEntryChecks {
     private final ControlRules rules;
     private final UsualAmounts usual;
     private final PaperNumber numbers;
+    private final WorkStretches stretches;
 
-    SiteEntryChecks(JdbcTemplate jdbc, ControlGate gate, ControlRules rules, UsualAmounts usual, PaperNumber numbers) {
+    SiteEntryChecks(JdbcTemplate jdbc, ControlGate gate, ControlRules rules, UsualAmounts usual, PaperNumber numbers, WorkStretches stretches) {
+        this.stretches = stretches;
         this.numbers = numbers;
         this.usual = usual;
         this.jdbc = jdbc;
@@ -69,6 +71,8 @@ public class SiteEntryChecks {
         if (a == null) return out;
         if (a.work() != null && a.work().quantity() != null && a.work().quantity().signum() > 0 && a.work().articleKey() != null && !a.work().articleKey().isBlank()) {
             over(me, entry, a.work(), out);
+            out.addAll(stretches.unplaced(me, entry, a.work()));
+            out.addAll(stretches.strange(me, entry, a.work()));
             twice(me, entry, "x.kind = 'WORK' and coalesce(x.article_key, x.asked_article_id::text) = ? and coalesce(x.done_quantity, x.quantity) = ?",
                     "la même quantité du même article", a.work().articleKey().trim(), a.work().quantity(), out);
         }

@@ -11,6 +11,8 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { moneyText } from '@app/shared/ui/money.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
+import { AttachmentPrintComponent } from '@app/shared/proof/attachment-print.component';
+import { ProofSheetComponent } from '@app/shared/proof/proof-sheet.component';
 import { proofText } from '@app/shared/proof/proof.api';
 import { Attachment, Detail, Preview, Qty, SubcontractApi } from './subcontract.api';
 import { qtyText, readNumber, typedQty } from './subcontract-words';
@@ -21,7 +23,7 @@ import { qtyText, readNumber, typedQty } from './subcontract-words';
  */
 @Component({
   selector: 'app-attachment-form',
-  imports: [ButtonComponent, ControlPointsComponent, DateInputComponent, FieldComponent, IconComponent, PanelComponent],
+  imports: [AttachmentPrintComponent, ButtonComponent, ControlPointsComponent, DateInputComponent, FieldComponent, IconComponent, PanelComponent, ProofSheetComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-panel [title]="title()" [(open)]="open" [dirty]="dirty()">
@@ -61,6 +63,7 @@ import { qtyText, readNumber, typedQty } from './subcontract-words';
         @for (w of preview()?.warnings ?? []; track $index) { <p class="warn"><hydra-icon name="late" /> {{ w }}</p> }
         @if (tried()) { @for (e of preview()?.errors ?? []; track $index) { <p class="bad" role="alert"><hydra-icon name="refused" /> {{ e }}</p> } }
         @if (canValidate() && points().length) { <hydra-control-points title="Contrôles avant de valider" [points]="points()" [(reason)]="reason" /> }
+        @if (draft(); as d) { <app-attachment-print [attachment]="d.id" /> <app-proof-sheet kind="ATTACHMENT" [paper]="d.id" [mark]="open()" /> }
         <hydra-field label="Note" for="at-note" [optional]="true" help="Où le métré a été pris, par qui.">
           <textarea #n id="at-note" class="hy-input" rows="2" maxlength="1000" [value]="note()" (input)="note.set(n.value); dirty.set(true)"></textarea>
         </hydra-field>

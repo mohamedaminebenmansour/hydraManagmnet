@@ -128,6 +128,15 @@ public class AttachmentService {
         return new Preview(out, periodAmount, afterAmount, ControlGate.withoutSaid(warnings, points, Control.SUB_OVER), errors, points, PaperProofs.changes(PaperProofs.Side.SUB, behind));
     }
 
+    /** T366: the entries that this draft would hold, for its paper and its proofs. */
+    @Transactional(readOnly = true)
+    public List<PaperProofs.Item> next(AppUser me, UUID id) {
+        List<LocalDate> end = jdbc.queryForList("select period_end from sub_attachment where id = ? and org_id = ? and status = 'DRAFT' and not opening and archived_at is null", LocalDate.class, id, me.getOrgId());
+        if (end.isEmpty()) return List.of();
+        Header h = access.headerOf(me, "sub_attachment", id, SubcontractAccess.READ);
+        return papers.next(me, owner(h), wanted(query.lines(me, h.id())), end.getFirst());
+    }
+
     private static PaperProofs.Owner owner(Header h) { return new PaperProofs.Owner(PaperProofs.Side.SUB, h.id(), h.projectId()); }
 
     /** QT3: a line alone on its article, in the same unit; two lines on one article cannot be told apart. */

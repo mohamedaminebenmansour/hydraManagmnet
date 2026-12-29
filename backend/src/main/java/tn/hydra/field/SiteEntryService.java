@@ -70,8 +70,13 @@ public class SiteEntryService {
         }
     }
 
-    /** articleKey null = work outside the bordereau. contractId null = our own team (T114). */
-    public record Work(String articleKey, BigDecimal quantity, String uom, UUID contractId) {
+    /** articleKey null = work outside the bordereau. contractId null = our own team (T114). stretch: where, said by the person who checks when the entry does not say it (T360). */
+    public record Work(String articleKey, BigDecimal quantity, String uom, UUID contractId, WorkStretches.Stretch stretch) {
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public Work {}
+
+        public Work(String articleKey, BigDecimal quantity, String uom, UUID contractId) { this(articleKey, quantity, uom, contractId, null); }
+
         public Work(String articleKey, BigDecimal quantity, String uom) { this(articleKey, quantity, uom, null); }
     }
 
@@ -94,12 +99,14 @@ public class SiteEntryService {
     private final AnswerVoice voices;
     private final PaperBecomes papers;
     private final SitePlaces stores;
+    private final WorkStretches stretches;
 
     @PersistenceContext
     private EntityManager em;
 
     public SiteEntryService(JdbcTemplate jdbc, SiteEntryQuery query, SiteEntryIntake intake, BonLivraisonService receipts, PaymentFacade payments, EntryPapers follow,
-                            EventLogService audit, SiteEntryChecks checks, AnswerVoice voices, PaperBecomes papers, SitePlaces stores) {
+                            EventLogService audit, SiteEntryChecks checks, AnswerVoice voices, PaperBecomes papers, SitePlaces stores, WorkStretches stretches) {
+        this.stretches = stretches;
         this.stores = stores;
         this.papers = papers;
         this.voices = voices;
@@ -232,6 +239,7 @@ public class SiteEntryService {
                 .noneMatch(c -> c.id().equals(w.contractId()) && c.articles().contains(key))) {
             throw new BadRequestException("CONTRACT_UNKNOWN", "Ce sous-traitant n'a pas cet article dans son contrat sur ce chantier.");
         }
+        stretches.count(me, e.projectId(), e.id(), w, w.stretch());
         jdbc.update("""
                 update site_entry set status = 'ACCEPTED', decided_by = ?, decided_at = now(), done_quantity = ?, done_uom = ?,
                        article_key = ?, lot = ?, article_label = ?, contract_id = ? where id = ?

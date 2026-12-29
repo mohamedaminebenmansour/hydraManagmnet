@@ -1,3 +1,4 @@
+import { StretchBody, StretchLine } from '@app/shared/forms/stretch-words';
 /** V1.8 (D148) — field entries: types of /api/field-entries, French labels and the rules of the decision form. */
 import { StatusLook } from '@app/shared/list/grid.component';
 
@@ -83,6 +84,11 @@ export interface EntryOptions {
   contracts?: { id: string; label: string; articles: string[] }[];
   /** T148: the invoices or the deliveries already typed, which this paper may prove. */
   joins?: Choice[];
+  /** T360: where this work is and what is already counted there; else the lines to say it. */
+  place?: { words: string; metres: number; held: { articleKey: string; metres: number; by: string }[] } | null;
+  lines?: StretchLine[];
+  /** T365: what was decided on the quantity that this one corrects. No article: outside the bordereau; no contract: our own team. */
+  corrected?: { articleKey: string | null; contractId: string | null } | null;
 }
 
 /** T148: who handed in the paper of an invoice. */
@@ -111,7 +117,7 @@ export interface AcceptBody {
     lines: { bcLineId: string | null; itemId: string; quantity: number; uom: string | null }[]; above?: boolean };
   cash?: { potId: string; amount: number; date: string; partyId: string | null; nature: string; differenceReason: string | null;
     withholding?: { none: boolean } };
-  work?: { articleKey: string | null; quantity: number; uom: string | null; contractId?: string | null };
+  work?: { articleKey: string | null; quantity: number; uom: string | null; contractId?: string | null; stretch?: StretchBody };
   /** Asked by a check of the company. */
   reason?: string | null;
 }

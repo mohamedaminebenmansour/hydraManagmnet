@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { ChoiceComponent } from '@app/shared/forms/choice.component';
 import { ControlPointsComponent } from '@app/shared/control-points.component';
 import { DateInputComponent } from '@app/shared/forms/date-input.component';
+import { StretchComponent } from '@app/shared/forms/stretch.component';
 import { FieldComponent } from '@app/shared/forms/field.component';
 import { FileInputComponent } from '@app/shared/forms/file-input.component';
 import { PaperComponent } from '@app/shared/forms/paper.component';
@@ -37,7 +38,7 @@ import { ArabicComponent } from '@app/shared/ui/arabic.component';
  */
 @Component({
   selector: 'app-modeles',
-  imports: [ArabicComponent, AlertComponent, BarComponent, LoadingComponent, PeekComponent, PhotosComponent, ButtonComponent, ChoiceComponent, ControlPointsComponent, DateInputComponent, EmptyComponent, ErrorComponent, FieldComponent, FileInputComponent, PaperComponent, IconComponent, ListRowComponent,
+  imports: [ArabicComponent, AlertComponent, BarComponent, LoadingComponent, PeekComponent, PhotosComponent, ButtonComponent, ChoiceComponent, ControlPointsComponent, DateInputComponent, EmptyComponent, ErrorComponent, FieldComponent, StretchComponent, FileInputComponent, PaperComponent, IconComponent, ListRowComponent,
     MoneyComponent, MoneyInputComponent, NextComponent, NumberInputComponent, PageComponent, PanelComponent, PickComponent, StatusComponent, TabGroupsComponent, TabsComponent, TreeGridComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -117,6 +118,7 @@ import { ArabicComponent } from '@app/shared/ui/arabic.component';
         <hydra-field label="Date" for="m-e"><hydra-date-input inputId="m-e" quick="past" value="2026-02-03" /></hydra-field>
         <hydra-field label="Échéance" for="m-g"><hydra-date-input inputId="m-g" quick="due" /></hydra-field>
         <hydra-field label="Désignation" for="m-d" [optional]="true" help="Ce qui sera écrit sur le bon."><input id="m-d" class="hy-input" /></hydra-field>
+        <hydra-stretch inputId="m-w" [lines]="places" />
         <hydra-field label="Justificatif" for="m-f" [optional]="true"><hydra-file-input inputId="m-f" /></hydra-field>
         <hydra-paper inputId="m-paper" [canWrite]="true" />
         <hydra-photos hint="facultatives" />
@@ -155,6 +157,7 @@ import { ArabicComponent } from '@app/shared/ui/arabic.component';
   `,
 })
 export class ModelesComponent {
+  protected readonly places = [{ id: 'l1', name: 'T1', steps: ['Tranchée', 'Pose'], points: [{ label: 'P1', pk: 0 }, { label: 'P2', pk: 100 }], seen: [{ lineId: 'l1', step: 'Pose', fromPk: 0, toPk: 60 }] }];
   protected readonly tree: TreeRow[] = [
     { key: 'a', level: 1, kind: 'node', label: 'Sorties', amount: 1000, proven: 80, count: 4, todo: 1, open: true },
     { key: 'b', level: 2, kind: 'node', label: 'PRJ-A', amount: 996, share: 99.6, proven: 80, count: 3, todo: 1, open: true },

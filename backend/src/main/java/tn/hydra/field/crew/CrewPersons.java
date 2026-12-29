@@ -22,9 +22,10 @@ import java.util.function.Function;
 public class CrewPersons {
 
     /** days: 1, 0.5, or 0 = absent. */
-    public record Mark(LocalDate day, BigDecimal days, BigDecimal hours) {}
+    /** came: there, and no work that day (rain, breakdown, waiting): not a day worked, not an absence (PT-4b). */
+    public record Mark(LocalDate day, BigDecimal days, BigDecimal hours, boolean came) {}
 
-    public record Person(UUID id, String name, String trade, List<Mark> marks, BigDecimal days, long halves, long absences, BigDecimal hours) {}
+    public record Person(UUID id, String name, String trade, List<Mark> marks, BigDecimal days, long halves, long absences, BigDecimal hours, long came) {}
 
     /** on: the company uses names. The sums are those of every person found, not of the page. */
     public record Page(boolean on, List<Person> items, long total, int page, int size, BigDecimal days, long absences, BigDecimal hours) {}
@@ -55,23 +56,23 @@ public class CrewPersons {
         record Key(UUID id, String name, String trade) {}
         Map<Key, List<Mark>> found = new LinkedHashMap<>();
         jdbc.query("""
-                select w.id, coalesce(n.name, ?), r.name, d.day, sum(case x.mark when 'PRESENT' then 1 when 'HALF' then 0.5 else 0 end), sum(x.hours)
+                select w.id, coalesce(n.name, ?), r.name, d.day, sum(case when x.hours = 0 then 0 when x.mark = 'PRESENT' then 1 when x.mark = 'HALF' then 0.5 else 0 end), sum(x.hours), bool_or(x.mark <> 'ABSENT') and sum(x.hours) = 0
                   from site_day_worker x join site_day d on d.id = x.day_id join site_worker w on w.id = x.worker_id join site_resource r on r.id = w.resource_id left join site_worker_name n on n.worker_id = w.id
                  where x.org_id = ? and d.project_id = ? and d.day >= ? and d.day < ? group by w.id, n.name, r.name, d.day order by lower(n.name) nulls last, w.id, d.day
                 """, rs -> {
-            found.computeIfAbsent(new Key(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3)), k -> new ArrayList<>()).add(new Mark(rs.getObject(4, LocalDate.class), rs.getBigDecimal(5), rs.getBigDecimal(6)));
+            found.computeIfAbsent(new Key(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3)), k -> new ArrayList<>()).add(new Mark(rs.getObject(4, LocalDate.class), rs.getBigDecimal(5), rs.getBigDecimal(6), rs.getBoolean(7)));
         }, CrewNames.GONE, me.getOrgId(), site, Date.valueOf(month), Date.valueOf(month.plusMonths(1)));
         String asked = q == null ? "" : q.trim().toLowerCase(Locale.ROOT);
         return found.entrySet().stream().filter(e -> (e.getKey().name() + " " + e.getKey().trade()).toLowerCase(Locale.ROOT).contains(asked)).map(e -> person(e.getKey().id(), e.getKey().name(), e.getKey().trade(), e.getValue())).toList();
     }
 
     private static Person person(UUID id, String name, String trade, List<Mark> marks) {
-        return new Person(id, name, trade, marks, sum(marks, Mark::days), marks.stream().filter(m -> m.days().compareTo(HALF) == 0).count(), marks.stream().filter(m -> m.days().signum() == 0).count(), sum(marks, Mark::hours));
+        return new Person(id, name, trade, marks, sum(marks, Mark::days), marks.stream().filter(m -> m.days().compareTo(HALF) == 0).count(), marks.stream().filter(m -> m.days().signum() == 0 && !m.came()).count(), sum(marks, Mark::hours), marks.stream().filter(Mark::came).count());
     }
 
     private static <T> BigDecimal sum(List<T> all, Function<T, BigDecimal> of) { return all.stream().map(of).reduce(BigDecimal.ZERO, BigDecimal::add); }
 
-    /** One column per day: 1, 0,5 or A (absent), as in the notebook, and a place to sign. */
+    /** One column per day: 1, 0,5, 0 (came, no work) or A (absent), as in the notebook, and a place to sign. */
     public byte[] export(AppUser me, UUID projectId, LocalDate month, String q) {
         List<Person> all = all(me, projectId, month, q);
         int days = month.lengthOfMonth(), size = days + 7;
@@ -86,7 +87,7 @@ public class CrewPersons {
             Object[] line = new Object[size];
             line[0] = p.name();
             line[1] = p.trade();
-            p.marks().forEach(m -> line[m.day().getDayOfMonth() + 1] = m.days().signum() == 0 ? "A" : m.days());
+            p.marks().forEach(m -> line[m.day().getDayOfMonth() + 1] = m.days().signum() == 0 && !m.came() ? "A" : m.days());
             line[days + 2] = p.days();
             line[days + 3] = p.halves();
             line[days + 4] = p.absences();

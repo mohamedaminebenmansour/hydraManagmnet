@@ -14,11 +14,14 @@ export interface ProofLine { label: string; unit: string; quantity: number; prov
 export interface ProofSheet { state: 'FIXED' | 'NOT_YET' | 'BEFORE' | 'OPENING'; lines: ProofLine[]; changed: number; more: number }
 /** The paper that holds an entry. before: it holds the entry that this one corrects. */
 export interface HeldBy { kind: ProofPaper; id: string; number: number; party: string | null; before: boolean }
+/** T366 (docs/modules/subcontract/attachement-papier.md AP5): an attachement that a payment pays. after: the cumul of the line on this paper. */
+export interface PaidPaper { id: string; number: number; end: string; contractId: string; reference: string; lines: { designation: string; unit: string; quantity: number; after: number }[] }
 
 @Injectable({ providedIn: 'root' })
 export class ProofApi {
   private readonly http = inject(HttpClient);
   sheet(kind: ProofPaper, id: string): Observable<ProofSheet> { return this.http.get<ProofSheet>(`/api/dossiers/${kind}/${id}/proofs`); }
+  paid(movement: string): Observable<PaidPaper[]> { return this.http.get<PaidPaper[]>(`/api/cash/movements/${movement}/work`); }
   heldBy(entry: string): Observable<HeldBy[]> { return this.http.get<HeldBy[]>(`/api/field-entries/${entry}/papers`); }
 }
 

@@ -21,7 +21,7 @@ import java.util.UUID;
 @Service
 public class TicketPlaces {
 
-    public record Spot(UUID ticketId, String title, String type, String status, boolean open, String forWhom, Instant at, BigDecimal lat, BigDecimal lng, String kind, Voice voice) {}
+    public record Spot(UUID ticketId, String title, String type, String status, boolean open, String forWhom, Instant at, BigDecimal lat, BigDecimal lng, String kind, Voice voice, String photo) {}
 
     /** T276: the office spoke. erased: the delay of the company deleted the sound. heard: who played it, the first one first, never the person who spoke. */
     public record Voice(boolean erased, List<String> heard) {}
@@ -48,12 +48,13 @@ public class TicketPlaces {
         String seen = tickets.readVisibilityFragment(me, args);
         return jdbc.query("""
                 select t.id, t.title, t.type, t.status, coalesce(a.full_name, a.email), t.created_at, coalesce(s.lat, x.lat), coalesce(s.lng, x.lng), q.kind, v.id is not null, v.erased_at is not null,
-                       (select array_agg(coalesce(u.full_name, u.email) order by h.heard_at) from ticket_heard h join app_user u on u.id = h.user_id where h.ticket_id = t.id and h.user_id <> t.created_by)
+                       (select array_agg(coalesce(u.full_name, u.email) order by h.heard_at) from ticket_heard h join app_user u on u.id = h.user_id where h.ticket_id = t.id and h.user_id <> t.created_by), """ + TicketPhotoService.FIRST + """
+
                   from ticket t left join ticket_spot s on s.ticket_id = t.id left join plc_problem q on q.ticket_id = t.id left join site_problem x on x.ticket_id = t.id and not x.position_mocked left join app_user a on a.id = t.assigned_to left join answer_voice v on v.id = t.id
                  where t.org_id = ? and t.project_id = ? and coalesce(s.lat, x.lat) is not null and (t.status not in ('RESOLVED', 'CLOSED', 'CANCELLED') or t.created_at > now() - interval '30 days')
                 """ + (seen == null ? "" : seen) + " order by t.created_at desc limit 200", (rs, i) -> new Spot(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4),
                 !List.of("RESOLVED", "CLOSED", "CANCELLED").contains(rs.getString(4)), rs.getString(5), rs.getTimestamp(6).toInstant(), rs.getBigDecimal(7), rs.getBigDecimal(8), rs.getString(9),
-                rs.getBoolean(10) ? new Voice(rs.getBoolean(11), rs.getArray(12) == null ? List.of() : List.of((String[]) rs.getArray(12).getArray())) : null), args.toArray());
+                rs.getBoolean(10) ? new Voice(rs.getBoolean(11), rs.getArray(12) == null ? List.of() : List.of((String[]) rs.getArray(12).getArray())) : null, TicketPhotoService.url(rs.getObject(1, UUID.class), rs.getObject(13, UUID.class))), args.toArray());
     }
 
     @Transactional

@@ -106,7 +106,7 @@ public class CrewMonth {
                     .add(new Cell(rs.getObject(3, LocalDate.class), rs.getBigDecimal(4), rs.getBigDecimal(5), rs.getBigDecimal(6)));
         }, org, project, Date.valueOf(month), Date.valueOf(month.plusMonths(1)));
         Map<String, BigDecimal> halves = new HashMap<>();   // PT-14: somebody named who came half a day is half a day here too
-        jdbc.query("select r.name, count(*) * 0.5 from site_day_worker x join site_day d on d.id = x.day_id join site_resource r on r.id = x.resource_id where x.org_id = ? and d.project_id = ? and d.day >= ? and d.day < ? and x.mark = 'HALF' group by r.name",
+        jdbc.query("select r.name, count(*) * 0.5 from site_day_worker x join site_day d on d.id = x.day_id join site_resource r on r.id = x.resource_id where x.org_id = ? and d.project_id = ? and d.day >= ? and d.day < ? and x.mark = 'HALF' and x.hours > 0 group by r.name",
                 rs -> { halves.put(rs.getString(1), rs.getBigDecimal(2)); }, org, project, Date.valueOf(month), Date.valueOf(month.plusMonths(1)));
         return all.entrySet().stream().map(e -> new Row(e.getKey().name(), e.getKey().team(), e.getValue(),
                 e.getValue().stream().map(Cell::people).reduce(BigDecimal.ZERO, BigDecimal::add).subtract(e.getKey().team() == null ? halves.getOrDefault(e.getKey().name(), BigDecimal.ZERO) : BigDecimal.ZERO), e.getValue().stream().map(Cell::hours).reduce(BigDecimal.ZERO, BigDecimal::add))).toList();

@@ -103,11 +103,19 @@ public class SiteEntryIntake {
                 values (?, ?, ?, ?, ?, ?, ?, least(?, now()), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) on conflict (id) do nothing
                 """, id, me.getOrgId(), e.projectId(), e.kind(), from.phoneId() == null ? "web" : "mobile", me.getId(), blank(e.reportedBy()),
                 Timestamp.from(captured), blank(e.note()), blank(e.partyName()), blank(e.paperRef()), positive(e.quantity()), blank(e.uom()),
-                positive(e.amount()), e.correctsId(), "WORK".equals(e.kind()) ? e.articleId() : null, paper(e, from), from.files(),
+                positive(e.amount()), e.correctsId(), article(e), paper(e, from), from.files(),
                 from.phoneId(), from.clockGap(), from.lat(), from.lng(), from.accuracyM(),
                 from.positionAt() == null ? null : Timestamp.from(from.positionAt()), from.mocked());
         if (added == 0) requireMine(me, id);   // two sendings of the same entry at the same moment, or the id of somebody else
         return added == 1;
+    }
+
+    /** T365: a correction keeps the article of the office, else the one said on site; a new one in the correction wins. */
+    private UUID article(NewEntry e) {
+        if (!"WORK".equals(e.kind())) return null;
+        if (e.articleId() != null || e.correctsId() == null) return e.articleId();
+        return jdbc.query("select case when status = 'ACCEPTED' then article_id else asked_article_id end from site_entry where id = ?",
+                rs -> rs.next() ? rs.getObject(1, UUID.class) : null, e.correctsId());
     }
 
     private boolean sentBefore(AppUser me, UUID id) {

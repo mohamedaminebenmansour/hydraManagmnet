@@ -39,6 +39,8 @@ Seconds on the test machine, large company. The amounts and the rights did not c
 | « Argent à réclamer », its Excel | 1,9 and 2,1 | 0,1 and 0,2 | The same |
 | « Tableau de bord », its Excel, the PDF of Monday | 1,4 | 0,9 | The cost read once per chantier; the right to see money asked for each payment |
 | « Marge par prix », « Chantiers » | 0,9 to 1,1 (four people at once) | 0,3 to 0,5 | The same |
+| « Accueil » of the gérant and its morning message (29/12/2026) | 2,0 | 1,8 | The accounts of the subcontractors and the décomptes read up to four times by the same page (now `common/OncePerRead`); the article searched for entries that name none |
+| « Accueil » on a cheap phone (29/12/2026) | 3,1 on GitHub | see the job `screens` | The cards at the side brought 41 files before the first view; those that stay silent until their answer comes load just after it (`@defer`), 34 files now. `polyfills` runs first and was asked for last |
 | « Machines » (milliseconds) | 1 069 on GitHub | under 216 on the computer of the owner | The right asked for each line of each daily sheet |
 
 **And one that was not speed.** When the network is cut, the page of an account or of a tiers said « Aucune opération ». It now says that the operations could not be read, with « Réessayer »;
