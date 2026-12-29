@@ -16,6 +16,7 @@ import tn.hydra.exception.BadRequestException;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.exception.ResourceNotFoundException;
 import tn.hydra.field.SiteEntryIntake.FromPhone;
+import tn.hydra.history.ChangeContext;
 import tn.hydra.user.AppUser;
 
 /**
@@ -31,13 +32,15 @@ public class VoicePhone {
     private record Known(UUID message, UUID author) {}
 
     private final JdbcTemplate jdbc;
+    private final ChangeContext context;
     private final VoiceAccess access;
     private final VoiceParts parts;
     private final VoiceIntake intake;
     private final EventLogService audit;
 
-    public VoicePhone(JdbcTemplate jdbc, VoiceAccess access, VoiceParts parts, VoiceIntake intake, EventLogService audit) {
+    public VoicePhone(JdbcTemplate jdbc, ChangeContext context, VoiceAccess access, VoiceParts parts, VoiceIntake intake, EventLogService audit) {
         this.jdbc = jdbc;
+        this.context = context;
         this.access = access;
         this.parts = parts;
         this.intake = intake;
@@ -49,6 +52,7 @@ public class VoicePhone {
     public boolean receive(Authentication auth, Sent s, FromPhone from) {
         AppUser me = access.me(auth);
         UUID id = s.message().id();
+        context.notedAt(s.message().saidAt());
         jdbc.query("select pg_advisory_xact_lock(hashtextextended(?, 0))", rs -> null, "site_message_phone:" + id);
         List<UUID> before = jdbc.queryForList("select author_id from site_message_phone where id = ?", UUID.class, id);
         if (!before.isEmpty()) {

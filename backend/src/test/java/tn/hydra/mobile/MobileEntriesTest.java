@@ -233,6 +233,30 @@ class MobileEntriesTest {
         assertThat(co.phoneIfChanged(token, START, first.headers().firstValue("ETag").orElseThrow()).statusCode()).isEqualTo(200);
     }
 
+    /** docs/modules/project/fin-de-chantier.md FC4: noted before the closing, sent after. The photo often waits for a Wi-Fi. */
+    @Test
+    void whatWasNotedBeforeTheClosing_arrivesWhole() {
+        String office = co.signIn(co.gerant), before = "\"capturedAt\":\"" + java.time.Instant.now().minusSeconds(3600) + "\",\"files\":1";
+        UUID sent = UUID.randomUUID(), late = UUID.randomUUID(), problem = UUID.randomUUID(), voice = UUID.randomUUID();
+        ok(app("POST", ENTRIES, batch(entry(sent, "WORK", before))));
+        ok(co.post(office, "/api/projects/" + co.site + "/close", "{}"));
+
+        ok(app("POST", ENTRIES, batch(entry(late, "WORK", before))));
+        assertThat(ok(app("POST", ENTRIES, batch(entry(problem, "PROBLEM", "\"category\":\"METEO\"," + before))))).contains("created");
+        assertThat(ok(app("POST", ENTRIES, batch(entry(voice, "MESSAGE", "\"note\":\"Il reste un trou\"," + before))))).contains("created");
+        assertThat(ok(app("POST", ENTRIES, batch(entry(UUID.randomUUID(), "TEAM", "\"team\":[{\"trade\":\"Maçon\",\"count\":2,\"hours\":8}]," + before))))).contains("created");
+        assertThat(ok(app("POST", ENTRIES, batch(entry(UUID.randomUUID(), "MESSAGE", "\"note\":\"Trop tard\""))))).as("said after the closing").contains("rejected");
+        ok(app("POST", ENTRIES, batch(entry(UUID.randomUUID(), "PROBLEM", "\"category\":\"METEO\",\"note\":\"Trop tard\""))));
+        assertThat(count("ticket where title like '%Trop tard%' and org_id = ?")).as("noted after the closing").isZero();
+        java.util.Map<String, String> answers = new java.util.LinkedHashMap<>();
+        java.util.Map.of("sent", sent, "late", late, "problem", problem, "voice", voice).forEach((what, id) -> {
+            byte[] jpeg = jpeg(what);
+            HttpResponse<String> r = co.phoneFile(token, UUID.randomUUID(), id, "PHOTO", PhoneFile.print(jpeg), jpeg);
+            answers.put(what, r.statusCode() == 201 ? "kept" : r.body());
+        });
+        assertThat(answers).containsOnly(java.util.Map.entry("sent", "kept"), java.util.Map.entry("late", "kept"), java.util.Map.entry("problem", "kept"), java.util.Map.entry("voice", "kept"));
+    }
+
     private HttpResponse<String> app(String method, String path, String body) { return co.phone(token, method, path, body); }
 
     private String entry(UUID id, String kind, String more) {

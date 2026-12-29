@@ -914,7 +914,7 @@ public class TicketService {
                 "select status from project where id = ? and org_id = ?", projectId, me.getOrgId());
         if (rows.isEmpty())
             throw new BusinessRuleException("PROJECT_NOT_FOUND", "Projet introuvable");
-        if (!allowClosed && !"ACTIF".equals(rows.get(0).get("status")))
+        if (!allowClosed && !"ACTIF".equals(rows.get(0).get("status")) && !Boolean.TRUE.equals(jdbc.queryForObject("select hydra_site_runs(status, closed_at) from project where id = ?", Boolean.class, projectId)))
             throw new BusinessRuleException("PROJECT_CLOSED", "Ce projet est clôturé");
     }
 

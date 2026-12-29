@@ -499,6 +499,8 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 
 ## Handoff notes
 
+**29/12/2026, T306 completed (claude account2).** Branch `fix/closed-site-late-photo`, on top of `feature/road-11-f`: merged last. V215: a photo, a voice, a problem or a team noted before the closing of a chantier and sent after is kept; the papers of letters and deliveries too. Order: PR 341, PR 342, then this one. Next: the eight repairs of the subcontractor test (branch `fix/site-and-subcontractor`), then step 23.
+
 **29/12/2026, ROAD-11 step 1 (T350, claude account2).** Branch `fix/road-11-d`, on top of `feature/road-11-c`: merged last. Migration V209. New: `cash/count/SmallGaps`, `dossier/CircuitChanges`, control `SITE_SELF`; the output file `frontend/summary.json` is out of the repository. Order: PR 337, PR 338, `hydra_v0` PR 11, PR 339, then this one. Next: the owner tries the application (step 23).
 
 **28/12/2026, ROAD-11 steps 2 to 22 (claude account2).** Coded, one commit for each step; the status is in `docs/product/ROAD-11.md`. Merge order: PR #337 (`fix/road-11-a`), PR #338 (`feature/road-11-b`), `hydra_v0` PR 11, then `feature/road-11-c`. Step 1 (T350) waits for the private list, on the computer of the owner. Left on purpose: the 82 grey buttons still without a word (guard « grey », the number only goes down); the robot of `docs/core/SCREEN-TESTS.md` is started by hand and does not play the Excel imports nor a form opened from a record. Next: the owner tries it (step 23), then nothing new before the real month.
