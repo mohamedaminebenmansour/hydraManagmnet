@@ -33,8 +33,8 @@ public class PhonePlaces {
 
     public record Line(UUID id, String name, BigDecimal from, BigDecimal to, List<Point> points, List<Step> steps) {}
 
-    /** next: where the work starts again. done: the metres said or measured, the same metres once. holes: left behind. asksGround (T369): true where the phone asks earth or rock, and sand; absent elsewhere. */
-    public record Step(String label, Nature nature, BigDecimal next, List<Stretch> done, List<Stretch> holes, @JsonInclude(JsonInclude.Include.NON_NULL) Boolean asksGround) {}
+    /** picture: of this step (T394). next: where the work starts again. done: the metres said or measured, the same metres once. holes: left behind. asksGround (T369): true where the phone asks earth or rock, and sand; absent elsewhere. */
+    public record Step(String label, Nature nature, String picture, BigDecimal next, List<Stretch> done, List<Stretch> holes, @JsonInclude(JsonInclude.Include.NON_NULL) Boolean asksGround) {}
 
     public record Stretch(BigDecimal from, BigDecimal to) {}
 
@@ -105,7 +105,7 @@ public class PhonePlaces {
     }
 
     private static Line line(Lines.Line l) {
-        return new Line(l.id(), l.name(), l.from(), l.to(), l.points(), l.steps().stream().map(s -> new Step(s.label(), s.nature(), s.next(),
+        return new Line(l.id(), l.name(), l.from(), l.to(), l.points(), l.steps().stream().map(s -> new Step(s.label(), s.nature(), s.picture(), s.next(),
                 LineMath.union(Lines.spans(s.parts(), p -> true)).stream().map(PhonePlaces::stretch).toList(), s.holes().stream().map(h -> new Stretch(h.from(), h.to())).toList(), s.asksGround() ? true : null)).toList());
     }
 

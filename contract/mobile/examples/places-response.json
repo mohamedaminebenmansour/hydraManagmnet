@@ -33,6 +33,7 @@
             {
               "label": "Tranchée",
               "nature": "WORK",
+              "picture": "dig",
               "next": 60,
               "done": [
                 {
@@ -46,6 +47,7 @@
             {
               "label": "Pose",
               "nature": "WORK",
+              "picture": "layPipe",
               "next": 60,
               "done": [
                 {
@@ -67,6 +69,7 @@
             {
               "label": "Essai",
               "nature": "PROOF",
+              "picture": "test",
               "next": 0,
               "done": [],
               "holes": []
@@ -74,6 +77,7 @@
             {
               "label": "Remblai",
               "nature": "COVER",
+              "picture": "backfill",
               "next": 0,
               "done": [],
               "holes": []

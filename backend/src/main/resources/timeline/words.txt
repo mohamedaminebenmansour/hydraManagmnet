@@ -1353,11 +1353,12 @@ can_delete = Supprimer | bool
 
 [company_list_item] Liste de l'entreprise (title = label)
 code = -
-list = Liste | TEST:Essais, CLAUSE:Clauses des contrats, LOSS_CAUSE:Causes de perte de matériel, EXTRA_CAUSE:Causes de travail en plus, WEEK_CAUSE:Causes d'un travail pas fait, LINE_STEP:Étapes d'une ligne, JUMP_REASON:Raisons de sauter un morceau, PROBLEM_KIND:Sortes de problème, SPECIAL_KIND:Endroits difficiles, BRAND_REASON:Raisons d'une marque imposée
+list = Liste | TEST:Essais, CLAUSE:Clauses des contrats, LOSS_CAUSE:Causes de perte de matériel, EXTRA_CAUSE:Causes de travail en plus, WEEK_CAUSE:Causes d'un travail pas fait, LINE_STEP:Étapes d'une ligne, JUMP_REASON:Raisons de sauter un morceau, PROBLEM_KIND:Sortes de problème, SPECIAL_KIND:Endroits difficiles, TANK_STEP:Étapes d'un réservoir, STATION_STEP:Étapes d'une station, OTHER_STEP:Étapes d'un autre ouvrage, BRAND_REASON:Raisons d'une marque imposée
 label = Nom
 words = Mots reconnus
 sort_order = -
 nature = Nature de l'étape | WORK:Travail, PROOF:Essai, COVER:Couvre le reste
+picture = Image sur le téléphone | layPipe:Pose de conduite, dig:Fouille, backfill:Remblai, concrete:Béton, manhole:Regard, valve:Vanne, pump:Pompe, test:Essai, mason:Maçon, work:Autre travail
 stopped_at = Retiré le | time
 
 [number_format] Numéro des commandes

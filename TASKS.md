@@ -7,7 +7,7 @@ Update this file **in the same branch** as the work. Newest handoff note first.
 **Current phase (29/12/2026): the chain from the photo to the money, then the site mode, then three people.**
 **The order of work is `docs/product/ROAD-12.md`** (owner, 29/12/2026): thirty steps, a stop after step 8 and the test by three people after step 16. ROAD-9 to ROAD-11 keep the detail of their tasks, no longer their order; ROAD.md to ROAD-7.md are history.
 **Next**: once PR 346 and hydra_v0 PR 12 and 13 are merged, the first `todo` of `docs/product/ROAD-13.md`, which holds the rest of ROAD-12. Then the site mode (part B), the test (T231), the real data protected (O6, O9 to O12) and one real month beside the Excel (T12, T232). No new module.
-Next free on 29/12/2026: task **T406**, decision **D365**, migration **V225**.
+Next free on 29/12/2026: task **T406**, decision **D365**, migration **V226**.
 
 ## Road (what we build, and when; the detail is in each task)
 
@@ -335,7 +335,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T391 | « Il manque », « Abîmé »: a voice, and somebody answers (`docs/product/ROAD-13.md`, step 2) | claude | review | feature/photo-and-voice | — |
 | T392 | The proof of a photo (`docs/product/ROAD-13.md`, step 3) | claude | review | feature/photo-and-voice | — |
 | T393 | The big work first (`docs/product/ROAD-13.md`, step 4) | claude | review | feature/photo-and-voice | — |
-| T394 | Steps by kind of work (`docs/product/ROAD-13.md`, step 5) | claude | doing | `feature/photo-and-voice` in both repositories | — |
+| T394 | Steps by kind of work (`docs/product/ROAD-13.md`, step 5) | claude | review | feature/photo-and-voice | — |
 | T395 | A work without a plan (`docs/product/ROAD-13.md`, step 6) | claude | doing | `feature/photo-and-voice` in both repositories | — |
 | T396 | See the photo, take it again (`docs/product/ROAD-13.md`, step 7) | claude | doing | `feature/photo-and-voice` in both repositories | — |
 | T397 | What the real phone found (`docs/product/ROAD-13.md`, step 8) | — | todo | — | — |

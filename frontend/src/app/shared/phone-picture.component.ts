@@ -10,6 +10,8 @@ export const TRADE_PICTURES: Partial<Record<PictureName, string>> = {
 export const WORK_PICTURES: Partial<Record<PictureName, string>> = {
   layPipe: 'Pose de conduite', dig: 'Fouille', backfill: 'Remblai', concrete: 'Béton', manhole: 'Regard', valve: 'Vanne', pump: 'Pompe', test: 'Essai', work: 'Autre travail',
 };
+/** T394: of a step. */
+export const STEP_PICTURES: Partial<Record<PictureName, string>> = { ...WORK_PICTURES, mason: 'Maçon' };
 
 /** T140 « Image sur le téléphone »: the picture chosen by HYDRA, or another one. null = HYDRA chooses. */
 @Component({

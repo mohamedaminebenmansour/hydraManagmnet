@@ -114,6 +114,25 @@ class MobilePlacesTest {
         assertThat(all(places(), "$.sites[0].structures[?(@.name == 'Réservoir exemple')].kind")).containsExactly("TANK");
     }
 
+    /** T394: each big work has its list, and the company chooses the picture of a step. */
+    @Test
+    void theStepsOfEachBigWork_areWrittenByTheCompany_withTheirPicture() {
+        assertThat(all(places(), "$.sites[0].lines[0].steps[*].picture")).containsExactly("dig", "layPipe", "test", "backfill");
+        String lists = ok(co.get(office, "/api/controls"));
+        assertThat(all(lists, "$.tankSteps[*].label")).contains("Ferraillage", "Étanchéité").doesNotContain("Tranchée", "Pose");
+        assertThat(all(lists, "$.stationSteps[*].byRule")).contains("pump");
+        assertThat(all(lists, "$.otherSteps")).isNotEmpty();
+        String laying = "/api/controls/lists/LINE_STEP/" + JsonPath.<List<String>>read(lists, "$.lineSteps[?(@.label == 'Pose')].id").getFirst(), body = "{\"label\":\"Pose\",\"picture\":\"%s\"}";
+        assertThat(co.put(office, laying, body.formatted("inconnue")).statusCode()).isEqualTo(400);
+        ok(co.put(office, laying, body.formatted("valve")));
+        ok(co.put(office, laying, "{\"label\":\"Pose\"}"));
+        assertThat(all(places(), "$.sites[0].lines[0].steps[?(@.label == 'Pose')].picture")).as("without a word about it, it stays").containsExactly("valve");
+        ok(co.put(office, laying, body.formatted("")));
+        assertThat(all(places(), "$.sites[0].lines[0].steps[?(@.label == 'Pose')].picture")).containsExactly("layPipe");
+        ok(co.post(office, "/api/controls/lists/STATION_STEP", "{\"label\":\"Groupe électrogène\",\"picture\":\"pump\"}"));
+        assertThat(all(ok(co.get(office, "/api/controls")), "$.stationSteps[?(@.label == 'Groupe électrogène')].picture")).containsExactly("pump");
+    }
+
     @Test
     void whatWasSaidWithoutNetwork_isNotAskedAgain() {
         ok(co.put(office, "/api/places/settings", "{\"coverRule\":\"REASON\"}"));
