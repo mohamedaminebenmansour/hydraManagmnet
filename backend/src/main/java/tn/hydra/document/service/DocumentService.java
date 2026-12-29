@@ -146,6 +146,15 @@ public class DocumentService {
         return systemFiled(auth, folderId, title, docType, null, file, true);
     }
 
+    /** T362: a file that belongs to an import (the bordereau). The CALLER has checked the right to import; the folder stays closed to who may not open it. */
+    @Transactional
+    public DocumentResponse fileForImport(Authentication auth, UUID folderId, String title, DocType docType, String description, MultipartFile file) {
+        AppUser me = currentUser(auth);
+        FileTypes.check(file.getOriginalFilename());
+        DocFolder folder = folders.findByIdAndProject_OrgId(folderId, me.getOrgId()).orElseThrow(() -> new ResourceNotFoundException("FOLDER_NOT_FOUND", "Dossier introuvable"));
+        return doUploadFile(me, folder, title, docType, null, null, null, description, bytes(file), file.getOriginalFilename(), DocStatus.DRAFT);
+    }
+
     private DocumentResponse systemFiled(Authentication auth, UUID folderId, String title, DocType docType, UUID ticketId, MultipartFile file, boolean checked) {
         AppUser me = currentUser(auth);
         if (title == null || title.isBlank())

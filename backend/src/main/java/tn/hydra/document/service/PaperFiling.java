@@ -25,13 +25,23 @@ public class PaperFiling {
     }
 
     public UUID file(Authentication auth, UUID projectId, String folder, String title, DocType type, MultipartFile file) {
-        if (file == null || file.isEmpty() || !FILES.contains(FilenameBuilder.extension(file.getOriginalFilename()))) {
-            throw new BadRequestException("FILE_TYPE_NOT_ALLOWED", "Choisissez une photo ou un PDF.");
-        }
+        check(file);
+        return file(auth, folders.folderFor(projectId, folder), title, type, file);
+    }
+
+    /** The same, in a folder already found. */
+    public UUID file(Authentication auth, UUID folder, String title, DocType type, MultipartFile file) {
+        check(file);
         try {
-            return documents.fileForPayment(auth, folders.folderFor(projectId, folder), title, type, file.getOriginalFilename(), file.getBytes()).id();
+            return documents.fileForPayment(auth, folder, title, type, file.getOriginalFilename(), file.getBytes()).id();
         } catch (IOException e) {
             throw new BadRequestException("FILE_UNREADABLE", "Fichier illisible");
+        }
+    }
+
+    private static void check(MultipartFile file) {
+        if (file == null || file.isEmpty() || !FILES.contains(FilenameBuilder.extension(file.getOriginalFilename()))) {
+            throw new BadRequestException("FILE_TYPE_NOT_ALLOWED", "Choisissez une photo ou un PDF.");
         }
     }
 }

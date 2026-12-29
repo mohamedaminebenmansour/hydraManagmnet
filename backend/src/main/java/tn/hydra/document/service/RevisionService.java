@@ -62,13 +62,21 @@ public class RevisionService {
     @Transactional
     public RevisionResponse uploadNewRevision(Authentication auth, UUID documentId,
                                               MultipartFile file, String changeNote, String revision) {
+        return add(auth, documentId, file, changeNote, revision, false);
+    }
+
+    /** T362: the next file of an import. The CALLER has checked the right to import. */
+    @Transactional
+    public RevisionResponse fileForImport(Authentication auth, UUID documentId, MultipartFile file, String changeNote) { return add(auth, documentId, file, changeNote, null, true); }
+
+    private RevisionResponse add(Authentication auth, UUID documentId, MultipartFile file, String changeNote, String revision, boolean checked) {
         AppUser me = users.findByEmail(auth.getName()).orElseThrow();
         documents.lock(documentId, me.getOrgId()); // T302: before the read, so the second person sees the revision of the first
         Document doc = documents.findByIdAndOrgId(documentId, me.getOrgId())
                 .orElseThrow(() -> new ResourceNotFoundException("DOCUMENT_NOT_FOUND", "Document introuvable"));
-        folderAccess.assertAccess(me.getId(), doc.getFolder().getId(),
+        if (!checked) folderAccess.assertAccess(me.getId(), doc.getFolder().getId(),
                 tn.hydra.security.FolderAccessService.FolderAction.UPLOAD);
-        documentService.assertCanUpload(auth, me, doc.getFolder().getProject().getId());
+        if (!checked) documentService.assertCanUpload(auth, me, doc.getFolder().getProject().getId());
         documentService.assertTakesPapers(doc.getFolder().getId());
         if (file == null || file.isEmpty())
             throw new BadRequestException("FILE_REQUIRED", "Un fichier est requis");

@@ -594,6 +594,7 @@ POST /api/extra-works/{id}/take-back = CHEF_PROJET CONDUCTEUR METREUR OWNER
 POST /api/factures = ACHAT FINANCE OWNER
 POST /api/factures/{id}/cancel = ACHAT FINANCE OWNER
 POST /api/factures/{id}/documents = ACHAT FINANCE OWNER
+POST /api/factures/{id}/file = ACHAT FINANCE OWNER
 POST /api/factures/{id}/lines = ACHAT FINANCE OWNER
 POST /api/factures/{id}/validate = ACHAT FINANCE OWNER
 POST /api/field-entries = ACHAT BUREAU CHEF_CHANTIER CHEF_PROJET CONDUCTEUR FINANCE INGENIEUR MAGASIN MECHANIC METREUR OWNER TEAM_LEAD

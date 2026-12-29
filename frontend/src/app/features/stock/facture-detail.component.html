@@ -25,7 +25,7 @@
           @if (f.documentId) { <span>Papier de la facture</span> <app-document-file-actions [documentId]="f.documentId" [autoLoadLatest]="true" /> }
           @else {
             <span>Aucun papier joint.</span>
-            @if (mayWrite) { <hydra-button kind="quiet" icon="document" label="Joindre la facture" (press)="picking.set(true)" /> }
+            @if (mayWrite) { <app-invoice-paper [invoiceId]="f.id" (joined)="load()" (folder)="picking.set(true)" /> }
           }
         </div>
         @for (o of origins(); track o.entryId) {

@@ -40,8 +40,10 @@ public class FactureController {
 
     private final FactureService service;
     private final Editions editions;
+    private final InvoicePaper papers;
 
-    public FactureController(FactureService service, Editions editions) {
+    public FactureController(FactureService service, Editions editions, InvoicePaper papers) {
+        this.papers = papers;
         this.editions = editions;
         this.service = service;
     }
@@ -140,6 +142,13 @@ public class FactureController {
                                                   @RequestBody(required = false) FactureService.CancelRequest body,
                                                   Authentication auth) {
         return editions.save(Editions.Kind.INVOICE, id, () -> service.cancel(auth, id, body));
+    }
+
+    /** T362: the PDF or the photo of the invoice, from its page. */
+    @PostMapping(value = "/{id}/file", consumes = "multipart/form-data")
+    @PreAuthorize("hasAuthority('PERM_INVOICE_WRITE')")
+    public Object joinPaper(@PathVariable UUID id, @RequestParam("file") org.springframework.web.multipart.MultipartFile file, Authentication auth) {
+        return editions.save(Editions.Kind.INVOICE, id, () -> papers.join(auth, id, file));
     }
 
     @PostMapping("/{id}/documents")
