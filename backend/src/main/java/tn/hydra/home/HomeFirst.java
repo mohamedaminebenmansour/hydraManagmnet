@@ -41,23 +41,28 @@ public class HomeFirst {
 
     /** The last photo that this person may answer; null once they have answered one. */
     private First photo(AppUser me) {
+        if (yes("select exists (select 1 from site_entry where org_id = ? and decided_by = ?)", me.getOrgId(), me.getId())) return null;
+        // The rights are asked once for each chantier and kind, never for each photo that waits.
         return jdbc.query("""
-                select e.id, coalesce(a.full_name, a.email), p.name from site_entry e join app_user a on a.id = e.author_id join project p on p.id = e.project_id
-                 where e.org_id = ? and e.status = 'PENDING' and e.kind in ('WORK', 'RECEPTION') and e.author_id <> ?
-                   and not exists (select 1 from site_entry d where d.org_id = e.org_id and d.decided_by = ?)
-                   and exists (select 1 from site_media m where m.entry_id = e.id and m.kind = 'PHOTO')
-                   and hydra_sees_project(e.project_id, ?, 'FIELD_CHECK') and hydra_can_check_entry(e.project_id, e.kind, ?) order by e.received_at desc limit 1
-                """, (rs, i) -> new First("CHECK", rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), 0), me.getOrgId(), me.getId(), me.getId(), me.getId(), me.getId())
+                with door as materialized (
+                    select p.id, p.name, k.kind from project p cross join (values ('WORK'), ('RECEPTION')) k(kind)
+                     where p.org_id = ? and exists (select 1 from site_entry w where w.org_id = p.org_id and w.project_id = p.id and w.status = 'PENDING' and w.kind = k.kind)
+                       and hydra_sees_project(p.id, ?, 'FIELD_CHECK') and hydra_can_check_entry(p.id, k.kind, ?))
+                select e.id, coalesce(a.full_name, a.email), d.name from door d join site_entry e on e.project_id = d.id and e.kind = d.kind join app_user a on a.id = e.author_id
+                 where e.org_id = ? and e.status = 'PENDING' and e.author_id <> ? and exists (select 1 from site_media m where m.entry_id = e.id and m.kind = 'PHOTO')
+                 order by e.received_at desc limit 1
+                """, (rs, i) -> new First("CHECK", rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), 0), me.getOrgId(), me.getId(), me.getId(), me.getOrgId(), me.getId())
                 .stream().findFirst().orElse(null);
     }
 
     private First evening(AppUser me) {
-        Integer sites = jdbc.queryForObject("""
-                select count(*) from project p where p.org_id = ? and p.status = 'ACTIF' and p.kind = 'CHANTIER' and hydra_sees_project(p.id, ?, 'SITE_DAY_READ')
-                   and exists (select 1 from app_user u where u.id = ? and u.created_at > now() - make_interval(days => ?))
-                """, Integer.class, me.getOrgId(), me.getId(), me.getId(), NEW);
+        if (!yes("select exists (select 1 from app_user where id = ? and created_at > now() - make_interval(days => ?))", me.getId(), NEW)) return null;
+        Integer sites = jdbc.queryForObject("select count(*) from project p where p.org_id = ? and p.status = 'ACTIF' and p.kind = 'CHANTIER' and hydra_sees_project(p.id, ?, 'SITE_DAY_READ')",
+                Integer.class, me.getOrgId(), me.getId());
         return sites == null || sites == 0 ? null : new First("EVENING", null, null, null, sites);
     }
+
+    private boolean yes(String sql, Object... args) { return Boolean.TRUE.equals(jdbc.queryForObject(sql, Boolean.class, args)); }
 
     private static boolean can(Authentication auth, String right) { return auth.getAuthorities().stream().anyMatch(a -> ("PERM_" + right).equals(a.getAuthority())); }
 }

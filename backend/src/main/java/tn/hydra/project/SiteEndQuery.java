@@ -37,7 +37,7 @@ public class SiteEndQuery {
             w("ticket_spot", "endroit d'un signalement", "endroits de signalements"), w("lin_line", "conduite", "conduites"), w("lin_seen", "point lu sur la carte", "points lus sur la carte"),
             w("lin_special", "point particulier", "points particuliers"), w("pce_plan", "plan de pièces", "plans de pièces"), w("plc_problem", "problème sur la carte", "problèmes sur la carte"),
             w("paper_proof", "preuve sur papier", "preuves sur papier"), w("bordereau_version", "bordereau", "bordereaux"), w("project_article", "article", "articles"),
-            w("groupement", "groupement", "groupements"));
+            w("groupement", "groupement", "groupements"), w("site_day_close", "journée fermée", "journées fermées"));
 
     private static Map.Entry<String, String[]> w(String table, String one, String several) { return Map.entry(table, new String[]{one, several}); }
 

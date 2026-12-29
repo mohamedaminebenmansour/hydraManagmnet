@@ -744,6 +744,8 @@ done_uom = Unité
 cancels = Annule une quantité | bool
 asked_article_id = Article dit sur le chantier | ref:project_article
 contract_id = Fait par | ref:sub_contract
+asked_order_id = Commande dite sur le chantier | ref:purchase_order
+arrived = Arrivage | ALL:Tout est là, MISSING:Il manque, DAMAGED:Abîmé
 
 [site_day] Fiche du jour
 day = Jour | date
@@ -786,6 +788,8 @@ end_reason = Raison
 explain_before = À expliquer avant | time
 explained_at = Expliqué le | time
 explanation = Pourquoi c'était urgent
+taken = Déjà pris au dépôt | bool
+files_expected = -
 
 [site_request_act] Réponse (title = kind)
 request_id = -
