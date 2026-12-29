@@ -157,6 +157,7 @@ unit_price = Prix unitaire | money
 line_ht = Total HT | money
 
 [project] Chantier
+closed_at = -
 code = Code
 name = Nom
 status = Statut | ACTIF:En cours, CLOTURE:Clôturé

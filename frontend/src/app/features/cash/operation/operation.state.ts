@@ -139,7 +139,7 @@ export class OperationState {
 
   constructor() {
     this.cash.loadPots(true).pipe(takeUntilDestroyed()).subscribe();
-    inject(ProjectService).carriers().pipe(catchError(() => of([])), takeUntilDestroyed()).subscribe(list => this.sites.set(list));
+    inject(ProjectService).moneyCarriers().pipe(catchError(() => of([])), takeUntilDestroyed()).subscribe(list => this.sites.set(list));
 
     // A box belongs to one chantier: that chantier is sure, not guessed.
     effect(() => {

@@ -32,11 +32,6 @@ import {
 } from '@app/shared/chantier-visual';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 
-const STATUS_OPTS = [
-  { label: 'Actif', value: 'ACTIF' },
-  { label: 'Clôturé', value: 'CLOTURE' }
-];
-
 type Field = 'name' | 'start' | 'end' | 'code' | 'amount';
 /** T305: the refusals of the server, the field each one speaks of, and the step where this field is. */
 const REFUSED: Record<string, Field> = { SITE_JUST_CREATED: 'name', SITE_END_BEFORE_START: 'end', SITE_CODE_TAKEN: 'code', SITE_AMOUNT_NEGATIVE: 'amount' };
@@ -71,7 +66,6 @@ export class SiteFormComponent {
   private msgs = inject(MessageService);
   userOptions = signal<SelectOption[]>([]);
   memberOptionsError = signal(false);
-  readonly statusOpts = STATUS_OPTS;
 
   mode: 'create' | 'edit' = 'create';
   showDialog = false;
@@ -100,7 +94,6 @@ export class SiteFormComponent {
   formContractValue: number | null = null;
   formMembers: string[] = [];
   formDescription = '';
-  formStatus = 'ACTIF';
   private editTarget: Project | null = null;
   readonly busy = signal(false);
   /** T333: the sizes of the ouvrages, and the amount: while one cannot be read, nothing is left and nothing is sent. */
@@ -234,7 +227,6 @@ export class SiteFormComponent {
     this.formContractValue = null;
     this.formMembers = [];
     this.formDescription = '';
-    this.formStatus = 'ACTIF';
     this.resetDraftOuvrages(); // PHASE-OUVRAGE-UI
     this.showDialog = true;
   }
@@ -256,7 +248,6 @@ export class SiteFormComponent {
     this.formContractValue = p.contractValue ?? null;
     this.formMembers = [];
     this.formDescription = p.description ?? '';
-    this.formStatus = p.status ?? 'ACTIF';
     this.showDialog = true;
   }
 
@@ -322,7 +313,7 @@ export class SiteFormComponent {
     const body: ProjectUpdate = {
       name: this.formName.trim(),
       code: this.formCode.trim() || null,
-      status: this.formStatus,
+      status: this.editTarget.status ?? 'ACTIF', // T306: changed by « Fin du chantier », not here
       clientName: this.formClientName.trim() || null,
       location: this.formLocation.trim() || null,
       governorate: (this.formGovernorate ?? '').trim() || null,

@@ -76,7 +76,7 @@ public class ProjectService {
                                   Integer memberCount, String ouvrageSummary, Instant createdAt) {}
 
     /** kind: CHANTIER or SIEGE (V1.3: office costs; the screens choose whether to offer it). */
-    public record ProjectOption(UUID id, String name, String projectType, String kind) {}
+    public record ProjectOption(UUID id, String name, String projectType, String kind, boolean closed) {}
 
     /** documentCount = documents directly in this folder (not deleted); the UI adds sub-folders. */
     public record FolderResponse(UUID id, UUID projectId, UUID parentId,
@@ -117,7 +117,10 @@ public class ProjectService {
                 .stream().map(r -> toResponse(auth, r)).toList();
     }
 
-    public List<ProjectOption> projectOptions(Authentication auth) {
+    public List<ProjectOption> projectOptions(Authentication auth) { return projectOptions(auth, false); }
+
+    /** closed: with the closed chantiers, for the money still due on them (T306). */
+    public List<ProjectOption> projectOptions(Authentication auth, boolean closed) {
         AppUser me = users.findByEmail(auth.getName()).orElseThrow();
         if (Boolean.TRUE.equals(me.getIsOwner())) {
             // V1.3 (D143): a company created after V70 gets its « Siège », with its folders, on the gérant's first use.
@@ -126,23 +129,23 @@ public class ProjectService {
         }
         if (companyWide(auth, me)) {
             return jdbc.queryForList("""
-                    select p.id, p.name, p.project_type, p.kind from project p
-                    where p.org_id = ? and p.status = 'ACTIF'
-                    order by p.kind desc, p.name
-                    """, me.getOrgId()).stream()
+                    select p.id, p.name, p.project_type, p.kind, p.status = 'CLOTURE' as closed from project p
+                    where p.org_id = ? and (? or p.status = 'ACTIF')
+                    order by p.kind desc, p.status, p.name
+                    """, me.getOrgId(), closed).stream()
                     .map(r -> new ProjectOption((UUID) r.get("id"), (String) r.get("name"),
-                            (String) r.get("project_type"), (String) r.get("kind")))
+                            (String) r.get("project_type"), (String) r.get("kind"), Boolean.TRUE.equals(r.get("closed"))))
                     .toList();
         }
         return jdbc.queryForList("""
-                select p.id, p.name, p.project_type, p.kind from project p
-                where p.org_id = ? and p.status = 'ACTIF'
+                select p.id, p.name, p.project_type, p.kind, p.status = 'CLOTURE' as closed from project p
+                where p.org_id = ? and (? or p.status = 'ACTIF')
                   and exists (select 1 from project_member pm
                               where pm.project_id = p.id and pm.user_id = ?)
-                order by p.kind desc, p.name
-                """, me.getOrgId(), me.getId()).stream()
+                order by p.kind desc, p.status, p.name
+                """, me.getOrgId(), closed, me.getId()).stream()
                 .map(r -> new ProjectOption((UUID) r.get("id"), (String) r.get("name"),
-                        (String) r.get("project_type"), (String) r.get("kind")))
+                        (String) r.get("project_type"), (String) r.get("kind"), Boolean.TRUE.equals(r.get("closed"))))
                 .toList();
     }
 
@@ -259,6 +262,7 @@ public class ProjectService {
                 "select id from project where id = ? and org_id = ?", UUID.class, id, me.getOrgId());
         if (found.isEmpty())
             throw new BusinessRuleException("PROJECT_NOT_FOUND", "Projet introuvable");
+        SiteChecks.mayOpenAgain(jdbc, auth, id, body.status());
         SiteChecks.beforeUpdate(jdbc, me.getOrgId(), id, body, ClientPrices.seen(auth));
         jdbc.update("""
                 update project set

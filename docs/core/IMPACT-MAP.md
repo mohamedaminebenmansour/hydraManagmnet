@@ -16,7 +16,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `bank_line` | V67 | cash | opening, period, process |  |
 | `bank_line_part` | V79 | cash | process |  |
 | `bank_statement` | V67 | cash | opening, period, start |  |
-| `bon_livraison` | V33 | field, purchase | article, cash, dossier, find, letter, mobile, need, period, place, stock, subcontract, trial | ⚠ |
+| `bon_livraison` | V33 | field, purchase | article, cash, dossier, find, letter, mobile, need, period, place, project, stock, subcontract, trial | ⚠ |
 | `bon_livraison_line` | V33 | purchase | article, field, letter, need, place, stock, subcontract |  |
 | `bon_livraison_share` | V160 | purchase | — |  |
 | `bordereau_line` | V37 | config, project | article, cash, field, market, proof, quality, stock, subcontract, timeline |  |
@@ -149,7 +149,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `plc_problem` | V193 | ticket | place |  |
 | `price_request` | V144 | purchase | — |  |
 | `price_request_line` | V144 | purchase | stock |  |
-| `process_instance` | V17 | cash, config, process, purchase | check, dossier, market, need, notice, period, subcontract, withholding | ⚠ |
+| `process_instance` | V17 | cash, config, process, purchase | check, dossier, market, need, notice, period, project, subcontract, withholding | ⚠ |
 | `process_step_approval` | V40 | process | check, dossier |  |
 | `process_step_document` | V17 | process | — |  |
 | `process_step_instance` | V17 | process, purchase | cash, check, config, dossier, need, notice, period | ⚠ |
@@ -163,7 +163,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `project_process_template` | V18 | process | dossier |  |
 | `project_role_assignee` | V27 | process | — |  |
 | `project_start_skip` | V108 | project | — |  |
-| `purchase_order` | V32 | purchase | cash, config, cost, dossier, field, find, letter, need, notice, period, process, subcontract |  |
+| `purchase_order` | V32 | purchase | cash, config, cost, dossier, field, find, letter, need, notice, period, process, project, subcontract |  |
 | `purchase_order_line` | V32 | — | config, cost, field, letter, need, purchase, stock, subcontract |  |
 | `purchase_tax` | V114 | purchase | cash, withholding |  |
 | `purchase_tax_value` | V114 | purchase | — |  |
@@ -180,7 +180,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `site_day_line` | V126 | field | article, machine, mobile, place, subcontract |  |
 | `site_day_phone` | V138 | mobile | — |  |
 | `site_day_worker` | V182 | field | — |  |
-| `site_entry` | V76 | field | article, cash, dossier, mobile, notice, period, place, process, proof, subcontract, trial |  |
+| `site_entry` | V76 | field | article, cash, dossier, mobile, notice, period, place, process, project, proof, subcontract, trial |  |
 | `site_media` | V76 | field | cash, dossier, mobile, place, proof |  |
 | `site_meeting` | V185 | field | — |  |
 | `site_meeting_decision` | V185 | field | — |  |
@@ -190,7 +190,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `site_message_phone` | V169 | voice | mobile, notice |  |
 | `site_problem` | V137 | mobile | ticket |  |
 | `site_problem_media` | V137 | mobile | — |  |
-| `site_request` | V153 | need | dossier, field, notice, process, subcontract, timeline, trial, voice |  |
+| `site_request` | V153 | need | dossier, field, notice, process, project, subcontract, timeline, trial, voice |  |
 | `site_request_act` | V153 | need | dossier, notice, subcontract, trial |  |
 | `site_request_photo` | V153 | need | dossier |  |
 | `site_resource` | V126 | field, machine | article, config, mobile, need, place, subcontract, timeline | ⚠ |
@@ -247,7 +247,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `tax_calendar_item` | V86 | cash | withholding |  |
 | `tax_rate` | V109 | tax | — |  |
 | `tax_rate_use` | V109 | tax | — |  |
-| `ticket` | V1 | config, process, ticket | cash, field, market, mobile, notice, place, user, voice | ⚠ |
+| `ticket` | V1 | config, process, ticket | cash, field, market, mobile, notice, place, project, user, voice | ⚠ |
 | `ticket_attachment` | V49 | mobile, ticket | — | ⚠ |
 | `ticket_comment` | V50 | ticket | config, notice, process |  |
 | `ticket_heard` | V194 | ticket | — |  |

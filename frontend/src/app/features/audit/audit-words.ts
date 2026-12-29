@@ -27,7 +27,7 @@ export const ACTIONS: Record<string, string> = {
   GROUPEMENT_CREATED: 'Groupement créé', GROUPEMENT_UPDATED: 'Groupement modifié', GROUPEMENT_ARCHIVED: 'Groupement archivé',
   PERIOD_CLOSED: 'Mois clôturé', PERIOD_REOPENED: 'Mois rouvert', CHECK_RULES_CHANGED: 'Réglages des contrôles modifiés',
   // chantiers
-  PROJECT_CREATED: 'Chantier créé', PROJECT_UPDATED: 'Chantier modifié', PROJECT_FOLDERS_ENSURED: 'Dossiers du chantier préparés',
+  PROJECT_CREATED: 'Chantier créé', PROJECT_UPDATED: 'Chantier modifié', PROJECT_CLOSED: 'Chantier clôturé', PROJECT_REOPENED: 'Chantier rouvert', PROJECT_DELETED: 'Chantier supprimé', PROJECT_FOLDERS_ENSURED: 'Dossiers du chantier préparés',
   PROJECT_MEMBER_ADDED: "Personne ajoutée à l'équipe", PROJECT_MEMBER_UPDATED: "Rôle dans l'équipe modifié", PROJECT_MEMBER_REMOVED: "Personne retirée de l'équipe",
   PROJECT_ROLE_ASSIGNED: 'Rôle du circuit attribué', PROJECT_ROLE_UNASSIGNED: 'Rôle du circuit retiré',
   OUVRAGE_CREATED: 'Ouvrage créé', OUVRAGE_UPDATED: 'Ouvrage modifié', OUVRAGE_DELETED: 'Ouvrage supprimé',

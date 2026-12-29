@@ -128,7 +128,7 @@ export class UninvoicedComponent {
       this.query.set(q);
       this.load(q);
     });
-    inject(ProjectService).carriers().pipe(takeUntilDestroyed()).subscribe({
+    inject(ProjectService).moneyCarriers().pipe(takeUntilDestroyed()).subscribe({
       next: list => this.projectOptions.set(list.map(p => ({ value: p.id, label: p.name }))),
       error: () => this.projectOptions.set([]),
     });

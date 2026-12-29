@@ -79,7 +79,7 @@ export class MatchOverviewComponent {
     { key: 'receivedText', label: 'Reçu', kind: 'num' }, { key: 'invoicedText', label: 'Facturé', kind: 'num' }, { key: 'toInvoiceValue', label: 'À facturer', kind: 'money' },
   ];
 
-  private readonly sites = toSignal(inject(ProjectService).carriers().pipe(catchError(() => of([]))), { initialValue: [] });
+  private readonly sites = toSignal(inject(ProjectService).moneyCarriers().pipe(catchError(() => of([]))), { initialValue: [] });
   protected readonly filters = computed<FilterDef[]>(() => [
     { key: 'status', label: 'État', icon: 'pi-tag', kind: 'select', options: LINE_CODES.map(c => ({ value: c, label: lineLook(c).label })) },
     { key: 'projectId', label: 'Chantier', icon: 'pi-building', kind: 'select', options: this.sites().map(p => ({ value: p.id, label: p.name })) },

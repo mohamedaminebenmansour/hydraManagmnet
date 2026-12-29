@@ -93,7 +93,7 @@ export class InvoiceFormComponent {
   /** The invoice already entered with this number (FACTURE_DUPLICATE). */
   protected readonly existing = signal<string | null>(null);
 
-  private readonly sites = toSignal(inject(ProjectService).carriers().pipe(catchError(() => of([]))), { initialValue: [] });
+  private readonly sites = toSignal(inject(ProjectService).moneyCarriers().pipe(catchError(() => of([]))), { initialValue: [] });
   protected readonly siteOptions = computed<PickOption[]>(() => this.sites().map(p => ({ id: p.id, label: p.name, icon: 'site' })));
   protected readonly siteName = computed(() => this.sites().find(p => p.id === this.projectId())?.name ?? this.from()?.entry.projectName ?? '');
   /** T92: the usual terms of the supplier are proposed, never imposed. */

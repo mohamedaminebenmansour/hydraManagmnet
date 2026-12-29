@@ -63,7 +63,7 @@ export class MoneyFlowComponent {
   protected readonly views: ListView[] = [{ name: 'À vérifier, ce mois', params: { period: 'MONTH', todo: 'true' } }];
   protected readonly look = proofLook;
 
-  private readonly sites = toSignal(inject(ProjectService).carriers().pipe(catchError(() => of([]))), { initialValue: [] });
+  private readonly sites = toSignal(inject(ProjectService).moneyCarriers().pipe(catchError(() => of([]))), { initialValue: [] });
   protected readonly filters = computed<FilterDef[]>(() => [
     { key: 'period', label: 'Cette année', icon: 'pi-calendar', kind: 'select', options: PERIODS },
     ...(this.one('period') === 'DATES' ? [{ key: 'from', label: 'Du', icon: 'pi-calendar', kind: 'date' as const }, { key: 'to', label: 'Au', icon: 'pi-calendar', kind: 'date' as const }] : []),

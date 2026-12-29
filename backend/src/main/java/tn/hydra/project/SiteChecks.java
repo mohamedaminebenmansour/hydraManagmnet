@@ -1,6 +1,7 @@
 package tn.hydra.project;
 
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.Authentication;
 import tn.hydra.common.BusinessRuleException;
 
 import java.math.BigDecimal;
@@ -31,6 +32,14 @@ final class SiteChecks {
         if (seesPrice) amount(b.contractValue());
         lock(jdbc, org);
         code(jdbc, org, id, b.code());
+    }
+
+    /** T306: the state sent with the other fields follows the rule of the button « Rouvrir ». */
+    static void mayOpenAgain(JdbcTemplate jdbc, Authentication auth, UUID id, String status) {
+        if (!"ACTIF".equals(status) || auth.getAuthorities().stream().anyMatch(a -> "PERM_PROJECT_MANAGE".equals(a.getAuthority()))) return;
+        if (!jdbc.queryForList("select id from project where id = ? and status = 'CLOTURE'", UUID.class, id).isEmpty()) {
+            throw new BusinessRuleException("SITE_CLOSED", "Ce chantier est clôturé. Seul le gérant peut le rouvrir.");
+        }
     }
 
     private static void dates(LocalDate start, LocalDate end) {

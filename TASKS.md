@@ -7,7 +7,7 @@ Update this file **in the same branch** as the work. Newest handoff note first.
 **Current phase (27/12/2026): repair, then one real month.** Five reviews on one day say the same: stop adding.
 **The order of work is `docs/product/ROAD-11.md`** (owner, 28/12/2026): thirty steps in order, the test by three people after step 22. ROAD-9 and ROAD-10 keep the detail of their tasks, no longer their order; ROAD.md to ROAD-7.md are history.
 **Next**: the first `todo` of ROAD-11, part C2 (ten repairs, 29/12/2026), without waiting; parts A, B, C are done. Then the test, the real data protected (O6, O9 to O12) and one real month beside the Excel (T12, T232). No new module before.
-Next free on 29/12/2026: task **T360**, decision **D362**, migration **V211**.
+Next free on 29/12/2026: task **T360**, decision **D362**, migration **V212**.
 
 ## Road (what we build, and when; the detail is in each task)
 
@@ -247,7 +247,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T303 | **Default rights that match the work.** Plans for the chef de chantier, delivery notes for the magasinier, « Peut déposer » on by default. The gérant accepts the change for a company already there (left out: finance adds in « Finance », not asked in ROAD-10; `docs/modules/project/REVUE-2026-12-27.md` §3.4) | claude | done | `fix/road-10-b` |  |
 | T304 | **One place for « who does what ».** Job and place in the chantier; the four old roles leave the screen, « Admin » is removed and not repaired. After three people tried it (`docs/modules/project/REVUE-2026-12-27.md` §3.5) | — | todo | — | T231 |
 | T305 | **Creating a chantier refuses mistakes.** Double click, same code, dates, typed date, amount, text lost by « Fermer » (`docs/modules/project/REVUE-2026-12-27.md` §3.6) | claude (session « Chantiers ») | done | `fix/project-rules-ready` |  |
-| T306 | **Delete an empty chantier, really close a finished one** (`docs/modules/project/REVUE-2026-12-27.md` §3.7) | claude account2 | todo | `fix/road-11-e` |  |
+| T306 | **Delete an empty chantier, really close a finished one** (`docs/modules/project/REVUE-2026-12-27.md` §3.7) | claude account2 | done | `fix/road-11-e` |  |
 | T307 | **Adding a document in one step.** File first, title and type filled, French messages, the file is never lost (`docs/modules/project/REVUE-2026-12-27.md` §3.8) | claude account2 | todo | `feature/road-11-f` |  |
 | T308 | **A person who left can be removed; phone and « Fonction » are kept** (`docs/modules/project/REVUE-2026-12-27.md` §3.9) | claude account2 | todo | `fix/road-11-e` |  |
 | T309 | **A document can be renamed, approved and found** (Ctrl K, link to the register, delete that says what it does) (`docs/modules/project/REVUE-2026-12-27.md` §3.10) | claude account2 | todo | `feature/road-11-f` | T302 |

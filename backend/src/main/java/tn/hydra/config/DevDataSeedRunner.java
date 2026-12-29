@@ -124,7 +124,7 @@ public class DevDataSeedRunner implements CommandLineRunner {
                     insert into project (org_id, code, name, status, created_by)
                     values (?, ?, ?, ?, ?)
                     returning id""",
-                    UUID.class, orgId, ps.code(), ps.name(), ps.status(), seededBy);
+                    UUID.class, orgId, ps.code(), ps.name(), "ACTIF", seededBy);
 
             cloneFolders(projectId);
             folderAccess.seedDefaults(projectId); // idempotent, REQUIRES_NEW
@@ -137,6 +137,7 @@ public class DevDataSeedRunner implements CommandLineRunner {
                         projectId, userIds.get(mb.email()), mb.role(), seededBy);
             }
 
+            jdbc.update("update project set status = ? where id = ?", ps.status(), projectId); // T306: closed once it is filled
             audit.logAs(orgId, seededBy, "PROJECT_CREATED", "project", projectId,
                     "{\"code\":\"" + ps.code() + "\",\"name\":\"" + ps.name() + "\"}");
         }

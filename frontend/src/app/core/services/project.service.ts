@@ -8,6 +8,10 @@ import {
 } from '@app/core/models/project.model';
 import { Ouvrage, OuvrageCreate, OuvrageUpdate, mapOuvrage } from '@app/core/models/ouvrage.model';
 
+export interface Carrier { id: string; name: string; projectType?: string | null; kind?: 'CHANTIER' | 'SIEGE'; closed?: boolean }
+/** open: what is not finished. stops: why it cannot be deleted. Both in words. */
+export interface SiteEnd { closed: boolean; open: string[]; stops: string[] }
+
 @Injectable({ providedIn: 'root' })
 export class ProjectService {
   private http = inject(HttpClient);
@@ -25,10 +29,24 @@ export class ProjectService {
   }
 
   /** V1.3 (D143): chantiers plus « Siège » (office costs), first in the list. For invoices, orders and payments. */
-  carriers(): Observable<{ id: string; name: string; projectType?: string | null; kind?: 'CHANTIER' | 'SIEGE' }[]> {
-    return this.http.get<{ id: string; name: string; projectType?: string | null; kind?: 'CHANTIER' | 'SIEGE' }[]>(
-      '/api/projects/options');
+  carriers(): Observable<Carrier[]> {
+    return this.everyCarrier().pipe(map(list => list.filter(p => !p.closed)));
   }
+
+  /** T306: with the closed chantiers, for the pages of the money still due on them. Their name says it. */
+  moneyCarriers(): Observable<Carrier[]> {
+    return this.everyCarrier().pipe(map(list => list.map(p => p.closed ? { ...p, name: p.name + ' (clôturé)' } : p)));
+  }
+
+  private everyCarrier(): Observable<Carrier[]> {
+    return this.http.get<Carrier[]>('/api/projects/options');
+  }
+
+  /** T306: the end of a chantier. */
+  end(id: string): Observable<SiteEnd> { return this.http.get<SiteEnd>(`/api/projects/${id}/end`); }
+  close(id: string): Observable<SiteEnd> { return this.http.post<SiteEnd>(`/api/projects/${id}/close`, {}); }
+  reopen(id: string): Observable<SiteEnd> { return this.http.post<SiteEnd>(`/api/projects/${id}/reopen`, {}); }
+  remove(id: string): Observable<void> { return this.http.delete<void>(`/api/projects/${id}`); }
 
   /** GET /api/projects/{id} */
   get(id: string): Observable<Project> {

@@ -116,7 +116,7 @@ export class ReceptionsComponent {
 
   constructor() {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(p => { this.query.set(fromParams(p, KEYS)); this.load(); });
-    inject(ProjectService).carriers().pipe(takeUntilDestroyed()).subscribe({ next: l => this.sites.set(l.map(p => ({ value: p.id, label: p.name }))), error: () => this.sites.set([]) });
+    inject(ProjectService).moneyCarriers().pipe(takeUntilDestroyed()).subscribe({ next: l => this.sites.set(l.map(p => ({ value: p.id, label: p.name }))), error: () => this.sites.set([]) });
     // The list stays useful without it: an error here is silent, the home page counts the same deliveries.
     if (this.canReceive()) this.http.get<Waiting>(API + '/expected').pipe(takeUntilDestroyed()).subscribe({ next: w => this.waiting.set(w), error: () => this.waiting.set(null) });
   }

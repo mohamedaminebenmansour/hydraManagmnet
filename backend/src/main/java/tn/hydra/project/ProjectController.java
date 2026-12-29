@@ -16,8 +16,10 @@ public class ProjectController {
 
     private final ProjectService service;
     private final Editions editions;
+    private final SiteEndService end;
 
-    public ProjectController(ProjectService service, Editions editions) {
+    public ProjectController(ProjectService service, Editions editions, SiteEndService end) {
+        this.end = end;
         this.editions = editions;
         this.service = service;
     }
@@ -34,7 +36,7 @@ public class ProjectController {
     @GetMapping("/options")
     @PreAuthorize("hasAnyAuthority('PERM_TICKET_WRITE','PERM_TICKET_ASSIGN','PERM_PROJECT_READ')")
     public List<ProjectService.ProjectOption> options(Authentication auth) {
-        return service.projectOptions(auth);
+        return service.projectOptions(auth, true); // each one says if it is closed: only the money still offers it (T306)
     }
 
     @GetMapping("/{id}")
@@ -59,6 +61,33 @@ public class ProjectController {
                                                  @RequestBody ProjectService.UpdateProjectRequest body,
                                                  Authentication auth) {
         return editions.save(Editions.Kind.SITE, id, () -> service.update(auth, id, body));
+    }
+
+    // ── end of a chantier (T306) ────────────────────────────────────────
+
+    @GetMapping("/{id}/end")
+    @PreAuthorize("hasAuthority('PERM_PROJECT_WRITE')")
+    public SiteEndService.End end(@PathVariable UUID id, Authentication auth) {
+        return end.read(auth, id);
+    }
+
+    @PostMapping("/{id}/close")
+    @PreAuthorize("hasAuthority('PERM_PROJECT_WRITE')")
+    public SiteEndService.End close(@PathVariable UUID id, Authentication auth) {
+        return end.close(auth, id);
+    }
+
+    @PostMapping("/{id}/reopen")
+    @PreAuthorize("hasAuthority('PERM_PROJECT_MANAGE')")
+    public SiteEndService.End reopen(@PathVariable UUID id, Authentication auth) {
+        return end.reopen(auth, id);
+    }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasAuthority('PERM_PROJECT_MANAGE')")
+    public ResponseEntity<Void> delete(@PathVariable UUID id, Authentication auth) {
+        end.delete(auth, id);
+        return ResponseEntity.noContent().build();
     }
 
     // ── folders ─────────────────────────────────────────────────────────
