@@ -310,13 +310,13 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T366 | The attachement in « Mes actions », printed with its metres, seen by who approves the payment (`docs/product/ROAD-12.md`, step 7) | claude | done | `fix/site-and-subcontractor` | — |
 | T367 | The chain played by a robot (`docs/product/ROAD-12.md`, step 8) | claude | done | `fix/site-and-subcontractor` | — |
 | T368 | A test version on a real phone (`docs/product/ROAD-12.md`, step 9) | claude | review | hydra_v0 `feature/test-version` | T367 |
-| T369 | Earth, rock and sand said by stretch, in metres (`docs/modules/line/metre-tranchee.md` step 3) (`docs/product/ROAD-12.md`, step 10) | claude | doing | `feature/site-mode` | — |
+| T369 | Earth, rock and sand said by stretch, in metres (`docs/modules/line/metre-tranchee.md` step 3) (`docs/product/ROAD-12.md`, step 10) | claude | review (server and web), phone doing | `feature/site-mode` | — |
 | T370 | « Travail » on one page (`docs/product/ROAD-12.md`, step 11) | claude | doing | `feature/site-mode` | — |
-| T371 | « Matériel », one button with three pictures (`docs/product/ROAD-12.md`, step 12) | claude | doing | `feature/site-mode` | — |
-| T372 | « C'est arrivé » (`docs/product/ROAD-12.md`, step 13) | claude | doing | `feature/site-mode` | — |
+| T371 | « Matériel », one button with three pictures (`docs/product/ROAD-12.md`, step 12) | claude | review (server and web), phone doing | `feature/site-mode` | — |
+| T372 | « C'est arrivé » (`docs/product/ROAD-12.md`, step 13) | claude | review (server and web), phone doing | `feature/site-mode` | — |
 | T373 | Several photos in a row, then the voice (`docs/product/ROAD-12.md`, step 14) | claude | doing | `feature/site-mode` | — |
-| T374 | « Fin de journée » (`docs/product/ROAD-12.md`, step 15) | claude | doing | `feature/site-mode` | — |
-| T375 | The first minute of each role (`docs/product/ROAD-12.md`, step 16) | claude | doing | `feature/site-mode` | — |
+| T374 | « Fin de journée » (`docs/product/ROAD-12.md`, step 15) | claude | review (server and web), phone doing | `feature/site-mode` | — |
+| T375 | The first minute of each role (`docs/product/ROAD-12.md`, step 16) | claude | review (server and web), phone doing | `feature/site-mode` | — |
 | T376 | Report of the day (`docs/product/ROAD-12.md`, step 17) | — | todo | — | T375 |
 | T377 | The report of the week and of the month (`rapport-du-mois.md`) in the order of columns of the company (`docs/product/ROAD-12.md`, step 18) | — | todo | — | — |
 | T378 | Trench quantities (`docs/product/ROAD-12.md`, step 19) | — | todo | — | — |

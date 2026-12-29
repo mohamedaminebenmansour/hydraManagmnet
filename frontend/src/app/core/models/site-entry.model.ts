@@ -223,7 +223,7 @@ export function arrivalHint(a: Arrival | null | undefined, order: string): strin
   if (!a?.said) return a?.orderId && a.orderId !== order ? `Le chantier a reconnu la commande ${a.order}.` : '';
   const said = `Le chantier dit : « ${ARRIVED[a.said]} ».`;
   if (a.said === 'ALL') return a.orderId === order ? `${said} Les quantités attendues sont proposées : comparez avec le bon.` : said;
-  return `${said} Écrivez seulement ce que vous gardez : le reste reste attendu sur la commande.`;
+  return `${said} Écrivez seulement ce que vous gardez : ce qui manque reste attendu sur la commande.`;
 }
 
 /** T316: what is above the order, in words; empty when nothing is. */

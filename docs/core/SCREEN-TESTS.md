@@ -56,6 +56,8 @@ Not played: the import « Contrôle » to its end (it needs the private file of 
 
 ## The robot that plays the chain (T367)
 `frontend/e2e/stories/367-the-chain.mjs`: the photo of the chef de chantier, the check, the attachement, the payment, the décompte. In between, what really happens: 40 m said twice, a hole of 20 m, a correction after the signature, money given back.
+
+`frontend/e2e/stories/371-site-mode.mjs` (T369 to T375): what the phone of the chantier sends (rock, « Il me faut », « J'ai pris », « C'est arrivé », « Fin de journée ») and what the office then sees, at 390 and 1440 px. Played by hand.
 The right figures are calculated in the file, never read in HYDRA. Then it reads eleven places (the line, the contract, the proofs, « Quantités », the article, the market, the chantier, the payment, the paper to sign, and six pages as a person sees them): one different quantity or amount and it ends with 1.
 **It runs on GitHub in the job `screens`**, so before each merge and each release; by hand it takes less than a minute (settings: top of `lib.mjs`, `SHOTS=no` without pictures). A new page that shows a quantity or an amount of the chain gets one line in part 6.
 
