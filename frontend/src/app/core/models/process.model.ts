@@ -485,6 +485,7 @@ export const ROLE_LABEL: Record<string, string> = {
 
 export function roleLabel(code: string | null | undefined): string {
   if (!code) return '';
+  if (code === 'WORK_CHECK') return 'Vérifie les travaux'; // T315: a place on the chantier, not a role
   return ROLE_LABEL[code.toUpperCase()] ?? code;
 }
 

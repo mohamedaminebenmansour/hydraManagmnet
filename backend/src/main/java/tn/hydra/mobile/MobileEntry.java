@@ -24,18 +24,22 @@ public final class MobileEntry {
      * team: TEAM only, who is present today. boxId: MONEY only, the box that asks for the amount.
      * MESSAGE only (T183): source SAID or WHATSAPP, speaker who said a WHATSAPP, saidFrom FILE when the day is in the name of the file,
      * prints the SHA-256 of its sounds, repliesTo the message whose question is answered.
+     * machines (T355): TEAM only, the machines touched on the phone; null = an app of before, or nothing said.
      * place (T259): WORK, how far the work is; PROBLEM, where it is.
      */
     public record Entry(UUID id, UUID projectId, String kind, Instant capturedAt, String note, String partyName, String paperRef,
                         BigDecimal quantity, String uom, BigDecimal amount, UUID articleId, UUID correctsId, String paperKind,
                         String category, Boolean blocking, Integer files, Position position, List<Present> team, UUID boxId,
-                        String source, Speaker speaker, String saidFrom, List<String> prints, UUID repliesTo, PhoneWork.Place place) {}
+                        String source, Speaker speaker, String saidFrom, List<String> prints, UUID repliesTo, PhoneWork.Place place, List<Machine> machines) {}
 
     /** An account, a subcontractor, a name, or the name of a person of a subcontractor. */
     public record Speaker(UUID userId, UUID partyId, String name) {}
 
     /** hours: of each person. contractId: people of this subcontractor, null = ours. */
     public record Present(String trade, BigDecimal count, BigDecimal hours, UUID contractId) {}
+
+    /** T355: one machine of the day. idle null = it worked, hours each; else BREAKDOWN, WAITING or RAIN. contractId: his, null = ours. */
+    public record Machine(String name, BigDecimal count, BigDecimal hours, String idle, UUID contractId) {}
 
     public record Position(BigDecimal lat, BigDecimal lng, BigDecimal accuracyM, Instant at, Boolean mocked) {}
 

@@ -733,6 +733,7 @@ bl_id = Réception | ref:bon_livraison
 facture_id = Facture | ref:facture
 done_quantity = Quantité faite | number
 done_uom = Unité
+cancels = Annule une quantité | bool
 asked_article_id = Article dit sur le chantier | ref:project_article
 contract_id = Fait par | ref:sub_contract
 

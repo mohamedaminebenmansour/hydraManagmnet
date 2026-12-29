@@ -65,7 +65,7 @@ public class MobileMine {
     public Mine read(Authentication auth) {
         AppUser me = users.findByEmail(auth.getName()).orElseThrow();
         List<Item> items = new ArrayList<>(jdbc.query("""
-                select e.id, e.kind, e.project_id, e.status as state, null as state_label, e.captured_at, e.decided_at, d.full_name as decided_by, e.refuse_reason as reason,
+                select e.id, e.kind, e.project_id, e.status as state, case when x.id is not null then 'Quantité annulée' end as state_label, e.captured_at, e.decided_at, d.full_name as decided_by, coalesce(x.note, e.refuse_reason) as reason,
                        case when e.done_quantity is not null then trim(to_char(e.done_quantity, 'FM999999999990.###'), '.') || ' ' || e.done_uom
                             when e.facture_id is not null then 'Facture ' || (select f.reference from facture f where f.id = e.facture_id)
                             when e.kind = 'PAPER' and e.bl_id is not null then concat_ws(' ', 'Livraison', (select b.reference from bon_livraison b where b.id = e.bl_id)) end as result,
@@ -74,7 +74,8 @@ public class MobileMine {
                        (select array_agg(m.id order by m.created_at, m.id) from site_media m where m.entry_id = e.id) as files, e.received_at,
                        null as step, e.refuse_code, v.content is not null as refuse_voice, v.erased_at is not null as voice_erased
                   from site_entry e left join answer_voice v on v.id = e.id left join app_user d on d.id = e.decided_by
-                 where e.org_id = ? and e.author_id = ? and (e.status = 'PENDING' or coalesce(e.decided_at, e.received_at) > now() - make_interval(days => ?))
+                       left join site_entry x on x.corrects_id = e.id and x.cancels
+                 where e.org_id = ? and e.author_id = ? and not e.cancels and (e.status = 'PENDING' or coalesce(e.decided_at, e.received_at) > now() - make_interval(days => ?))
                 union all
                 select s.id, 'PROBLEM', t.project_id, t.status, t.status, s.captured_at, t.closed_at, null, null, null,
                        t.description, null, null, null, null, null, null, t.title, null,

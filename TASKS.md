@@ -7,7 +7,7 @@ Update this file **in the same branch** as the work. Newest handoff note first.
 **Current phase (27/12/2026): repair, then one real month.** Five reviews on one day say the same: stop adding.
 **The order of work is `docs/product/ROAD-11.md`** (owner, 28/12/2026): thirty steps in order, the test by three people after step 22. ROAD-9 and ROAD-10 keep the detail of their tasks, no longer their order; ROAD.md to ROAD-7.md are history.
 **Next**: the first `todo` of ROAD-11, parts A, B, C without waiting. Then the test, the real data protected (O6, O9 to O12) and one real month beside the Excel (T12, T232). No new module before.
-Next free on 28/12/2026: task **T358**, decision **D361**, migration **V207**.
+Next free on 28/12/2026: task **T358**, decision **D361**, migration **V209**.
 
 ## Road (what we build, and when; the detail is in each task)
 
@@ -233,7 +233,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T289 | **Traceability.** « Mes actions » is the one inbox (`docs/modules/process/une-seule-boite.md`) | claude account2 | done (PR #319) | `feature/road-8-proof` | |
 | T290 | **One truck enters once.** Reception, order cap and stock exits wait for their turn (`docs/product/ROAD-9.md`) | claude account2 | done | `fix/documents-of-the-chantier` |  |
 | T291 | **A payment stays a payment.** a. done; b. done: one single door to pay, the site ticket keeps the withholding (`docs/product/ROAD-10.md`, step 7) | claude | done | `fix/road-10-b` |  |
-| T292 | « Annuler cette quantité » on an accepted site entry (`docs/product/ROAD-9.md`) | — | todo | — |  |
+| T292 | « Annuler cette quantité » on an accepted site entry (`docs/product/ROAD-9.md`) | claude account2 | done | `feature/road-11-b` |  |
 | T293 | A payment keeps photos and PDF, never a voice; a cancelled receipt frees its entry (`docs/product/ROAD-9.md`) | claude account2 | done | `fix/road-11-a` | T290 |
 | T294 | Received order not cancelled; a reception takes only the lines of its order; supplier of the invoice = supplier of the order (`docs/product/ROAD-9.md`) | claude account2 | done | `fix/documents-of-the-chantier` |  |
 | T295 | Money given back is counted, client and subcontractor (`docs/product/ROAD-9.md`) | claude account2 | done | `fix/road-11-a` | T291 |
@@ -256,7 +256,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T312 | **One decimal box for every quantity** (`docs/product/ROAD-9.md`) | claude (session « Screens ») | done | `fix/screens-quantities-words` |  |
 | T313 | Wrong words: cost message, code on « Saisies de terrain » (`docs/product/ROAD-9.md`) | claude (session « Screens ») | done | `fix/screens-quantities-words` |  |
 | T314 | Second decision seen; décompte to issue or hand in on the home page (`docs/product/ROAD-9.md`) | — | todo | — |  |
-| T315 | One named checker for site work; one count everywhere (`docs/product/ROAD-9.md`) | — | todo | — | T292 |
+| T315 | One named checker for site work; one count everywhere (`docs/product/ROAD-9.md`) | claude account2 | done | `feature/road-11-b` | T292 |
 | T316 | Delivery above the order: recorded, the buyer decides (`docs/product/ROAD-9.md`) | claude account2 | done | `fix/road-11-a` | T290 |
 | T317 | A phone form asks before it loses text (`docs/product/ROAD-9.md`) | — | todo | — | T312 |
 | T318 | One question before closing a month or confirming an order (`docs/product/ROAD-9.md`) | — | todo | — |  |
@@ -293,10 +293,10 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T349 | **One date of acceptance, works billed after it, reserves asked in time, age of a sample** (D355, V202, `docs/modules/market/fin-de-chantier.md` FC8, `delai-et-arrets.md` RO1, `essais-chantier.md` EC9) | claude account2 | done (PR #335) | `fix/market-dates-and-proofs` | T348 |  |
 | T350 | Small repairs of approvals and of the cash box; the list is asked of the owner (`docs/product/ROAD-11.md`, step 1) | — | todo | — |  |
 | T351 | The invented month played again with the new rules (`docs/product/ROAD-11.md`, step 8) | claude account2 | done | `fix/road-11-a` | T350, T295, T316 |
-| T352 | « Sur le chantier » on the page of a contract: his people and his machines (`docs/product/ROAD-11.md`, step 9) | — | todo | — |  |
-| T353 | « Ce soir » and « Hier »: ours and his apart, « prévu, personne vu » (`docs/product/ROAD-11.md`, step 10) | — | todo | — | T352 |
-| T354 | Phone: add the people of a subcontractor who was not there yesterday (`docs/product/ROAD-11.md`, step 11) | — | todo | — |  |
-| T355 | Phone: machines by touch, ours or his (`docs/product/ROAD-11.md`, step 12) | — | todo | — | T354 |
+| T352 | « Sur le chantier » on the page of a contract: his people and his machines (`docs/product/ROAD-11.md`, step 9) | claude account2 | done | `feature/road-11-b` |  |
+| T353 | « Ce soir » and « Hier »: ours and his apart, « prévu, personne vu » (`docs/product/ROAD-11.md`, step 10) | claude account2 | done | `feature/road-11-b` | T352 |
+| T354 | Phone: add the people of a subcontractor who was not there yesterday (`docs/product/ROAD-11.md`, step 11) | claude account2 | done | `feature/road-11-b` |  |
+| T355 | Phone: machines by touch, ours or his (`docs/product/ROAD-11.md`, step 12) | claude account2 | done | `feature/road-11-b` | T354 |
 | T356 | A grey button says why (`docs/product/ROAD-11.md`, step 18) | — | todo | — |  |
 | T357 | One way to wait (`docs/product/ROAD-11.md`, step 21) | — | todo | — |  |
 | T42 | **Road step 34.** What is missing: before the work of a subcontractor (G0), before the month closes (G7) | claude | done | `feature/what-is-missing-before` | T200 |

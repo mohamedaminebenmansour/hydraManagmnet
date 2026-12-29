@@ -51,7 +51,7 @@ public class SiteEntryQuery {
                            String decidedByName, Instant decidedAt, String refuseReason, boolean refuseVoice, boolean refuseVoiceErased, UUID blId, UUID movementId, String resultRef,
                            String resultStatus, String lot, String article, BigDecimal doneQuantity, String doneUom,
                            BigDecimal lat, BigDecimal lng, BigDecimal accuracyM, UUID correctsId, UUID correctedById,
-                           boolean mine, boolean sameChecker, String askedArticleKey, String madeBy, String paperKind, UUID factureId) {}
+                           boolean mine, boolean sameChecker, String askedArticleKey, String madeBy, String paperKind, UUID factureId, boolean cancels, boolean cancelled) {}
 
     public record EntryPage(List<EntryRow> items, long total, int page, int size, BigDecimal totalAmount, long pending) {}
 
@@ -60,7 +60,11 @@ public class SiteEntryQuery {
     /** T25 (CB11): the relevé de caisse of a « bon de caisse » (id null: none yet, potId = the box whose relevé takes it). */
     public record Batch(UUID id, String number, String status, UUID potId, String potName) {}
 
-    public record Detail(EntryRow entry, List<Media> media, Batch batch) {}
+    /** canCancel (T292): « Annuler cette quantité » is for this person, and still possible. */
+    public record Detail(EntryRow entry, List<Media> media, Batch batch, boolean canCancel, Checker checker) {}
+
+    /** T315: who checks the work of the chantier today. named: chosen by the company, else by HYDRA. me: it is the reader. */
+    public record Checker(UUID id, String name, boolean named, boolean me) {}
 
     public record Choice(UUID id, String label) {}
 
@@ -113,7 +117,7 @@ public class SiteEntryQuery {
         List<Object[]> rows = new ArrayList<>();
         for (EntryRow r : read(me, where + ORDER + " limit 20000", args)) {
             rows.add(new Object[] {TIME.format(r.capturedAt()), TIME.format(r.receivedAt()), r.projectName(), kindLabel(r.kind()),
-                    statusLabel(r.status()), "web".equals(r.source()) ? "Importé (bureau)" : "Téléphone", r.authorName(), r.reportedBy(),
+                    r.cancels() ? "Annulation" : r.cancelled() ? "Annulée" : statusLabel(r.status()), "web".equals(r.source()) ? "Importé (bureau)" : "Téléphone", r.authorName(), r.reportedBy(),
                     r.partyName(), r.paperRef(), r.quantity(), r.uom(), r.amount(), r.note(), r.photos(), r.decidedByName(),
                     r.refuseReason(), r.resultRef(), r.article(), r.doneQuantity(), r.doneUom(), r.madeBy(), r.lat(), r.lng()});
         }
@@ -131,7 +135,20 @@ public class SiteEntryQuery {
                 select m.id, m.imported, r.mime_type from site_media m join document_revision r on r.document_id = m.document_id
                  where m.entry_id = ? and m.org_id = ? order by m.created_at, m.id
                 """, (rs, i) -> new Media(rs.getObject(1, UUID.class), rs.getBoolean(2), rs.getString(3),
-                "/api/field-entries/" + id + "/media/" + rs.getObject(1, UUID.class)), id, me.getOrgId()), "CASH".equals(entry.kind()) ? batch(me, id) : null);
+                "/api/field-entries/" + id + "/media/" + rs.getObject(1, UUID.class)), id, me.getOrgId()), "CASH".equals(entry.kind()) ? batch(me, id) : null, cancellable(me, entry), "WORK".equals(entry.kind()) && "PENDING".equals(entry.status()) ? checker(me, entry.projectId()) : null);
+    }
+
+    /** Null: nobody of the company may check the work of this chantier today. */
+    public Checker checker(AppUser me, UUID project) {
+        return jdbc.query("""
+                select u.id, coalesce(u.full_name, u.email), exists (select 1 from project_role_named n where n.project_id = p.id and n.role_code = 'WORK_CHECK' and u.id in (n.user_id, n.substitute_user_id))
+                  from project p join app_user u on u.id = hydra_work_turn(p.id) where p.id = ? and p.org_id = ? and hydra_sees_project(p.id, ?, 'PROJECT_READ')
+                """, (rs, i) -> new Checker(rs.getObject(1, UUID.class), rs.getString(2), rs.getBoolean(3), me.getId().equals(rs.getObject(1, UUID.class))), project, me.getOrgId(), me.getId()).stream().findFirst().orElse(null);
+    }
+
+    private boolean cancellable(AppUser me, EntryRow e) {
+        return "WORK".equals(e.kind()) && "ACCEPTED".equals(e.status()) && !e.cancels() && e.correctedById() == null
+                && Boolean.TRUE.equals(jdbc.queryForObject("select hydra_can_check_entry(?, 'WORK', ?)", Boolean.class, e.projectId(), me.getId()));
     }
 
     private Batch batch(AppUser me, UUID id) {
@@ -270,15 +287,16 @@ public class SiteEntryQuery {
                    coalesce(bl.reference, fc.reference, cm.number, cm.label) as result_ref, coalesce(bl.status, fc.status, cm.status) as result_status,
                    (select t.name from sub_contract s join party t on t.id = s.party_id where s.id = e.contract_id) as made_by,
                    (select c.id from site_entry c where c.corrects_id = e.id and c.status <> 'REFUSED' limit 1) as corrected_by,
+                   exists (select 1 from site_entry c where c.corrects_id = e.id and c.cancels) as cancelled,
                    array_remove(array[
                      case when (select count(*) from site_media m where m.entry_id = e.id) < e.files_expected then 'FILES_COMING'
-                          when not exists (select 1 from site_media m where m.entry_id = e.id and m.kind = 'PHOTO') then 'NO_PHOTO' end,
+                          when not e.cancels and not exists (select 1 from site_media m where m.entry_id = e.id and m.kind = 'PHOTO') then 'NO_PHOTO' end,
                      case when exists (select 1 from site_media m
                                          join site_media o on o.org_id = m.org_id and o.sha256 = m.sha256 and o.entry_id <> m.entry_id
                                          join site_entry x on x.id = o.entry_id
                                         where m.entry_id = e.id and x.id is distinct from e.corrects_id
                                           and x.corrects_id is distinct from e.id) then 'PHOTO_REUSED' end,
-                     case when e.received_at - e.captured_at > interval '7 days' then 'LATE' end,
+                     case when not e.cancels and e.received_at - e.captured_at > interval '7 days' then 'LATE' end,
                      case when abs(e.clock_gap_seconds) > 600 then 'CLOCK' end,
                      case when e.source = 'mobile' and e.lat is null then 'NO_POSITION' end,
                      case when e.position_mocked then 'MOCKED' end], null) as warnings
@@ -305,7 +323,7 @@ public class SiteEntryQuery {
                 rs.getBigDecimal("done_quantity"), rs.getString("done_uom"), rs.getBigDecimal("lat"), rs.getBigDecimal("lng"),
                 rs.getBigDecimal("accuracy_m"), rs.getObject("corrects_id", UUID.class), rs.getObject("corrected_by", UUID.class),
                 me.getId().equals(author), author.equals(rs.getObject("decided_by", UUID.class)), rs.getString("asked_article_id"), rs.getString("made_by"), rs.getString("paper_kind"),
-                rs.getObject("facture_id", UUID.class));
+                rs.getObject("facture_id", UUID.class), rs.getBoolean("cancels"), rs.getBoolean("cancelled"));
     }
 
     /** Same name, or the only one that contains what is written on the paper. A suggestion: the person sees it and can change it. */

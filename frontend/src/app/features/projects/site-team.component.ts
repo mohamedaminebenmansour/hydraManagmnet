@@ -13,15 +13,17 @@ import { ErrorComponent } from '@app/shared/ui/error.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { SiteTeamsComponent } from '../field/site-teams.component';
 import { MemberPanelComponent, ROLE_ICONS } from './member-panel.component';
+import { SiteCheckerComponent } from './site-checker.component';
 import { SitePlacesComponent } from './site-places.component';
 
 /** Tab « Équipe » of a chantier: who is responsible, the teams (T162), who sees it and with which role. The server refuses a change to who may not make it; here the buttons are absent. */
 @Component({
   selector: 'app-site-team',
-  imports: [ButtonComponent, EmptyComponent, ErrorComponent, IconComponent, MemberPanelComponent, SitePlacesComponent, SiteTeamsComponent],
+  imports: [ButtonComponent, EmptyComponent, ErrorComponent, IconComponent, MemberPanelComponent, SiteCheckerComponent, SitePlacesComponent, SiteTeamsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (members(); as all) { <app-site-places class="part" [siteId]="siteId()" [members]="all" [canManage]="places()" /> }
+    @if (members(); as all) { <app-site-places class="part" [siteId]="siteId()" [members]="all" [canManage]="places()" />
+      @if (works || places()) { <app-site-checker class="part" [siteId]="siteId()" [members]="all" [canManage]="places()" /> } }
     @if (teams) { <app-site-teams class="part" [siteId]="siteId()" /> }
     <h2>Membres du chantier</h2>
     <div class="head">
@@ -77,6 +79,8 @@ export class SiteTeamComponent implements OnInit {
 
   /** T162: the rule of the server for « Responsables »: the gérant, or an administrator of this chantier. */
   protected readonly places = computed(() => !!this.auth.me()?.isOwner || !!this.members()?.some(m => m.userId === this.auth.me()?.id && m.projectRole === 'ADMIN'));
+  /** T315: who sends or checks the work of the site, or names the person who checks it. */
+  protected readonly works = this.auth.can(PERM.FIELD_CREATE) || this.auth.can(PERM.FIELD_CHECK);
   protected readonly teams = this.auth.can(PERM.SITE_DAY_READ);
 
   ngOnInit(): void { this.load(); }

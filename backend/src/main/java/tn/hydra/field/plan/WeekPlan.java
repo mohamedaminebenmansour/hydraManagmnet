@@ -88,7 +88,7 @@ public class WeekPlan {
                        (select sum(coalesce(e.done_quantity, e.quantity)) from site_entry e
                          where e.org_id = t.org_id and e.project_id = t.project_id and e.kind = 'WORK' and e.status <> 'REFUSED' and e.asked_article_id = t.article_id and coalesce(e.done_uom, e.uom) = t.uom
                            and e.captured_at >= t.week::timestamp at time zone 'Africa/Tunis' and e.captured_at < (t.week + 7)::timestamp at time zone 'Africa/Tunis'
-                           and not exists (select 1 from site_entry c where c.corrects_id = e.id and c.status <> 'REFUSED')) as written
+                           and not exists (select 1 from site_entry c where c.corrects_id = e.id and c.status <> 'REFUSED') and not e.cancels) as written
                   from site_week_task t
                   left join site_team g on g.id = t.team_id left join sub_contract k on k.id = t.contract_id left join party y on y.id = k.party_id
                   left join app_user m on m.id = t.missing_by left join app_user r on r.id = t.result_by

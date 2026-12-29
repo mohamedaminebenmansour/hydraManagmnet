@@ -110,7 +110,7 @@ public class SiteDayQuery {
                        coalesce(e.done_quantity, e.quantity), coalesce(e.done_uom, e.uom), e.status
                   from site_entry e
                  where e.org_id = ? and e.project_id = ? and e.kind = 'WORK' and (e.captured_at at time zone 'Africa/Tunis')::date = ?
-                   and not exists (select 1 from site_entry c where c.corrects_id = e.id and c.status <> 'REFUSED')
+                   and not exists (select 1 from site_entry c where c.corrects_id = e.id and c.status <> 'REFUSED') and not e.cancels
                  order by e.received_at
                 """, (rs, i) -> new Work(rs.getObject(1, UUID.class), rs.getString(2), rs.getBigDecimal(3), rs.getString(4), rs.getString(5)),
                 me.getOrgId(), projectId, Date.valueOf(day));

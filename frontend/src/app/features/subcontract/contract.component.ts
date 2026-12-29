@@ -25,6 +25,7 @@ import { ChargeAddComponent } from './charge-add.component';
 import { ContractFormComponent } from './contract-form.component';
 import { ContractFactsComponent } from './contract-facts.component';
 import { ContractReadyComponent } from './contract-ready.component';
+import { ContractSiteComponent } from './contract-site.component';
 import { ContractTextComponent } from './contract-text.component';
 import { ContractProofsComponent } from './contract-proofs.component';
 import { OpeningFormComponent } from './opening-form.component';
@@ -36,7 +37,7 @@ import { SupplyTableComponent } from './supply-table.component';
 import { StartMarkComponent } from '@app/features/depart/start-mark.component';
 import { RemindComponent } from '@app/features/letter/remind.component';
 
-type TabKey = 'compte' | 'travaux' | 'attachements' | 'deductions' | 'paiements' | 'contrat';
+type TabKey = 'compte' | 'travaux' | 'chantier' | 'attachements' | 'deductions' | 'paiements' | 'contrat';
 
 /** One line of « Compte » (ST1): the sign is in the words, the amount is positive. tab: where its documents are. */
 interface AccountRow { label: string; amount: number; strong?: boolean; bad?: boolean; minus?: boolean; plus?: boolean; tab?: TabKey; note?: string }
@@ -57,7 +58,7 @@ const ATT_LOOK: Record<string, StatusLook> = {
  */
 @Component({
   selector: 'app-contract',
-  imports: [ContractTextComponent, RemindComponent, DossierLinkComponent, StartMarkComponent, HistoryComponent, AmendmentFormComponent, AttachmentFormComponent, ButtonComponent, ChargeAddComponent, ContractFactsComponent, ContractFormComponent, ContractProofsComponent, ContractReadyComponent, DocumentFileActionsComponent, ErrorComponent, GridComponent, IconComponent,
+  imports: [ContractSiteComponent, ContractTextComponent, RemindComponent, DossierLinkComponent, StartMarkComponent, HistoryComponent, AmendmentFormComponent, AttachmentFormComponent, ButtonComponent, ChargeAddComponent, ContractFactsComponent, ContractFormComponent, ContractProofsComponent, ContractReadyComponent, DocumentFileActionsComponent, ErrorComponent, GridComponent, IconComponent,
     OpeningFormComponent, ReleaseFormComponent, LawPapersComponent, ContractHandsComponent, StatementAnswerComponent, SubAdvanceComponent, SupplyTableComponent,
     MoneyComponent, PageComponent, StatusComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -101,7 +102,7 @@ export class ContractComponent {
     const d = this.data();
     const n = (k: number) => (k ? ` (${k})` : '');
     return [
-      { key: 'compte', label: 'Compte' }, { key: 'travaux', label: 'Travaux' + n(d?.lines.length ?? 0) },
+      { key: 'compte', label: 'Compte' }, { key: 'travaux', label: 'Travaux' + n(d?.lines.length ?? 0) }, { key: 'chantier', label: 'Sur le chantier' },
       { key: 'attachements', label: 'Attachements' + n(d?.attachments.length ?? 0) }, { key: 'deductions', label: 'Déductions' + n((d?.charges.length ?? 0) + (d?.handed.length ?? 0)) },
       { key: 'paiements', label: 'Paiements' + n(d?.payments.length ?? 0) },
       { key: 'contrat', label: d?.signed ? 'Contrat signé' : 'Contrat à signer' },
@@ -179,7 +180,7 @@ export class ContractComponent {
     this.route.paramMap.pipe(takeUntilDestroyed()).subscribe(p => { this.id = p.get('id') ?? ''; this.load(); });
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(p => {
       const t = p.get('onglet') as TabKey;
-      this.tab.set(['compte', 'travaux', 'attachements', 'deductions', 'paiements', 'contrat'].includes(t) ? t : 'compte');
+      this.tab.set(['compte', 'travaux', 'chantier', 'attachements', 'deductions', 'paiements', 'contrat'].includes(t) ? t : 'compte');
     });
   }
 

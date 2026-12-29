@@ -49,6 +49,14 @@ View `site_work_done`: accepted quantities. RLS, history.
   when there is no doubt, and stay visible.
 - **R9** — A photo added on the web is « Importée », never « Prise sur place ».
 - **R10** — Another amount than the voucher needs a reason; both amounts are kept on the payment.
+- **R11** — « Annuler cette quantité » (T292, V207): an accepted quantity said twice or on the wrong chantier. For who checks the entries (`FIELD_CHECK`),
+  with a reason; « Saisie en double » and « Mauvais chantier » are one press. It writes a new entry of zero that names the first; nothing is erased, the author sees
+  « Quantité annulée » and the reason on his phone. A signed paper does not change: the next one takes the quantity back and says it (`proof/README.md` PV4).
+  Metres measured by the entry leave the map; what a person marked by hand stays. Said again by « Corriger » on the cancellation, it counts again.
+- **R12** — One person checks the work of a chantier (T315, V208): the person the company names in the tab « Équipe » (place `WORK_CHECK`, with a replacement),
+  else HYDRA takes one: conduct of the works, then measures, then head of the project, then anybody else with `FIELD_CHECK`, the gérant last. An absent or closed account is passed over.
+  The home page, the bell and the e-mail of the others do not count this work; they may still open and check it. The gérant still sees all, as for the approvals (D155).
+  Problems, deliveries and papers wait for the same people as before.
 
 ## 7. Controls (shown, never blocking)
 | Control | Meaning |
@@ -85,6 +93,7 @@ Sign out and in first: a session opened before the update does not have the new 
 3. Un bon de caisse de 80, payé 75 → HYDRA demande pourquoi. Accepter → « en attente de validation », la caisse n'a pas changé.
 4. Le gérant vise le paiement → la même saisie dit « payé ».
 5. Travaux réalisés, 120 ML sur un article → « déjà fait 0 sur … ». Accepter, puis « Corriger » à 100 → le cumul devient 100.
+   « Annuler cette quantité » → le cumul redevient 0, les deux saisies restent visibles.
 6. Refuser sans motif → impossible. Avec un motif → l'auteur le voit et peut corriger.
 7. Deux saisies avec la même photo → « Photo déjà utilisée ».
 8. Avec un compte d'un autre chantier : rien n'apparaît.

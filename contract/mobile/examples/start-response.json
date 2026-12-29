@@ -83,5 +83,6 @@
     "from": "07:00",
     "to": "19:00",
     "sunday": false
-  }
+  },
+  "machines": []
 }

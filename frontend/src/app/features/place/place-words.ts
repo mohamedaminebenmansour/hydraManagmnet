@@ -1,6 +1,7 @@
 import { dateText } from '@app/shared/forms/date-text';
 import { IconName } from '@app/shared/ui/icons';
 import type { Tone } from '@app/shared/ui/status.component';
+import { otherTeamSay, oursSay } from '../field/crew/crew-words';
 import { num, qty } from '../field/site-day-words';
 import { AlertKind, Evening, EveningAlert, EveningSite, EveningWait, EveningWork, LinePoint, LineStep, Piece, PieceStep, Spot, Structure, WorkLine } from './place.api';
 
@@ -23,7 +24,7 @@ export function workSay(w: EveningWork): string {
   return w.quantity == null ? w.what : `${w.what} : ${w.exact ? '' : 'environ '}${qty(w.quantity)} ${w.unit ?? ''}`.trim();
 }
 
-export function peopleSay(s: EveningSite): string { return s.sheet ? `${count(s.people, 'personne', 'personnes')}, ${qty(s.hours)} h` : ''; }
+export function peopleSay(s: EveningSite): string { return !s.sheet ? '' : s.teams?.length ? oursSay(s) : `${count(s.people, 'personne', 'personnes')}, ${qty(s.hours)} h`; }
 
 const ALERTS: Record<AlertKind, { icon: IconName; link: string; say: (a: EveningAlert) => string }> = {
   PROBLEM: { icon: 'problem', link: '/tickets', say: a => a.days ? `signalé il y a ${days(a.days)}` : 'signalé aujourd\'hui' },
@@ -52,6 +53,7 @@ export function siteText(s: EveningSite, today: string): string {
   const out = [`*${s.name}*`], say = newsSay(s, today), people = peopleSay(s);
   if (say) out.push(say + '.');
   if (people) out.push(`Présents : ${people}`);
+  s.teams?.forEach(t => out.push(otherTeamSay(t)));
   s.works.forEach(w => out.push('• ' + workSay(w)));
   if (s.deliveries.length) out.push(`Reçu : ${s.deliveries.join(', ')}`);
   s.alerts.map(alertLine).forEach(a => out.push(`! ${a.title}, ${a.say}`));

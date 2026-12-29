@@ -101,7 +101,7 @@ public class ProofSheet {
 
     private static String changed(Side s, Row r) {
         if (r.back() || !r.corrected()) return null;
-        return "Corrigée depuis : " + PaperProofs.qty(r.now()) + " au lieu de " + PaperProofs.qty(r.quantity()) + ". " + (r.takenIn() == null ? "L'écart sera dit dans le prochain papier." : "Repris dans " + s.word + " n°" + r.takenIn() + ".");
+        return (r.now() != null && r.now().signum() == 0 ? "Annulée depuis : ses " + PaperProofs.qty(r.quantity()) + " ne comptent plus. " : "Corrigée depuis : " + PaperProofs.qty(r.now()) + " au lieu de " + PaperProofs.qty(r.quantity()) + ". ") + (r.takenIn() == null ? "L'écart sera dit dans le prochain papier." : "Repris dans " + s.word + " n°" + r.takenIn() + ".");
     }
 
     private record Asked(String label, String unit, BigDecimal quantity, BigDecimal without) {}

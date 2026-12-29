@@ -54,13 +54,18 @@ export interface SiteEntry {
   paperKind?: PaperKind | null;
   /** T148: the invoice this paper became, or was joined to. */
   factureId?: string | null;
+  /** T292: this entry takes back the quantity of the one it names; this quantity was taken back. */
+  cancels?: boolean;
+  cancelled?: boolean;
 }
 
 export interface SiteEntryPage { items: SiteEntry[]; total: number; page: number; size: number; totalAmount: number; pending: number }
 export interface SiteMedia { id: string; imported: boolean; mimeType: string; url: string }
 /** T25: the relevé that holds this bon de caisse (id set), or the box whose relevé would take it (id null). */
 export interface EntryBatch { id: string | null; number: string | null; status: 'DRAFT' | 'VALIDATED' | 'CANCELLED' | null; potId: string; potName: string }
-export interface SiteEntryDetail { entry: SiteEntry; media: SiteMedia[]; batch?: EntryBatch | null }
+export interface SiteEntryDetail { entry: SiteEntry; media: SiteMedia[]; batch?: EntryBatch | null; canCancel?: boolean; checker?: WorkChecker | null }
+/** T315: the one person who checks the work of the chantier. named: chosen by the company, else by HYDRA. me: it is the reader. */
+export interface WorkChecker { id: string; name: string; named: boolean; me: boolean }
 export interface Choice { id: string; label: string }
 export interface OrderLine { id: string; itemId: string; item: string; uom: string; ordered: number; left: number }
 export interface EntryOrder { id: string; label: string; partyId: string | null; lines: OrderLine[] }
@@ -131,15 +136,20 @@ export const STATUS_FILTER: { value: string; label: string }[] = [
   { value: 'ACCEPTED_MONTH', label: 'Acceptée ce mois-ci' },
 ];
 
-const LOOKS: Record<EntryStatus, StatusLook> = {
+const LOOKS: Record<string, StatusLook> = {
   PENDING: { label: 'À vérifier', icon: 'pi-hourglass', color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)' },
   ACCEPTED: { label: 'Acceptée', icon: 'pi-check-circle', color: 'var(--hy-ok)', soft: 'var(--hy-ok-soft)' },
   REFUSED: { label: 'Refusée', icon: 'pi-times-circle', color: 'var(--hy-bad)', soft: 'var(--hy-bad-soft)' },
+  CANCELLED: { label: 'Annulée', icon: 'pi-ban', color: 'var(--hy-bad)', soft: 'var(--hy-bad-soft)' },
+  CANCELS: { label: 'Annulation', icon: 'pi-ban', color: 'var(--hy-ink-2)', soft: 'var(--hy-info-soft)' },
 };
 
 export function entryLook(status: string): StatusLook {
-  return LOOKS[status as EntryStatus] ?? LOOKS.PENDING;
+  return LOOKS[status] ?? LOOKS['PENDING'];
 }
+
+/** The state that the person reads: a cancelled quantity is no longer « Acceptée » (T292). */
+export function stateOf(e: SiteEntry): string { return e.cancels ? 'CANCELS' : e.cancelled ? 'CANCELLED' : e.status; }
 
 export function kindOf(kind: EntryKind): { label: string; icon: string } {
   return ENTRY_KINDS.find(k => k.value === kind) ?? ENTRY_KINDS[0];
@@ -174,9 +184,10 @@ export function resultOf(e: SiteEntry): { label: string; link: string[] | null }
   }
   if (e.factureId) return { label: `Facture n° ${e.resultRef || 'non écrit'}${e.resultStatus === 'DRAFT' ? ' — à valider' : e.resultStatus === 'VALIDATED' ? ' — validée' : ''}`, link: ['/stock/factures', e.factureId] };
   if (e.kind === 'PAPER') return { label: 'Papier classé', link: null };
+  if (e.cancels) return { label: `Quantité annulée — ${e.article ?? 'Hors bordereau'} : ${e.note ?? ''}`, link: null };
   return { label: `${(e.doneQuantity ?? 0).toLocaleString('fr-FR')} ${e.doneUom ?? ''} — ${e.article ?? 'Hors bordereau'}`
     + (e.madeBy ? ` (fait par ${e.madeBy})` : '')
-    + (e.correctedById ? ' (une correction existe)' : ''), link: null };
+    + (e.cancelled ? ' (annulée, ne compte plus)' : e.correctedById ? ' (une correction existe)' : ''), link: null };
 }
 
 /** « fait 620 / 500 ML » when the quantity passes the market: said, never blocked. */

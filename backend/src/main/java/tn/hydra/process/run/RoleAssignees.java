@@ -24,6 +24,9 @@ import java.util.UUID;
 @Service
 public class RoleAssignees {
 
+    /** The one person who checks the work of a chantier: not a role, a place on the chantier. */
+    private static final String WORK_CHECK = "WORK_CHECK";
+
     private final JdbcTemplate jdbc;
     private final EventLogService audit;
     private final ProcessAccess processAccess;
@@ -122,6 +125,13 @@ public class RoleAssignees {
             if (!isOwnerRole && !projectMembers.contains(item.userId())) {
                 throw new BadRequestException("USER_NOT_PROJECT_MEMBER",
                         "L'utilisateur n'est pas membre de ce projet (rôle " + item.roleCode() + ")");
+            }
+            // T315: who checks the work of the site must be allowed to
+            if (WORK_CHECK.equalsIgnoreCase(item.roleCode().trim())) {
+                for (UUID person : java.util.Arrays.asList(item.userId(), item.substituteUserId())) {
+                    if (person != null && !Boolean.TRUE.equals(jdbc.queryForObject("select hydra_can_check_entry(?, 'WORK', ?)", Boolean.class, projectId, person)))
+                        throw new BadRequestException("MAY_NOT_CHECK", "Cette personne n'a pas le droit « Vérifier les saisies de terrain ». Choisissez une autre personne, ou donnez-lui ce droit dans « Rôles ».");
+                }
             }
             // (c) For OWNER role, user may be org owner OR project_member
             if (isOwnerRole

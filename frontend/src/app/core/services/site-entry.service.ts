@@ -70,6 +70,9 @@ export class SiteEntryService {
     return this.http.get<PaperOrigin[]>(`${API}/of-invoice/${id}`);
   }
 
+  /** T292: the accepted quantity counts no more. Answers the cancellation. */
+  cancel(id: string, reason: string): Observable<SiteEntryDetail> { return this.http.post<SiteEntryDetail>(`${API}/${id}/cancel`, { reason }); }
+
   refuse(id: string, answer: Refusal): Observable<SiteEntryDetail> {
     return this.http.post<SiteEntryDetail>(`${API}/${id}/refuse`, answer);
   }

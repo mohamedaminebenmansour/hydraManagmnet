@@ -4,6 +4,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tn.hydra.field.OtherTeams;
 import tn.hydra.field.plan.WeekBlocks;
 import tn.hydra.user.AppUser;
 
@@ -34,8 +35,8 @@ public class Evening {
     /** Somebody of the chantier waits for an answer or for a thing. turn: DECIDE = nobody answered; SERVE = said yes, not brought yet. */
     public record Waiting(UUID id, String who, String what, LocalDate asked, LocalDate answered, LocalDate needed, String turn, int days) {}
 
-    /** lat, lng null: nobody said where the chantier is. lastNews null: never. alerts: three at most, more = how many others. voices null = this person does not listen to this chantier. */
-    public record Site(UUID projectId, String name, boolean news, Instant lastNews, boolean sheet, BigDecimal people, BigDecimal hours, List<Work> works, int photos, List<String> deliveries, Integer voices, List<Alert> alerts,
+    /** lat, lng null: nobody said where the chantier is. lastNews null: never. alerts: three at most, more = how many others. people, hours: ours; teams: the subcontractors, one by one (T353). voices null = this person does not listen to this chantier. */
+    public record Site(UUID projectId, String name, boolean news, Instant lastNews, boolean sheet, BigDecimal people, BigDecimal hours, List<OtherTeams.Team> teams, List<Work> works, int photos, List<String> deliveries, Integer voices, List<Alert> alerts,
                        int more, List<Waiting> waiting, BigDecimal lat, BigDecimal lng) {}
 
     /** silent: chantiers without any news on that day. */
@@ -53,14 +54,16 @@ public class Evening {
     private final StockDays stock;
     private final SiteMap map;
     private final LineAlerts lines;
+    private final OtherTeams teams;
 
-    public Evening(JdbcTemplate jdbc, PlaceAccess access, WeekBlocks blocks, StockDays stock, SiteMap map, LineAlerts lines) {
+    public Evening(JdbcTemplate jdbc, PlaceAccess access, WeekBlocks blocks, StockDays stock, SiteMap map, LineAlerts lines, OtherTeams teams) {
         this.jdbc = jdbc;
         this.access = access;
         this.blocks = blocks;
         this.stock = stock;
         this.map = map;
         this.lines = lines;
+        this.teams = teams;
     }
 
     @Transactional(readOnly = true)
@@ -77,9 +80,11 @@ public class Evening {
                   from project p where p.org_id = ? and p.status = 'ACTIF' and hydra_sees_project(p.id, ?, 'SITE_DAY_READ')
                 """, (rs, i) -> rs.getTimestamp(2) == null ? null : rs.getTimestamp(2).toInstant(), org, who);
         Map<UUID, Crew> crews = one("""
-                select d.project_id, coalesce(sum(l.quantity) filter (where l.hours > 0 and r.kind = 'PEOPLE'), 0), coalesce(sum(l.quantity * l.hours) filter (where r.kind = 'PEOPLE'), 0)
+                select d.project_id, coalesce(sum(l.quantity) filter (where l.hours > 0 and r.kind = 'PEOPLE' and l.contract_id is null), 0),
+                       coalesce(sum(l.quantity * l.hours) filter (where r.kind = 'PEOPLE' and l.contract_id is null), 0)
                   from site_day d left join site_day_line l on l.day_id = d.id left join site_resource r on r.id = l.resource_id where d.org_id = ? and d.day = ? group by d.project_id
                 """, (rs, i) -> new Crew(true, rs.getBigDecimal(2), rs.getBigDecimal(3)), org, Date.valueOf(day));
+        Map<UUID, List<OtherTeams.Team>> his = teams.on(org, day);
         Map<UUID, List<Work>> works = works(org, day);
         Map<UUID, Integer> photos = one("""
                 select e.project_id, count(*) from site_media m join site_entry e on e.id = m.entry_id where e.org_id = ? and e.kind = 'WORK' and e.status <> 'REFUSED' and m.kind = 'PHOTO'
@@ -113,7 +118,7 @@ public class Evening {
             SiteMap.Position where = places.getOrDefault(s.id(), new SiteMap.Position(null, null));
             int shots = photos.getOrDefault(s.id(), 0);
             boolean news = c.sheet() || !done.isEmpty() || shots > 0 || now && at != null && LocalDate.ofInstant(at, PlaceAccess.TUNIS).equals(day);
-            out.add(new Site(s.id(), s.name(), news, at, c.sheet(), c.people(), c.hours(), done.stream().limit(WORKS).toList(), shots, deliveries.getOrDefault(s.id(), List.of()), now ? voices.get(s.id()) : null,
+            out.add(new Site(s.id(), s.name(), news, at, c.sheet(), c.people(), c.hours(), his.getOrDefault(s.id(), List.of()), done.stream().limit(WORKS).toList(), shots, deliveries.getOrDefault(s.id(), List.of()), now ? voices.get(s.id()) : null,
                     alerts.stream().limit(ALERTS).toList(), Math.max(0, alerts.size() - ALERTS), waiting.getOrDefault(s.id(), List.of()), where.lat(), where.lng()));
         }
         out.sort(Comparator.comparing((Site s) -> s.alerts().isEmpty() && s.waiting().isEmpty()).thenComparing(Site::news).thenComparing(Site::name, String.CASE_INSENSITIVE_ORDER));
@@ -131,7 +136,7 @@ public class Evening {
                 select e.project_id, l.label, sum(coalesce(e.done_quantity, e.quantity)), coalesce(e.done_uom, e.uom) from site_entry e
                   cross join lateral (select coalesce(e.article_label, (select b.article_label from bordereau_article b where b.org_id = e.org_id and b.project_id = e.project_id and b.article_key = e.asked_article_id::text limit 1)) as label) l
                  where e.org_id = ? and e.kind = 'WORK' and e.status <> 'REFUSED' and coalesce(e.done_quantity, e.quantity) is not null and l.label is not null and (e.captured_at at time zone 'Africa/Tunis')::date = ?
-                   and not exists (select 1 from site_entry c where c.corrects_id = e.id and c.status <> 'REFUSED') group by e.project_id, l.label, coalesce(e.done_uom, e.uom) order by count(*) desc, l.label
+                   and not exists (select 1 from site_entry c where c.corrects_id = e.id and c.status <> 'REFUSED') and not e.cancels group by e.project_id, l.label, coalesce(e.done_uom, e.uom) order by count(*) desc, l.label
                 """, (rs, i) -> new Work(rs.getString(2), rs.getBigDecimal(3), rs.getString(4), true), org, Date.valueOf(day));
         record Said(UUID line, String name, String step, LocalDate on, LineMath.Span span) {}
         Map<UUID, List<Said>> seen = many("""

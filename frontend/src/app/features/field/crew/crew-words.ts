@@ -1,5 +1,5 @@
 import { DraftRow, num, qty, todayInTunis } from '../site-day-words';
-import { CrewCell, CrewDay, CrewMark, CrewPersonRow, CrewRow, CrewWeek, CrewWorker, CrewYesterdaySite } from './crew.api';
+import { CrewCell, CrewDay, CrewMark, CrewPersonRow, CrewRow, CrewWeek, CrewWorker, CrewYesterdaySite, OtherTeam } from './crew.api';
 
 const DAYS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
 const weekday = (iso: string) => new Date(iso + 'T12:00:00Z').getUTCDay();
@@ -103,6 +103,16 @@ export function weekSay(w: CrewWeek): string {
 // ---- T219: the last working day, on « Accueil » ----
 
 /** On Monday the last working day is Saturday, and it is named. */
+/** T353: « ST-A : 6 personnes, 48 h, 1 engin »; planned and not written is a fact to check, never « absent ». */
+export function otherTeamSay(t: OtherTeam): string {
+  if (t.unseen) return `${t.name} : prévu, personne vu`;
+  return `${t.name} : ` + ([t.people ? `${people(t.people)}, ${qty(t.hours)} h` : '', t.machines ? `${qty(t.machines)} engin${t.machines > 1 ? 's' : ''}` : ''].filter(Boolean).join(', ') || 'sur la fiche, sans heures');
+}
+/** Ours alone. « Nous » is said only when somebody else is written too. */
+export function oursSay(s: { people: number; hours: number; teams?: OtherTeam[] }): string {
+  const said = s.people ? `${people(s.people)}, ${qty(s.hours)} h` : 'personne';
+  return s.teams?.length ? `Nous : ${said}` : s.people ? said : 'Personne';
+}
 export function yesterdayTitle(day: string, today = todayInTunis()): string {
   const before = new Date(Date.parse(today + 'T12:00:00Z') - 86_400_000).toISOString().slice(0, 10);
   return (day === before ? 'Hier' : 'Samedi') + ' sur vos chantiers';
@@ -111,5 +121,5 @@ export interface YesterdayLine { id: string; title: string; detail: string; late
 export function yesterdayLine(s: CrewYesterdaySite, day: string, writes: boolean): YesterdayLine {
   if (!s.written) return { id: s.projectId, title: s.name, detail: writes ? 'Ouvrir pour l\'écrire' : '', late: 'Pas de fiche', link: writes ? '/fiches' : '/pointage', params: writes ? { nouveau: '1', jour: day, chantier: s.projectId } : { chantier: s.projectId } };
   const work = s.quantity == null ? '' : `${qty(s.quantity)} ${s.uom ?? ''} : ${s.article}`.replace('  ', ' ') + (s.others ? `, et ${s.others} autre${s.others > 1 ? 's' : ''}` : '');
-  return { id: s.projectId, title: s.name, detail: [s.people ? `${people(s.people)}, ${qty(s.hours)} h` : 'Personne', work].filter(Boolean).join('. '), late: '', link: `/fiches/${s.projectId}/${day}` };
+  return { id: s.projectId, title: s.name, detail: [oursSay(s), ...(s.teams ?? []).map(otherTeamSay), work].filter(Boolean).join('. '), late: '', link: `/fiches/${s.projectId}/${day}` };
 }
