@@ -38,7 +38,8 @@ public class PhonePlaces {
 
     public record Stretch(BigDecimal from, BigDecimal to) {}
 
-    public record Structure(UUID id, String name, List<Piece> pieces) {}
+    /** kind: the big work, TANK, STATION or OTHER (T393). A line is always PIPE. */
+    public record Structure(UUID id, String name, WorkKind kind, List<Piece> pieces) {}
 
     /** done: the steps said (STEEL, FORM, POUR, DONE). beforePour: why HYDRA would ask a reason before « Béton coulé » (STEEL_PHOTO, BELOW). */
     public record Piece(UUID id, String label, int level, List<String> done, List<String> beforePour) {}
@@ -96,7 +97,7 @@ public class PhonePlaces {
         List<Pieces.Structure> structures = pieces.of(me, site);
         boolean reads = access.may(me, site, "TICKET_READ");
         return new Site(site, access.may(me, site, PlaceAccess.SAY), all.stream().map(PhonePlaces::line).toList(),
-                structures.stream().map(s -> new Structure(s.id(), s.name(), s.pieces().stream().map(PhonePlaces::piece).toList())).toList(),
+                structures.stream().map(s -> new Structure(s.id(), s.name(), s.kind(), s.pieces().stream().map(PhonePlaces::piece).toList())).toList(),
                 specials.of(me, site, all, structures, limits).stream().map(s -> new Difficult(s.id(), s.lineId(), s.pieceId(), s.from(), s.to(), s.kind(), where(all, s.lineId(), s.where()), s.note(),
                         s.needs().stream().filter(n -> !n.ready()).map(SpecialPlaces.Need::label).toList())).toList(),
                 !reads ? List.of() : problems.last(me, site, true, OPEN).stream().map(t -> new Trouble(t.id(), t.lineId(), t.pieceId(), t.from(), t.to(), t.kind(), where(all, t), cut(t.text() == null ? t.title() : t.text()), t.urgent(), t.happenedAt())).toList(),

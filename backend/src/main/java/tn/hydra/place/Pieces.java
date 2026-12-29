@@ -36,7 +36,8 @@ public class Pieces {
     /** below: names of the pieces under this one that are not poured yet. */
     public record Piece(UUID id, String label, String kind, int level, BigDecimal steelKg, BigDecimal formM2, BigDecimal concreteM3, List<Done> steps, List<String> below) {}
 
-    public record Structure(UUID id, UUID ouvrageId, String name, String shape, int version, List<Piece> pieces) {}
+    /** kind: which big work it is for the site (T393). */
+    public record Structure(UUID id, UUID ouvrageId, String name, String shape, int version, List<Piece> pieces, WorkKind kind) {}
 
     public record WritePiece(UUID id, String label, String kind, int level, BigDecimal steelKg, BigDecimal formM2, BigDecimal concreteM3) {}
 
@@ -76,8 +77,8 @@ public class Pieces {
                 select i.plan_id, i.id, i.label, i.kind, i.level, i.steel_kg, i.form_m2, i.concrete_m3 from pce_piece i join pce_plan p on p.id = i.plan_id where i.org_id = ? and p.project_id = ? order by i.position
                 """, (rs, i) -> new Row(rs.getObject(1, UUID.class), new Piece(rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4), rs.getInt(5), rs.getBigDecimal(6), rs.getBigDecimal(7), rs.getBigDecimal(8),
                 done.getOrDefault(rs.getObject(2, UUID.class), List.of()), List.of())), org, site).stream().collect(Collectors.groupingBy(Row::plan, Collectors.mapping(Row::piece, Collectors.toList())));
-        return jdbc.query("select p.id, p.ouvrage_id, o.name, p.shape, p.version from pce_plan p join ouvrage o on o.id = p.ouvrage_id where p.org_id = ? and p.project_id = ? order by coalesce(o.sort_order, 9999), o.name",
-                (rs, i) -> new Structure(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4), rs.getInt(5), under(pieces.getOrDefault(rs.getObject(1, UUID.class), List.of()))), org, site);
+        return jdbc.query("select p.id, p.ouvrage_id, o.name, p.shape, p.version, o.type from pce_plan p join ouvrage o on o.id = p.ouvrage_id where p.org_id = ? and p.project_id = ? order by coalesce(o.sort_order, 9999), o.name",
+                (rs, i) -> new Structure(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4), rs.getInt(5), under(pieces.getOrDefault(rs.getObject(1, UUID.class), List.of())), WorkKind.ofType(rs.getString(6))), org, site);
     }
 
     /** Said by another phone, or by the office, while this one had no network. */

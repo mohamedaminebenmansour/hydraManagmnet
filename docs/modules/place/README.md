@@ -12,6 +12,7 @@ Where the work is, seen every day; exact only when a person measures. Built on 2
 | « Lignes », in the same page | The order of the steps, holes, difficult places, before covering | [`suite.md`](suite.md) |
 | `/ce-soir?vue=carte` | The control tower: one sign for each chantier | [`carte.md`](carte.md) CA8 |
 | A voice on the map | Touch a place, speak; « écouté par » | [`voix-carte.md`](voix-carte.md) |
+| Phone, « Travail » | The big work first, its steps, a work without a plan | [`grands-ouvrages.md`](grands-ouvrages.md) |
 | Without network | The phone app: « Jusqu'où ? », pieces, problems, voices of the map | [`hors-ligne.md`](hors-ligne.md) |
 
 ## The rule above the others

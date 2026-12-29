@@ -334,7 +334,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T390 | No field to type on site, writing is optional (`docs/product/ROAD-13.md`, step 1) | claude | review | feature/photo-and-voice | — |
 | T391 | « Il manque », « Abîmé »: a voice, and somebody answers (`docs/product/ROAD-13.md`, step 2) | claude | review | feature/photo-and-voice | — |
 | T392 | The proof of a photo (`docs/product/ROAD-13.md`, step 3) | claude | review | feature/photo-and-voice | — |
-| T393 | The big work first (`docs/product/ROAD-13.md`, step 4) | claude | doing | `feature/photo-and-voice` in both repositories | — |
+| T393 | The big work first (`docs/product/ROAD-13.md`, step 4) | claude | review | feature/photo-and-voice | — |
 | T394 | Steps by kind of work (`docs/product/ROAD-13.md`, step 5) | claude | doing | `feature/photo-and-voice` in both repositories | — |
 | T395 | A work without a plan (`docs/product/ROAD-13.md`, step 6) | claude | doing | `feature/photo-and-voice` in both repositories | — |
 | T396 | See the photo, take it again (`docs/product/ROAD-13.md`, step 7) | claude | doing | `feature/photo-and-voice` in both repositories | — |

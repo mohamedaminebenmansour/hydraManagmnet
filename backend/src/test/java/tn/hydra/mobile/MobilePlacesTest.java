@@ -103,6 +103,17 @@ class MobilePlacesTest {
         assertThat(all(page(), "$.spots[*].voice.heard[*]")).hasSize(1);
     }
 
+    /** T393: the person chooses the big work first; the phone needs to know which one each structure is. */
+    @Test
+    void eachStructure_saysWhichBigWorkItIs() {
+        for (String[] x : new String[][] {{"STATION_POMPAGE", "Station exemple", "STATION"}, {"FORAGE", "Forage exemple", "OTHER"}}) {
+            UUID o = co.id("insert into ouvrage (org_id, project_id, type, name) values (?, ?, ?, ?) returning id", co.org, co.site, x[0], x[1]);
+            ok(co.put(office, "/api/places/pieces", "{\"id\":\"" + UUID.randomUUID() + "\",\"ouvrageId\":\"" + o + "\",\"shape\":\"FREE\",\"version\":null,\"pieces\":[{\"id\":\"" + UUID.randomUUID() + "\",\"label\":\"Massif\",\"kind\":\"BASE\",\"level\":0}]}"));
+            assertThat(all(places(), "$.sites[0].structures[?(@.name == '" + x[1] + "')].kind")).containsExactly(x[2]);
+        }
+        assertThat(all(places(), "$.sites[0].structures[?(@.name == 'Réservoir exemple')].kind")).containsExactly("TANK");
+    }
+
     @Test
     void whatWasSaidWithoutNetwork_isNotAskedAgain() {
         ok(co.put(office, "/api/places/settings", "{\"coverRule\":\"REASON\"}"));
