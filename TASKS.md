@@ -7,7 +7,7 @@ Update this file **in the same branch** as the work. Newest handoff note first.
 **Current phase (29/12/2026): the chain from the photo to the money, then the site mode, then three people.**
 **The order of work is `docs/product/ROAD-12.md`** (owner, 29/12/2026): thirty steps, a stop after step 8 and the test by three people after step 16. ROAD-9 to ROAD-11 keep the detail of their tasks, no longer their order; ROAD.md to ROAD-7.md are history.
 **Next**: the first `todo` of ROAD-12, part A, without waiting. Then the site mode (part B), the test (T231), the real data protected (O6, O9 to O12) and one real month beside the Excel (T12, T232). No new module.
-Next free on 29/12/2026: task **T390**, decision **D363**, migration **V216** (V215 is in pull request 343).
+Next free on 29/12/2026: task **T390**, decision **D364**, migration **V217** (V216 is on branch `fix/site-and-subcontractor`).
 
 ## Road (what we build, and when; the detail is in each task)
 
@@ -301,14 +301,14 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T357 | One way to wait (`docs/product/ROAD-11.md`, step 21) | claude account2 | done | `feature/road-11-c` |  |
 | T358 | **Money of a subcontractor from the box of a chantier, when no chantier was said**: one answer in the preview, the contract, what is left to pay and the cost (`docs/product/ROAD-11.md`, C2-1) | claude account2 | done | `fix/road-11-e` | T295 |
 | T359 | **No grey button without its word; the robot plays the imports and the forms of a contract, a market and an order** (`docs/product/ROAD-11.md`, C2-10) | claude account2 | done | `feature/road-11-f` | T356, T340 |
-| T360 | The same metres count once (`docs/product/ROAD-12.md`, step 1) | — | todo | — | — |
-| T361 | The levels are kept (`docs/product/ROAD-12.md`, step 2) | — | todo | — | — |
-| T362 | Finance joins the PDF of an invoice, the office role imports the bordereau (`docs/product/ROAD-12.md`, step 3) | — | todo | — | — |
-| T363 | The conducteur closes a problem or gives it to somebody (`docs/product/ROAD-12.md`, step 4) | — | todo | — | — |
-| T364 | « Reprendre l'équipe » works also when our own people have names (`docs/product/ROAD-12.md`, step 5) | — | todo | — | — |
-| T365 | A correction keeps its article and « Fait par » (`docs/product/ROAD-12.md`, step 6) | — | todo | — | — |
-| T366 | The attachement in « Mes actions », printed with its metres, seen by who approves the payment (`docs/product/ROAD-12.md`, step 7) | — | todo | — | — |
-| T367 | The chain played by a robot (`docs/product/ROAD-12.md`, step 8) | — | todo | — | — |
+| T360 | The same metres count once (`docs/product/ROAD-12.md`, step 1) | claude | doing | `fix/site-and-subcontractor` | — |
+| T361 | The levels are kept (`docs/product/ROAD-12.md`, step 2) | claude | doing | `fix/site-and-subcontractor` | — |
+| T362 | Finance joins the PDF of an invoice, the office role imports the bordereau (`docs/product/ROAD-12.md`, step 3) | claude | doing | `fix/site-and-subcontractor` | — |
+| T363 | The conducteur closes a problem or gives it to somebody (`docs/product/ROAD-12.md`, step 4) | claude | doing | `fix/site-and-subcontractor` | — |
+| T364 | « Reprendre l'équipe » works also when our own people have names (`docs/product/ROAD-12.md`, step 5) | claude | doing | `fix/site-and-subcontractor` | — |
+| T365 | A correction keeps its article and « Fait par » (`docs/product/ROAD-12.md`, step 6) | claude | doing | `fix/site-and-subcontractor` | — |
+| T366 | The attachement in « Mes actions », printed with its metres, seen by who approves the payment (`docs/product/ROAD-12.md`, step 7) | claude | doing | `fix/site-and-subcontractor` | — |
+| T367 | The chain played by a robot (`docs/product/ROAD-12.md`, step 8) | claude | doing | `fix/site-and-subcontractor` | — |
 | T368 | A test version on a real phone (`docs/product/ROAD-12.md`, step 9) | — | todo | — | T367 |
 | T369 | Earth, rock and sand said by stretch, in metres (`docs/modules/line/metre-tranchee.md` step 3) (`docs/product/ROAD-12.md`, step 10) | — | todo | — | — |
 | T370 | « Travail » on one page (`docs/product/ROAD-12.md`, step 11) | — | todo | — | — |

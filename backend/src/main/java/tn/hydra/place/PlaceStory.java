@@ -99,8 +99,8 @@ public class PlaceStory {
     }
 
     private List<Event> measures(AppUser me, UUID line, BigDecimal from, BigDecimal to, List<Point> points) {
-        return jdbc.query("select m.step, e.captured_at, m.from_pk, m.to_pk, coalesce(u.full_name, u.email), e.id, e.status, coalesce(e.done_quantity, e.quantity), e.uom" + Lines.MEASURED + " and m.line_id = ? and m.to_pk > ? and m.from_pk < ? order by e.captured_at desc limit 200",
-                (rs, i) -> new Event("MEASURE", rs.getTimestamp(2).toInstant(), false, rs.getString(1), plain(rs.getBigDecimal(8)) + " " + (rs.getString(9) == null ? "" : rs.getString(9)) + ("ACCEPTED".equals(rs.getString(7)) ? ", accepté" : ", à vérifier"),
+        return jdbc.query("select m.step, e.captured_at, m.from_pk, m.to_pk, coalesce(u.full_name, u.email), e.id, k.id, coalesce(e.done_quantity, e.quantity), e.uom" + Lines.MEASURED + " and m.line_id = ? and m.to_pk > ? and m.from_pk < ? order by e.captured_at desc limit 200",
+                (rs, i) -> new Event("MEASURE", rs.getTimestamp(2).toInstant(), false, rs.getString(1), plain(rs.getBigDecimal(8)) + " " + (rs.getString(9) == null ? "" : rs.getString(9)) + (rs.getString(7) != null ? ", accepté" : ", à vérifier"),
                         Lines.stretch(points, rs.getDouble(3), rs.getDouble(4)), rs.getString(5), null, "/terrain/" + rs.getString(6), null), me.getOrgId(), line, from, to);
     }
 

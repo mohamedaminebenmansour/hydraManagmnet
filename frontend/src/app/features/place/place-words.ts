@@ -1,4 +1,5 @@
 import { dateText } from '@app/shared/forms/date-text';
+import { pkSay, placeSay } from '@app/shared/forms/stretch-words';
 import { IconName } from '@app/shared/ui/icons';
 import type { Tone } from '@app/shared/ui/status.component';
 import { otherTeamSay, oursSay } from '../field/crew/crew-words';
@@ -6,6 +7,8 @@ import { num, qty } from '../field/site-day-words';
 import { AlertKind, Evening, EveningAlert, EveningSite, EveningWait, EveningWork, LinePoint, LineStep, Piece, PieceStep, Spot, Structure, WorkLine } from './place.api';
 
 /** The words of « Ce soir » and « Avancement ». « Environ » is always said for what was only seen: nobody may take it for a measure. */
+
+export { pkSay, placeSay };
 
 const days = (n: number) => n <= 1 ? `${n} jour` : `${n} jours`;
 export const count = (n: number, one: string, many: string) => `${qty(n)} ${n > 1 ? many : one}`;
@@ -70,17 +73,6 @@ export function eveningSay(e: Evening): string {
 }
 
 // ---- Lines ----
-
-/** « 0+352 » */
-export function pkSay(pk: number): string { const m = Math.round(pk); return `${Math.floor(m / 1000)}+${String(m % 1000).padStart(3, '0')}`; }
-
-/** « P12 », « P12 + 8 m »: people speak in points. */
-export function placeSay(points: readonly LinePoint[], pk: number): string {
-  const before = points.filter(p => p.pk <= pk + 0.5).at(-1);
-  if (!before) return pkSay(pk);
-  const more = Math.round(pk - before.pk);
-  return more ? `${before.label} + ${more} m` : before.label;
-}
 
 export function stepSay(s: LineStep, l: WorkLine): string {
   const all = l.to - l.from, seen = s.seen ? `environ ${metres(s.seen)} sur ${metres(all)}` : 'pas commencé';

@@ -71,8 +71,8 @@ public class Lines {
                  where s.org_id = ? and s.project_id = ? and s.cancelled_at is null order by s.seen_on, s.created_at
                 """, (rs, i) -> new Row(rs.getObject(1, UUID.class), rs.getString(2), new Part(rs.getObject(3, UUID.class), "SEEN", rs.getBigDecimal(4), rs.getBigDecimal(5), rs.getDate(6).toLocalDate(),
                 rs.getString(7), PlacePhotos.url(rs.getObject(8, UUID.class), rs.getObject(13, UUID.class)), rs.getBoolean(9), rs.getBoolean(10), rs.getBoolean(11), rs.getString(12))), me.getId(), org, site));
-        rows.addAll(jdbc.query("select m.line_id, m.step, m.entry_id, m.from_pk, m.to_pk, e.captured_at, coalesce(u.full_name, u.email), e.status" + MEASURED + " and e.project_id = ? order by e.captured_at",
-                (rs, i) -> new Row(rs.getObject(1, UUID.class), rs.getString(2), new Part(rs.getObject(3, UUID.class), "ACCEPTED".equals(rs.getString(8)) ? "ACCEPTED" : "PENDING", rs.getBigDecimal(4), rs.getBigDecimal(5),
+        rows.addAll(jdbc.query("select m.line_id, m.step, m.entry_id, m.from_pk, m.to_pk, e.captured_at, coalesce(u.full_name, u.email), k.id" + MEASURED + " and e.project_id = ? order by e.captured_at",
+                (rs, i) -> new Row(rs.getObject(1, UUID.class), rs.getString(2), new Part(rs.getObject(3, UUID.class), rs.getObject(8) != null ? "ACCEPTED" : "PENDING", rs.getBigDecimal(4), rs.getBigDecimal(5),
                         day(rs.getTimestamp(6)), rs.getString(7), null, false, false, false, null)), org, site));
         Map<UUID, List<Row>> said = rows.stream().collect(Collectors.groupingBy(Row::line));
         Map<String, Nature> usual = natures(org);
@@ -88,10 +88,10 @@ public class Lines {
         }, org, site, only, only);
     }
 
-    /** A measure holds its metres until its entry is refused or its quantity cancelled, and again when the refused entry was corrected. */
+    /** A measure holds its metres until its entry is refused or its quantity cancelled, and again when the refused entry was corrected. k: the entry that counts today, null = it waits; a correction that says another place takes over. */
     static final String MEASURED = """
-             from lin_measure m join site_entry e on e.id = m.entry_id join app_user u on u.id = e.author_id
-             where m.org_id = ? and (e.status <> 'REFUSED' or exists (select 1 from site_entry c where c.corrects_id = e.id and c.status <> 'REFUSED')) and not hydra_entry_cancelled(e.id)
+             from lin_measure m join site_entry e on e.id = m.entry_id join app_user u on u.id = e.author_id left join lateral (select hydra_entry_counts(m.entry_id) as id) k on true
+             where m.org_id = ? and (k.id is null or hydra_entry_stretch(k.id) = m.entry_id) and (e.status <> 'REFUSED' or exists (select 1 from site_entry c where c.corrects_id = e.id and c.status <> 'REFUSED')) and not hydra_entry_cancelled(e.id)
             """;
 
     private static Step step(String label, Nature nature, BigDecimal start, List<Part> parts, LocalDate today) {

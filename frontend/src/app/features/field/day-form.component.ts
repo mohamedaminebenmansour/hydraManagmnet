@@ -7,6 +7,8 @@ import { serverMessage } from '@app/core/services/bank.service';
 import { DateInputComponent } from '@app/shared/forms/date-input.component';
 import { dateText } from '@app/shared/forms/date-text';
 import { FieldComponent } from '@app/shared/forms/field.component';
+import { StretchComponent } from '@app/shared/forms/stretch.component';
+import { StretchBody } from '@app/shared/forms/stretch-words';
 import { PhotosComponent } from '@app/shared/forms/photos.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
@@ -31,7 +33,7 @@ const LAST_SITE = 'hydra.fiche.chantier';
  */
 @Component({
   selector: 'app-day-form',
-  imports: [LoadingComponent, ArabicComponent, ButtonComponent, CrewPeopleComponent, DateInputComponent, DayConditionsComponent, DayRowsComponent, FieldComponent, IconComponent, PanelComponent, PhotosComponent],
+  imports: [LoadingComponent, ArabicComponent, ButtonComponent, CrewPeopleComponent, DateInputComponent, DayConditionsComponent, DayRowsComponent, FieldComponent, IconComponent, PanelComponent, PhotosComponent, StretchComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-panel title="Fiche du jour" [(open)]="open" [dirty]="dirty() && !said()">
@@ -100,6 +102,7 @@ const LAST_SITE = 'hydra.fiche.chantier';
                       <label><input class="hy-input" inputmode="decimal" aria-label="Quantité faite" placeholder="0" [value]="w.quantity" (input)="patchWork(i, { quantity: $any($event.target).value })" />
                         {{ unit(articleOf(w)) }}</label>
                       @if (progress(articleOf(w)); as p) { <small>{{ p }}</small> }
+                      @if (s.lines?.length && w.quantity.trim() && articleOf(w)) { <hydra-stretch class="whole" [inputId]="'day-where-' + i" [lines]="s.lines!" (said)="where(i, $event)" /> }
                     </div>
                   }
                   <div><hydra-button kind="quiet" icon="add" label="Un autre article fait" (press)="addWork('')" /></div>
@@ -131,7 +134,7 @@ const LAST_SITE = 'hydra.fiche.chantier';
     .work { display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: var(--hy-1) var(--hy-2); }
     .work label { display: flex; align-items: center; gap: var(--hy-1); }
     .work label input { text-align: end; }
-    .work small { grid-column: 1 / -1; }
+    .work small, .work .whole { grid-column: 1 / -1; }
     .where { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hy-2); }
     .where span { min-width: 0; overflow-wrap: anywhere; }
     .where .again { min-height: var(--hy-touch); }
@@ -252,8 +255,10 @@ export class DayFormComponent {
     const a = this.start()?.articles.find(x => x.key === key);
     return a ? `Déjà accepté : ${qty(a.done)}${a.market == null ? '' : ` sur ${qty(a.market)}`} ${a.unit ?? ''}` : '';
   }
-  protected addWork(article: string): void { this.works.update(w => [...w, { id: crypto.randomUUID(), article, quantity: '' }]); }
+  protected addWork(article: string): void { this.works.update(w => [...w, { id: crypto.randomUUID(), article, quantity: '', where: null }]); }
   protected patchWork(i: number, change: Partial<DraftWork>): void { this.works.update(all => all.map((w, x) => x === i ? { ...w, ...change } : w)); this.dirty.set(true); }
+
+  protected where(i: number, where: StretchBody | null | undefined): void { this.works.update(all => all.map((w, x) => x === i ? { ...w, where } : w)); }
 
   /** What to send, or the sentence that says what is missing. */
   private body(): NewDay | string {
@@ -264,13 +269,14 @@ export class DayFormComponent {
       const q = num(w.quantity);
       if (q == null || Number.isNaN(q) || q <= 0) return 'Une quantité faite n\'est pas un nombre.';
       if (!this.articleOf(w)) return 'Choisissez l\'article de la quantité faite.';
+      if (w.where === undefined) return 'Dites où est la quantité faite : la fin doit être plus loin que le début.';
     }
     const lines = [...linesOf(this.people(), 'PEOPLE', this.main()), ...linesOf(this.machines(), 'MACHINE', this.main())];
     if (!lines.length && !this.workers().length && !done.length && !this.note().trim() && !this.files().length) return 'Ajoutez au moins une équipe, un engin, une quantité, une photo ou une note.';
     const today = this.start()?.today, crew = this.start()?.crew;
     return { teamId: crew?.id ?? null, whole: !crew, id: this.sheetId, projectId: this.site(), day: this.day(), note: this.note().trim() || null, version: today ? today.day.version : null, lines, conditions: [...this.conditions()],
       ...(this.start()?.names?.on ? { workers: workersBody(this.workers(), this.main()) } : {}),
-      works: done.map(w => ({ id: w.id, articleId: this.articleOf(w), quantity: num(w.quantity)!, uom: this.unit(this.articleOf(w)) || null })) };
+      works: done.map(w => ({ id: w.id, articleId: this.articleOf(w), quantity: num(w.quantity)!, uom: this.unit(this.articleOf(w)) || null, ...(w.where ? { stretch: w.where } : {}) })) };
   }
 
   protected save(): void {

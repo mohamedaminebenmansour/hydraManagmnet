@@ -50,17 +50,20 @@ public class SiteDayQuery {
 
     /** crew: the team this sheet is for, null = the whole chantier. crews: the teams this person may write for. written: the other sheets of that day.
      *  trades: ready words the company has not used yet (T162).
+     *  lines: where a quantity may be, with what was already said that day (T360); empty = this chantier has no line.
      *  What the form needs: the sheet already written for this day, the one before (« Copier »), the names used, the articles, the subcontractors, the conditions. */
     public record Start(Sheet today, Sheet before, List<Resource> resources, List<SiteEntryQuery.Article> articles, List<Team> teams,
-                        List<SiteConditionService.Condition> conditions, SiteTeams.Crew crew, List<SiteTeams.Crew> crews, List<String> written, List<String> trades, CrewSheet.Offer names) {}
+                        List<SiteConditionService.Condition> conditions, SiteTeams.Crew crew, List<SiteTeams.Crew> crews, List<String> written, List<String> trades, CrewSheet.Offer names, List<WorkStretches.Line> lines) {}
 
     private final JdbcTemplate jdbc;
     private final SiteEntryQuery entries;
     private final SiteConditionService conditions;
     private final SiteTeams crews;
     private final CrewSheet names;
+    private final WorkStretches stretches;
 
-    public SiteDayQuery(JdbcTemplate jdbc, SiteEntryQuery entries, SiteConditionService conditions, SiteTeams crews, CrewSheet names) {
+    public SiteDayQuery(JdbcTemplate jdbc, SiteEntryQuery entries, SiteConditionService conditions, SiteTeams crews, CrewSheet names, WorkStretches stretches) {
+        this.stretches = stretches;
         this.names = names;
         this.crews = crews;
         this.conditions = conditions;
@@ -129,7 +132,7 @@ public class SiteDayQuery {
                 """, (rs, i) -> new Resource(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3)), me.getOrgId(), projectId);
         return new Start(near(me, projectId, day, "=", id), near(me, projectId, day, "<", id), resources, entries.articles(me.getOrgId(), projectId),
                 teams(me, projectId), conditions.offered(me.getOrgId()), crew, crews.writable(me, projectId), crews.written(me, projectId, day, id), crews.ready(me),
-                names.offer(me.getOrgId(), projectId, id, day));
+                names.offer(me.getOrgId(), projectId, id, day), stretches.lines(me, projectId, day));
     }
 
     private List<Team> teams(AppUser me, UUID projectId) {
