@@ -870,6 +870,7 @@ worker_id = Personne | ref:site_worker
 resource_id = Métier | ref:site_resource
 mark = Présence | PRESENT:Présent, HALF:Demi-journée, ABSENT:Absent
 hours = Heures | number
+idle_reason = Arrêt | BREAKDOWN:En panne, WAITING:En attente, RAIN:Pluie
 article_id = Article | ref:project_article
 
 [site_worker] Personne de nos équipes

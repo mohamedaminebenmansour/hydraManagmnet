@@ -82,6 +82,25 @@ class CrewNamesTest extends WebCompany {
         assertThat(num(after, "$.day.people")).isEqualByComparingTo("3");
     }
 
+    /** T364 (PT-4b): it rained. They came, nobody worked, nobody was absent. */
+    @Test
+    void aRainDay_ourPeopleAreThere_withZeroHours_andTheReason() {
+        on();
+        UUID id = UUID.randomUUID();
+        String none = "{\"name\":\"%s\",\"trade\":\"Poseur\",\"mark\":\"PRESENT\",\"hours\":0%s}", rain = ",\"idleReason\":\"RAIN\"";
+        refused(sheet(chef, id, site, day, null, "", none.formatted("Ali Un", "")), 400, "LINE_REASON");
+        refused(sheet(chef, id, site, day, null, "", none.formatted("Ali Un", ",\"idleReason\":\"HOLIDAY\"")), 400, "LINE_REASON");
+        ok(sheet(chef, id, site, day, null, "", none.formatted("Ali Un", rain) + "," + none.formatted("Sami Deux", rain) + "," + worker("Adel Quatre", "Maçon", "ABSENT")));
+        String s = ok(get(chef, "/api/site-days/" + id));
+        assertThat(JsonPath.<List<String>>read(s, "$.workers[?(@.mark == 'PRESENT')].idleReason")).containsExactly("RAIN", "RAIN");
+        assertThat(JsonPath.<List<String>>read(s, "$.lines[*].idleReason")).as("one line for the two, with its reason").containsExactly("RAIN");
+        assertThat(num(s, "$.day.peopleHours")).isEqualByComparingTo("0");
+        String month = "?projectId=" + site + "&month=" + day.toString().substring(0, 7), persons = ok(get(chef, "/api/crew/month/people" + month));
+        assertThat(JsonPath.<List<Number>>read(persons, "$.items[*].absences").stream().map(Number::intValue)).as("only who did not come").containsExactly(1, 0, 0);
+        assertThat(JsonPath.<List<Number>>read(persons, "$.items[*].came").stream().map(Number::intValue)).containsExactly(0, 1, 1);
+        assertThat(num(persons, "$.days")).as("no day worked, like the page by trade").isEqualByComparingTo(num(ok(get(chef, "/api/crew/month" + month)), "$.personDays"));
+    }
+
     @Test
     void onePerson_isNeverCountedTwiceTheSameDay() {
         on();

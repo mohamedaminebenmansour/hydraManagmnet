@@ -20,10 +20,12 @@ import java.util.UUID;
 @Service
 public class CrewSheet {
 
-    /** mark: PRESENT, HALF or ABSENT. hours null: the usual ones. */
-    public record NewWorker(String name, String trade, String mark, BigDecimal hours, UUID articleId) {}
+    /** mark: PRESENT, HALF or ABSENT. hours null: the usual ones. idleReason: BREAKDOWN, WAITING or RAIN; there and zero hours needs one (PT-4b). */
+    public record NewWorker(String name, String trade, String mark, BigDecimal hours, UUID articleId, String idleReason) {
+        public NewWorker(String name, String trade, String mark, BigDecimal hours, UUID articleId) { this(name, trade, mark, hours, articleId, null); }
+    }
 
-    public record Worker(UUID id, String name, String trade, String mark, BigDecimal hours, UUID articleId) {}
+    public record Worker(UUID id, String name, String trade, String mark, BigDecimal hours, UUID articleId, String idleReason) {}
 
     /** on: the company uses names. people: proposed for this sheet, those of the last one first. */
     public record Offer(boolean on, List<Worker> people) {}
@@ -43,9 +45,9 @@ public class CrewSheet {
     public List<Worker> of(UUID org, UUID day) {
         if (!names.on(org)) return List.of();
         return jdbc.query("""
-                select x.worker_id, coalesce(n.name, ?), r.name, x.mark, x.hours, x.article_id from site_day_worker x join site_resource r on r.id = x.resource_id
+                select x.worker_id, coalesce(n.name, ?), r.name, x.mark, x.hours, x.article_id, x.idle_reason from site_day_worker x join site_resource r on r.id = x.resource_id
                   left join site_worker_name n on n.worker_id = x.worker_id where x.org_id = ? and x.day_id = ? order by lower(n.name) nulls last, x.id
-                """, (rs, i) -> new Worker(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4), rs.getBigDecimal(5), rs.getObject(6, UUID.class)), CrewNames.GONE, org, day);
+                """, (rs, i) -> new Worker(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4), rs.getBigDecimal(5), rs.getObject(6, UUID.class), rs.getString(7)), CrewNames.GONE, org, day);
     }
 
     /** PT-10: who was on the last sheet of this team, or this chantier, in the thirty days before. Everybody is proposed present: the person touches who is missing. */
@@ -55,7 +57,7 @@ public class CrewSheet {
                 select distinct on (lower(n.name)) w.id, n.name, r.name from site_day d join site_day_worker x on x.day_id = d.id join site_worker w on w.id = x.worker_id and w.archived_at is null
                   join site_worker_name n on n.worker_id = w.id join site_resource r on r.id = w.resource_id
                  where d.org_id = ? and d.project_id = ? and d.team_id is not distinct from ? and d.day < ? and d.day >= ? order by lower(n.name)
-                """, (rs, i) -> new Worker(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), "PRESENT", DAY, null), org, project, team, java.sql.Date.valueOf(day), java.sql.Date.valueOf(day.minusDays(30))));
+                """, (rs, i) -> new Worker(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), "PRESENT", DAY, null, null), org, project, team, java.sql.Date.valueOf(day), java.sql.Date.valueOf(day.minusDays(30))));
     }
 
     public boolean hasNames(UUID org, UUID day) { return !jdbc.queryForList("select 1 from site_day_worker where org_id = ? and day_id = ? limit 1", org, day).isEmpty(); }
@@ -81,11 +83,14 @@ public class CrewSheet {
         String name = CrewNames.clean(w.name());
         if (w.mark() == null || !Set.of("PRESENT", "HALF", "ABSENT").contains(w.mark())) throw new BadRequestException("PERSON_MARK", "« " + name + " » : présent, demi-journée ou absent.");
         BigDecimal hours = "ABSENT".equals(w.mark()) ? BigDecimal.ZERO : w.hours() != null ? w.hours() : "HALF".equals(w.mark()) ? HALF : DAY;
-        if (!"ABSENT".equals(w.mark()) && (hours.signum() <= 0 || hours.compareTo(BigDecimal.valueOf(24)) > 0)) throw new BadRequestException("LINE_HOURS", "« " + name + " » : indiquez ses heures (24 au plus).");
+        String idle = "ABSENT".equals(w.mark()) || w.idleReason() == null || w.idleReason().isBlank() ? null : w.idleReason();
+        if (idle != null && !Set.of("BREAKDOWN", "WAITING", "RAIN").contains(idle)) throw new BadRequestException("LINE_REASON", "« " + name + " » : panne, attente ou pluie.");
+        if (!"ABSENT".equals(w.mark()) && hours.signum() == 0 && idle == null) throw new BadRequestException("LINE_REASON", "« " + name + " » était là et n'a pas travaillé : choisissez pourquoi.");
+        if (!"ABSENT".equals(w.mark()) && (hours.signum() < 0 || hours.compareTo(BigDecimal.valueOf(24)) > 0)) throw new BadRequestException("LINE_HOURS", "« " + name + " » : indiquez ses heures (24 au plus).");
         UUID resource = names.trade(me, name, w.trade()), id = names.named(me, name, resource);
         if (!seen.add(id)) throw new BadRequestException("PERSON_TWICE", "« " + name + " » est deux fois sur la fiche.");
         jdbc.queryForObject("select id from site_worker where id = ? for update", UUID.class, id);
-        jdbc.update("insert into site_day_worker (org_id, day_id, worker_id, resource_id, mark, hours, article_id) values (?, ?, ?, ?, ?, ?, ?)", me.getOrgId(), day, id, resource, w.mark(), hours, w.articleId());
+        jdbc.update("insert into site_day_worker (org_id, day_id, worker_id, resource_id, mark, hours, article_id, idle_reason) values (?, ?, ?, ?, ?, ?, ?, ?)", me.getOrgId(), day, id, resource, w.mark(), hours, w.articleId(), idle);
         BigDecimal all = jdbc.queryForObject("""
                 select coalesce(sum(case x.mark when 'PRESENT' then 1 when 'HALF' then 0.5 else 0 end), 0) from site_day_worker x join site_day d on d.id = x.day_id
                  where x.org_id = ? and x.worker_id = ? and d.day = (select day from site_day where id = ?)
@@ -95,9 +100,9 @@ public class CrewSheet {
 
     private void lines(AppUser me, UUID day) {
         jdbc.update("""
-                insert into site_day_line (org_id, day_id, position, resource_id, quantity, hours, article_id, named)
-                select ?, ?, (select coalesce(max(position), 0) from site_day_line where day_id = ?) + row_number() over (order by min(r.name), x.hours desc), x.resource_id, count(*), x.hours, x.article_id, true
-                  from site_day_worker x join site_resource r on r.id = x.resource_id where x.org_id = ? and x.day_id = ? and x.mark <> 'ABSENT' group by x.resource_id, x.hours, x.article_id
+                insert into site_day_line (org_id, day_id, position, resource_id, quantity, hours, article_id, idle_reason, named)
+                select ?, ?, (select coalesce(max(position), 0) from site_day_line where day_id = ?) + row_number() over (order by min(r.name), x.hours desc), x.resource_id, count(*), x.hours, x.article_id, x.idle_reason, true
+                  from site_day_worker x join site_resource r on r.id = x.resource_id where x.org_id = ? and x.day_id = ? and x.mark <> 'ABSENT' group by x.resource_id, x.hours, x.article_id, x.idle_reason
                 """, me.getOrgId(), day, day, me.getOrgId(), day);
     }
 }

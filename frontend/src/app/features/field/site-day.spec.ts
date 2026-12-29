@@ -107,6 +107,21 @@ describe('Fiche du jour: the form (T59)', () => {
     expect(sent.lines.map(l => [l.name, l.quantity, l.hours])).toEqual([['Poseur', 4, 8], ['Soudeur PEHD', 1, 8], ['Pelle', 1, 8]]);
   });
 
+  it('our own people have names: the people of the subcontractor and the machines of the last sheet still come with one touch (T364)', async () => {
+    const last = sheet('2026-12-22');
+    last.lines = [{ kind: 'PEOPLE', resourceId: 'r1', name: 'Poseur', quantity: 2, hours: 8, idleReason: null, articleId: 'a1', article: '', named: true } as never,
+      { kind: 'PEOPLE', resourceId: 'r2', name: 'Soudeur', quantity: 3, hours: 8, idleReason: null, articleId: 'a1', article: '', contractId: 'c1', team: 'ST-1' } as never, last.lines[2]];
+    const worker = (name: string) => ({ name, trade: 'Poseur', mark: 'PRESENT', hours: 8 });
+    open({ before: last, teams: [{ id: 'c1', name: 'ST-1' }], names: { on: true, people: [worker('Ali Un'), worker('Sami Deux')] } });
+    press('Reprendre l\'équipe du 22/12/2026');
+    expect(text()).not.toContain('Reprendre l\'équipe');
+    press('Pluie : 0 h pour tous');
+    press('Enregistrer la fiche');
+    const sent = await read(http.expectOne('/api/site-days').request.body as FormData);
+    expect(sent.lines.map(l => [l.name, l.quantity, l.contractId])).toEqual([['Soudeur', 3, 'c1'], ['Pelle', 1, null]]);
+    expect(sent.workers!.map(w => [w.name, w.mark, w.hours, w.idleReason])).toEqual([['Ali Un', 'PRESENT', 0, 'RAIN'], ['Sami Deux', 'PRESENT', 0, 'RAIN']]);
+  });
+
   it('a machine of the company comes with one touch, and « En panne » says why it did not work (T227)', async () => {
     open({ resources: [{ id: 'r1', kind: 'MACHINE', name: 'Pelle 1' }, { id: 'r2', kind: 'MACHINE', name: 'Camion 2' }] });
     press('Pelle 1');

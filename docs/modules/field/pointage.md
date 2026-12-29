@@ -9,6 +9,7 @@ The notebook of the chantier, read from the sheets of the day. Nobody types it a
 | **PT-2** Whose people | Ours and those of each subcontractor are on their own lines. A machine is not a person. Never an amount |
 | **PT-3** A day without a sheet is in view | A day already past, after the first sheet of the chantier, not a Sunday. One press writes it. HYDRA does not say why it is missing |
 | **PT-4** Worked, or came for nothing | Somebody with zero hours (rain, breakdown, waiting) is not a day worked; the cell says it in another colour and in words |
+| **PT-4b** Our own people too (T364, V218) | Somebody with a name may be present with zero hours: the reason is asked (`site_day_worker.idle_reason`). « Pluie : 0 h pour tous » writes it for everybody who is there. In « Par personne » the day is 0, not A: not a day worked, not an absence |
 
 On a phone the month is a list of days, the newest first: 31 columns cannot be read on 390 px.
 **Rights**: `SITE_DAY_READ` on the chantier, like the sheets. No new right.

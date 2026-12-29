@@ -64,6 +64,12 @@ function whose(team: string): { contractId: string | null; lentTo: string | null
 /** A loan is money: it is said again each day, never copied from another one (FJ17). */
 export function notLent(rows: readonly DraftRow[]): DraftRow[] { return rows.map(r => r.team?.startsWith(LENT) ? { ...r, team: '' } : r); }
 
+/** T364: what the last sheet has and this one does not: never typed twice. With a team of the company, its own trades are already there: only the people of a subcontractor and the machines are missing. */
+export function missingRows(now: readonly DraftRow[], last: readonly DraftRow[], onlyTeams = false): DraftRow[] {
+  const key = (r: DraftRow) => r.name.trim().toLowerCase() + '|' + (r.team ?? ''), here = new Set(now.map(key));
+  return last.filter(r => !here.has(key(r)) && (!onlyTeams || !!r.team));
+}
+
 export function hoursOf(rows: readonly DraftRow[]): number {
   return rows.reduce((sum, r) => sum + (num(r.quantity) || 0) * (num(r.hours) || 0), 0);
 }

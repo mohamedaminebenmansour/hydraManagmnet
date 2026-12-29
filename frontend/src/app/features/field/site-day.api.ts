@@ -50,7 +50,7 @@ export interface NewDay {
   works: { id: string; articleId: string | null; quantity: number; uom: string | null; stretch?: StretchBody | null }[];
   conditions: string[];
   teamId?: string | null; whole?: boolean;
-  workers?: { name: string; trade: string; mark: string; hours: number | null; articleId: string | null }[];
+  workers?: { name: string; trade: string; mark: string; hours: number | null; articleId: string | null; idleReason?: Idle | null }[];
 }
 /** origin: a machine is ours or hired, null = not said yet. */
 export interface SiteResource { id: string; kind: DayKind; name: string; hourCost: number | null; sheets: number; origin: 'OWN' | 'HIRED' | null; supplierId: string | null; supplier: string | null;

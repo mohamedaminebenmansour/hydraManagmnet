@@ -18,7 +18,7 @@ import { DraftWorker, draftWorkers, oneLess, workersBody, workersProblem } from 
 import { DayConditionsComponent } from './day-conditions.component';
 import { DayRowsComponent } from './day-rows.component';
 import { DayStart, NewDay, SiteDayApi, WHOLE } from './site-day.api';
-import { DraftRow, DraftWork, copiedConditions, linesOf, crewRows, mainArticle, notLent, num, qty, rowsOf, rowsProblem, todayInTunis } from './site-day-words';
+import { DraftRow, DraftWork, copiedConditions, linesOf, crewRows, mainArticle, missingRows, notLent, num, qty, rowsOf, rowsProblem, todayInTunis } from './site-day-words';
 import { ArabicComponent } from '@app/shared/ui/arabic.component';
 import { LoadingComponent } from '@app/shared/ui/loading.component';
 
@@ -73,8 +73,8 @@ const LAST_SITE = 'hydra.fiche.chantier';
               <div><hydra-button icon="read" label="Voir la journée" [link]="'/fiches/' + site() + '/' + day()" /></div>
             } @else {
               <hydra-photos label="Photos" hint="facultatives : le travail, le compteur d'un engin" [max]="max" [(files)]="files" />
-              @if (s.before && !s.today && !people().length && !machines().length && !workers().length) {
-                <div><hydra-button icon="redo" [label]="'Reprendre l\\'équipe du ' + date(s.before.day.day)" (press)="copy()" /></div>
+              @if (last(); as l) {
+                <div><hydra-button icon="redo" [label]="'Reprendre l\\'équipe du ' + date(s.before!.day.day)" (press)="copy()" /></div>
               }
               @if (s.articles.length) {
                 <hydra-field label="Article du jour" for="day-article" [optional]="true" help="Le travail principal. Une ligne peut avoir un autre article.">
@@ -225,18 +225,34 @@ export class DayFormComponent {
     this.machines.set(s.today ? rowsOf(s.today, 'MACHINE', this.main(), offered, teams) : s.crew && s.before ? this.lastMachines(s, offered, teams) : []);
     this.conditions.set((s.today?.conditions ?? []).map(c => c.id));
     this.note.set(s.today?.day.note ?? '');
+    this.copied.set(false);
     this.works.set([]);
     if (!s.today?.works.length) this.addWork('');
     this.start.set(s);
     this.dirty.set(false);
   }
 
-  /** FJ3: people and machines of the last sheet. The person changes only what is different today. */
+  /** Taken once: a line removed after it does not come back. */
+  private readonly copied = signal(false);
+  /** What the last sheet still has to give: the trades without a name, the people of the subcontractors, the machines. Null: nothing, or a sheet already written. */
+  protected readonly last = computed(() => {
+    const s = this.start();
+    if (!s?.before || s.today || this.copied()) return null;
+    const offered = new Set(s.articles.map(a => a.key)), teams = new Set((s.teams ?? []).map(t => t.id));
+    // T364: our own people are already there by their name (rowsOf leaves their lines out).
+    const people = missingRows(this.people(), notLent(rowsOf(s.before, 'PEOPLE', this.main(), offered, teams)), !!s.crew);
+    const machines = missingRows(this.machines(), this.lastMachines(s, offered, teams));
+    return people.length || machines.length ? { people, machines } : null;
+  });
+
+  /** FJ3: people and machines of the last sheet, added to what is already there. The person changes only what is different today. */
   protected copy(): void {
-    const s = this.start()!, offered = new Set(s.articles.map(a => a.key)), teams = new Set((s.teams ?? []).map(t => t.id));
-    this.people.set(notLent(rowsOf(s.before!, 'PEOPLE', this.main(), offered, teams)));
-    this.machines.set(this.lastMachines(s, offered, teams));
-    this.conditions.set(copiedConditions(s.before!, new Set((s.conditions ?? []).map(c => c.id))));
+    const s = this.start()!, last = this.last();
+    if (!last) return;
+    this.copied.set(true);
+    this.people.update(rows => [...rows, ...last.people]);
+    this.machines.update(rows => [...rows, ...last.machines]);
+    if (!this.conditions().length) this.conditions.set(copiedConditions(s.before!, new Set((s.conditions ?? []).map(c => c.id))));
     this.dirty.set(true);
   }
 
