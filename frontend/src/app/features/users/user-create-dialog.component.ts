@@ -182,6 +182,8 @@ export class UserCreateDialogComponent {
       email: this.email.trim(),
       password: '', // blank → temp generated or invitation
       roleCodes: [...this.selectedRoles],
+      phone: this.phone.trim() || null,
+      jobTitle: this.jobTitle.trim() || null,
       sendInvitation: this.mailEnabled() && this.sendInvitation
     }).subscribe({
       next: (u) => {

@@ -56,6 +56,10 @@ public class UserService {
                                List<String> roleCodes, List<String> roleLabels,
                                String temporaryPassword, Boolean invitationSent) {
 
+        UserResponse with(String phone, String jobTitle) {
+            return new UserResponse(id, email, fullName, isOwner, isActive, mustChangePassword, phone, jobTitle, lastLoginAt, passwordChangedAt, status, projectCount, projectNames, roleCodes, roleLabels, temporaryPassword, invitationSent);
+        }
+
         /** Old 8-arg shape kept for callers that don't need the new fields (mock tests). */
         public UserResponse(UUID id, String email, String fullName, boolean isOwner,
                             boolean isActive, List<String> roleCodes, List<String> roleLabels) {
@@ -189,6 +193,17 @@ public class UserService {
     public UserResponse createUser(Authentication auth, String fullName, String email,
                                    String password, List<String> roleCodes, String overrideReason) {
         return createUser(auth, fullName, email, password, roleCodes, overrideReason, false);
+    }
+
+    /** T308: with the phone and the « Fonction » typed for the new person. A wrong one is said before anything is written. */
+    @Transactional
+    public UserResponse createUser(Authentication auth, String fullName, String email, String password, List<String> roleCodes, String overrideReason,
+                                   boolean sendInvitation, String phone, String jobTitle) {
+        String tel = checkedPhone(phone), job = checkedJob(jobTitle);
+        UserResponse r = createUser(auth, fullName, email, password, roleCodes, overrideReason, sendInvitation);
+        if (tel == null && job == null) return r;
+        jdbc.update("update app_user set phone = ?, job_title = ? where id = ?", tel, job, r.id());
+        return r.with(tel, job);
     }
 
     /**
@@ -433,16 +448,10 @@ public class UserService {
             me.setFullName(t);
         }
         if (phone != null) {
-            String t = phone.trim();
-            if (!t.isEmpty() && !t.matches("[+0-9 ]{8,20}"))
-                throw new BusinessRuleException("INVALID_PHONE", "Téléphone invalide (8 à 20 chiffres, espaces ou +)");
-            me.setPhone(t.isEmpty() ? null : t);
+            me.setPhone(checkedPhone(phone));
         }
         if (jobTitle != null) {
-            String t = jobTitle.trim();
-            if (t.length() > 80)
-                throw new BusinessRuleException("INVALID_JOB_TITLE", "La fonction ne peut pas dépasser 80 caractères");
-            me.setJobTitle(t.isEmpty() ? null : t);
+            me.setJobTitle(checkedJob(jobTitle));
         }
 
         jdbc.update("update app_user set full_name = ?, phone = ?, job_title = ? where id = ?",
@@ -453,6 +462,20 @@ public class UserService {
                 "{\"before\":" + before + ",\"after\":" + after + "}");
 
         return myProfileMap(me);
+    }
+
+    private static String checkedPhone(String phone) {
+        if (isBlank(phone)) return null;
+        String t = phone.trim();
+        if (!t.matches("[+0-9 ]{8,20}")) throw new BusinessRuleException("INVALID_PHONE", "Téléphone invalide (8 à 20 chiffres, espaces ou +)");
+        return t;
+    }
+
+    private static String checkedJob(String jobTitle) {
+        if (isBlank(jobTitle)) return null;
+        String t = jobTitle.trim();
+        if (t.length() > 80) throw new BusinessRuleException("INVALID_JOB_TITLE", "La fonction ne peut pas dépasser 80 caractères");
+        return t;
     }
 
     /** GET /api/me/profile response as a map. */
@@ -713,7 +736,7 @@ public class UserService {
         return labels;
     }
 
-    private boolean isBlank(String s) { return s == null || s.isBlank(); }
+    private static boolean isBlank(String s) { return s == null || s.isBlank(); }
 
     private String jsonEscape(String s) {
         if (s == null) return "";

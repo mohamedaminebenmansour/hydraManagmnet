@@ -29,7 +29,7 @@ public class UserController {
 
     public record CreateUserRequest(String fullName, String email, String password,
                                     List<String> roleCodes, String overrideReason,
-                                    Boolean sendInvitation) {}
+                                    Boolean sendInvitation, String phone, String jobTitle) {}
     public record ChangePasswordRequest(String oldPassword, String newPassword) {}
     public record ResetPasswordRequest(String newPassword) {}
     public record UpdateUserRequest(String fullName, String password) {}
@@ -86,7 +86,7 @@ public class UserController {
     public UserService.UserResponse create(@RequestBody CreateUserRequest body, Authentication auth) {
         return service.createUser(auth, body.fullName(), body.email(),
                 body.password(), body.roleCodes(), body.overrideReason(),
-                Boolean.TRUE.equals(body.sendInvitation()));
+                Boolean.TRUE.equals(body.sendInvitation()), body.phone(), body.jobTitle());
     }
 
     /** T37 A11: the company money this person still holds, before the account is closed. */

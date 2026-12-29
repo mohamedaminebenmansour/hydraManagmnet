@@ -75,6 +75,8 @@ export interface ProjectMember {
   projectRole: ProjectRole | string;
   canUpload: boolean;
   createdAt?: string | null;
+  /** false: the account is stopped (T308). */
+  active?: boolean;
 }
 
 /** Folder of a project — FolderResponse: id, projectId, parentId, code, name, sortOrder, createdAt. */
