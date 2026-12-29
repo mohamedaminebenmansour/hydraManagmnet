@@ -55,7 +55,7 @@
           </div>
         }
         <div class="m full"><span class="k">Description</span>
-          <span class="v">{{ d.description ?? '—' }}</span></div>
+          <span class="v">{{ d.description || '—' }}</span></div>
         <div class="m full"><span class="k">Tags</span>
           <span class="v tags">
             @if (d.tags.length) {
