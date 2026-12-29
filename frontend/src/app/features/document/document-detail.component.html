@@ -15,7 +15,7 @@
       <hydra-button label="Approuver" icon="approve" kind="main" [busy]="approving()" (press)="approve(d)" />
     }
     @if (rights().change) {
-      <hydra-button label="Modifier" icon="edit" (press)="edit()?.show()" />
+      <hydra-button label="Modifier" icon="sign" (press)="edit()?.show()" />
     }
     @if (canUpload()) {
       <hydra-button label="Nouvelle révision" icon="retry" [kind]="rights().approve && waits(d) ? 'plain' : 'main'" (press)="openRev()" />
