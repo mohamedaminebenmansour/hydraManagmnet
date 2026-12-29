@@ -35,7 +35,7 @@ Size: S small, M medium, L large. Place: **O** office (`hydraManagmnet`), **P** 
 | Step | Task | Place, size | What | Finished when | Status |
 |---|---|---|---|---|---|
 | 1 | T360 | O, L | **The same metres count once**: day sheet, « Jusqu'où ? » and « Mesurer » read the same stretch, step and line, whatever the day | 140 m written twice give one quantity on the attachement; two teams that overlap: only the new part counts | done, PR of part A: D363, V216. A quantity without its place is asked (`SITE_PLACE`) |
-| 2 | T361 | O, S | **The levels are kept**: ground, pipe, depth, diameter pasted with the points; `ground − pipe = depth` is checked | Nothing pasted disappears without a word; an old line without levels still works | todo |
+| 2 | T361 | O, S | **The levels are kept**: ground, pipe, depth, diameter pasted with the points; `ground − pipe = depth` is checked | Nothing pasted disappears without a word; an old line without levels still works | done, PR of part A: V217. If « fil d'eau » is inside or outside is asked at step 19 |
 | 3 | T362 | O, S | Finance joins the PDF of an invoice; the office role imports the bordereau | A button that is shown works, tested by role | todo |
 | 4 | T363 | O, S | The conducteur closes a problem or gives it to somebody; the photo of a problem is seen in its file and at its place | From the list to « réglé » in two presses | todo |
 | 5 | T364 | O, S | « Reprendre l'équipe » works also when our own people have names; present with 0 hours on a rain day | The people of a subcontractor are never typed twice | todo |

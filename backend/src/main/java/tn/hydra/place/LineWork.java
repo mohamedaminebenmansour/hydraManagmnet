@@ -93,7 +93,7 @@ public class LineWork {
         } catch (DuplicateKeyException e) {
             throw new BusinessRuleException("LINE_NAME_TAKEN", "Une ligne « " + name + " » existe déjà sur ce chantier.");
         }
-        if (read != null) write(me, w.id(), read.points());
+        if (read != null) write(me, w.id(), read.points(), read.levels());
         audit.log("LINE_PLANNED", "lin_line", w.id(), "{}");
     }
 
@@ -110,14 +110,17 @@ public class LineWork {
         }
     }
 
-    private void write(AppUser me, UUID line, List<Point> points) {
+    /** LI14: a text that says no level keeps the levels already known; an empty column takes them off. */
+    private void write(AppUser me, UUID line, List<Point> said, boolean levels) {
         List<Point> old = held(me, line).points();
+        List<Point> points = levels ? said : said.stream().map(p -> old.stream().filter(o -> o.label().equals(p.label()) && Math.abs(o.pk() - p.pk()) < 0.005).findFirst().map(p::withLevels).orElse(p)).toList();
         int same = 0;                                                                                      // only what changed is written: the history stays readable
         while (same < old.size() && same < points.size() && old.get(same).equals(points.get(same))) same++;
         jdbc.update("delete from lin_point where line_id = ? and org_id = ? and position >= ?", line, me.getOrgId(), same);
         List<Object[]> rows = new ArrayList<>();
-        for (int i = same; i < points.size(); i++) rows.add(new Object[] {line, me.getOrgId(), i, points.get(i).label(), points.get(i).pk(), points.get(i).lat(), points.get(i).lng()});
-        jdbc.batchUpdate("insert into lin_point (line_id, org_id, position, label, pk, lat, lng) values (?, ?, ?, ?, ?, ?, ?)", rows);
+        for (int i = same; i < points.size(); i++) rows.add(new Object[] {line, me.getOrgId(), i, points.get(i).label(), points.get(i).pk(), points.get(i).lat(), points.get(i).lng(),
+                points.get(i).ground(), points.get(i).pipe(), points.get(i).depth(), points.get(i).diameter()});
+        jdbc.batchUpdate("insert into lin_point (line_id, org_id, position, label, pk, lat, lng, ground_level, pipe_level, depth, diameter_mm) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", rows);
     }
 
     @Transactional

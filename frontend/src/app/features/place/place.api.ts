@@ -6,7 +6,7 @@ import { Observable } from 'rxjs';
 /** « Ce soir » and « Avancement », /api/places (docs/modules/place/README.md). Metres, pieces and days; never an amount. */
 export interface Choice { id: string; name: string }
 export interface Spot { lat: number; lng: number }
-export interface LinePoint { label: string; pk: number; lat: number | null; lng: number | null }
+export interface LinePoint { label: string; pk: number; lat: number | null; lng: number | null; ground?: number; pipe?: number; depth?: number; diameter?: number }
 export type PartState = 'SEEN' | 'PENDING' | 'ACCEPTED';
 export interface Part { id: string; state: PartState; from: number; to: number; day: string; who: string; photo: string | null; mine: boolean; implied?: boolean; pictured?: boolean; why?: string | null }
 /** A piece left behind, between two parts said. */
@@ -65,7 +65,7 @@ export interface PlacePage {
   /** How many problems are open on each piece. */
   stuck?: Record<string, number>;
 }
-export interface PointsRead { points: LinePoint[]; problems: string[]; calculated: boolean }
+export interface PointsRead { points: LinePoint[]; problems: string[]; notes: string[]; calculated: boolean }
 export interface Near { entryId: string | null; at: string; photo: string | null; note: string | null; pk: number; away: number; accuracy: number | null; words: string }
 export interface Seen { id: string; step: string; fromPk: number | null; toPk: number; day?: string; entryId: string | null; lat: number | null; lng: number | null; accuracyM: number | null; withBefore?: boolean; why?: string | null }
 export interface Measure { id: string; step: string; fromPk: number; toPk: number; articleId: string; quantity: number; note: string | null }

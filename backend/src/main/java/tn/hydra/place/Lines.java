@@ -120,8 +120,9 @@ public class Lines {
 
     Map<UUID, List<Point>> points(UUID org, UUID site) {
         Map<UUID, List<Point>> out = new TreeMap<>();
-        jdbc.query("select p.line_id, p.label, p.pk, p.lat, p.lng from lin_point p join lin_line l on l.id = p.line_id where p.org_id = ? and l.project_id = ? order by p.line_id, p.position", rs -> {
-            out.computeIfAbsent(rs.getObject(1, UUID.class), k -> new ArrayList<>()).add(new Point(rs.getString(2), rs.getDouble(3), degrees(rs.getBigDecimal(4)), degrees(rs.getBigDecimal(5))));
+        jdbc.query("select p.line_id, p.label, p.pk, p.lat, p.lng, p.ground_level, p.pipe_level, p.depth, p.diameter_mm from lin_point p join lin_line l on l.id = p.line_id where p.org_id = ? and l.project_id = ? order by p.line_id, p.position", rs -> {
+            out.computeIfAbsent(rs.getObject(1, UUID.class), k -> new ArrayList<>()).add(new Point(rs.getString(2), rs.getDouble(3), degrees(rs.getBigDecimal(4)), degrees(rs.getBigDecimal(5)),
+                    degrees(rs.getBigDecimal(6)), degrees(rs.getBigDecimal(7)), degrees(rs.getBigDecimal(8)), degrees(rs.getBigDecimal(9))));
         }, org, site);
         return out;
     }

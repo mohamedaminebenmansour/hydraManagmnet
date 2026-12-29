@@ -1,6 +1,6 @@
 import { EveningSite, LinePoint, Piece, Structure, WorkLine } from './place.api';
 import { fit, project, scale, tilesFor, unproject } from './mercator';
-import { alertLine, eveningSay, eveningText, newsSay, nextStep, nothingNew, pkSay, placeSay, reached, readSpot, ring, siteText, span, stepSay, structureSay, ticks, waitSay, workSay } from './place-words';
+import { levelsSay, pointsText, alertLine, eveningSay, eveningText, newsSay, nextStep, nothingNew, pkSay, placeSay, reached, readSpot, ring, siteText, span, stepSay, structureSay, ticks, waitSay, workSay } from './place-words';
 
 const site = (over: Partial<EveningSite> = {}): EveningSite => ({ projectId: 'p', name: 'PRJ-A', news: true, lastNews: '2026-12-27T15:00:00Z', sheet: true, people: 6, hours: 48, works: [], photos: 0, deliveries: [], voices: null, alerts: [], more: 0, waiting: [], ...over });
 const point = (label: string, pk: number): LinePoint => ({ label, pk, lat: null, lng: null });
@@ -102,5 +102,12 @@ describe('a map without a library', () => {
     const metres = (east.lng - 10) * Math.PI / 180 * 6378137 * Math.cos(36.8 * Math.PI / 180);
     expect(metres).toBeCloseTo(s.metres, 0);
     expect(tilesFor({ lat: 36.8, lng: 10.18 }, 17, 512, 512).length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('the levels come back in the box with their titles, and are said in one sentence (T361)', () => {
+    const levels = [{ ...point('P1', 0), ground: 50.2, pipe: 48.9 }, { ...point('P2', 50), depth: 1.75, diameter: 160 }, point('P3', 90)];
+    expect(pointsText(levels).split('\n')).toEqual(["Point\tDistance\tLatitude\tLongitude\tTN\tFil d'eau\tProfondeur\tDiamètre", 'P1\t0\t\t\t50.2\t48.9\t\t', 'P2\t50\t\t\t\t\t1.75\t160', 'P3\t90\t\t\t\t\t\t']);
+    expect(pointsText([point('P1', 0), point('P2', 50)])).withContext('a line without levels, as before').toBe('P1\t0\nP2\t50');
+    expect([levelsSay(levels), levelsSay([point('P1', 0)])]).toEqual(['Niveaux de 2 points sur 3 : profondeur de 1,30 à 1,75 m.', '']);
   });
 });

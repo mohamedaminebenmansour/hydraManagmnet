@@ -908,6 +908,10 @@ label = Point
 pk = Distance depuis le début (m) | number
 lat = -
 lng = -
+ground_level = Terrain naturel (m) | number
+pipe_level = Fil d'eau (m) | number
+depth = Profondeur (m) | number
+diameter_mm = Diamètre (mm) | number
 
 [lin_measure] Métrage sur une ligne (title = step)
 entry_id = -

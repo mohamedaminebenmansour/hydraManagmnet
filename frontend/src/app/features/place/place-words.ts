@@ -152,3 +152,20 @@ export { num, qty };
 export function nothingNew(startChosen: boolean): string {
   return startChosen ? 'La fin est avant le début : changez « depuis ».' : "Rien de nouveau : cette étape est déjà notée jusqu'ici.";
 }
+
+/** T361: the points as they are pasted: what is known comes back in the box, so that saving again loses nothing. With levels, the titles say which column is which. */
+export function pointsText(points: readonly LinePoint[]): string {
+  const cells = (p: LinePoint) => [p.label, p.pk, p.lat ?? '', p.lng ?? ''];
+  if (!points.some(levelled)) return points.map(p => cells(p).join('\t').trimEnd()).join('\n');
+  return ['Point\tDistance\tLatitude\tLongitude\tTN\tFil d\'eau\tProfondeur\tDiamètre', ...points.map(p => [...cells(p), p.ground ?? '', p.pipe ?? '', p.depth ?? '', p.diameter ?? ''].join('\t'))].join('\n');
+}
+const levelled = (p: LinePoint) => [p.ground, p.pipe, p.depth, p.diameter].some(v => v != null);
+
+/** « Niveaux de 3 points sur 4 : profondeur de 1,30 à 1,75 m. » Empty: the plan gave none. */
+export function levelsSay(points: readonly LinePoint[]): string {
+  const known = points.filter(levelled);
+  if (!known.length) return '';
+  const deep = known.map(p => p.depth ?? (p.ground != null && p.pipe != null ? p.ground - p.pipe : null)).filter((d): d is number => d !== null);
+  const say = (d: number) => d.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return `Niveaux de ${known.length === points.length ? 'tous les points' : `${known.length} points sur ${points.length}`}${deep.length ? ` : profondeur de ${say(Math.min(...deep))} à ${say(Math.max(...deep))} m` : ''}.`;
+}

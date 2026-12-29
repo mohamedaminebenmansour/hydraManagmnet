@@ -7,7 +7,7 @@ import { AskService } from '@app/shared/ui/ask.service';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
 import { PlaceApi, PointsRead, WorkLine } from './place.api';
-import { qty } from './place-words';
+import { levelsSay, pointsText, qty } from './place-words';
 
 /** T252: a line and its points, pasted from Excel. HYDRA says what it understood before anything is written. */
 @Component({
@@ -18,12 +18,13 @@ import { qty } from './place-words';
     <hydra-panel [title]="version() === null ? 'Ajouter une ligne' : 'Modifier la ligne'" [(open)]="open" [dirty]="dirty()">
       <div class="form">
         <hydra-field label="Nom" for="lf-name" help="Le nom du plan : T1, conduite de la route…"><input #n id="lf-name" class="hy-input" maxlength="80" autocomplete="off" [value]="name()" (input)="name.set(n.value); dirty.set(true)" /></hydra-field>
-        <hydra-field label="Points" for="lf-text" help="Un point par ligne, copié d'Excel : nom, distance depuis le début, et si vous les avez la latitude et la longitude.">
-          <textarea #t id="lf-text" class="hy-input" rows="10" spellcheck="false" placeholder="P1	0&#10;P2	48,5&#10;P3	96" [value]="text()" (input)="text.set(t.value); read.set(null); dirty.set(true)"></textarea></hydra-field>
-        @if (started()) { <p class="tip">Du travail est déjà noté : ajoutez des points à la fin ou des positions. Les distances déjà écrites ne bougent plus.</p> }
+        <hydra-field label="Points" for="lf-text" help="Un point par ligne, copié d'Excel : nom et distance depuis le début. Avec la ligne des titres, HYDRA garde aussi latitude, longitude, TN, fil d'eau, profondeur et diamètre.">
+          <textarea #t id="lf-text" class="hy-input" rows="10" spellcheck="false" placeholder="Point	Distance	TN	Fil d'eau&#10;P1	0	50,20	48,90&#10;P2	48,5	50,10	48,70" [value]="text()" (input)="text.set(t.value); read.set(null); dirty.set(true)"></textarea></hydra-field>
+        @if (started()) { <p class="tip">Du travail est déjà noté : ajoutez des points à la fin ou des positions. Les distances déjà écrites ne bougent plus ; les niveaux peuvent être corrigés.</p> }
         @if (read(); as r) {
           @if (r.problems.length) { <div class="bad" role="alert"><b>À corriger :</b><ul>@for (p of r.problems; track $index) { <li>{{ p }}</li> }</ul></div> }
-          @else { <p class="good" role="status">{{ r.points.length }} points, de {{ r.points[0].label }} à {{ last(r).label }} : {{ metres(last(r).pk - r.points[0].pk) }} m. {{ placed(r) }}{{ r.calculated ? ' Les distances sont calculées avec les positions GPS : comparez avec le plan.' : '' }}</p> }
+          @else { <p class="good" role="status">{{ r.points.length }} points, de {{ r.points[0].label }} à {{ last(r).label }} : {{ metres(last(r).pk - r.points[0].pk) }} m. {{ placed(r) }}{{ r.calculated ? ' Les distances sont calculées avec les positions GPS : comparez avec le plan.' : '' }}@if (levels(r.points); as l) { <br />{{ l }} }</p> }
+          @if (r.notes.length) { <div class="note" role="status"><b>À savoir :</b><ul>@for (n of r.notes; track $index) { <li>{{ n }}</li> }</ul></div> }
         }
         @if (version() !== null) { <div><hydra-button kind="quiet" icon="remove" label="Retirer cette ligne" (press)="remove()" /></div> }
       </div>
@@ -35,8 +36,8 @@ import { qty } from './place-words';
     .form { display: grid; gap: var(--hy-4); }
     textarea { min-height: 220px; font-family: ui-monospace, Consolas, monospace; }
     p { margin: 0; }
-    .tip, .good, .bad { padding: var(--hy-3); border-radius: var(--hy-r); }
-    .tip { background: var(--hy-info-soft); } .good { background: var(--hy-ok-soft); } .bad { background: var(--hy-bad-soft); }
+    .tip, .good, .bad, .note { padding: var(--hy-3); border-radius: var(--hy-r); }
+    .tip { background: var(--hy-info-soft); } .good { background: var(--hy-ok-soft); } .note { background: var(--hy-wait-soft); } .bad { background: var(--hy-bad-soft); }
     [foot] + [foot] { margin-left: var(--hy-2); }
     ul { margin: var(--hy-1) 0 0; padding-left: 1.2em; }
   `,
@@ -58,6 +59,7 @@ export class LineFormComponent {
   protected readonly checking = signal(false);
   protected readonly busy = signal(false);
   protected readonly metres = qty;
+  protected readonly levels = levelsSay;
   protected readonly last = (r: PointsRead) => r.points[r.points.length - 1];
   protected readonly placed = (r: PointsRead) => { const n = r.points.filter(p => p.lat !== null).length; return n === r.points.length ? 'Tous ont une position : la ligne se voit sur la carte.' : n ? `${n} ont une position.` : 'Sans position : la ligne se suit, mais ne se voit pas sur la carte.'; };
   private id = '';
@@ -65,7 +67,7 @@ export class LineFormComponent {
   show(l: WorkLine | null): void {
     this.id = l?.id ?? crypto.randomUUID();
     this.name.set(l?.name ?? '');
-    this.text.set(l ? l.points.map(p => [p.label, p.pk, p.lat ?? '', p.lng ?? ''].join('\t').trimEnd()).join('\n') : '');
+    this.text.set(l ? pointsText(l.points) : '');
     this.version.set(l?.version ?? null);
     this.started.set(l?.started ?? false);
     this.read.set(null);
