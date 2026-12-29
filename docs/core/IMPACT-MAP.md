@@ -97,17 +97,17 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `machine_breakdown` | V164 | machine | field, timeline |  |
 | `machine_paper` | V164 | machine | — |  |
 | `material_approval` | V187 | purchase | market |  |
-| `mkt_bill_step` | V107 | market | dossier |  |
+| `mkt_bill_step` | V107 | market | dossier, process |  |
 | `mkt_caution` | V110 | market | letter |  |
 | `mkt_claim` | V124 | market | letter |  |
 | `mkt_claim_setting` | V124 | market | — |  |
 | `mkt_contract_card` | V122 | market | config, subcontract |  |
-| `mkt_decompte` | V91 | market | dossier, letter, opening, project, proof, start, tax |  |
+| `mkt_decompte` | V91 | market | dossier, letter, opening, process, project, proof, start, tax |  |
 | `mkt_decompte_line` | V91 | market | proof |  |
 | `mkt_delay_setting` | V122 | market | — |  |
 | `mkt_expected_date` | V110 | market | — |  |
 | `mkt_interest_rate` | V124 | market | — |  |
-| `mkt_market` | V91 | market | cash, config, dossier, find, letter, opening, project, proof, start, subcontract, tax |  |
+| `mkt_market` | V91 | market | cash, config, dossier, find, letter, opening, process, project, proof, start, subcontract, tax |  |
 | `mkt_receipt_place` | V107 | market | — |  |
 | `mkt_retention_back` | V110 | market | — |  |
 | `mkt_service_order` | V122 | market | letter |  |

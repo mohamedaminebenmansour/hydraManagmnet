@@ -33,6 +33,8 @@ it is stuck, or **how many days** this client really takes. This step answers th
 - **CB9 — Late is said, not blocked.** Two delays per market, which a person can change at any moment: answer of the client (8 days), payment after acceptance (45 days). Defaults: décret 2014-1039 art. 101 and 103
   (30 days for the order + 15 for the accountant); a reform is announced for 2027, and a private client has his contract. « Accepté » is late 8 days after the filing; the payment is late 45 days after the acceptance.
 - **CB10 — Rights.** Seeing: `MARKET_READ`. Steps and delays: `MARKET_WRITE` or `CASH_DRAFT` (finance follows the payment). Placing money: `MARKET_ISSUE` or `CASH_DRAFT`. Always with the chantier.
+- **CB11 — A bill that waits for us is said (T314).** « À émettre »: a draft with quantities, for who may issue. « À déposer »: issued and never handed in, or sent back by the client, for who may write its steps (CB10).
+  Home page and « Mes actions » give the same number, late after 7 days. Not asked when the money came (1 TND or less is left), nor when a later bill is already with the client. Only place: `hydra_bill_waits` (V210).
 
 ## 4. Example (test `BillLifeTest`)
 Advance 2 500; n°1 net 8 150,850 filed 05/03; n°2 net 14 490,400 filed 04/04. Receipts: 2 500 on 10/01, 8 000 on 20/04, 5 000 on 15/05.

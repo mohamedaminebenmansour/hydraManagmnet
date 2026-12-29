@@ -44,6 +44,8 @@ final class NoticeWords {
             word("BANK_REVIEW", "Ligne de banque à vérifier", "Lignes de banque à vérifier"),
             word("SITE_ENTRY", "Saisie de terrain à vérifier", "Saisies de terrain à vérifier"),
             word("TICKET", "Signalement à valider", "Signalements à valider"),
+            word("BILL_ISSUE", "Décompte du client à émettre", "Décomptes des clients à émettre"),
+            word("BILL_FILE", "Décompte à déposer chez le client", "Décomptes à déposer chez les clients"),
             word("INVOICE_LATE", "Facture en retard de paiement", "Factures en retard de paiement"),
             word("INVOICE_WEEK", "Facture à payer sous 7 jours", "Factures à payer sous 7 jours"),
             word("BANK", "Ligne de banque à expliquer", "Lignes de banque à expliquer"),

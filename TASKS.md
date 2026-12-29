@@ -7,7 +7,7 @@ Update this file **in the same branch** as the work. Newest handoff note first.
 **Current phase (27/12/2026): repair, then one real month.** Five reviews on one day say the same: stop adding.
 **The order of work is `docs/product/ROAD-11.md`** (owner, 28/12/2026): thirty steps in order, the test by three people after step 22. ROAD-9 and ROAD-10 keep the detail of their tasks, no longer their order; ROAD.md to ROAD-7.md are history.
 **Next**: the first `todo` of ROAD-11, part C2 (ten repairs, 29/12/2026), without waiting; parts A, B, C are done. Then the test, the real data protected (O6, O9 to O12) and one real month beside the Excel (T12, T232). No new module before.
-Next free on 29/12/2026: task **T360**, decision **D362**, migration **V210**.
+Next free on 29/12/2026: task **T360**, decision **D362**, migration **V211**.
 
 ## Road (what we build, and when; the detail is in each task)
 
@@ -255,7 +255,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T311 | **Remove the services nobody uses.** Check the phone app first (`docs/modules/project/REVUE-2026-12-27.md` §5) | — | todo | — |  |
 | T312 | **One decimal box for every quantity** (`docs/product/ROAD-9.md`) | claude (session « Screens ») | done | `fix/screens-quantities-words` |  |
 | T313 | Wrong words: cost message, code on « Saisies de terrain » (`docs/product/ROAD-9.md`) | claude (session « Screens ») | done | `fix/screens-quantities-words` |  |
-| T314 | Second decision seen; décompte to issue or hand in on the home page (`docs/product/ROAD-9.md`) | claude account2 | todo | `fix/road-11-e` |  |
+| T314 | Second decision seen; décompte to issue or hand in on the home page (`docs/product/ROAD-9.md`) | claude account2 | done | `fix/road-11-e` |  |
 | T315 | One named checker for site work; one count everywhere (`docs/product/ROAD-9.md`) | claude account2 | done | `feature/road-11-b` | T292 |
 | T316 | Delivery above the order: recorded, the buyer decides (`docs/product/ROAD-9.md`) | claude account2 | done | `fix/road-11-a` | T290 |
 | T317 | A phone form asks before it loses text (`docs/product/ROAD-9.md`) | claude account2 | done | `feature/road-11-c` | T312 |

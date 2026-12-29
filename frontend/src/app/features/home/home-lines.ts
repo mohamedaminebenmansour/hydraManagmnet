@@ -62,6 +62,8 @@ export const KINDS: Record<string, Kind> = {
   NEED_WHY: { icon: 'info', one: 'Demande urgente à expliquer', many: 'Demandes urgentes à expliquer' },
   PROBLEM: { icon: 'problem', one: 'Problème ou tâche qui vous attend', many: 'Problèmes et tâches qui vous attendent' },
   TICKET: { icon: 'problem', one: 'Signalement à valider', many: 'Signalements à valider' },
+  BILL_ISSUE: { icon: 'market', one: 'Décompte du client à émettre', many: 'Décomptes des clients à émettre' },
+  BILL_FILE: { icon: 'send', one: 'Décompte à déposer chez le client', many: 'Décomptes à déposer chez les clients' },
   INVOICE_LATE: { icon: 'pay', one: 'Facture en retard de paiement', many: 'Factures en retard de paiement',
     date: 'Échéance la plus ancienne :', opens: () => ['/tresorerie/a-payer', { due: 'LATE' }] },
   INVOICE_WEEK: { icon: 'pay', one: 'Facture à payer sous 7 jours', many: 'Factures à payer sous 7 jours',
