@@ -53,6 +53,11 @@ public final class TicketAccess {
                 .orElseThrow(() -> new BusinessRuleException("NOT_FOR_THIS_PERSON", "Cette personne ne voit pas les signalements de ce chantier, ou elle n'est plus dans l'entreprise."));
     }
 
+    /** T363 (PB10): who checks the work of a chantier may close its problems, and give them. */
+    boolean checks(AppUser me, UUID projectId) {
+        return projectId != null && Boolean.TRUE.equals(jdbc.queryForObject("select hydra_sees_project(?, ?, 'FIELD_CHECK') and hydra_has_permission(?, 'FIELD_CHECK')", Boolean.class, projectId, me.getId(), me.getId()));
+    }
+
     boolean seesChantier(AppUser me, UUID projectId) {
         if (Boolean.TRUE.equals(me.getIsOwner())) return true;
         Integer cnt = jdbc.queryForObject(

@@ -60,6 +60,10 @@ export class TicketService {
   people(id: string): Observable<TicketTaker[]> { return this.http.get<TicketTaker[]>(`/api/tickets/${id}/people`); }
   give(id: string, assignedToId: string): Observable<Ticket> { return this.http.put<any>(`/api/tickets/${id}`, { assignedToId }).pipe(map(mapTicket)); }
 
+  /** T363, PB10: the same two for a problem of the chantier, for who checks the chantier too. */
+  problemPeople(id: string): Observable<TicketTaker[]> { return this.http.get<TicketTaker[]>(`/api/places/problems/${id}/people`); }
+  giveProblem(id: string, personId: string): Observable<void> { return this.http.put<void>(`/api/places/problems/${id}/person`, { personId }); }
+
   /** POST /api/tickets/{id}/status?status=XX — move along the workflow. */
   setStatus(id: string, status: string): Observable<Ticket> {
     const params = new HttpParams().set('status', status);

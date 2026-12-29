@@ -31,7 +31,7 @@ export interface PlaceStory { line: string; where: string; events: PlaceEvent[];
 /** cost null: nobody wrote it, or this person does not see the costs. */
 export interface Problem {
   id: string; title: string; text: string | null; kind: string; projectId: string; project: string; lineId: string | null; line: string | null; step: string | null; from: number | null; to: number | null; pieceId?: string | null; piece?: string | null; party: string | null; status: string; open: boolean;
-  urgent: boolean; happenedAt: string; saidAt: string; solvedAt: string | null; hours: number; solution: string | null; lostHours: number | null; cost: number | null; who: string; forWhom: string | null; mine: boolean; photos: number;
+  urgent: boolean; happenedAt: string; saidAt: string; solvedAt: string | null; hours: number; solution: string | null; lostHours: number | null; cost: number | null; who: string; forWhom: string | null; mine: boolean; photos: number; photo: string | null; maySolve: boolean; mayGive: boolean;
 }
 export interface ProblemCount { kind: string; all: number; open: number; solved: number; usualHours: number | null; lostHours: number | null; cost: number | null }
 export interface ProblemPage { items: Problem[]; total: number; page: number; size: number; counts: ProblemCount[]; seesCost: boolean }
@@ -53,7 +53,7 @@ export interface Piece extends PieceSize { id: string; steps: StepDone[]; below:
 export interface Structure { id: string; ouvrageId: string; name: string; shape: Shape; version: number; pieces: Piece[] }
 
 export interface MapPhoto extends Spot { entryId: string; url: string; title: string; who: string; at: string; accuracy: number | null }
-export interface MapMessage extends Spot { ticketId: string; title: string; type: string; status: string; open: boolean; forWhom: string | null; at: string; kind?: string | null; voice?: MapVoice | null }
+export interface MapMessage extends Spot { ticketId: string; title: string; type: string; status: string; open: boolean; forWhom: string | null; at: string; kind?: string | null; voice?: MapVoice | null; photo?: string | null }
 /** T276. heard: who played it. */
 export interface MapVoice { erased: boolean; heard: string[] }
 export type CoverRule = 'OFF' | 'WARN' | 'REASON';
@@ -114,7 +114,7 @@ export class PlaceApi {
   problem(body: ProblemSay): Observable<{ id: string }> { return this.http.post<{ id: string }>(`${this.base}/problems`, body); }
   solve(id: string, body: ProblemSolve): Observable<void> { return this.http.post<void>(`${this.base}/problems/${id}/solve`, body); }
   /** The photo of a problem, by the door of the tickets. */
-  problemPhoto(id: string, photo: File): Observable<unknown> { const f = new FormData(); f.append('file', photo); return this.http.post(`/api/tickets/${id}/photos`, f); }
+  problemPhoto(id: string, photo: File): Observable<unknown> { const f = new FormData(); f.append('file', photo); f.append('phase', 'BEFORE'); return this.http.post(`/api/tickets/${id}/photos`, f); }
 
   model(ask: ModelAsk): Observable<PieceSize[]> { return this.http.post<PieceSize[]>(`${this.base}/pieces/model`, ask); }
   structure(body: { id: string; ouvrageId: string; shape: Shape; version: number | null; pieces: (PieceSize & { id: string })[] }): Observable<void> { return this.http.put<void>(`${this.base}/pieces`, body); }

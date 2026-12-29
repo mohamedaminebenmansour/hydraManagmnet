@@ -26,7 +26,7 @@ import { PanelComponent } from '@app/shared/ui/panel.component';
             }
           </ul>
         }
-        @if (canAdd()) {
+        @if (canAdd() && g.add) {
           <label class="add" [class.off]="!!sending()">
             <input type="file" accept="image/*" capture="environment" [disabled]="!!sending()" (change)="add($event, g.phase)" />
             <hydra-icon [name]="sending() === g.phase ? 'busy' : 'photo'" /> {{ sending() === g.phase ? 'Envoi de la photo…' : g.add }}
@@ -95,7 +95,9 @@ export class TicketPhotosComponent {
   protected readonly groups = computed(() => [
     { phase: 'BEFORE', title: 'Avant', add: 'Ajouter une photo avant', photos: this.photos().filter(p => p.phase === 'BEFORE') },
     { phase: 'AFTER', title: 'Après', add: 'Ajouter une photo après', photos: this.photos().filter(p => p.phase === 'AFTER') },
-  ]);
+    // T363: sent without « avant » or « après », from the page « Sur le chantier »: it was in no group, so nobody saw it here.
+    { phase: 'OTHER', title: 'Autres photos', add: '', photos: this.photos().filter(p => p.phase === 'OTHER') },
+  ].filter(g => g.add || g.photos.length));
 
   protected async add(e: Event, phase: string): Promise<void> {
     const box = e.target as HTMLInputElement, chosen = box.files?.[0];

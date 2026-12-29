@@ -5,6 +5,8 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tn.hydra.audit.EventLogService;
+import tn.hydra.common.BusinessRuleException;
 import tn.hydra.common.ExcelTable;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.exception.ResourceNotFoundException;
@@ -34,7 +36,10 @@ public class TicketProblems {
 
     /** cost null: nobody wrote it, or this person does not see it (seesCost). hours: from « it happened » to « solved », or until now. piece: « Réservoir — Voile 3 ». */
     public record Problem(UUID id, String title, String text, String kind, UUID projectId, String project, UUID lineId, String line, String step, BigDecimal from, BigDecimal to, UUID pieceId, String piece, String party, String status, boolean open, boolean urgent, Instant happenedAt,
-                          Instant saidAt, Instant solvedAt, long hours, String solution, BigDecimal lostHours, BigDecimal cost, String who, String forWhom, boolean mine, int photos) {}
+                          Instant saidAt, Instant solvedAt, long hours, String solution, BigDecimal lostHours, BigDecimal cost, String who, String forWhom, boolean mine, int photos, String photo, boolean maySolve, boolean mayGive) {}
+
+    /** Who may have a problem; who gives it says one of them. */
+    public record Give(UUID personId) {}
 
     /** usualHours: the middle of the durations, null under three solved (PB8). cost null: this person sees none. */
     public record Count(String kind, int all, int open, int solved, Long usualHours, BigDecimal lostHours, BigDecimal cost) {}
@@ -53,8 +58,12 @@ public class TicketProblems {
 
     private final JdbcTemplate jdbc;
     private final TicketService tickets;
+    private final TicketAccess access;
+    private final EventLogService audit;
 
-    public TicketProblems(JdbcTemplate jdbc, TicketService tickets) {
+    public TicketProblems(JdbcTemplate jdbc, TicketService tickets, EventLogService audit) {
+        this.access = new TicketAccess(jdbc);
+        this.audit = audit;
         this.jdbc = jdbc;
         this.tickets = tickets;
     }
@@ -90,6 +99,33 @@ public class TicketProblems {
         return t;
     }
 
+    /** PB10: who may have this problem, for who may give it. */
+    @Transactional(readOnly = true)
+    public List<TicketAccess.Taker> takers(Authentication auth, AppUser me, UUID id) {
+        TicketResponse t = held(auth, id);
+        requireGives(me, t);
+        return access.takers(me, t.projectId());
+    }
+
+    @Transactional
+    public void give(Authentication auth, AppUser me, UUID id, UUID person) {
+        TicketResponse t = held(auth, id);
+        requireGives(me, t);
+        if ("RESOLVED".equals(t.status())) throw new BusinessRuleException("TICKET_OVER", "Ce problème est réglé : il ne se confie plus.");
+        String name = access.requireTaker(me, t.projectId(), t.status(), person);
+        if (person.equals(t.assignedToId())) return;
+        jdbc.update("update ticket set assigned_to = ?, updated_at = now() where id = ? and org_id = ?", person, id, me.getOrgId());
+        tickets.insertComment(me.getOrgId(), id, me.getId(), "SYSTEM", "Confié à " + name, null, null);
+        audit.log("TICKET_UPDATED", "ticket", id, null);
+    }
+
+    private void requireGives(AppUser me, TicketResponse t) {
+        Map<String, Object> row = new java.util.HashMap<>();
+        row.put("created_by", t.createdById());
+        row.put("project_id", t.projectId());
+        if (!tickets.canCreatorOwnerOrManager(me, row) && !access.checks(me, t.projectId())) throw new org.springframework.security.access.AccessDeniedException("A problem is given by who said it or who checks the chantier");
+    }
+
     /** PB10: the ticket says who may. The numbers of a problem already solved may be completed: then only they change. */
     @Transactional
     public void solve(Authentication auth, AppUser me, TicketResponse t, String solution, Instant at, BigDecimal lostHours, BigDecimal cost) {
@@ -118,28 +154,28 @@ public class TicketProblems {
         Where all = where(me, new Filter(f.projectId(), null, null, f.lineId(), f.pieceId(), f.months())), one = where(me, f);
         int n = Math.max(0, page);
         Long total = jdbc.queryForObject("select count(*)" + one.sql(), Long.class, one.args());
-        return new Page(jdbc.query(SELECT + one.sql() + " order by (" + OPEN + ") desc, " + HAPPENED + " desc, t.id limit ? offset ?", ROW, args(me, one, size, n * size)), total == null ? 0 : total, n, size, counts(me, all), sees(me, f.projectId()));
+        return new Page(read(me, SELECT + one.sql() + " order by (" + OPEN + ") desc, " + HAPPENED + " desc, t.id limit ? offset ?", args(me, one, size, n * size)), total == null ? 0 : total, n, size, counts(me, all), sees(me, f.projectId()));
     }
 
     /** PB9: solved, same kind, this chantier first, then the newest. */
     @Transactional(readOnly = true)
     public List<Problem> before(AppUser me, UUID site, String kind) {
         Where w = where(me, new Filter(null, "DONE", kind, null, null, 0));
-        return jdbc.query(SELECT + w.sql() + " and length(coalesce(t.resolution_note, '')) > 0 order by (t.project_id = ?) desc, " + HAPPENED + " desc limit 3", ROW, args(me, w, site));
+        return read(me, SELECT + w.sql() + " and length(coalesce(t.resolution_note, '')) > 0 order by (t.project_id = ?) desc, " + HAPPENED + " desc limit 3", args(me, w, site));
     }
 
     /** On these metres of a line, the newest first. */
     @Transactional(readOnly = true)
     public List<Problem> on(AppUser me, UUID line, BigDecimal from, BigDecimal to) {
         Where w = where(me, new Filter(null, null, null, line, null, 0));
-        return jdbc.query(SELECT + w.sql() + " and x.to_pk >= ? and x.from_pk <= ? order by " + HAPPENED + " desc limit 50", ROW, args(me, w, from, to));
+        return read(me, SELECT + w.sql() + " and x.to_pk >= ? and x.from_pk <= ? order by " + HAPPENED + " desc limit 50", args(me, w, from, to));
     }
 
     /** On this piece, the newest first. */
     @Transactional(readOnly = true)
     public List<Problem> onPiece(AppUser me, UUID piece) {
         Where w = where(me, new Filter(null, null, null, null, piece, 0));
-        return jdbc.query(SELECT + w.sql() + " order by " + HAPPENED + " desc limit 50", ROW, args(me, w));
+        return read(me, SELECT + w.sql() + " order by " + HAPPENED + " desc limit 50", args(me, w));
     }
 
     /** How many are open on each piece of this chantier. */
@@ -155,7 +191,7 @@ public class TicketProblems {
     @Transactional(readOnly = true)
     public List<Problem> last(AppUser me, UUID site, boolean open, int most) {
         Where w = where(me, new Filter(site, open ? "OPEN" : "DONE", null, null, null, 0));
-        return jdbc.query(SELECT + w.sql() + (open ? "" : " and length(coalesce(t.resolution_note, '')) > 0") + " order by " + HAPPENED + " desc, t.id limit ?", ROW, args(me, w, most));
+        return read(me, SELECT + w.sql() + (open ? "" : " and length(coalesce(t.resolution_note, '')) > 0") + " order by " + HAPPENED + " desc, t.id limit ?", args(me, w, most));
     }
 
     /** T269: the sheet has every line of the filter, never more than the person sees. */
@@ -197,18 +233,27 @@ public class TicketProblems {
             + "(select o.name || ' — ' || i.label from pce_piece i join pce_plan g on g.id = i.plan_id join ouvrage o on o.id = g.ouvrage_id where i.id = x.piece_id) as piece, "
             + "(select y.name from party y where y.id = x.party_id) as party, t.status, " + OPEN + " as open, t.priority = 'HIGH' as urgent, " + HAPPENED + " as happened, t.created_at, " + SOLVED + " as solved, t.resolution_note, x.lost_hours, "
             + COST + " as cost, (select coalesce(u.full_name, u.email) from app_user u where u.id = t.created_by) as who, (select coalesce(u.full_name, u.email) from app_user u where u.id = t.assigned_to) as for_whom, t.created_by = ? as mine, "
-            + "(select count(*) from ticket_attachment a where a.ticket_id = t.id) as photos";
+            + "t.assigned_to is null as nobody, t.assigned_to = ? as for_me, (select count(*) from ticket_attachment a where a.ticket_id = t.id and a.phase not in ('VOICE', 'DELIVERABLE')) as photos, " + TicketPhotoService.FIRST + " as photo";
 
     private static final RowMapper<Problem> ROW = (rs, i) -> {
         Instant happened = rs.getTimestamp("happened").toInstant(), solved = rs.getTimestamp("solved") == null ? null : rs.getTimestamp("solved").toInstant();
         return new Problem(rs.getObject("id", UUID.class), rs.getString("title"), rs.getString("description"), rs.getString("kind"), rs.getObject("project_id", UUID.class), rs.getString("name"), rs.getObject("line_id", UUID.class), rs.getString("line"),
                 rs.getString("step"), rs.getBigDecimal("from_pk"), rs.getBigDecimal("to_pk"), rs.getObject("piece_id", UUID.class), rs.getString("piece"), rs.getString("party"), rs.getString("status"), rs.getBoolean("open"), rs.getBoolean("urgent"), happened, rs.getTimestamp("created_at").toInstant(), solved,
                 Math.max(0, java.time.Duration.between(happened, solved == null ? Instant.now() : solved).toHours()), rs.getBoolean("open") ? null : rs.getString("resolution_note"), rs.getBigDecimal("lost_hours"), rs.getBigDecimal("cost"),
-                rs.getString("who"), rs.getString("for_whom"), rs.getBoolean("mine"), rs.getInt("photos"));
+                rs.getString("who"), rs.getString("for_whom"), rs.getBoolean("mine"), rs.getInt("photos"), TicketPhotoService.url(rs.getObject("id", UUID.class), rs.getObject("photo", UUID.class)),
+                rs.getBoolean("open") && (rs.getBoolean("for_me") || rs.getBoolean("nobody") && rs.getBoolean("mine")), rs.getBoolean("open") && rs.getBoolean("mine"));
     };
 
+    /** What this person checks, asked once for each chantier of the page. */
+    private List<Problem> read(AppUser me, String sql, Object[] args) {
+        Map<UUID, Boolean> checks = new java.util.HashMap<>();
+        return jdbc.query(sql, ROW, args).stream().map(p -> !p.open() || !checks.computeIfAbsent(p.projectId(), s -> access.checks(me, s)) ? p
+                : new Problem(p.id(), p.title(), p.text(), p.kind(), p.projectId(), p.project(), p.lineId(), p.line(), p.step(), p.from(), p.to(), p.pieceId(), p.piece(), p.party(), p.status(), true, p.urgent(), p.happenedAt(), p.saidAt(), p.solvedAt(), p.hours(),
+                        p.solution(), p.lostHours(), p.cost(), p.who(), p.forWhom(), p.mine(), p.photos(), p.photo(), true, true)).toList();
+    }
+
     private static Object[] args(AppUser me, Where w, Object... more) {
-        List<Object> all = new ArrayList<>(List.of(me.getId(), me.getId(), me.getId(), me.getId()));
+        List<Object> all = new ArrayList<>(List.of(me.getId(), me.getId(), me.getId(), me.getId(), me.getId()));
         all.addAll(List.of(w.args()));
         all.addAll(List.of(more));
         return all.toArray();

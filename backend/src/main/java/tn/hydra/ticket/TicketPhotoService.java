@@ -14,6 +14,7 @@ import tn.hydra.common.BusinessRuleException;
 import tn.hydra.document.domain.DocType;
 import tn.hydra.document.dto.DocumentResponse;
 import tn.hydra.document.service.DocumentService;
+import tn.hydra.document.service.DownloadFile;
 import tn.hydra.document.service.FileStorage;
 import tn.hydra.document.service.FolderFilingService;
 import tn.hydra.exception.ResourceNotFoundException;
@@ -40,6 +41,9 @@ public class TicketPhotoService {
     private static final Set<String> ALLOWED_CONTENT_TYPES = Set.of("image/jpeg", "image/png", "image/webp");
     private static final long MAX_BYTES = 5L * 1024 * 1024; // 5 Mo
     private static final int MAX_PHOTOS = 10;
+
+    /** The first photo of the ticket t, for a list. A voice and a paper delivered are no photo. */
+    static final String FIRST = "(select a.id from ticket_attachment a where a.ticket_id = t.id and a.phase not in ('VOICE', 'DELIVERABLE') order by a.created_at, a.id limit 1)";
 
     private final TicketService tickets;
     private final DocumentService documents;
@@ -186,7 +190,7 @@ public class TicketPhotoService {
         Map<String, Object> t = requireTicketRow(me, ticketId);
         tickets.requireReadAccess(me, t);
         return jdbc.queryForList("""
-                select ta.id, ta.document_id, ta.phase, d.title, ta.created_by, ta.created_at,
+                select ta.id, ta.ticket_id, ta.document_id, ta.phase, d.title, ta.created_by, ta.created_at,
                        dr.id as revision_id
                 from ticket_attachment ta
                 join document d on d.id = ta.document_id
@@ -195,6 +199,20 @@ public class TicketPhotoService {
                 order by ta.created_at, ta.id
                 """, ticketId, me.getOrgId()).stream()
                 .map(TicketPhotoService::toPhotoResponse).toList();
+    }
+
+    /** T363: the photo or the voice of a ticket is read by who reads the ticket, not by who opens the folder where it is kept. Null: no photo. */
+    static String url(UUID ticketId, UUID attachmentId) { return attachmentId == null ? null : "/api/tickets/" + ticketId + "/photos/" + attachmentId; }
+
+    @Transactional(readOnly = true)
+    public DownloadFile read(Authentication auth, UUID ticketId, UUID attachmentId) {
+        AppUser me = users.findByEmail(auth.getName()).orElseThrow();
+        tickets.requireReadAccess(me, requireTicketRow(me, ticketId));
+        return jdbc.query("""
+                select r.storage_key, r.file_name from ticket_attachment a join document d on d.id = a.document_id join document_revision r on r.document_id = d.id
+                 where a.id = ? and a.ticket_id = ? and a.org_id = ? and a.phase <> 'DELIVERABLE' order by (r.rev_label = d.current_rev) desc limit 1
+                """, (rs, i) -> new DownloadFile(storage.loadAsResource(rs.getString(1)), rs.getString(2)), attachmentId, ticketId, me.getOrgId())
+                .stream().findFirst().orElseThrow(() -> new ResourceNotFoundException("ATTACHMENT_NOT_FOUND", "Photo introuvable"));
     }
 
     // ══════════════════ 4. DELETE PHOTO ══════════════════
@@ -314,7 +332,7 @@ public class TicketPhotoService {
                 """, me.getOrgId(), ticketId, doc.id(), phase, me.getId());
         UUID attachmentId = (UUID) att.get("id");
         Instant createdAt = toInstant(att.get("created_at"));
-        String downloadUrl = "/api/documents/" + doc.id() + "/revisions/" + revId + "/download";
+        String downloadUrl = url(ticketId, attachmentId);
         return new PhotoResponse(attachmentId, doc.id(), phase, title, me.getId(), createdAt, downloadUrl);
     }
 
@@ -405,7 +423,7 @@ public class TicketPhotoService {
     private static PhotoResponse toPhotoResponse(Map<String, Object> r) {
         UUID docId = (UUID) r.get("document_id");
         UUID revId = (UUID) r.get("revision_id");
-        String downloadUrl = revId == null ? null
+        String downloadUrl = revId == null ? null : !"DELIVERABLE".equals(r.get("phase")) ? url((UUID) r.get("ticket_id"), (UUID) r.get("id"))
                 : "/api/documents/" + docId + "/revisions/" + revId + "/download";
         return new PhotoResponse(
                 (UUID) r.get("id"),

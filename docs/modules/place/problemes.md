@@ -12,5 +12,7 @@
 | **PB7** Never a fault | « Qui est concerné », not « responsable ». No score, no ranking of persons or subcontractors |
 | **PB8** The middle, not the average | The usual duration is the median: one problem of two months must not make all the others look long. Under three problems solved, the number is written « trop peu » |
 | **PB9** « Déjà vu » | Three solved problems of the same kind, those of this chantier first, then the newest, with what worked and the time. The rule is written under them. Nothing is recommended |
-| **PB10** Who may solve | The rules of the ticket: the person in charge, or who said it if nobody is in charge |
+| **PB10** Who may solve | The person in charge, or who said it if nobody is in charge; **and who checks the chantier** (`FIELD_CHECK` there: conducteur, chef de projet, gérant), whoever has it (T363). Nobody else sees « C'est réglé » |
+| **PB10b** Who may give it | « Confier à… » in the list: who said it, a manager of the chantier, and who checks it. Only to somebody who sees the signalements of this chantier. The page of the ticket keeps its own rule (T336): who only reads a ticket does not give it there |
+| **PB10c** Its photo | In the list, in its file, in the history of the metres and on the map. It is read by **who reads the ticket** (`GET /api/tickets/{id}/photos/{attachment}`), not by who opens the folder where it is kept |
 | **PB11** The history of a place | Touch a part of the strip or of the map: steps, photos (time, place, accuracy), measures, problems, difficult places, on these metres. Newest first, 100 at most and it says so. No amount |

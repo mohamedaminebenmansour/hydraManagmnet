@@ -5,6 +5,7 @@ import { MessageService } from 'primeng/api';
 import { Subscription } from 'rxjs';
 import { saveFile } from '@app/shared/list/list-state';
 import { ArabicComponent } from '@app/shared/ui/arabic.component';
+import { TicketGiveComponent } from '@app/shared/ticket-give.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { EmptyComponent } from '@app/shared/ui/empty.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
@@ -20,7 +21,7 @@ import { ProblemSolveComponent } from './problem-solve.component';
 /** T268, T269 (docs/modules/place/problemes.md): each problem with its place and its times, and what comes back. Numbers of the kind of problem, never of a person. */
 @Component({
   selector: 'app-problems',
-  imports: [ArabicComponent, ButtonComponent, DatePipe, EmptyComponent, ErrorComponent, LoadingComponent, ProblemFormComponent, ProblemSolveComponent, StatusComponent],
+  imports: [ArabicComponent, ButtonComponent, DatePipe, EmptyComponent, ErrorComponent, LoadingComponent, ProblemFormComponent, ProblemSolveComponent, StatusComponent, TicketGiveComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="bar">
@@ -45,12 +46,13 @@ import { ProblemSolveComponent } from './problem-solve.component';
       <ul>@for (p of r.items; track p.id) {
         <li class="card">
           <header><h3><bdi>{{ p.kind }}</bdi>@if (all()) { <small>{{ p.project }}</small> }</h3><hydra-status [tone]="tone(p)" [label]="stateOf(p)" /></header>
+          @if (p.photo) { <a class="photo" [href]="p.photo" target="_blank" rel="noopener"><img [src]="p.photo" [alt]="'Photo du problème : ' + p.kind" loading="lazy" /></a> }
           @if (p.text) { <p>{{ p.text }}</p> }
           <p class="note">{{ p.happenedAt | date: 'dd/MM/yyyy, HH:mm' }}{{ where(p) }}{{ p.party ? ' · concerne ' + p.party : '' }} · dit par {{ p.who }}{{ p.forWhom ? ', pour ' + p.forWhom : '' }}</p>
           @if (p.solution) { <p class="solved"><b>Solution :</b> {{ p.solution }}</p> }
           @if (lost(p); as l) { <p class="note">{{ l }}</p> }
           <footer>
-            @if (page().mayMessage) { @if (p.open) { <hydra-button icon="ok" label="C'est réglé" (press)="solve().show(p)" /> } @else if (p.mine || page().mayPlan) { <hydra-button kind="quiet" icon="count" label="Heures et coût" (press)="solve().show(p)" /> } }
+            @if (page().mayMessage) { @if (p.open) { @if (p.maySolve) { <hydra-button icon="ok" label="C'est réglé" (press)="solve().show(p)" /> } @if (p.mayGive) { <hydra-button icon="person" label="Confier à…" (press)="giving.set(p.id); give.set(true)" /> } } @else if (p.mine || page().mayPlan) { <hydra-button kind="quiet" icon="count" label="Heures et coût" (press)="solve().show(p)" /> } }
             <hydra-button kind="quiet" icon="open" [label]="p.photos ? 'Ouvrir, ' + p.photos + (p.photos > 1 ? ' photos' : ' photo') : 'Ouvrir'" [link]="'/tickets/' + p.id" />
           </footer></li>
       } @empty { <li><hydra-empty icon="problem" [text]="kind() || state() ? 'Aucun problème avec ce choix.' : 'Aucun problème noté. Une sorte, un endroit, une photo : HYDRA garde l\\'heure et la solution.'" /></li> }</ul>
@@ -60,6 +62,7 @@ import { ProblemSolveComponent } from './problem-solve.component';
     } @else { <hydra-loading /> }
     <app-problem-form [page]="page()" (saved)="done()" />
     <app-problem-solve (saved)="done()" />
+    <app-ticket-give [ticket]="giving()" [place]="true" [(open)]="give" (given)="done()" />
   `,
   styles: `
     :host { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hy-4); }
@@ -81,6 +84,7 @@ import { ProblemSolveComponent } from './problem-solve.component';
     h3, p { margin: 0; overflow-wrap: anywhere; } h3 { font-size: var(--hy-text); }
     small, .note { color: var(--hy-ink-2); font-size: var(--hy-text-s); font-weight: 400; } small { display: block; }
     .card > .note { padding: var(--hy-2) var(--hy-4) var(--hy-3); } li.card > .note { padding: 0; }
+    .photo { display: block; inline-size: fit-content; min-block-size: var(--hy-touch); } .photo img { display: block; max-block-size: 10rem; max-inline-size: 100%; border-radius: var(--hy-r); }
     .solved { padding: var(--hy-2) var(--hy-3); border-radius: var(--hy-r); background: var(--hy-ok-soft); }
     .chosen, footer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hy-2); }
   `,
@@ -94,6 +98,9 @@ export class ProblemsComponent {
   protected readonly form = viewChild.required(ProblemFormComponent);
   protected readonly solve = viewChild.required(ProblemSolveComponent);
   protected readonly periods = [{ n: 1, say: '1 mois' }, { n: 3, say: '3 mois' }, { n: 12, say: '12 mois' }, { n: 0, say: 'le début' }];
+  /** PB10: the problem being given to somebody. */
+  protected readonly giving = signal('');
+  protected readonly give = signal(false);
   protected readonly all = signal(false);
   protected readonly state = signal('');
   protected readonly kind = signal('');

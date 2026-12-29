@@ -575,7 +575,7 @@ public class TicketService {
      * status change + one STATUS_CHANGE row in ticket_comment (body = note/comment/reason)
      * + a TICKET_STATUS_CHANGED domain event. Role rules:
      * <ul>
-     *   <li>start, resolve — assignee, or creator if no assignee.</li>
+     *   <li>start, resolve — assignee, or creator if no assignee; resolve a PROBLEME — also who checks the chantier (PB10).</li>
      *   <li>verify, reopen, cancel — creator, owner, or project manager (ADMIN/MANAGER).</li>
      * </ul>
      * resolve requires a note ≥ 5 chars (saved in resolution_note) and, for RESERVE, ≥ 1 AFTER photo.
@@ -604,7 +604,7 @@ public class TicketService {
         TicketStatus current = TicketStatus.from((String) t.get("status"));
         TicketStatus target = TicketWorkflow.targetForAction("RESOLVE", type, current);
         if (target == null) throw new BusinessRuleException("INVALID_ACTION", "Action impossible depuis cet état");
-        requireAssigneeOrCreator(me, t);
+        if (!checksProblem(me, t)) requireAssigneeOrCreator(me, t);
         String norm = requireBody(note, 5, "La note de résolution doit faire au moins 5 caractères");
         if (type == TicketType.RESERVE) requireAfterPhoto(me, id);
         return applyTransition(me, id, (UUID) t.get("project_id"), current, target, norm);
@@ -667,7 +667,7 @@ public class TicketService {
             return TicketWorkflow.next(type, current).stream().map(Enum::name).sorted().toList();
         List<String> out = new ArrayList<>();
         if (TicketWorkflow.targetForAction("START", type, current) != null && canAssigneeOrCreator(me, t)) out.add("START");
-        if (TicketWorkflow.targetForAction("RESOLVE", type, current) != null && canAssigneeOrCreator(me, t)) out.add("RESOLVE");
+        if (TicketWorkflow.targetForAction("RESOLVE", type, current) != null && (canAssigneeOrCreator(me, t) || checksProblem(me, t))) out.add("RESOLVE");
         if (TicketWorkflow.targetForAction("VERIFY", type, current) != null && canCreatorOwnerOrManager(me, t)
                 && !(type == TicketType.RESERVE && me.getId().equals(t.get("resolved_by")))) out.add("VERIFY");
         if (TicketWorkflow.targetForAction("REOPEN", type, current) != null && canCreatorOwnerOrManager(me, t)) out.add("REOPEN");
@@ -754,7 +754,7 @@ public class TicketService {
         return reload(id, me.getOrgId());
     }
 
-    private void insertComment(UUID orgId, UUID ticketId, UUID authorId, String kind,
+    void insertComment(UUID orgId, UUID ticketId, UUID authorId, String kind,
                                String body, String fromStatus, String toStatus) {
         jdbc.update("""
                 insert into ticket_comment (org_id, ticket_id, author_id, kind, body, from_status, to_status, created_at)
@@ -782,14 +782,10 @@ public class TicketService {
     }
 
     private void requireAssigneeOrCreator(AppUser me, Map<String, Object> t) {
-        UUID assignedTo = (UUID) t.get("assigned_to");
-        if (assignedTo != null) {
-            if (!me.getId().equals(assignedTo))
-                throw new AccessDeniedException("Seul le responsable peut effectuer cette action");
-        } else if (!me.getId().equals(t.get("created_by"))) {
-            throw new AccessDeniedException("Seul le créateur peut effectuer cette action");
-        }
+        if (!canAssigneeOrCreator(me, t)) throw new AccessDeniedException(t.get("assigned_to") != null ? "Seul le responsable peut effectuer cette action" : "Seul le créateur peut effectuer cette action");
     }
+
+    private boolean checksProblem(AppUser me, Map<String, Object> t) { return "PROBLEME".equals(t.get("type")) && access.checks(me, (UUID) t.get("project_id")); }
 
     private boolean canAssigneeOrCreator(AppUser me, Map<String, Object> t) {
         UUID assignedTo = (UUID) t.get("assigned_to");
@@ -802,7 +798,7 @@ public class TicketService {
             throw new AccessDeniedException("Action non autorisée");
     }
 
-    private boolean canCreatorOwnerOrManager(AppUser me, Map<String, Object> t) {
+    boolean canCreatorOwnerOrManager(AppUser me, Map<String, Object> t) {
         if (Boolean.TRUE.equals(me.getIsOwner())) return true;
         if (me.getId().equals(t.get("created_by"))) return true;
         UUID projectId = (UUID) t.get("project_id");
