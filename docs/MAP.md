@@ -404,6 +404,7 @@ Tests: `backend/src/test/java/tn/hydra/<package>/`. Test DB: `hydra_test` on
 - `core/MONEY-PLAN.md` — **money plan** (T173, approved D267): five books, one door for papers, one list of what is due, the part of each role; model `core/maquette/plan-argent.html`
 - `docs/product/ROAD.md`: the twenty steps to real use (T153, D269): order, two lanes, what finished means, how any AI continues.
 - `docs/product/ROAD-2.md`: the review by every expert and steps 21 to 40, from « built » to « used » (T196); its §8 is the prompt for an account.
+- **`docs/product/ROAD-13.md`: the order of work once ROAD-12 part B is merged** (photo and voice first, the rock with its own price: thirty steps).
 - **`docs/product/ROAD-12.md`: the order of work since 29/12/2026** (from the photo to the money: thirty steps, two stops, the two modes of the phone).
 - **`docs/product/ROAD-11.md`: the order of work on 28/12/2026** (thirty steps, T231 after step 22; what is missing for the people of a subcontractor; ideas for later). `ROAD-10.md`: detail of its steps 11 to 20, now inside it.
 - `docs/product/ROAD-9.md`: detail of its tasks, their decisions and the gate (repair, then one real month): waves, lanes, gate, D348 to D350. From five reviews: `docs/product/SECOND-OPINION-2026-12-27.md`, `docs/product/REVIEW-DAILY-WORK-2026-12-27.md`, `docs/product/ERP-COMPARISON-2026-12-27.md`, `docs/modules/project/REVUE-2026-12-27.md`; tests `DocumentOfTheChantierTest`, `OneTruckOnceTest`, `PaymentStaysAPaymentTest`.

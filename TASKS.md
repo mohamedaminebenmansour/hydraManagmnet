@@ -6,8 +6,8 @@ Update this file **in the same branch** as the work. Newest handoff note first.
 
 **Current phase (29/12/2026): the chain from the photo to the money, then the site mode, then three people.**
 **The order of work is `docs/product/ROAD-12.md`** (owner, 29/12/2026): thirty steps, a stop after step 8 and the test by three people after step 16. ROAD-9 to ROAD-11 keep the detail of their tasks, no longer their order; ROAD.md to ROAD-7.md are history.
-**Next**: the first `todo` of ROAD-12, part A, without waiting. Then the site mode (part B), the test (T231), the real data protected (O6, O9 to O12) and one real month beside the Excel (T12, T232). No new module.
-Next free on 29/12/2026: task **T390**, decision **D364**, migration **V223** (V219 to V222 are on branch `feature/site-mode`).
+**Next**: once PR 346 and hydra_v0 PR 12 and 13 are merged, the first `todo` of `docs/product/ROAD-13.md`, which holds the rest of ROAD-12. Then the site mode (part B), the test (T231), the real data protected (O6, O9 to O12) and one real month beside the Excel (T12, T232). No new module.
+Next free on 29/12/2026: task **T406**, decision **D365**, migration **V223** (V219 to V222 are on branch `feature/site-mode`).
 
 ## Road (what we build, and when; the detail is in each task)
 
@@ -331,6 +331,22 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T387 | Five filters (`docs/product/ROAD-12.md`, step 28) | — | todo | — | T231 |
 | T388 | The profile (`docs/product/ROAD-12.md`, step 29) | — | todo | — | T231 |
 | T389 | Video of 30 s, only for « Problème » and an essai, on Wi-Fi (`docs/product/ROAD-12.md`, step 30) | — | todo | — | T231 |
+| T390 | No field to type on site, writing is optional (`docs/product/ROAD-13.md`, step 1) | — | todo | — | — |
+| T391 | « Il manque », « Abîmé »: a voice, and somebody answers (`docs/product/ROAD-13.md`, step 2) | — | todo | — | — |
+| T392 | The proof of a photo (`docs/product/ROAD-13.md`, step 3) | — | todo | — | — |
+| T393 | The big work first (`docs/product/ROAD-13.md`, step 4) | — | todo | — | — |
+| T394 | Steps by kind of work (`docs/product/ROAD-13.md`, step 5) | — | todo | — | — |
+| T395 | A work without a plan (`docs/product/ROAD-13.md`, step 6) | — | todo | — | — |
+| T396 | See the photo, take it again (`docs/product/ROAD-13.md`, step 7) | — | todo | — | — |
+| T397 | What the real phone found (`docs/product/ROAD-13.md`, step 8) | — | todo | — | — |
+| T398 | « Le rocher commence ici », « finit ici » (`docs/product/ROAD-13.md`, step 9) | — | todo | — | — |
+| T399 | Rock on the map and on the profile (`docs/product/ROAD-13.md`, step 10) | — | todo | — | — |
+| T400 | The proof of the rock before the pipe hides it (`docs/product/ROAD-13.md`, step 11) | — | todo | — | — |
+| T401 | The price of the rock (`docs/product/ROAD-13.md`, step 17) | — | todo | — | — |
+| T402 | What the rock cost (`docs/product/ROAD-13.md`, step 18) | — | todo | — | — |
+| T403 | The ground we met (`docs/product/ROAD-13.md`, step 19) | — | todo | — | — |
+| T404 | Help for an estimate (`docs/product/ROAD-13.md`, step 20) | — | todo | — | — |
+| T405 | Estimated beside real (`docs/product/ROAD-13.md`, step 21) | — | todo | — | — |
 | T42 | **Road step 34.** What is missing: before the work of a subcontractor (G0), before the month closes (G7) | claude | done | `feature/what-is-missing-before` | T200 |
 | T66 | **New « Prévision »**: picture of the 13 weeks, minimum and lowest week, a line tried in another week by drag or buttons, nothing stored (`docs/modules/cash/prevision-13-semaines.md` PV11, D186). No migration | claude | done (PR #176) | `claude/project-thread-b5p9kp` | T31, T45 |
 | T67 | **Design study, step 1**: menu that can be narrowed, « Bon de caisse » button on site, right main button for finance, header number (`docs/product/design-study-2026-12/README.md`). Front only. Left: the five pages of the site manager | account2 | done (PR #191) | `feature/design-step-1` | T56, T58, T60 |
@@ -528,6 +544,8 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 | 10 | The old sentence that quoted the decree beside the agreement of the public buyer is now a question | `contract-proofs.component.ts` |
 
 ## Handoff notes
+
+**29/12/2026, ROAD-13 (claude account2, documents only).** Part B was read: no fault that loses data, five things to repair, in ROAD-13 §2. The owner asked for no typing, our camera only, the big work first, and rock with its beginning, end and price. Branch `docs/road-13`, cut from `feature/site-mode`: merge it after PR 346.
 
 **29/12/2026, ROAD-12 part A, T360 to T367 (claude).** Branch `fix/site-and-subcontractor`, cut from `main`, with the documents of `docs/road-12` (PR 344) merged in. One commit per step. V216 (same metres once, D363), V217 (levels of the points), V218 (rain day, team).
 Choices taken: metres are compared for the same line, step and article; a quantity without a place asks the place or a reason (`SITE_PLACE`, 60 days, a setting); a correction keeps the article and « Fait par », what it says itself wins; the chantier says the advance of the contract; an attachement waits for who holds « Valider », late after 7 days; it is printed before the validation too, at the price of his contract (R12-2).

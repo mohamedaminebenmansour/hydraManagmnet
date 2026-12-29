@@ -1,5 +1,7 @@
 # ROAD-12 — from the photo to the money, without typing (29/12/2026)
 
+> **After part B the order of work is `ROAD-13.md`.** Steps 17 to 30 are placed there with their status; their detail stays here.
+
 > **The order of work from today.** It follows ROAD-11, whose parts A, B, C and C2 are merged.
 > Asked by the owner on 29/12/2026: judge the idea of two modes on the phone, then thirty steps of code.
 > The steps of ROAD-11 part D (three people, one real month) stay: they are the two stops of §4.
