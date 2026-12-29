@@ -20,6 +20,7 @@ import { FlowApi, FlowLine, FlowParams, LinePage, Summary } from './flow.api';
 import { sourceLook } from '../source/source-words';
 import { FlowPathComponent } from './flow-path.component';
 import { Below, NOTHING, PERIODS, accountText, day, proofLook, range, rowsOf } from './flow-rows';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 const KEYS = ['period', 'from', 'to', 'branch', 'projectId', 'potId', 'todo'];
 const WAYS = { IN: 'Entrée', OUT: 'Sortie', TRANSFER: 'Transfert' };
@@ -34,7 +35,7 @@ const NOTES = {
 /** « Où va l'argent » (T28): from the total down to one payment. The address keeps the filter, the reading and what is open. */
 @Component({
   selector: 'app-money-flow',
-  imports: [ChoiceComponent, EmptyComponent, ErrorComponent, FilterBarComponent, FlowPathComponent, GridComponent, IconComponent, MoneyComponent, PageComponent, TreeGridComponent],
+  imports: [LoadingComponent, ChoiceComponent, EmptyComponent, ErrorComponent, FilterBarComponent, FlowPathComponent, GridComponent, IconComponent, MoneyComponent, PageComponent, TreeGridComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './flow.component.html',
   styleUrl: './flow.component.scss',

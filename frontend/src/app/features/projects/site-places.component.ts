@@ -7,6 +7,7 @@ import { ProjectMember } from '@app/core/models/project.model';
 import { ProcessService } from '@app/core/services/process.service';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 const PLACES = [{ code: 'CHEF_PROJET', label: 'Chef de projet' }, { code: 'CHEF_CHANTIER', label: 'Chef de chantier' }] as const;
 
@@ -16,7 +17,7 @@ const PLACES = [{ code: 'CHEF_PROJET', label: 'Chef de projet' }, { code: 'CHEF_
  */
 @Component({
   selector: 'app-site-places',
-  imports: [ButtonComponent, IconComponent],
+  imports: [LoadingComponent, ButtonComponent, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h2>Responsables du chantier</h2>
@@ -43,7 +44,7 @@ const PLACES = [{ code: 'CHEF_PROJET', label: 'Chef de projet' }, { code: 'CHEF_
           </li>
         }
       </ul>
-    } @else { <p role="status">Chargement…</p> }
+    } @else { <hydra-loading shape="small" /> }
   `,
   styles: `
     :host { display: block; }

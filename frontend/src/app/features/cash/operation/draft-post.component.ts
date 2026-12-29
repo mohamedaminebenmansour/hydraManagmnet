@@ -12,11 +12,11 @@ import { IconComponent } from '@app/shared/ui/icon.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (!allowed()) {
-      <p class="note"><hydra-icon name="rights" /> Seul un utilisateur autorisé peut comptabiliser cette opération — soumettez-la via un processus d'approbation.</p>
+      <p class="note"><hydra-icon name="rights" /> Seul un utilisateur autorisé peut valider cette opération. Envoyez-la à l'approbation.</p>
     } @else if (refusal(); as why) {
       <p class="note wait"><hydra-icon name="waiting" /> <span>{{ why }} Elle le trouve dans « Mes actions ».</span></p>
     } @else {
-      <hydra-button label="Valider (poster)" icon="approve" kind="main" [busy]="busy()" (press)="post.emit()" />
+      <hydra-button label="Valider" icon="approve" kind="main" [busy]="busy()" (press)="post.emit()" />
     }
   `,
   styles: `

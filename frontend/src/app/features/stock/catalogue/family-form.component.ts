@@ -83,7 +83,7 @@ const newTrait = (): Trait => ({ id: null, label: '', kind: 'CHOICE', before: ''
     }
     @if (refused()) { <p class="bad" role="alert"><hydra-icon name="refused" /> {{ refused() }}</p> }
     <div class="acts">
-      <hydra-button kind="main" icon="approve" [label]="impact() ? 'Oui, enregistrer' : 'Enregistrer'" [busy]="busy()" [disabled]="!!impact()?.clashCount" (press)="save()" />
+      <hydra-button kind="main" icon="approve" [label]="impact() ? 'Oui, enregistrer' : 'Enregistrer'" [busy]="busy()" [disabled]="!!impact()?.clashCount" why="Réglez d'abord les articles en double." (press)="save()" />
       <hydra-button label="Annuler" (press)="cancelled.emit()" />
       @if (family()) { <hydra-button kind="quiet" [icon]="stopped() ? 'redo' : 'remove'" [label]="stopped() ? 'Remettre la famille' : 'Ne plus proposer cette famille'" (press)="stopped.set(!stopped()); moved()" /> }
       @if (stopped()) { <hydra-status tone="off" label="Ne sera plus proposée" /> }

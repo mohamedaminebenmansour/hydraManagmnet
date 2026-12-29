@@ -69,10 +69,10 @@ type Step = '' | 'price' | 'file' | 'drop' | 'cancel';
       @if (mine(); as e) {
         <div foot class="acts">
           @switch (step()) {
-            @case ('price') { <hydra-button kind="main" icon="ok" label="Enregistrer le prix" [disabled]="!price()" [busy]="busy()" (press)="run(api.price(e.id, price(), e.version), 'Prix enregistré')" /><hydra-button label="Retour" (press)="go('')" /> }
-            @case ('file') { <hydra-button kind="main" icon="ok" label="Ajouter" [disabled]="!file()" [busy]="busy()" (press)="run(api.addFile(e.id, file()!, text().trim() || null), 'Fichier ajouté')" /><hydra-button label="Retour" (press)="go('')" /> }
-            @case ('drop') { <hydra-button kind="main" icon="ok" label="Ne pas demander" [disabled]="short()" [busy]="busy()" (press)="run(api.drop(e.id, text().trim(), e.version), 'Décision enregistrée')" /><hydra-button label="Retour" (press)="go('')" /> }
-            @case ('cancel') { <hydra-button kind="danger" icon="remove" label="Annuler ce travail" [disabled]="short()" [busy]="busy()" (press)="run(api.cancel(e.id, text().trim(), e.version), 'Travail annulé')" /><hydra-button label="Garder" (press)="go('')" /> }
+            @case ('price') { <hydra-button kind="main" icon="ok" label="Enregistrer le prix" [disabled]="!price()" why="Écrivez le prix." [busy]="busy()" (press)="run(api.price(e.id, price(), e.version), 'Prix enregistré')" /><hydra-button label="Retour" (press)="go('')" /> }
+            @case ('file') { <hydra-button kind="main" icon="ok" label="Ajouter" [disabled]="!file()" why="Choisissez un fichier." [busy]="busy()" (press)="run(api.addFile(e.id, file()!, text().trim() || null), 'Fichier ajouté')" /><hydra-button label="Retour" (press)="go('')" /> }
+            @case ('drop') { <hydra-button kind="main" icon="ok" label="Ne pas demander" [disabled]="short()" why="Écrivez le motif." [busy]="busy()" (press)="run(api.drop(e.id, text().trim(), e.version), 'Décision enregistrée')" /><hydra-button label="Retour" (press)="go('')" /> }
+            @case ('cancel') { <hydra-button kind="danger" icon="remove" label="Annuler ce travail" [disabled]="short()" why="Écrivez le motif." [busy]="busy()" (press)="run(api.cancel(e.id, text().trim(), e.version), 'Travail annulé')" /><hydra-button label="Garder" (press)="go('')" /> }
             @default {
               @if (e.canFollow && prices && e.state === 'TO_PRICE') { <hydra-button kind="main" icon="count" label="Fixer le prix" (press)="go('price')" /> }
               @if (e.canFollow && e.state === 'TO_ASK' && e.marketId) { <hydra-button kind="main" icon="money" label="Demander au client" link="/a-reclamer" [params]="{ kind: 'EXTRA_WORK', project: e.projectName }" /> }

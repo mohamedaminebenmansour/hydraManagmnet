@@ -14,13 +14,14 @@ import { StatusComponent } from '@app/shared/ui/status.component';
 import { FlowApi, FlowLine, FlowPath, Step } from './flow.api';
 import { PaymentSourceComponent } from '../source/payment-source.component';
 import { day, stepWords, todoText } from './flow-rows';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 const ICONS: Record<Step['kind'], IconName> = { ORDER: 'buy', INVOICE: 'document', VOUCHER: 'sign', PARTY: 'person', BANK: 'bank', BOX: 'money', REVERSAL: 'redo' };
 
 /** « Suivre ce paiement » (T28, MT9): the papers and the accounts it went through. Only links that exist; nothing is guessed. */
 @Component({
   selector: 'app-flow-path',
-  imports: [ButtonComponent, ErrorComponent, IconComponent, MoneyComponent, PanelComponent, PaymentSourceComponent, RouterLink, StatusComponent],
+  imports: [LoadingComponent, ButtonComponent, ErrorComponent, IconComponent, MoneyComponent, PanelComponent, PaymentSourceComponent, RouterLink, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-panel title="Suivre ce paiement" [(open)]="open">
@@ -47,7 +48,7 @@ const ICONS: Record<Step['kind'], IconName> = { ORDER: 'buy', INVOICE: 'document
             }
           </ol>
           @if (p.mixed) { <p class="note"><hydra-icon name="info" /><span>Dans une caisse, l'argent se mélange : on ne peut pas dire de quel versement vient ce paiement.</span></p> }
-        } @else if (!failed()) { <p class="soft">Chargement…</p> }
+        } @else if (!failed()) { <hydra-loading shape="small" /> }
       }
       <div foot>@if (line(); as l) { <hydra-button label="Ouvrir l'opération" icon="open" [link]="'/tresorerie/operations/' + l.movementId" (press)="open.set(false)" /> }</div>
     </hydra-panel>

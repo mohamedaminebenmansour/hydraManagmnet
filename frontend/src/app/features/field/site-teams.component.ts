@@ -8,11 +8,12 @@ import { IconComponent } from '@app/shared/ui/icon.component';
 import { qty } from './site-day-words';
 import { SiteTeam, SiteTeamApi, TeamPage } from './site-team.api';
 import { SiteTeamPanelComponent } from './site-team-panel.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /** T162: the teams of a chantier, on its tab « Équipe ». Who checks the entries of the chantier changes them; the server decides (`canWrite`). */
 @Component({
   selector: 'app-site-teams',
-  imports: [ButtonComponent, EmptyComponent, ErrorComponent, IconComponent, SiteTeamPanelComponent],
+  imports: [LoadingComponent, ButtonComponent, EmptyComponent, ErrorComponent, IconComponent, SiteTeamPanelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header><h2>Équipes de travail</h2>@if (page()?.canWrite) { <hydra-button icon="add" label="Nouvelle équipe" (press)="panel().show(null)" /> }</header>
@@ -30,7 +31,7 @@ import { SiteTeamPanelComponent } from './site-team-panel.component';
           </li>
         } @empty { <hydra-empty icon="team" text="Pas d'équipe : le chantier a une seule fiche par jour. Avec des équipes, chaque chef écrit la sienne." /> }
       </ul>
-    } @else { <p role="status">Chargement…</p> }
+    } @else { <hydra-loading shape="small" /> }
     <app-site-team-panel [siteId]="siteId()" [page]="page()" (saved)="load()" />
   `,
   styles: `

@@ -56,26 +56,26 @@ type Step = '' | 'request' | 'refuse' | 'cancel' | 'file';
                     @for (o of kindList; track o[0]) { <option [value]="o[0]" [selected]="o[0] === fileKind()">{{ o[1] }}</option> }</select></hydra-field>
                 }
                 <hydra-file-input inputId="sp-add" [(file)]="file" />
-                <div class="acts"><hydra-button kind="main" icon="ok" label="Ajouter" [disabled]="!file()" [busy]="busy()" (press)="run(api.addFile(s.id, fileKind(), file()!), 'Fichier ajouté')" /><hydra-button label="Annuler" (press)="step.set('')" /></div></section>
+                <div class="acts"><hydra-button kind="main" icon="ok" label="Ajouter" [disabled]="!file()" why="Choisissez un fichier." [busy]="busy()" (press)="run(api.addFile(s.id, fileKind(), file()!), 'Fichier ajouté')" /><hydra-button label="Annuler" (press)="step.set('')" /></div></section>
             }
             @case ('cancel') {
               <section class="step"><h3>Annuler cet arrêt</h3>
                 <hydra-field label="Pourquoi ?" for="sp-why"><input #w id="sp-why" class="hy-input" maxlength="300" [value]="text()" (input)="text.set(w.value); typing.set(true)" /></hydra-field>
-                <div class="acts"><hydra-button kind="danger" icon="remove" label="Annuler l'arrêt" [disabled]="text().trim().length < 3" [busy]="busy()" (press)="remove(s)" /><hydra-button label="Garder" (press)="step.set('')" /></div></section>
+                <div class="acts"><hydra-button kind="danger" icon="remove" label="Annuler l'arrêt" [disabled]="text().trim().length < 3" why="Écrivez le motif." [busy]="busy()" (press)="remove(s)" /><hydra-button label="Garder" (press)="step.set('')" /></div></section>
             }
             @case ('request') {
               <section class="step"><h3>Demande faite au client</h3>
                 <div class="two"><hydra-field label="Demandé le" for="sp-on"><hydra-date-input inputId="sp-on" [value]="on()" (valueChange)="on.set($event); typing.set(true)" /></hydra-field>
                   <hydra-field label="N° de la lettre" for="sp-ref" [optional]="true"><input #r id="sp-ref" class="hy-input" maxlength="60" [value]="text()" (input)="text.set(r.value); typing.set(true)" /></hydra-field></div>
                 <hydra-field label="La lettre avec le cachet du client" for="sp-paper" [optional]="true" help="Sans le cachet, la demande n'est pas prouvée."><hydra-file-input inputId="sp-paper" [(file)]="file" /></hydra-field>
-                <div class="acts"><hydra-button kind="main" icon="send" label="Enregistrer la demande" [disabled]="!on()" [busy]="busy()" (press)="run(api.request(s.id, answer(s), file()), 'Demande enregistrée')" /><hydra-button label="Annuler" (press)="step.set('')" /></div></section>
+                <div class="acts"><hydra-button kind="main" icon="send" label="Enregistrer la demande" [disabled]="!on()" why="Choisissez la date." [busy]="busy()" (press)="run(api.request(s.id, answer(s), file()), 'Demande enregistrée')" /><hydra-button label="Annuler" (press)="step.set('')" /></div></section>
             }
             @case ('refuse') {
               <section class="step"><h3>Le client a refusé</h3>
                 <div class="two"><hydra-field label="Refusé le" for="sp-on2"><hydra-date-input inputId="sp-on2" [value]="on()" (valueChange)="on.set($event); typing.set(true)" /></hydra-field>
                   <hydra-field label="Sa raison" for="sp-text2" [optional]="true"><input #t id="sp-text2" class="hy-input" maxlength="500" [value]="text()" (input)="text.set(t.value); typing.set(true)" /></hydra-field></div>
                 <hydra-field label="Sa réponse" for="sp-paper2" [optional]="true"><hydra-file-input inputId="sp-paper2" [(file)]="file" /></hydra-field>
-                <div class="acts"><hydra-button kind="main" icon="refused" label="Enregistrer le refus" [disabled]="!on()" [busy]="busy()" (press)="run(api.refuse(s.id, answer(s), file()), 'Refus enregistré')" /><hydra-button label="Annuler" (press)="step.set('')" /></div></section>
+                <div class="acts"><hydra-button kind="main" icon="refused" label="Enregistrer le refus" [disabled]="!on()" why="Choisissez la date." [busy]="busy()" (press)="run(api.refuse(s.id, answer(s), file()), 'Refus enregistré')" /><hydra-button label="Annuler" (press)="step.set('')" /></div></section>
             }
           }
           <hydra-history kind="STOP" [id]="s.id" [mark]="s" />

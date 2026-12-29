@@ -15,12 +15,13 @@ import { DossierLinkComponent } from '@app/shared/chain/dossier-link.component';
 import { PageComponent } from '@app/shared/ui/page.component';
 import { StatusComponent, Tone } from '@app/shared/ui/status.component';
 import { DeliveryTruthComponent } from './delivery/delivery-truth.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /** One delivery: what came in, where, for which order, and the supplier's paper. */
 @Component({
     selector: 'app-bl-detail',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [ButtonComponent, ErrorComponent, HistoryComponent, IconComponent, PageComponent, RouterLink, StatusComponent, DeliveryTruthComponent, DossierLinkComponent],
+    imports: [LoadingComponent, ButtonComponent, ErrorComponent, HistoryComponent, IconComponent, PageComponent, RouterLink, StatusComponent, DeliveryTruthComponent, DossierLinkComponent],
     template: `
     <a class="back" routerLink="/stock/receptions"><hydra-icon name="back" /> Réceptions</a>
     @if (bl(); as b) {
@@ -49,7 +50,7 @@ import { DeliveryTruthComponent } from './delivery/delivery-truth.component';
         }
         <hydra-history kind="RECEIPT" [id]="b.id" [mark]="b" />
       </hydra-page>
-    } @else if (loading()) { <p role="status"><hydra-icon name="busy" /> Chargement…</p> }
+    } @else if (loading()) { <hydra-loading shape="page" /> }
     @else { <hydra-error text="Impossible de charger cette livraison." (retry)="load()" /> }
   `,
     styles: `

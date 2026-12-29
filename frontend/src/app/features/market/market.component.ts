@@ -36,6 +36,7 @@ import { TestsComponent } from './tests.component';
 import { CHECK_LOOK, STATES, doneText, figureLines, missingLines, qtyText, rateText } from './market-words';
 import { StartMarkComponent } from '@app/features/depart/start-mark.component';
 import { RemindComponent } from '@app/features/letter/remind.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 type TabKey = 'compte' | 'travaux' | 'decomptes' | 'encaissements' | 'essais' | 'attendu' | 'delai' | 'fin';
 
@@ -60,7 +61,7 @@ const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Africa/T
  */
 @Component({
   selector: 'app-market',
-  imports: [ClosingComponent, DossierLinkComponent, ProofSheetComponent, RemindComponent, StartMarkComponent, HistoryComponent, BillLifeComponent, ButtonComponent, ClientDelaysComponent, DecompteFormComponent, DelayTabComponent, ErrorComponent, GridComponent, IconComponent, MarketFormComponent, MarketOpeningFormComponent, MoneyComponent, MoneyToComeComponent, PageComponent,
+  imports: [LoadingComponent, ClosingComponent, DossierLinkComponent, ProofSheetComponent, RemindComponent, StartMarkComponent, HistoryComponent, BillLifeComponent, ButtonComponent, ClientDelaysComponent, DecompteFormComponent, DelayTabComponent, ErrorComponent, GridComponent, IconComponent, MarketFormComponent, MarketOpeningFormComponent, MoneyComponent, MoneyToComeComponent, PageComponent,
     ReceiptPlacesComponent, RouterLink, SignedPaperComponent, StatusComponent, TestsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './market.component.html',

@@ -11,11 +11,12 @@ import { IconComponent } from '@app/shared/ui/icon.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
 import { CrewImportComponent } from './crew-import.component';
 import { CrewApi, CrewPeople, CrewPerson } from './crew.api';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /** T215 « Nos gens » (PT-5 to PT-9, D313): the names of our own employees. Off until the gérant switches it on; a name and a trade, nothing else. */
 @Component({
   selector: 'app-crew-names',
-  imports: [ButtonComponent, CrewImportComponent, DatePipe, ErrorComponent, FieldComponent, IconComponent, PanelComponent],
+  imports: [LoadingComponent, ButtonComponent, CrewImportComponent, DatePipe, ErrorComponent, FieldComponent, IconComponent, PanelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-panel title="Nos gens" [(open)]="open" [dirty]="!!edited()">
@@ -28,7 +29,7 @@ import { CrewApi, CrewPeople, CrewPerson } from './crew.api';
               <li>Vos employés seulement, pas les ouvriers d'un sous-traitant.</li><li>Un nom s'efface pour toujours quand vous le demandez.</li></ul>
             @if (p.canSwitch) {
               <label class="told"><input type="checkbox" [checked]="told()" (change)="told.set($any($event.target).checked)" /> Mes employés sont prévenus, et la déclaration de données personnelles est faite.</label>
-              <div><hydra-button kind="main" icon="ok" label="Utiliser les noms" [disabled]="!told()" [busy]="busy()" (press)="turn(true)" /></div>
+              <div><hydra-button kind="main" icon="ok" label="Utiliser les noms" [disabled]="!told()" why="Cochez d'abord la phrase ci-dessus." [busy]="busy()" (press)="turn(true)" /></div>
             } @else { <p class="hint">Le gérant peut l'activer ici.</p> }
           } @else {
             <div class="find">
@@ -66,7 +67,7 @@ import { CrewApi, CrewPeople, CrewPerson } from './crew.api';
             @if (p.canSwitch && !edited()) { <div class="off"><hydra-button kind="quiet" label="Ne plus utiliser les noms" (press)="stop()" /></div> }
           }
           @if (error()) { <p class="bad" role="alert"><hydra-icon name="refused" /> {{ error() }}</p> }
-        } @else { <p role="status">Chargement…</p> }
+        } @else { <hydra-loading shape="small" /> }
       </div>
     </hydra-panel>
   `,

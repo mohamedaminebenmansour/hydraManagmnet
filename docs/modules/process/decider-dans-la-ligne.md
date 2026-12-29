@@ -20,10 +20,12 @@ The gérant approved a payment in three clicks and came back to the list each ti
 - **DL7 — One click counts once.** Of two clicks at the same moment the second waits, then is told that the step is done (row lock in `StepApproval` and `StepRefusal`).
 - **DL8 — Mine, then the steps of others.** The gérant may do every step, so his list mixed his visas with « Envoyer » and « Exécuter » of the finance, on the same line just after « Valider ».
   His own come first; the others are a second group « À la place d'un autre », with whose step it is, a plain button, never in a group, and one question before « Exécuter ».
+- **DL9 — « Voir » opens the order here** (T343). Supplier, chantier, delivery date, lines, prices and the last price of the supplier, in the side panel, with « Valider ». The page gives the content
+  (`stock/order/order-look.component`), so the shared list knows nothing of orders. A payment keeps its own page: it has more papers.
 
 ## 3. API and tests
 `GET /api/my-actions/decisions?type=&page=&size=`, `POST /api/my-actions/decisions/approve {steps}`. No table, no right, no migration.
-Tests: `process/DecisionTest` (rights, own request, limits, paper, balance, double click, yes and no together, other company), `shared/approval/decisions.spec.ts`,
+Tests: `process/DecisionTest` (rights, own request, limits, paper, balance, double click, yes and no together, other company), `shared/approval/decisions.spec.ts`, `decision-order.spec.ts`,
 `my-actions-decisions.spec.ts`, `home.spec.ts`.
 
 ## 4. For the owner to confirm

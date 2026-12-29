@@ -21,6 +21,7 @@ One page shows what blocks the month and what only needs attention; then the mon
 - A missing lot or an unchecked site entry warns, it never blocks (D147, D148).
 - Open gaps of « Deux preuves » warn, or block when the company chose it; the picture is taken at the close (`check/CheckMonth`, D181).
 - Closing a month closes the older ones too (D220). Ask `hydra_month_closed`, never one row of `period_close`. An older month with something to settle blocks.
+- One question before the close, with the month, the money at its end and what is left (T318).
 - Only the gérant re-opens a month, with a reason, from the latest to the oldest.
 
 ## 4. Read next, in this order

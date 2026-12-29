@@ -10,6 +10,7 @@ import { StatusComponent } from '@app/shared/ui/status.component';
 import { qtyText } from './market-words';
 import { ProofsApi, TestArticle, TestPage, TestReport } from './proofs.api';
 import { TestFormComponent } from './test-form.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /**
  * « Essais » of a market (docs/modules/market/preuves-avant-facturation.md PF1, PF2): which test each article needs, and the reports.
@@ -17,7 +18,7 @@ import { TestFormComponent } from './test-form.component';
  */
 @Component({
   selector: 'app-tests',
-  imports: [ButtonComponent, DocumentFileActionsComponent, ErrorComponent, ReasonButtonComponent, StatusComponent, TestFormComponent],
+  imports: [LoadingComponent, ButtonComponent, DocumentFileActionsComponent, ErrorComponent, ReasonButtonComponent, StatusComponent, TestFormComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (failed()) { <hydra-error text="Impossible de lire les essais." (retry)="load()" /> }
@@ -77,7 +78,7 @@ import { TestFormComponent } from './test-form.component';
         }
       </ul>
       <p class="hint">Un essai non conforme ne couvre rien tant qu'un essai conforme n'est pas ajouté. La liste des essais se règle dans Entreprise, « Contrôles ».</p>
-    } @else { <p role="status">Chargement…</p> }
+    } @else { <hydra-loading shape="small" /> }
     <app-test-form (saved)="load()" />
   `,
   styles: `

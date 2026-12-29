@@ -30,7 +30,7 @@ import { Pasted, guessColumns, peopleOf, readCells } from './crew-paste';
         @if (error()) { <p class="bad" role="alert">{{ error() }}</p> }
         <div class="acts">
           @if (result()?.added) { <hydra-button kind="main" icon="ok" [label]="'Ajouter ' + result()!.added + (result()!.added > 1 ? ' personnes' : ' personne')" [busy]="busy()" (press)="send(true)" /> }
-          @else { <hydra-button kind="main" icon="read" label="Vérifier la liste" [disabled]="!people().length" [busy]="busy()" (press)="send(false)" /> }
+          @else { <hydra-button kind="main" icon="read" label="Vérifier la liste" [disabled]="!people().length" why="Choisissez un fichier ou collez la liste." [busy]="busy()" (press)="send(false)" /> }
           <hydra-button label="Annuler" (press)="close()" />
         </div>
       </div>

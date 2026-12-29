@@ -45,7 +45,7 @@ const FIRST = 5;
                         <hydra-field label="Du" for="mw-first"><hydra-date-input inputId="mw-first" [value]="first()" (valueChange)="first.set($event)" /></hydra-field>
                         <hydra-field label="Au" for="mw-last"><hydra-date-input inputId="mw-last" [value]="last()" (valueChange)="last.set($event)" /></hydra-field>
                       </div>
-                      <div class="acts"><hydra-button kind="main" icon="ok" label="Ajouter ces jours" [busy]="busy()" [disabled]="!first() || !last()" (press)="yes(l, first(), last())" />
+                      <div class="acts"><hydra-button kind="main" icon="ok" label="Ajouter ces jours" [busy]="busy()" [disabled]="!first() || !last()" why="Choisissez les deux dates." (press)="yes(l, first(), last())" />
                         <hydra-button kind="quiet" label="Annuler" (press)="part.set('')" /></div>
                     } @else {
                       <div class="acts">

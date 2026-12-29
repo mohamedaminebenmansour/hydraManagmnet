@@ -17,6 +17,7 @@ import { ListQuery, emptyQuery, fromParams, toApiParams, toParams } from '@app/s
 import { PageComponent } from '@app/shared/ui/page.component';
 import { PayableTabsComponent } from './payable-tabs.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /**
  * V1.3 (T13, D143) — « Sans facture »: suppliers paid (or being paid) before their invoice arrived. A click on a line
@@ -25,7 +26,7 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
 @Component({
     selector: 'app-uninvoiced',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [ButtonComponent, RouterLink, DialogModule, FilterBarComponent, GridComponent, PageComponent, PayableTabsComponent],
+    imports: [LoadingComponent, ButtonComponent, RouterLink, DialogModule, FilterBarComponent, GridComponent, PageComponent, PayableTabsComponent],
     template: `
     <hydra-page title="Payé sans facture" sub="Paiements à des fournisseurs dont la facture manque encore. Touchez une ligne pour lier la facture reçue.">
       <section class="stack">
@@ -46,7 +47,7 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
           <p><strong>{{ p.supplierName }}</strong> — {{ date(p.date) }} — sans facture : <strong>{{ fmt(p.notInvoiced) }}</strong></p>
           @if (p.reason) { <p class="muted">Motif : {{ p.reason }}</p> }
           @if (invoicesLoading()) {
-            <p class="muted"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i> Recherche des factures…</p>
+            <hydra-loading shape="small" text="Recherche des factures…" />
           } @else if (invoices().length === 0) {
             <p class="muted">Aucune facture validée de ce fournisseur n'attend un paiement sur ce chantier.</p>
             @if (p.projectId) { <a class="new" [routerLink]="'/stock/factures/new'"

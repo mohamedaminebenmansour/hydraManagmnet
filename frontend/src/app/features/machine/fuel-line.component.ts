@@ -50,7 +50,7 @@ const READY_STORE = ['Groupe ou pompe sans fiche', 'Litres pas écrits sur la fi
           @if (problem()) { <p class="bad" role="alert"><hydra-icon name="refused" /> {{ problem() }}</p> }
         </div>
       }
-      @if (asks() && row()?.mayTell) { <hydra-button foot kind="main" icon="ok" [label]="'Enregistrer l\\'explication, ' + qty(row()!.gap) + ' L'" [busy]="busy()" [disabled]="reason().trim().length < 3 || reason().trim() === was()" (press)="save()" /> }
+      @if (asks() && row()?.mayTell) { <hydra-button foot kind="main" icon="ok" [label]="'Enregistrer l\\'explication, ' + qty(row()!.gap) + ' L'" [busy]="busy()" [disabled]="reason().trim().length < 3 || reason().trim() === was()" why="Écrivez l'explication." (press)="save()" /> }
     </hydra-panel>
   `,
   styles: `

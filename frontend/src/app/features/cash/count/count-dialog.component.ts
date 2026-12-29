@@ -76,7 +76,7 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
         </div>
         <div class="actions">
           <hydra-button label="Fermer" kind="quiet" (press)="visible.set(false)" />
-          <hydra-button [label]="total() === 0 ? 'La caisse est vide, enregistrer' : 'Enregistrer et signer'" icon="approve" kind="main" [busy]="busy()" [disabled]="total() == null" (press)="save()" />
+          <hydra-button [label]="total() === 0 ? 'La caisse est vide, enregistrer' : 'Enregistrer et signer'" icon="approve" kind="main" [busy]="busy()" [disabled]="total() == null" why="Comptez d'abord : billets et pièces, ou le total." (press)="save()" />
         </div>
       }
     </p-dialog>

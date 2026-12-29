@@ -20,7 +20,6 @@
   i.pi-plus { font-size: var(--hy-text-s); opacity: .8; }
 }
 
-.loading { color: var(--hy-ink-2); padding: 30px; text-align: center; }
 .load-error {
   display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap;
   padding: var(--hy-5); color: var(--hy-bad); background: var(--hy-bad-soft); border: 1px solid var(--hy-bad); border-radius: var(--hy-r-s);

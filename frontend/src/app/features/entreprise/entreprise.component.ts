@@ -25,10 +25,11 @@ import { TakeoutComponent } from './takeout.component';
 import { TaxRatesComponent } from './tax-rates.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { PageComponent } from '@app/shared/ui/page.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 @Component({
     selector: 'app-entreprise',
-    imports: [PageComponent, ButtonComponent, HistoryComponent,
+    imports: [LoadingComponent, PageComponent, ButtonComponent, HistoryComponent,
         LoadErrorComponent, CompanyFormComponent, CompanyLogoComponent, CompanyPreviewComponent, GroupementsComponent, NoticeSettingsComponent, PayCircuitComponent, PushSettingsComponent, SizeCircuitComponent, SecondStepRuleComponent, SettingsNavComponent, SupportAccessComponent, TakeoutComponent, TaxRatesComponent, ControlsComponent, FolderDefaultsComponent
     ],
     template: `
@@ -46,7 +47,7 @@ import { PageComponent } from '@app/shared/ui/page.component';
         </ng-container>
 
       @if (loading()) {
-        <div class="state"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
+        <hydra-loading shape="page" />
       }
       @if (!loading() && loadError()) {
         <app-load-error message="Impossible de charger le profil." (retry)="load()" />

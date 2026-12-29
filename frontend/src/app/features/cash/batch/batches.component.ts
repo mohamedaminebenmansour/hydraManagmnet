@@ -21,6 +21,7 @@ import { PageComponent } from '@app/shared/ui/page.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
 import { AdvancePerson, BatchApi, BatchPage, Waiting } from './batch.api';
 import { day, rowState, stateLook } from './batch-words';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 const KEYS = ['status', 'kind'];
 
@@ -30,7 +31,7 @@ const KEYS = ['status', 'kind'];
  */
 @Component({
   selector: 'app-cash-batches',
-  imports: [ButtonComponent, ChoiceComponent, EmptyComponent, ErrorComponent, FieldComponent, FilterBarComponent, GridComponent, IconComponent,
+  imports: [LoadingComponent, ButtonComponent, ChoiceComponent, EmptyComponent, ErrorComponent, FieldComponent, FilterBarComponent, GridComponent, IconComponent,
     MoneyComponent, PageComponent, PanelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -75,7 +76,7 @@ const KEYS = ['status', 'kind'];
                         emptyText="Aucun relevé pour ces filtres." (rowClick)="open($event)" (pageChange)="go({ ...query(), page: $event })" />
           </section>
         </div>
-      } @else { <p role="status">Chargement…</p> }
+      } @else { <hydra-loading shape="page" /> }
     </hydra-page>
 
     <hydra-panel title="Nouveau relevé" [(open)]="newOpen">

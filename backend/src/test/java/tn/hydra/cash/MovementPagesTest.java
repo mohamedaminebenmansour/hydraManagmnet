@@ -6,6 +6,7 @@ import tn.hydra.support.WebCompany;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -23,5 +24,15 @@ class MovementPagesTest extends WebCompany {
         assertThat(whole).hasSizeGreaterThanOrEqualTo(7);
         assertThat(parts).containsExactlyElementsOf(whole);
         assertThat(ids("&size=0&skip=-5")).containsExactly(whole.getFirst());
+    }
+
+    /** T319: the list of a box says what arrived, not what was sent. */
+    @Test
+    void aTransfer_saysWhatArrived() {
+        UUID box = jdbc.queryForObject("insert into cash_pot (org_id, type, name) values (?, 'COMPANY', 'Caisse centrale') returning id", UUID.class, org);
+        jdbc.update("insert into cash_movement (org_id, movement_type, amount, received_amount, currency, movement_date, from_pot_id, to_pot_id, status, created_by, money_kind) values (?, 'TRANSFER', 1500, 1400, 'TND', ?, ?, ?, 'POSTED', ?, 'INTERNAL')",
+                org, today, bank, box, gerantId);
+        String list = getAs(gerant, "/api/cash/movements?potId=" + box, "*/*").body();
+        assertThat(JsonPath.<List<Number>>read(list, "$[*].receivedAmount").getFirst().doubleValue()).isEqualTo(1400);
     }
 }

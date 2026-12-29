@@ -55,9 +55,9 @@ type Step = '' | 'file' | 'back' | 'cancel';
       @if (acts(); as t) {
         <div foot class="acts">
           @switch (step()) {
-            @case ('file') { <hydra-button kind="main" icon="ok" label="Ajouter" [disabled]="!file()" [busy]="busy()" (press)="run(api.addFile(t.id, file()!), 'Fichier ajouté')" /><hydra-button label="Retour" (press)="go('')" /> }
-            @case ('back') { <hydra-button kind="main" icon="redo" label="Renvoyer à l'auteur" [disabled]="short()" [busy]="busy()" (press)="run(api.giveBack(t.id, text().trim(), t.version), 'Essai renvoyé')" /><hydra-button label="Retour" (press)="go('')" /> }
-            @case ('cancel') { <hydra-button kind="danger" icon="remove" label="Annuler cet essai" [disabled]="short()" [busy]="busy()" (press)="run(api.cancel(t.id, text().trim(), t.version), 'Essai annulé')" /><hydra-button label="Garder" (press)="go('')" /> }
+            @case ('file') { <hydra-button kind="main" icon="ok" label="Ajouter" [disabled]="!file()" why="Choisissez un fichier." [busy]="busy()" (press)="run(api.addFile(t.id, file()!), 'Fichier ajouté')" /><hydra-button label="Retour" (press)="go('')" /> }
+            @case ('back') { <hydra-button kind="main" icon="redo" label="Renvoyer à l'auteur" [disabled]="short()" why="Écrivez le motif." [busy]="busy()" (press)="run(api.giveBack(t.id, text().trim(), t.version), 'Essai renvoyé')" /><hydra-button label="Retour" (press)="go('')" /> }
+            @case ('cancel') { <hydra-button kind="danger" icon="remove" label="Annuler cet essai" [disabled]="short()" why="Écrivez le motif." [busy]="busy()" (press)="run(api.cancel(t.id, text().trim(), t.version), 'Essai annulé')" /><hydra-button label="Garder" (press)="go('')" /> }
             @default {
               @if (t.canCheck && t.state === 'TO_CHECK') {
                 <hydra-button kind="main" icon="approve" label="Accepter" [busy]="busy()" (press)="run(api.accept(t.id, t.version), 'PV enregistré')" />

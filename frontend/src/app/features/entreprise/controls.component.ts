@@ -6,6 +6,7 @@ import { dateText } from '@app/shared/forms/date-text';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
 import { StatusComponent } from '@app/shared/ui/status.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 const GROUPS = [{ key: 'BILL', label: 'Avant de facturer le client' }, { key: 'SUB', label: 'Avant de valider le travail d\'un sous-traitant' }, { key: 'ORDER', label: 'Commande et réception du matériel' },
   { key: 'INVOICE', label: 'Avant de valider une facture fournisseur' }, { key: 'PAY', label: 'Avant d\'envoyer un paiement' }, { key: 'SITE', label: 'Avant d\'accepter une saisie du chantier' },
@@ -29,7 +30,7 @@ const SIZE = 10;
 /** docs/modules/platform/controles.md: « Contrôles » of the page Entreprise: what HYDRA does before a bill, a subcontractor's work or an order; the short lists; who went on and why. */
 @Component({
   selector: 'app-controls',
-  imports: [ButtonComponent, ErrorComponent, StatusComponent],
+  imports: [LoadingComponent, ButtonComponent, ErrorComponent, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (failed()) { <hydra-error text="Impossible de lire les contrôles." (retry)="load()" /> }
@@ -103,7 +104,7 @@ const SIZE = 10;
           }
         }
       </section>
-    } @else { <p role="status">Chargement…</p> }
+    } @else { <hydra-loading shape="small" /> }
   `,
   styles: `
     :host { display: grid; gap: var(--hy-5); max-width: 980px; }

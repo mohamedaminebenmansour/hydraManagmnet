@@ -49,7 +49,7 @@ const WAYS: { how: Channel; label: string }[] = [
             <a class="pdf" [href]="api.reminderPdf(m.id)" target="_blank" rel="noopener"><hydra-icon name="pdf" /> Ouvrir le PDF</a>
             @if (cancelling()) {
               <hydra-field label="Pourquoi l'annuler ?" for="rm-why" help="Le numéro reste dans le registre, avec cette raison."><input #w id="rm-why" class="hy-input" maxlength="300" [value]="why()" (input)="why.set(w.value); typed.set(true)" /></hydra-field>
-              <div class="acts"><hydra-button kind="danger" icon="remove" label="Annuler la lettre" [disabled]="why().trim().length < 3" [busy]="busy()" (press)="cancel(m)" /><hydra-button label="La garder" (press)="cancelling.set(false); typed.set(false)" /></div>
+              <div class="acts"><hydra-button kind="danger" icon="remove" label="Annuler la lettre" [disabled]="why().trim().length < 3" why="Écrivez le motif." [busy]="busy()" (press)="cancel(m)" /><hydra-button label="La garder" (press)="cancelling.set(false); typed.set(false)" /></div>
             } @else {
               <h3>Comment est-elle partie ?</h3>
               <hydra-field label="Envoyée le" for="rm-on" help="Aujourd'hui, si vous ne changez rien."><hydra-date-input inputId="rm-on" [value]="on()" (valueChange)="on.set($event)" /></hydra-field>

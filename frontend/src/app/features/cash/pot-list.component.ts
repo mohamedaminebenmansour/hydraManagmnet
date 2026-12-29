@@ -14,6 +14,7 @@ import { WaitingPaymentsComponent } from './waiting-payments.component';
 import { totalText } from './total-text';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { PageComponent } from '@app/shared/ui/page.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /**
  * /tresorerie/caisses: the one page of balances (T223, it took « Vue d'ensemble » and « Espace Finance »): the total, every account, the payments that wait, the export of a period.
@@ -21,7 +22,7 @@ import { PageComponent } from '@app/shared/ui/page.component';
  */
 @Component({
     selector: 'app-pot-list',
-    imports: [PageComponent, ButtonComponent, RouterLink, BankPotDialogComponent, CurrentAccountDialogComponent, CashSettingsCardComponent, PeriodExportComponent, StartMarkComponent, WaitingPaymentsComponent],
+    imports: [LoadingComponent, PageComponent, ButtonComponent, RouterLink, BankPotDialogComponent, CurrentAccountDialogComponent, CashSettingsCardComponent, PeriodExportComponent, StartMarkComponent, WaitingPaymentsComponent],
     styleUrl: './pot-list.component.scss',
     template: `
     <hydra-page class="pot-list" title="Caisses" sub="Banques, caisse centrale et caisses des chantiers. Touchez une carte pour son historique.">
@@ -45,7 +46,7 @@ import { PageComponent } from '@app/shared/ui/page.component';
       <app-cash-settings-card />
 
       @if (loading()) {
-        <div class="pl-loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
+        <hydra-loading shape="page" />
       } @else if (pots().length === 0) {
         <div class="pl-empty">
           <i class="pi pi-building"></i>

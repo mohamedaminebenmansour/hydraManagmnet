@@ -59,7 +59,7 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
           <p class="no-mail">L'email n'est pas configuré : un mot de passe temporaire sera généré.</p>
         }
         @if (error()) {
-          <div class="err-msg"><i class="pi pi-exclamation-circle"></i> {{ error() }}</div>
+          <div class="err-msg" role="alert"><i class="pi pi-exclamation-circle"></i> {{ error() }}</div>
         }
       </div>
       <ng-template pTemplate="footer">

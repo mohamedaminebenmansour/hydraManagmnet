@@ -8,11 +8,12 @@ import { EmptyComponent } from '@app/shared/ui/empty.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
 import { PageComponent } from '@app/shared/ui/page.component';
 import { TestsComponent } from './tests.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /** T113 « Essais »: the quality tests of one chantier, for who controls without the client's contract. The same list as the tab « Essais » of a market. */
 @Component({
   selector: 'app-tests-page',
-  imports: [EmptyComponent, ErrorComponent, FieldComponent, PageComponent, PickComponent, TestsComponent],
+  imports: [LoadingComponent, EmptyComponent, ErrorComponent, FieldComponent, PageComponent, PickComponent, TestsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page title="Essais de qualité" sub="Les essais que chaque article demande, et les procès-verbaux reçus.">
@@ -24,7 +25,7 @@ import { TestsComponent } from './tests.component';
           } @else if (list.length) { <p><strong>{{ name() }}</strong></p> }
           @if (site(); as id) { <app-tests [project]="id" [today]="today" /> }
           @else { <hydra-empty text="Aucun chantier ne vous est confié. Demandez au chef de projet de vous ajouter à l'équipe." /> }
-        } @else { <p role="status">Chargement…</p> }
+        } @else { <hydra-loading shape="page" /> }
       </div>
     </hydra-page>
   `,

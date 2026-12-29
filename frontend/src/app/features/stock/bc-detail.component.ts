@@ -5,6 +5,10 @@ import { DialogModule } from 'primeng/dialog';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CostKeyCardComponent } from '@app/features/costs/cost-key-card.component';
+import { AskService } from '@app/shared/ui/ask.service';
+import { moneyText } from '@app/shared/ui/money.component';
+import { localDay } from '@app/core/models/payable.model';
+import { totalOf } from './order/order-line';
 import { HistoryComponent } from '@app/shared/history/history.component';
 import { MessageService } from 'primeng/api';
 import { PurchaseService } from '@app/core/services/purchase.service';
@@ -19,10 +23,11 @@ import { OrderTableComponent } from './order/order-table.component';
 import { RemindComponent } from '@app/features/letter/remind.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { PageComponent } from '@app/shared/ui/page.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 @Component({
     selector: 'app-bc-detail',
-    imports: [ButtonComponent, PageComponent, RemindComponent, RouterLink, RecordChainComponent, DialogModule, FormsModule, HistoryComponent,
+    imports: [LoadingComponent, ButtonComponent, PageComponent, RemindComponent, RouterLink, RecordChainComponent, DialogModule, FormsModule, HistoryComponent,
         DocumentFileActionsComponent, CostKeyCardComponent, OrderChecksComponent, OrderTableComponent], // PHASE-B-DOC-ACTIONS
     template: `
     <section class="bc-detail">
@@ -66,7 +71,7 @@ import { PageComponent } from '@app/shared/ui/page.component';
           @if (bc()!.status === 'DRAFT') { <app-order-checks [order]="bc()!" [(reason)]="reason" [(ready)]="ready" /> }
           <div class="actions">
             @if (bc()?.status === 'DRAFT' && canMove()) {
-              <hydra-button label="Confirmer" icon="approve" kind="main" [disabled]="!ready()" (press)="confirm()" />
+              <hydra-button label="Confirmer" icon="approve" kind="main" [disabled]="!ready()" why="Écrivez le motif demandé, ou réglez ce qui bloque." (press)="confirm()" />
               <hydra-button label="Modifier" icon="sign" [link]="'/stock/commandes/' + bc()!.id + '/' + 'modifier'" />
               <hydra-button label="Annuler" icon="close" kind="quiet" (press)="cancel()" />
             }
@@ -97,7 +102,7 @@ import { PageComponent } from '@app/shared/ui/page.component';
         </div>
         <hydra-history kind="ORDER" [id]="bc()!.id" [mark]="bc()" />
       } @else if (loading()) {
-        <div class="loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
+        <hydra-loading shape="page" />
       }
       <p-dialog header="Corriger le bon de commande" [(visible)]="correctVisible" [modal]="true" [style]="{ width: '460px' }">
         <div class="close-hint">
@@ -109,7 +114,7 @@ import { PageComponent } from '@app/shared/ui/page.component';
         <textarea id="correct-reason" class="reason" rows="3" [(ngModel)]="correctReason"></textarea>
         <ng-template pTemplate="footer">
           <hydra-button label="Annuler" kind="quiet" (press)="correctVisible.set(false)" />
-          <hydra-button label="Corriger" icon="sign" kind="main" [busy]="correcting()" [disabled]="!correctReason.trim()" (press)="confirmCorrect()" />
+          <hydra-button label="Corriger" icon="sign" kind="main" [busy]="correcting()" [disabled]="!correctReason.trim()" why="Écrivez le motif." (press)="confirmCorrect()" />
         </ng-template>
       </p-dialog>
       <p-dialog header="Clôturer la commande" [(visible)]="closeVisible" [modal]="true" [style]="{ width: '420px' }">
@@ -146,7 +151,6 @@ import { PageComponent } from '@app/shared/ui/page.component';
     .doc-link i { color: var(--hy-bad); }
     .doc-label { font-weight: 600; color: var(--hy-ink-2); margin-right: var(--hy-1); }
     .chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: var(--hy-text-s); font-weight: 700; background: var(--s); color: var(--c); }
-    .loading { text-align: center; padding: 40px; color: var(--hy-ink-2); }
     .close-hint { font-size: var(--hy-text); color: var(--hy-ink-2); line-height: 1.5; }
     .close-hint i { color: var(--hy-wait); margin-right: var(--hy-1); }
     .close-hint small { color: var(--hy-ink-2); }
@@ -181,6 +185,7 @@ export class BcDetailComponent implements OnInit {
   sv = bcStatusVisual;
 
   // F8: « Corriger » opens the new draft on the same page, so the page follows the route parameter.
+  private readonly asker = inject(AskService);
   private params = this.route.paramMap.pipe(takeUntilDestroyed());
 
   ngOnInit(): void {
@@ -210,8 +215,14 @@ export class BcDetailComponent implements OnInit {
     });
   }
 
-  confirm(): void {
+  /** T318: what leaves is said once more before it is final. */
+  async confirm(): Promise<void> {
     const bc = this.bc(); if (!bc) return;
+    const total = totalOf((bc.lines ?? []).map(l => ({ qty: l.qtyOrdered, price: l.unitPrice ?? null })));
+    const past = !!bc.expectedAt && bc.expectedAt.slice(0, 10) < localDay(new Date());
+    if (!await this.asker.ask({ title: 'Confirmer cette commande ?', yes: 'Oui, confirmer', no: 'Pas encore', text: `${bc.supplierName || 'Sans fournisseur'}, ${bc.projectName ?? ''} : `
+      + `${total == null ? 'total inconnu, une ligne n\'a pas de prix' : moneyText(total) + '\u00a0TND HT'}. ${past ? 'La livraison prévue le ' + formatDate(bc.expectedAt!) + ' est déjà passée. ' : ''}`
+      + 'Une fois confirmée, la commande ne change plus.' })) return;
     this.purchase.confirmBc(bc.id, bc.edition, this.reason().trim() || null).subscribe(updated => { if (updated) { this.bc.set(updated); this.msgs.add(updated.status === 'PENDING_APPROVAL'
         ? { severity: 'info', summary: 'BC envoyé au visa', detail: 'Montant au-dessus du seuil : le chef de projet puis la Direction doivent le viser.' }
         : { severity: 'success', summary: 'BC confirmé' }); } });
@@ -232,8 +243,9 @@ export class BcDetailComponent implements OnInit {
     });
   }
 
-  cancel(): void {
+  async cancel(): Promise<void> {
     const bc = this.bc(); if (!bc) return;
+    if (!await this.asker.ask({ title: 'Annuler cette commande ?', yes: 'Oui, annuler la commande', no: 'La garder', danger: true, text: `${bc.number ?? 'Le brouillon'}, ${bc.supplierName || 'sans fournisseur'} : elle ne pourra plus être confirmée ni reçue.` })) return;
     this.purchase.cancelBc(bc.id, 'Annulé depuis le détail', bc.edition).subscribe(updated => { if (updated) { this.bc.set(updated); this.msgs.add({ severity: 'info', summary: 'BC annulé' }); } });
   }
 

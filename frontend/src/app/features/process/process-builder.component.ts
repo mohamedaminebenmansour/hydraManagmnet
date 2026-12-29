@@ -14,6 +14,7 @@ import {
   MOVEMENT_NATURES, NATURE_LABELS, PAYMENT_MODES, PAYMENT_MODE_LABELS,
 } from '@app/core/models/process.model';
 import { ROLE_OPTIONS, roleVisual } from '@app/shared/process-visual';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { PageComponent } from '@app/shared/ui/page.component';
 
@@ -30,7 +31,7 @@ interface DraftStep {
 
 @Component({
     selector: 'app-process-builder',
-    imports: [PageComponent, ButtonComponent, FormsModule, InputTextModule, SelectModule, MultiSelectModule, ToggleSwitchModule,
+    imports: [LoadingComponent, PageComponent, ButtonComponent, FormsModule, InputTextModule, SelectModule, MultiSelectModule, ToggleSwitchModule,
     ],
     styleUrl: './process-builder.component.scss',
     templateUrl: './process-builder.component.html'

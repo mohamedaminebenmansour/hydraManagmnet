@@ -4,8 +4,6 @@
 .title { margin: 0; font-size: var(--hy-title); color: var(--hy-ink); }
 .ref { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--hy-text-s);
   font-weight: 600; color: var(--hy-brand); background: var(--hy-brand-soft); padding: 3px 9px; border-radius: var(--hy-r-s); }
-.loading { color: var(--hy-ink-2); padding: 40px; text-align: center; font-size: var(--hy-text); }
-.loading i { margin-right: var(--hy-2); }
 .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr); gap: 18px; align-items: start; }
 .panel { background: var(--hy-surface); border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); padding: 18px; }
 .panel-title { font-size: var(--hy-text-s); font-weight: 700; color: var(--hy-ink-2); text-transform: uppercase;

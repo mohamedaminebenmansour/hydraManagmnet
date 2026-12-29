@@ -34,6 +34,7 @@ import {
   REJECTED_VISUAL, movementRejected, moneyKindLabel,
 } from '@app/core/models/cash.model';
 import { ButtonComponent } from '@app/shared/ui/button.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /**
  * /tresorerie/operations/:id : all fields + status chip + audit timeline (B6, GET /timeline).
@@ -47,7 +48,7 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
  */
 @Component({
     selector: 'app-movement-detail',
-    imports: [ButtonComponent, MachinePaperCardComponent, HistoryComponent, RecordChainComponent, BankSeenComponent, DialogModule, InputTextModule, InputNumberModule, TextareaModule, FormsModule, RouterLink,
+    imports: [LoadingComponent, ButtonComponent, MachinePaperCardComponent, HistoryComponent, RecordChainComponent, BankSeenComponent, DialogModule, InputTextModule, InputNumberModule, TextareaModule, FormsModule, RouterLink,
         DocumentFileActionsComponent, DraftPostComponent, PaymentRibComponent, PaymentSourceComponent, PaymentWithholdingComponent, CostKeyCardComponent, VoucherCardComponent], // PHASE-B-DOC-ACTIONS
     styleUrl: './movement-detail.component.scss',
     templateUrl: './movement-detail.component.html'

@@ -31,7 +31,7 @@
                   emptyText="Aucune opération pour ces filtres." (rowClick)="openLine($event)" (pageChange)="filter({ ...query(), page: $event })" (retry)="reload()" />
     } @else if (rows().length) {
       <hydra-tree-grid label="L'argent, du total à l'opération" [nameLabel]="firstColumn()" [rows]="rows()" [class.busy]="loading()" (toggle)="toggle($event)" (pick)="pick($event)" (todo)="onlyTodo()" />
-    } @else if (loading()) { <p class="soft">Chargement…</p> }
+    } @else if (loading()) { <hydra-loading shape="page" /> }
     @else { <hydra-empty text="Aucune opération validée pour ces filtres." icon="transfer" /> }
   </div>
 </hydra-page>

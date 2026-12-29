@@ -52,7 +52,7 @@ const LOOKS: Record<string, StatusLook> = {
         <hydra-field label="Nom" for="place-name"><input id="place-name" class="hy-input" name="name" maxlength="120" [placeholder]="type() === 'CENTRAL' ? 'Dépôt central' : 'Dépôt du chantier'" [(ngModel)]="name" /></hydra-field>
         <hydra-field label="Code" for="place-code" [optional]="true"><input id="place-code" class="hy-input" name="code" maxlength="40" placeholder="DEP-1" [(ngModel)]="code" /></hydra-field>
       </form>
-      <div foot><hydra-button label="Créer" icon="approve" kind="main" [busy]="busy()" [disabled]="!name.trim() || (type() === 'SITE' && !site)" (press)="save()" /></div>
+      <div foot><hydra-button label="Créer" icon="approve" kind="main" [busy]="busy()" [disabled]="!name.trim() || (type() === 'SITE' && !site)" [why]="name.trim() ? 'Choisissez le chantier.' : 'Écrivez le nom.'" (press)="save()" /></div>
     </hydra-panel>
   `,
   styles: `

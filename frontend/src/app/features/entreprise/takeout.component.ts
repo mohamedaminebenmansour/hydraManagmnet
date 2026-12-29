@@ -6,6 +6,7 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
 import { StatusComponent } from '@app/shared/ui/status.component';
 import { count, moment, size } from '@app/shared/hour-words';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 interface Past { id: string; by: string; askedAt: string; takenAt: string | null; lines: number | null; files: number | null; missing: number | null; bytes: number | null }
 interface Inside { themes: { name: string; lists: number; lines: number }[]; lists: number; lines: number; files: number; past: Past[] }
@@ -13,7 +14,7 @@ interface Inside { themes: { name: string; lists: number; lines: number }[]; lis
 /** T201 « Entreprise > Mes données »: the company takes everything with it, in one download. Nothing is erased. */
 @Component({
   selector: 'app-takeout',
-  imports: [ButtonComponent, ErrorComponent, FieldComponent, StatusComponent],
+  imports: [LoadingComponent, ButtonComponent, ErrorComponent, FieldComponent, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (failed()) { <hydra-error text="Impossible de lire vos données." (retry)="load()" /> }
@@ -50,7 +51,7 @@ interface Inside { themes: { name: string; lists: number; lines: number }[]; lis
           </ul>
         </section>
       }
-    } @else { <p role="status">Chargement…</p> }
+    } @else { <hydra-loading shape="small" /> }
   `,
   styles: `
     :host { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: var(--hy-5); align-items: start; }

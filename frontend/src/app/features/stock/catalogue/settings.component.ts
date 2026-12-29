@@ -10,11 +10,12 @@ import { PanelComponent } from '@app/shared/ui/panel.component';
 import { StatusComponent } from '@app/shared/ui/status.component';
 import { CatalogueApi, Family } from './catalogue.api';
 import { FamilyFormComponent } from './family-form.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /** « Familles et caractéristiques » (D259): HYDRA gives a first list, the company makes it its own. */
 @Component({
   selector: 'app-catalogue-settings',
-  imports: [ButtonComponent, ErrorComponent, FamilyFormComponent, HistoryComponent, IconComponent, PageComponent, PanelComponent, StatusComponent],
+  imports: [LoadingComponent, ButtonComponent, ErrorComponent, FamilyFormComponent, HistoryComponent, IconComponent, PageComponent, PanelComponent, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(window:beforeunload)': 'dirty() && $event.preventDefault()' },
   template: `
@@ -38,7 +39,7 @@ import { FamilyFormComponent } from './family-form.component';
                 <hydra-icon name="open" /></button></li>
             }
           </ul>
-        } @else { <p role="status">Chargement…</p> }
+        } @else { <hydra-loading shape="page" /> }
       </hydra-page>
     }
   `,

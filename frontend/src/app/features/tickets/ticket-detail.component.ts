@@ -20,6 +20,7 @@ import { statusTone, statusVisual, typeVisual } from './signalement-visual';
 import { TicketGiveComponent } from './ticket-give.component';
 import { TicketPhotosComponent } from './ticket-photos.component';
 import { NOTE_MIN, TicketResolveComponent } from './ticket-resolve.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 type Refusal = { status?: number; error?: { message?: string } };
 
@@ -27,7 +28,7 @@ type Refusal = { status?: number; error?: { message?: string } };
 @Component({
     selector: 'app-ticket-detail',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [ButtonComponent, EmptyComponent, ErrorComponent, FieldComponent, HistoryComponent, IconComponent, PageComponent, RouterLink, StatusComponent,
+    imports: [LoadingComponent, ButtonComponent, EmptyComponent, ErrorComponent, FieldComponent, HistoryComponent, IconComponent, PageComponent, RouterLink, StatusComponent,
         TicketGiveComponent, TicketPhotosComponent, TicketResolveComponent],
     templateUrl: './ticket-detail.component.html',
     styleUrl: './ticket-detail.component.scss'

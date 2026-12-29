@@ -15,6 +15,7 @@ import { MarketFormComponent } from './market-form.component';
 import { MarketApi, MarketRow } from './market.api';
 import { clockText } from './delay/delay-words';
 import { STATES, stateLook } from './market-words';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 const KEYS = ['project', 'party', 'state'];
 
@@ -24,7 +25,7 @@ const KEYS = ['project', 'party', 'state'];
  */
 @Component({
   selector: 'app-markets',
-  imports: [ButtonComponent, EmptyComponent, ErrorComponent, FilterBarComponent, GridComponent, MarketFormComponent, PageComponent],
+  imports: [LoadingComponent, ButtonComponent, EmptyComponent, ErrorComponent, FilterBarComponent, GridComponent, MarketFormComponent, PageComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page title="Marchés clients" sub="Ce que chaque client doit : travaux décomptés, retenues, avance, argent reçu, reste à encaisser.">
@@ -43,7 +44,7 @@ const KEYS = ['project', 'party', 'state'];
                         (rowClick)="open($event)" (pageChange)="go({ ...query(), page: $event })" />
           </section>
         }
-      } @else { <p role="status">Chargement…</p> }
+      } @else { <hydra-loading shape="page" /> }
     </hydra-page>
     <app-market-form (saved)="open({ id: $event })" />
   `,

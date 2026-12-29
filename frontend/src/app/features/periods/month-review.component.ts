@@ -12,7 +12,9 @@ import { MonthCompareComponent } from './month-compare.component';
 import { MonthProofsComponent } from './month-proofs.component';
 import { LoadErrorComponent } from '@app/shared/load-error.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
+import { AskService } from '@app/shared/ui/ask.service';
 import { PageComponent } from '@app/shared/ui/page.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /** Where to fix a check, or null. Pure: tested in month-review.spec.ts. */
 export function checkLink(code: string, month = '', target: string | null = null): { path: string; query: Record<string, string>; label: string } | null {
@@ -44,6 +46,9 @@ function lastDay(month: string): string {
   return `${month}-${new Date(Date.UTC(y, m, 0)).getUTCDate()}`;
 }
 
+/** What a close does, said before the press (T318). */
+export const CLOSED_FOR_GOOD = 'Plus rien ne change jusqu\'à la fin de ce mois, mois d\'avant compris. Rouvrir un mois demande un motif, qui reste écrit.';
+
 /** The person writes a reason: something blocks (gérant alone), or a control of the company asks one (T42). */
 export function asksReason(r: Pick<MonthReview, 'blocks' | 'warnings' | 'canForce'>): boolean {
   return r.blocks.length ? r.canForce : r.warnings.some(w => w.level === 'REASON');
@@ -56,7 +61,7 @@ export function asksReason(r: Pick<MonthReview, 'blocks' | 'warnings' | 'canForc
 @Component({
     selector: 'app-month-review',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [PageComponent, ButtonComponent, FormsModule, RouterLink, LoadErrorComponent, MonthCompareComponent, MonthProofsComponent],
+    imports: [LoadingComponent, PageComponent, ButtonComponent, FormsModule, RouterLink, LoadErrorComponent, MonthCompareComponent, MonthProofsComponent],
     template: `
     <section class="page">
       <hydra-button label="Clôtures" icon="back" kind="quiet" link="/clotures" />
@@ -134,13 +139,13 @@ export function asksReason(r: Pick<MonthReview, 'blocks' | 'warnings' | 'canForc
               <p class="muted">Réglez les points bloquants. Seul le gérant peut clôturer malgré eux.</p>
             }
             <p class="muted">Après la clôture, plus rien ne change jusqu'à la fin de ce mois, mois d'avant compris. Une erreur se corrige par « Contre-passer » dans un mois ouvert.</p>
-            <hydra-button [label]="r.blocks.length ? 'Clôturer quand même' : 'Valider et clôturer ' + r.state.label" icon="private" kind="main" [busy]="busy()" [disabled]="r.blocks.length > 0 && !r.canForce || asks(r) && reason().trim().length < 3" (press)="close(r)" />
+            <hydra-button [label]="r.blocks.length ? 'Clôturer quand même' : 'Valider et clôturer ' + r.state.label" icon="private" kind="main" [busy]="busy()" [disabled]="r.blocks.length > 0 && !r.canForce || asks(r) && reason().trim().length < 3" [why]="r.blocks.length && !r.canForce ? '' : 'Écrivez le motif.'" (press)="close(r)" />
           </div>
         }
       } @else if (error()) {
         <app-load-error message="Impossible de charger ce mois." (retry)="load()" />
       } @else {
-        <p class="muted"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i> Chargement…</p>
+        <hydra-loading shape="page" />
       }
     </section>
   `,
@@ -174,6 +179,7 @@ export class MonthReviewComponent {
   private route = inject(ActivatedRoute);
   private msgs = inject(MessageService);
   private destroyRef = inject(DestroyRef);
+  private readonly asker = inject(AskService);
 
   private month = '';
   projectId: string | null = null;
@@ -207,7 +213,12 @@ export class MonthReviewComponent {
     });
   }
 
-  close(r: MonthReview): void {
+  /** T318: final for everybody, so the month and its money are said once more. */
+  async close(r: MonthReview): Promise<void> {
+    const end = r.pots.reduce((m, p) => m + Math.round(p.closing * 1000), 0) / 1000, left = r.blocks.length + r.warnings.length;
+    if (!await this.asker.ask({ title: `Clôturer ${r.state.label} ?`, yes: `Oui, clôturer ${r.state.label}`, danger: r.blocks.length > 0,
+      text: `${r.pots.length ? `Solde de fin des caisses et comptes : ${formatAmount(end)}. ` : ''}${left ? `${left} point${left > 1 ? 's' : ''} encore à régler ou à regarder. ` : ''}`
+        + CLOSED_FOR_GOOD })) return;
     this.busy.set(true);
     this.periods.close(this.month, this.projectId, this.asks(r) ? this.reason().trim() : null)
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({

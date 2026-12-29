@@ -13,6 +13,7 @@ import { ErrorComponent } from '@app/shared/ui/error.component';
 import { moneyText } from '@app/shared/ui/money.component';
 import { PageComponent } from '@app/shared/ui/page.component';
 import { qty, todayInTunis } from './site-day-words';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 export interface TradeHours { name: string; people: number | null; hours: number; amount: number | null }
 export interface Trade extends TradeHours { lent: number; team: number; lentAmount: number | null }
@@ -55,7 +56,7 @@ export function outputLine(w: TradeWork): string {
 /** T170 (HM1 to HM6) « Heures par métier »: one chantier, one month, added up from the sheets of the day. */
 @Component({
   selector: 'app-workforce',
-  imports: [ButtonComponent, ErrorComponent, FieldComponent, PageComponent, RouterLink],
+  imports: [LoadingComponent, ButtonComponent, ErrorComponent, FieldComponent, PageComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page title="Heures par métier" sub="Qui a travaillé ce mois, sur quoi. Calculé avec les fiches du jour.">
@@ -98,7 +99,7 @@ export function outputLine(w: TradeWork): string {
                 <span class="end"><b>{{ num(t.hours) }} h</b>@if (t.amount !== null) { <small>{{ money(t.amount) }} TND</small> }</span></li>
             }</ul></section>
         }
-      } @else { <p role="status">Chargement…</p> }
+      } @else { <hydra-loading shape="page" /> }
     </hydra-page>
   `,
   styles: `

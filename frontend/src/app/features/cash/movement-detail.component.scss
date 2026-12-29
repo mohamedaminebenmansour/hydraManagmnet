@@ -16,11 +16,6 @@
   i.pi-angle-right { font-size: var(--hy-text-s); color: var(--hy-ink-2); }
 }
 
-.md-loading {
-  text-align: center; padding: 50px;
-  i { font-size: 30px; color: var(--hy-brand); }
-}
-
 /* HERO */
 .md-hero {
   display: grid;
@@ -76,7 +71,7 @@
   @media (max-width: 640px) { grid-template-columns: 1fr; }
 }
 .md-field {
-  display: flex; flex-direction: column; gap: 3px;
+  display: flex; flex-direction: column; gap: 3px; min-width: 0;
   &.md-field-wide { grid-column: 1 / -1; }
   .mdf-label {
     font-size: var(--hy-text-s); font-weight: 700;
@@ -93,10 +88,10 @@
     .pi-file-pdf { color: var(--hy-bad); font-size: var(--hy-text); }
     .proof-name {
       font-weight: 600; color: var(--hy-ink);
-      max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      max-width: min(420px, 100%); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
     .proof-btn {
-      display: inline-flex; align-items: center; gap: 5px;
+      display: inline-flex; align-items: center; flex-wrap: wrap; max-width: 100%; gap: 5px;
       padding: var(--hy-1) var(--hy-3);
       border-radius: 999px;
       background: var(--hy-brand-soft); color: var(--hy-brand);

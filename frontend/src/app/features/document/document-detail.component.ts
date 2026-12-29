@@ -23,10 +23,11 @@ import { serverMessage } from '@app/core/services/bank.service';
 import { AskService } from '@app/shared/ui/ask.service';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { DocumentFileActionsComponent } from '@app/shared/document-file-actions.component'; // PHASE-B-DOC-ACTIONS
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 @Component({
     selector: 'app-document-detail',
-    imports: [ButtonComponent, HistoryComponent, FormsModule, DialogModule, SelectModule, TagModule, ChipModule,
+    imports: [LoadingComponent, ButtonComponent, HistoryComponent, FormsModule, DialogModule, SelectModule, TagModule, ChipModule,
         FileUploadModule, ProgressBarModule, EmptyStateComponent, LoadErrorComponent,
         DocumentFileActionsComponent // PHASE-B-DOC-ACTIONS
     ],

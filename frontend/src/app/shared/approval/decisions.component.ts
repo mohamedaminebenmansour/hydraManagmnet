@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, TemplateRef, computed, contentChild, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription } from 'rxjs';
 import { serverMessage } from '@app/core/services/bank.service';
@@ -10,6 +10,7 @@ import { AskService } from '@app/shared/ui/ask.service';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
 import { StatusComponent } from '@app/shared/ui/status.component';
+import { DecisionLookComponent } from './decision-look.component';
 import { DecisionRowComponent } from './decision-row.component';
 import { ACT, nameOf, said, sumText } from './decision-words';
 
@@ -20,7 +21,7 @@ import { ACT, nameOf, said, sumText } from './decision-words';
  */
 @Component({
   selector: 'app-decisions',
-  imports: [ButtonComponent, ErrorComponent, StatusComponent, DecisionRowComponent],
+  imports: [ButtonComponent, ErrorComponent, StatusComponent, DecisionLookComponent, DecisionRowComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <p class="said" role="status">@if (said(); as s) { <hydra-status tone="ok" [label]="s" /> }</p>
@@ -34,7 +35,8 @@ import { ACT, nameOf, said, sumText } from './decision-words';
           <div class="card" [attr.aria-busy]="busy() !== null">
             @for (d of g.items; track d.stepInstanceId) {
               <hydra-decision-row [item]="d" [busy]="busy() === d.stepInstanceId || busy() === ALL" [error]="errors()[d.stepInstanceId] ?? ''"
-                                  (approve)="approve(d)" (refuse)="refuse(d, $event)" (paper)="open(d)" />
+                                  (approve)="approve(d)" (refuse)="refuse(d, $event)" (paper)="open(d)"
+                                  [peeks]="!!look() && d.subjectType === 'PURCHASE_ORDER'" (see)="seen.set(d)" />
             }
           </div>
         }
@@ -48,6 +50,9 @@ import { ACT, nameOf, said, sumText } from './decision-words';
           @else { <p class="group"><span>{{ p.items.length }} affichées sur {{ p.total }}. Les suivantes arrivent quand celles-ci sont traitées.</span></p> }
         }
       }
+    }
+    @defer (when seen()) {
+      <hydra-decision-look [item]="seen()" [look]="look()" [busy]="busy() !== null" (closed)="seen.set(null)" (approve)="seen.set(null); approve($event)" />
     }
   `,
   styles: `
@@ -71,6 +76,9 @@ export class DecisionsComponent {
   /** How many wait and how many of them are late; null while it is unknown (not loaded, or failed). */
   readonly waiting = output<{ total: number; late: number } | null>();
 
+  /** T343: how to show an order, brought at the first « Voir » (the home page does not wait for it), given by the page: `<ng-template let-id><app-order-look [id]="id" /></ng-template>`. Without it, « Voir » opens its page. */
+  protected readonly look = contentChild(TemplateRef);
+  protected readonly seen = signal<Decision | null>(null);
   protected readonly ALL = 'all';
   private readonly api = inject(DecisionsService);
   private readonly documents = inject(DocumentService);

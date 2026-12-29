@@ -11,6 +11,7 @@ import { ErrorComponent } from '@app/shared/ui/error.component';
 import { moneyText } from '@app/shared/ui/money.component';
 import { PageComponent } from '@app/shared/ui/page.component';
 import { DossierApi, MonthToSee, SeeGroup, SeeLine, hourText, saveBlob } from './dossier.api';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 const GROUPS: { key: SeeGroup; title: string; help: string; none: string }[] = [
   { key: 'ALONE', title: 'Une seule personne a tout fait', help: 'La même personne a saisi et validé. Ce n\'est pas une faute : regardez les plus gros montants.', none: 'Chaque acte a été vu par deux personnes.' },
@@ -23,7 +24,7 @@ const FEW = 10;
 /** T159 (DO8) « À regarder ce mois »: four questions on the month, for who does not follow the accounts. Each line opens its dossier. */
 @Component({
   selector: 'app-month-to-see',
-  imports: [ButtonComponent, ErrorComponent, PageComponent, RouterLink],
+  imports: [LoadingComponent, ButtonComponent, ErrorComponent, PageComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page title="À regarder ce mois" sub="Quatre questions sur l'argent du mois. HYDRA montre, vous décidez.">
@@ -48,7 +49,7 @@ const FEW = 10;
             } @else { <p class="help">{{ g.none }}</p> }
           </section>
         }
-      } @else { <p role="status">Chargement…</p> }
+      } @else { <hydra-loading shape="page" /> }
     </hydra-page>
   `,
   styles: `

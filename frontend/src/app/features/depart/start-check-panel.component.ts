@@ -38,7 +38,7 @@ import { FACT_KINDS } from './starting-balance-words';
           @if (problem()) { <p class="bad" role="alert"><hydra-icon name="refused" /> {{ problem() }}</p> }
         </div>
       }
-      @if (one()?.mayCheck) { <hydra-button foot kind="main" icon="ok" label="Les montants sont justes" [busy]="busy()" [disabled]="proof().trim().length < 3" (press)="check(one()!)" /> }
+      @if (one()?.mayCheck) { <hydra-button foot kind="main" icon="ok" label="Les montants sont justes" [busy]="busy()" [disabled]="proof().trim().length < 3" why="Dites avec quoi vous avez comparé." (press)="check(one()!)" /> }
     </hydra-panel>
   `,
   styles: `

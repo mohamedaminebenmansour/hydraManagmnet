@@ -25,10 +25,11 @@ import { LoadErrorComponent } from '@app/shared/load-error.component';
 import { GridColumn, GridComponent } from '@app/shared/list/grid.component';
 import { docStatusVisual } from '@app/shared/chantier-visual';
 import { ButtonComponent } from '@app/shared/ui/button.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 @Component({
     selector: 'app-documents',
-    imports: [ButtonComponent, FormsModule, InputTextModule, TextareaModule, SelectModule,
+    imports: [LoadingComponent, ButtonComponent, FormsModule, InputTextModule, TextareaModule, SelectModule,
         DialogModule, MultiSelectModule, FileUploadModule,
         ProgressBarModule, EmptyStateComponent, LoadErrorComponent, GridComponent
     ],

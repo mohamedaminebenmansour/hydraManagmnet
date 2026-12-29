@@ -8,13 +8,14 @@ import { ProjectMember } from '@app/core/models/project.model';
 import { ProcessService } from '@app/core/services/process.service';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 const PLACE = 'WORK_CHECK';
 
 /** T315: the one person who checks the work of the chantier. Nobody chosen: HYDRA takes one and says so. The others may still check. */
 @Component({
   selector: 'app-site-checker',
-  imports: [ButtonComponent, IconComponent],
+  imports: [LoadingComponent, ButtonComponent, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h2>Qui vérifie les travaux</h2>
@@ -23,7 +24,7 @@ const PLACE = 'WORK_CHECK';
       <span class="who">
         @if (who(); as w) { <strong>{{ w.name }}</strong><em>{{ w.named ? 'Reçoit seul les travaux du chantier à vérifier. Les autres peuvent aider.' : 'Choisi par HYDRA, car personne n\\'est nommé ou présent. Les autres peuvent aider.' }}</em> }
         @else if (read()) { <strong>Personne</strong><em>Donnez le droit « Vérifier les saisies de terrain » à une personne du chantier.</em> }
-        @else { <em role="status">Chargement…</em> }
+        @else { <hydra-loading shape="small" /> }
       </span>
       @if (canManage() && !editing()) { <hydra-button label="Modifier" icon="sign" kind="quiet" (press)="edit()" /> }
       @if (editing()) {

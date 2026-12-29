@@ -9,6 +9,7 @@ import { ErrorComponent } from '@app/shared/ui/error.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { StatusComponent } from '@app/shared/ui/status.component';
 import { OneLang, TextApi, TextChoice, TextLang, TextPage } from './text.api';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /** Where a person answers what a text still misses. at: a part of this tab, or a page. */
 interface Place { at: string; says: string; link?: string; button: string }
@@ -27,7 +28,7 @@ const LANGS: { key: TextLang; label: string }[] = [{ key: 'FR', label: 'Françai
  */
 @Component({
   selector: 'app-contract-text',
-  imports: [ButtonComponent, ErrorComponent, FieldComponent, IconComponent, StatusComponent],
+  imports: [LoadingComponent, ButtonComponent, ErrorComponent, FieldComponent, IconComponent, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (failed()) { <hydra-error text="Impossible de lire le texte du contrat." (retry)="load()" /> }
@@ -73,7 +74,7 @@ const LANGS: { key: TextLang; label: string }[] = [{ key: 'FR', label: 'Françai
           </div>
         } @else { <p class="hint">Aucun modèle proposé. Le gérant en écrit un : « Sous-traitants », puis « Modèles de contrat ».</p> }
       }
-    } @else { <p role="status">Chargement…</p> }
+    } @else { <hydra-loading shape="small" /> }
   `,
   styles: `
     :host { display: grid; gap: var(--hy-3); max-width: 860px; }

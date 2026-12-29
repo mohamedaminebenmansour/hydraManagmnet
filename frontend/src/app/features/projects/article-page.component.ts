@@ -14,6 +14,7 @@ import { ArticleGapsComponent, QuantitiesApi, QuantityRow } from './article-gaps
 import { ArticlePictureComponent } from './article-picture.component';
 import { qtyText } from './article-hand.api';
 import { PriceElsewhereComponent } from './price-elsewhere.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /**
  * T115 « Page d'un article » (docs/modules/project/page-article.md): planned, laid, billed, spent, hours, material and payments of one article of the bordereau.
@@ -21,7 +22,7 @@ import { PriceElsewhereComponent } from './price-elsewhere.component';
  */
 @Component({
   selector: 'app-article-page',
-  imports: [ArticleGapsComponent, ArticlePictureComponent, ButtonComponent, ErrorComponent, IconComponent, MoneyComponent, PageComponent, RouterLink, PriceElsewhereComponent],
+  imports: [LoadingComponent, ArticleGapsComponent, ArticlePictureComponent, ButtonComponent, ErrorComponent, IconComponent, MoneyComponent, PageComponent, RouterLink, PriceElsewhereComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (failed()) { <hydra-page title="Article"><hydra-error text="Impossible de lire cet article." (retry)="load()" /></hydra-page> }
@@ -131,7 +132,7 @@ import { PriceElsewhereComponent } from './price-elsewhere.component';
           <app-article-picture [projectId]="p.head.projectId" [articleId]="p.head.articleId" />
         </div>
       </hydra-page>
-    } @else { <p role="status">Chargement…</p> }
+    } @else { <hydra-loading shape="page" /> }
   `,
   styles: `
     .page { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hy-4); }

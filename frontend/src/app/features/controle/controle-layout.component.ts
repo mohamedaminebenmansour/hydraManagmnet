@@ -6,10 +6,11 @@ import { LineDrawerComponent } from './line-drawer.component';
 import { EmptyStateComponent } from '@app/shared/empty-state.component';
 import { LoadErrorComponent } from '@app/shared/load-error.component';
 import { dfmt } from './controle-format';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 @Component({
     selector: 'app-controle-layout',
-    imports: [RouterOutlet, RouterLink, RouterLinkActive, EmptyStateComponent, LoadErrorComponent, LineDrawerComponent],
+    imports: [LoadingComponent, RouterOutlet, RouterLink, RouterLinkActive, EmptyStateComponent, LoadErrorComponent, LineDrawerComponent],
     template: `
     <div class="ctl-page">
       <!-- Header (like the prototype top bar) -->
@@ -56,7 +57,7 @@ import { dfmt } from './controle-format';
       <!-- Content -->
       <main class="ctl-main">
         @if (store.loading()) {
-          <div class="ctl-loading">Chargement des lignes…</div>
+          <hydra-loading shape="small" text="Chargement des lignes…" />
         } @else if (store.error() && !isImportRoute()) {
           <app-load-error message="Impossible de charger les données du contrôle." (retry)="store.reload()" />
         } @else if (store.data()?.imported === null && !isImportRoute()) {
@@ -137,7 +138,6 @@ import { dfmt } from './controle-format';
     .ctl-tabs::-webkit-scrollbar { display: none; }
 
     .ctl-main { flex: 1; padding: 20px var(--hy-4) 48px; display: flex; flex-direction: column; gap: var(--hy-4); }
-    .ctl-loading { padding: 60px var(--hy-4); text-align: center; color: var(--ctl-muted); }
     .ctl-empty-text { color: var(--ctl-muted); font-size: var(--hy-text); max-width: 60ch; text-align: center; }
 
     @media (max-width: 400px) {

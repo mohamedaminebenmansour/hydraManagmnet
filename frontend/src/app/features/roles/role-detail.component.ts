@@ -18,6 +18,7 @@ import { IconComponent } from '@app/shared/ui/icon.component';
 import { RoleScope, SCOPE_CHOICES, SCOPE_HELP, SCOPE_WORDS } from './role-scope';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { PageComponent } from '@app/shared/ui/page.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 interface RoleRow {
   id: string;
@@ -48,7 +49,7 @@ interface PermGroup {
 
 @Component({
     selector: 'app-role-detail',
-    imports: [PageComponent, ButtonComponent, HistoryComponent, FormsModule,
+    imports: [LoadingComponent, PageComponent, ButtonComponent, HistoryComponent, FormsModule,
         InputTextModule,
         DialogModule,
         CheckboxModule,

@@ -46,7 +46,13 @@ Since T205 the robot plays the real roles too (`DemoRolesScenario`, with `HYDRA_
 
 Passwords are made for the run and kept out of the repository and the chat.
 
+## The robot that types (T340)
+`frontend/e2e/stories/340-every-form.mjs` opens every form of the menu as the gérant of an invented company, fills each empty box, saves, and says for each form:
+`SAVED`; `ASKED` (not saved, the screen says what is missing); `FAULT` (an error, a refusal nobody sees, a button that does nothing and says nothing). It ends with 1 on a `FAULT`.
+Played by hand before a release, on an empty database (settings of the stories: top of `lib.mjs`); `ONLY=/users,/tickets` plays some pages. A new form of the menu is played without changing the file.
+Not played: the imports of an Excel file, and what opens from a record (a contract, a market, an order).
+
 ## Not covered yet
-- Clicks inside a page (forms, buttons): only the opening of each page is checked.
+- Clicks inside a page on GitHub: only the opening of each page is checked there.
 - The GitHub pictures do not include the Playwright trace: it records typed values.
 - The server runs as `postgres`, not as `hydra_app`: row security is tested by the backend tests, not here.

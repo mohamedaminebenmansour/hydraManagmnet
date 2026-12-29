@@ -19,7 +19,7 @@ import { IconComponent } from '@app/shared/ui/icon.component';
         <hydra-field [label]="entry().paperKind === 'INVOICE' ? 'Facture' : 'Réception'" for="pc-j" help="Le papier rejoint ce qui est déjà saisi. Rien n'est compté deux fois.">
           <hydra-pick inputId="pc-j" [options]="options()" [chosen]="chosen()?.label ?? ''" placeholder="N° ou fournisseur" (picked)="chosen.set($event)" />
         </hydra-field>
-        <hydra-button icon="ok" label="Joindre ce papier" [disabled]="!chosen()" [busy]="busy()" (press)="joined.emit(chosen()!.id)" />
+        <hydra-button icon="ok" label="Joindre ce papier" [disabled]="!chosen()" why="Choisissez à quoi joindre ce papier." [busy]="busy()" (press)="joined.emit(chosen()!.id)" />
       </details>
     }
     <details>

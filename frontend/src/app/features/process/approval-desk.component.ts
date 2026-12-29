@@ -199,15 +199,9 @@ import {
             <div class="da-btns">
               <hydra-button label="Rejeter" icon="close" [disabled]="acting()" (press)="openRejectDialog()" />
               @if (d.canComplete) {
-                <hydra-button kind="main" label="Approuver" icon="approve" [busy]="acting()" [disabled]="!canApprove(d)" (press)="approve()" />
+                <hydra-button kind="main" label="Approuver" icon="approve" [busy]="acting()" [disabled]="!canApprove(d)" why="Il faut une pièce justificative." (press)="approve()" />
               }
             </div>
-            @if (d.requiresAttachment && !d.hasAttachment) {
-              <div class="da-warn">
-                <i class="pi pi-exclamation-triangle"></i>
-                Pièce justificative requise — Approuver désactivé.
-              </div>
-            }
           }
         </section>
       } @else {
@@ -225,7 +219,7 @@ import {
         </div>
         <ng-template pTemplate="footer">
           <hydra-button label="Annuler" kind="quiet" (press)="closeRejectDialog()" />
-          <hydra-button label="Confirmer le rejet" icon="close" kind="danger" [busy]="acting()" [disabled]="!rejectComment.trim() || acting()" (press)="confirmReject()" />
+          <hydra-button label="Confirmer le rejet" icon="close" kind="danger" [busy]="acting()" [disabled]="!rejectComment.trim() || acting()" why="Écrivez le motif." (press)="confirmReject()" />
         </ng-template>
       </p-dialog>
     </hydra-page>

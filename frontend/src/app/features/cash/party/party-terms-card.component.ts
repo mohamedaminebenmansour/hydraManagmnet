@@ -103,7 +103,7 @@ const EMPTY = { supplier: true, sub: false, main: 'SUPPLIER', sells: '', contact
       </div>
       <div foot>
         <hydra-button label="Annuler" (press)="blocking.set(false)" />
-        <hydra-button label="Bloquer" icon="refused" kind="danger" [busy]="busy()" [disabled]="!reason().trim()" (press)="block()" />
+        <hydra-button label="Bloquer" icon="refused" kind="danger" [busy]="busy()" [disabled]="!reason().trim()" why="Écrivez le motif." (press)="block()" />
       </div>
     </hydra-panel>
   `,

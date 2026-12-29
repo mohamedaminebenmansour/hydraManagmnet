@@ -103,7 +103,7 @@ const NOTHING: NeedStart = { items: [], machines: [], trades: [], articles: [], 
         }
         @if (problem()) { <p class="bad" role="alert"><hydra-icon name="refused" /> {{ problem() }}</p> }
       </div>
-      <hydra-button foot kind="main" [icon]="through() ? 'ok' : 'send'" [label]="through() ? 'Créer la demande' : 'Envoyer la demande'" [busy]="busy()" [disabled]="!kind() || recording()" (press)="send()" />
+      <hydra-button foot kind="main" [icon]="through() ? 'ok' : 'send'" [label]="through() ? 'Créer la demande' : 'Envoyer la demande'" [busy]="busy()" [disabled]="!kind() || recording()" [why]="recording() ? 'Arrêtez d\\'abord l\\'enregistrement.' : 'Choisissez ce qu\\'il vous faut.'" (press)="send()" />
     </hydra-panel>
   `,
   styles: `

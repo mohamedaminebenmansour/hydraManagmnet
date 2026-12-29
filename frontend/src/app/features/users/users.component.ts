@@ -43,10 +43,15 @@ export class UsersComponent implements OnInit, AfterViewInit {
   viewMode = this.viewModeService.forPage('users', 'table');
 
   // Filters
-  searchText = '';
+  // T340: a signal behind the box. As a plain field, the list kept its first answer and the words typed filtered nothing.
+  private readonly searchText_ = signal<string>('');
+  get searchText(): string { return this.searchText_(); }
+  set searchText(v: string) { this.searchText_.set(v); }
   filterStatus = signal<string | null>(null);
   filterStatusVal: string | null = null;
-  filterChantier: string | null = null;
+  private readonly filterChantier_ = signal<string | null>(null);
+  get filterChantier(): string | null { return this.filterChantier_(); }
+  set filterChantier(v: string | null) { this.filterChantier_.set(v); }
   filterRole = signal<string | null>(null);
 
   // Row menu

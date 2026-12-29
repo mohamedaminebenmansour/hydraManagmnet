@@ -21,11 +21,12 @@ import { CrewPersonsComponent } from './crew-persons.component';
 import { CrewWeeksComponent } from './crew-weeks.component';
 import { CrewApi, CrewMonth, CrewPersons } from './crew.api';
 import { daySay, dayShort, people, phoneDays } from './crew-words';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /** T214 « Pointage » (PT-1 to PT-4): who worked, day by day, on one chantier. Read from the sheets of the day; a day without a sheet is in view and opens in one press. */
 @Component({
   selector: 'app-crew-month',
-  imports: [ButtonComponent, CrewGridComponent, ChoiceComponent, CrewNamesComponent, CrewPersonsComponent, CrewWeeksComponent, EmptyComponent, ErrorComponent, FieldComponent, IconComponent, PageComponent, RouterLink],
+  imports: [LoadingComponent, ButtonComponent, CrewGridComponent, ChoiceComponent, CrewNamesComponent, CrewPersonsComponent, CrewWeeksComponent, EmptyComponent, ErrorComponent, FieldComponent, IconComponent, PageComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page title="Pointage" sub="Qui était là, jour par jour. Lu dans les fiches du jour : rien à recopier.">
@@ -62,7 +63,7 @@ import { daySay, dayShort, people, phoneDays } from './crew-words';
               @else if (!x.total) { <hydra-empty icon="team" text="Personne ce mois. Les noms viennent des fiches du jour." /> }
               @else { <p class="say"><span><strong>{{ x.total }} personne{{ x.total > 1 ? 's' : '' }}</strong> : {{ num(x.days) }} journée{{ x.days > 1 ? 's' : '' }}, {{ num(x.hours) }} h{{ x.absences ? ', ' + x.absences + ' absence' + (x.absences > 1 ? 's' : '') : '' }}.</span></p>
                 <app-crew-persons [page]="x" [days]="p.days" (go)="go({ page: $event ? '' + $event : null })" /> }
-            } @else { <p role="status">Chargement…</p> }
+            } @else { <hydra-loading shape="small" /> }
           } @else {
           <p class="say"><strong>{{ num(p.personDays) }} journée{{ p.personDays > 1 ? 's' : '' }}</strong> de travail, {{ num(p.hours) }} h.
             @if (p.missing) { <span class="wait"><hydra-icon name="late" /> {{ p.missing }} jour{{ p.missing > 1 ? 's' : '' }} sans fiche.</span> } @else { <span class="ok"><hydra-icon name="ok" /> Aucun jour oublié.</span> }</p>
@@ -78,7 +79,7 @@ import { daySay, dayShort, people, phoneDays } from './crew-words';
           }
           <app-crew-weeks [projectId]="p.projectId!" [month]="month()" />
         }
-      } @else { <p role="status">Chargement…</p> }
+      } @else { <hydra-loading shape="page" /> }
       @if (names()) { <app-crew-names [open]="true" (openChange)="names.set($event)" (changed)="load()" /> }
     </hydra-page>
   `,

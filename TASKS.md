@@ -258,11 +258,11 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T314 | Second decision seen; décompte to issue or hand in on the home page (`docs/product/ROAD-9.md`) | — | todo | — |  |
 | T315 | One named checker for site work; one count everywhere (`docs/product/ROAD-9.md`) | claude account2 | done | `feature/road-11-b` | T292 |
 | T316 | Delivery above the order: recorded, the buyer decides (`docs/product/ROAD-9.md`) | claude account2 | done | `fix/road-11-a` | T290 |
-| T317 | A phone form asks before it loses text (`docs/product/ROAD-9.md`) | — | todo | — | T312 |
-| T318 | One question before closing a month or confirming an order (`docs/product/ROAD-9.md`) | — | todo | — |  |
-| T319 | Page of a cash box: one balance, one list (`docs/product/ROAD-9.md`) | — | todo | — |  |
-| T320 | « Cette page n'est pas dans vos droits » (`docs/product/ROAD-9.md`) | — | todo | — |  |
-| T321 | Words: English text, numbers, amounts in messages (`docs/product/ROAD-9.md`) | — | todo | — |  |
+| T317 | A phone form asks before it loses text (`docs/product/ROAD-9.md`) | claude account2 | done | `feature/road-11-c` | T312 |
+| T318 | One question before closing a month or confirming an order (`docs/product/ROAD-9.md`) | claude account2 | done | `feature/road-11-c` |  |
+| T319 | Page of a cash box: one balance, one list (`docs/product/ROAD-9.md`) | claude account2 | done | `feature/road-11-c` |  |
+| T320 | « Cette page n'est pas dans vos droits » (`docs/product/ROAD-9.md`) | claude account2 | done | `feature/road-11-c` |  |
+| T321 | Words: English text, numbers, amounts in messages (`docs/product/ROAD-9.md`) | claude account2 | done | `feature/road-11-c` |  |
 | T322 | Fewer choices per job (`docs/product/ROAD-9.md`) | — | todo | — | T231 |
 | T323 | **Import of a real price list reads its quantities** (`docs/product/ROAD-9.md`) | claude | done | `fix/road-10-a` | T305 |
 | T324 | Same bon number on two sites: warn (`docs/product/ROAD-9.md`) | claude account2 | done | `fix/road-11-a` |  |
@@ -281,10 +281,10 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T337 | **Fewer wrong doors**: « Lancer un processus » removed, its empty requests closed, two types leave the choice of a new ticket (`docs/product/ROAD-10.md`, step 4) | claude | done | `fix/road-10-a` |  |
 | T338 | **Dinars or millimes?** A question beside the amount, never a change (work of `chore/two-companies`, where it was wrongly called T208) (`docs/product/ROAD-10.md`, step 6) | claude | done | `fix/road-10-b` |  |
 | T339 | **Two notices**: « C'est à vous », « Votre demande a une réponse » (`docs/product/ROAD-10.md`, step 10) | claude | done | `fix/road-10-b` |  |
-| T340 | Robot that types in the forms (`docs/product/ROAD-10.md`, step 11) | — | todo | — |  |
+| T340 | Robot that types in the forms (`docs/product/ROAD-10.md`, step 11) | claude account2 | done | `feature/road-11-c` |  |
 | T341 | Stock place for a new chantier, « Créer cet article » inside an order (`docs/product/ROAD-10.md`, step 12) | claude account2 | done | `fix/road-11-a` |  |
 | T342 | What blocked the three people of T231 (`docs/product/ROAD-10.md`, step 14) | — | todo | — | T231 |
-| T343 | « Voir » opens the order (`docs/product/ROAD-10.md`, step 15) | — | todo | — |  |
+| T343 | « Voir » opens the order (`docs/product/ROAD-10.md`, step 15) | claude account2 | done | `feature/road-11-c` |  |
 | T344 | One list of problem kinds, with « Fuite » (`docs/product/ROAD-10.md`, step 16) | — | todo | — |  |
 | T345 | The journal shows before and after (`docs/product/ROAD-10.md`, step 17) | — | todo | — |  |
 | T346 | Settings tell the truth; morning e-mail proposed in « Mise en route » (`docs/product/ROAD-10.md`, step 20) | — | todo | — |  |
@@ -297,8 +297,8 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T353 | « Ce soir » and « Hier »: ours and his apart, « prévu, personne vu » (`docs/product/ROAD-11.md`, step 10) | claude account2 | done | `feature/road-11-b` | T352 |
 | T354 | Phone: add the people of a subcontractor who was not there yesterday (`docs/product/ROAD-11.md`, step 11) | claude account2 | done | `feature/road-11-b` |  |
 | T355 | Phone: machines by touch, ours or his (`docs/product/ROAD-11.md`, step 12) | claude account2 | done | `feature/road-11-b` | T354 |
-| T356 | A grey button says why (`docs/product/ROAD-11.md`, step 18) | — | todo | — |  |
-| T357 | One way to wait (`docs/product/ROAD-11.md`, step 21) | — | todo | — |  |
+| T356 | A grey button says why (`docs/product/ROAD-11.md`, step 18) | claude account2 | done | `feature/road-11-c` |  |
+| T357 | One way to wait (`docs/product/ROAD-11.md`, step 21) | claude account2 | done | `feature/road-11-c` |  |
 | T42 | **Road step 34.** What is missing: before the work of a subcontractor (G0), before the month closes (G7) | claude | done | `feature/what-is-missing-before` | T200 |
 | T66 | **New « Prévision »**: picture of the 13 weeks, minimum and lowest week, a line tried in another week by drag or buttons, nothing stored (`docs/modules/cash/prevision-13-semaines.md` PV11, D186). No migration | claude | done (PR #176) | `claude/project-thread-b5p9kp` | T31, T45 |
 | T67 | **Design study, step 1**: menu that can be narrowed, « Bon de caisse » button on site, right main button for finance, header number (`docs/product/design-study-2026-12/README.md`). Front only. Left: the five pages of the site manager | account2 | done (PR #191) | `feature/design-step-1` | T56, T58, T60 |
@@ -497,7 +497,7 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 
 ## Handoff notes
 
-**28/12/2026, ROAD-11 part A (`fix/road-11-a`, claude account2).** One commit for each step; the status is in `docs/product/ROAD-11.md`. Step 1 (T350) waits for the private list, on the computer of the owner. Next: the first `todo` of part A, then part B from this branch.
+**28/12/2026, ROAD-11 steps 2 to 22 (claude account2).** Coded, one commit for each step; the status is in `docs/product/ROAD-11.md`. Merge order: PR #337 (`fix/road-11-a`), PR #338 (`feature/road-11-b`), `hydra_v0` PR 11, then `feature/road-11-c`. Step 1 (T350) waits for the private list, on the computer of the owner. Left on purpose: the 82 grey buttons still without a word (guard « grey », the number only goes down); the robot of `docs/core/SCREEN-TESTS.md` is started by hand and does not play the Excel imports nor a form opened from a record. Next: the owner tries it (step 23), then nothing new before the real month.
 **28/12/2026, ROAD-11 (`docs/road-11`, claude account2).** Documents only: thirty steps in order, what is missing for the people and machines of a subcontractor (read in the code), what the data could give later (not to build). Next: part A by one session, then B, then C.
 **28/12/2026, T349 (`fix/market-dates-and-proofs`).** Done: four repairs found by reading a finished file: one réception provisoire (V202 keeps the date of « Fin de chantier » when the two were different), a reason for works billed after it, « Ordre de service à lire » on the home page, the age of a sample. Played in the application on a base of V195. Choices the owner may change: a reason and not a block; five days before the last day the order comes first. Left: the phone application does not send the day of the laboratory.
 **28/12/2026, T348 (`fix/payment-order-approval-rules`).** Done: the rules of D354 on the server, V200, one new limit in « Règles de la trésorerie » (5 000 TND to a partner's account in 30 days). Review: an invoice in another unit than the order was multiplied by the wrong quantity, repaired (V201). Left: nothing of this task. Choices the owner may change: the limit; an order without a price takes the longest circuit; the difference accepted on an invoice asks nobody.

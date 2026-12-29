@@ -6,13 +6,12 @@
   color: var(--hy-ink);
 }
 
-.fa-loading, .fa-error, .fa-warn {
+.fa-error, .fa-warn {
   padding: 14px var(--hy-4);
   border-radius: var(--hy-r);
   font-size: var(--hy-text-s);
   display: flex; align-items: center; gap: var(--hy-2);
 }
-.fa-loading { background: var(--hy-brand-soft); color: var(--hy-brand-strong); }
 .fa-error { background: var(--hy-bad-soft); color: var(--hy-bad); }
 .fa-warn { background: var(--hy-wait-soft); color: var(--hy-wait); }
 

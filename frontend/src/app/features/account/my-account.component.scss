@@ -35,7 +35,6 @@ h1 { font-size: var(--hy-title); color: var(--hy-ink); margin: 0 0 20px; }
 .proj-role { font-size: var(--hy-text-s); font-weight: 600; color: var(--prc-color); }
 .note { font-size: var(--hy-text-s); color: var(--hy-ink-2); margin: 0; }
 .empty { font-size: var(--hy-text); color: var(--hy-ink-2); }
-.loading { text-align: center; color: var(--hy-ink-2); padding: 40px; }
 .app-load-error { display: flex; flex-direction: column; align-items: center; gap: var(--hy-2);
   color: var(--hy-bad); padding: 40px; }
 .dlg { display: flex; flex-direction: column; gap: var(--hy-3); }

@@ -29,8 +29,8 @@ const print = (s: PaySettings) => JSON.stringify({ ...s, footer: s.footer || nul
           <hydra-button label="Bons pour paiement" icon="back" kind="quiet" link="/tresorerie/bons" />
         @if (s()) {
           <div class="btns">
-            <hydra-button label="Voir un exemple" icon="pdf" [busy]="opening()" [disabled]="dirty()" (press)="sample()" />
-            <hydra-button label="Enregistrer" icon="save" kind="main" [busy]="saving()" [disabled]="!dirty() || !!problem()" (press)="save()" />
+            <hydra-button label="Voir un exemple" icon="pdf" [busy]="opening()" [disabled]="dirty()" why="Enregistrez d'abord vos changements." (press)="sample()" />
+            <hydra-button label="Enregistrer" icon="save" kind="main" [busy]="saving()" [disabled]="!dirty() || !!problem()" [why]="problem() || 'Rien n\\'a changé.'" (press)="save()" />
           </div>
         }
         </ng-container>

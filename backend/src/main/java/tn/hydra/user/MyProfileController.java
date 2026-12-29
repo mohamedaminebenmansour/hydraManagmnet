@@ -22,11 +22,13 @@ public class MyProfileController {
     private final UserService users;
     private final SessionRevoker sessions;
     private final SecondStepService steps;
+    private final RightsGivers givers;
 
-    public MyProfileController(UserService users, SessionRevoker sessions, SecondStepService steps) {
+    public MyProfileController(UserService users, SessionRevoker sessions, SecondStepService steps, RightsGivers givers) {
         this.users = users;
         this.sessions = sessions;
         this.steps = steps;
+        this.givers = givers;
     }
 
     /** GET /api/me/profile — full profile (name, email, phone, jobTitle, roles, projects, absence). */
@@ -45,6 +47,11 @@ public class MyProfileController {
                                                               Authentication auth) {
         return ResponseEntity.ok(users.updateMyProfile(auth, body.fullName(), body.phone(), body.jobTitle()));
     }
+
+    /** GET /api/me/ask-rights — T320: the people who can give me a right, by name. */
+    @PreAuthorize("isAuthenticated()")
+    @GetMapping("/ask-rights")
+    public java.util.List<String> askRights(Authentication auth) { return givers.names(auth); }
 
     public record AbsenceRequest(LocalDate absentUntil) {}
 

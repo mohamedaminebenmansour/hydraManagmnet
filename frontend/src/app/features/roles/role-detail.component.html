@@ -91,7 +91,7 @@
     } @else {
       <section class="users-tab">
         @if (usersLoading()) {
-          <div class="state"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
+          <hydra-loading shape="small" />
         } @else if (usersError()) {
           <app-load-error message="Impossible de charger les personnes." (retry)="loadUsers()" />
         } @else if (users().length === 0) {
@@ -117,7 +117,7 @@
       </section>
     }
   } @else if (loading()) {
-    <div class="state"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
+    <hydra-loading shape="page" />
   } @else if (loadError()) {
     <app-load-error message="Impossible de charger le rôle." (retry)="loadRole()" />
   } @else if (notFound()) {

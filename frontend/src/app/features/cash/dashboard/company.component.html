@@ -64,5 +64,5 @@
                     (pageChange)="go({ ...query(), page: $event })" />
       </section>
     </div>
-  } @else { <p role="status">Chargement…</p> }
+  } @else { <hydra-loading shape="page" /> }
 </hydra-page>

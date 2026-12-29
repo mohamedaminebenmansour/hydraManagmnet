@@ -8,11 +8,12 @@ import { FieldComponent } from '@app/shared/forms/field.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
 import { StatusComponent, Tone } from '@app/shared/ui/status.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /** T81: « E-mails » of the page Entreprise. The gérant turns the morning e-mail and the Monday report (T61) on, sees what they say, and tries them alone first. */
 @Component({
   selector: 'app-notice-settings',
-  imports: [ButtonComponent, ErrorComponent, FieldComponent, StatusComponent],
+  imports: [LoadingComponent, ButtonComponent, ErrorComponent, FieldComponent, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (failed()) { <hydra-error text="Impossible de lire le réglage des e-mails." (retry)="load()" /> }
@@ -63,7 +64,7 @@ import { StatusComponent, Tone } from '@app/shared/ui/status.component';
         }
         <div class="acts"><hydra-button label="M'envoyer le récap du lundi" [busy]="sending()" [disabled]="!s.mailReady" (press)="send(true)" /></div>
       </section>
-    } @else { <p role="status">Chargement…</p> }
+    } @else { <hydra-loading shape="small" /> }
   `,
   styles: `
     :host { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: var(--hy-5); align-items: start; }

@@ -17,6 +17,7 @@ import { moneyText } from '@app/shared/ui/money.component';
 import { PageComponent } from '@app/shared/ui/page.component';
 import { StatusComponent } from '@app/shared/ui/status.component';
 import { DossierApi, DossierPage, DossierPaper, DossierStep, afterText, hourText, saveBlob, waitText } from './dossier.api';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 const PAGES: Record<DossierKind, { path: string; param?: string; perms: string[] }> = {
   PAYMENT: { path: '/tresorerie/operations/', perms: [PERM.CASH_READ, PERM.CASH_DRAFT] }, INVOICE: { path: '/stock/factures/', perms: [PERM.INVOICE_READ] },
@@ -29,7 +30,7 @@ const PAGES: Record<DossierKind, { path: string; param?: string; perms: string[]
 /** T159 « Le dossier »: the whole story of one payment, invoice, order, delivery, contract or site paper: who, when, which paper, how long. It only reads. */
 @Component({
   selector: 'app-dossier',
-  imports: [ButtonComponent, ErrorComponent, IconComponent, PageComponent, ProofSheetComponent, RouterLink, StatusComponent, VoiceSoundComponent],
+  imports: [LoadingComponent, ButtonComponent, ErrorComponent, IconComponent, PageComponent, ProofSheetComponent, RouterLink, StatusComponent, VoiceSoundComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page [title]="page() ? 'Le dossier : ' + page()!.title : 'Le dossier'" [sub]="sub()">
@@ -57,7 +58,7 @@ const PAGES: Record<DossierKind, { path: string; param?: string; perms: string[]
           }
         </ol>
         @if (p.hidden) { <p class="none"><hydra-icon name="info" /> Votre rôle ne voit pas toutes les étapes de ce dossier.</p> }
-      } @else { <p role="status">Chargement…</p> }
+      } @else { <hydra-loading shape="page" /> }
     </hydra-page>
   `,
   styles: `

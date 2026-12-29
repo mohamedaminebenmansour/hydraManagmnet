@@ -9,11 +9,12 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
 import { CheckApi, CheckRule } from './check.api';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /** « Régler les contrôles » (ORG_SETTINGS): each control on or off, its limit, who follows it. The defaults suit a small company. */
 @Component({
   selector: 'app-check-rules',
-  imports: [ButtonComponent, ErrorComponent, MoneyInputComponent, PanelComponent],
+  imports: [LoadingComponent, ButtonComponent, ErrorComponent, MoneyInputComponent, PanelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-panel title="Régler les contrôles" [(open)]="open" [dirty]="dirty()">
@@ -38,7 +39,7 @@ import { CheckApi, CheckRule } from './check.api';
             }
           </section>
         }
-      } @else { <p role="status">Chargement…</p> }
+      } @else { <hydra-loading shape="small" /> }
       <hydra-button foot kind="main" icon="ok" label="Enregistrer les réglages" [busy]="busy()" [disabled]="!rules()" (press)="save()" />
     </hydra-panel>
   `,

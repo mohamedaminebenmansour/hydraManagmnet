@@ -66,11 +66,18 @@ export class MoveFormComponent implements OnInit {
 
   // ── Form state ──────────────────────────────────────────────────────
   moveType = signal<StockMoveType>('IN');
-  selectedItemId: string | null = null;
+  // T340: signals behind the boxes. As plain fields, « Réceptionner » kept its first answer (no article) and did nothing.
+  private readonly selectedItemId_ = signal<string | null>(null);
+  get selectedItemId(): string | null { return this.selectedItemId_(); }
+  set selectedItemId(v: string | null) { this.selectedItemId_.set(v); }
   qty: number | null = null;
   moveDate: Date = new Date();
-  fromLocationId: string | null = null;
-  toLocationId: string | null = null;
+  private readonly fromLocationId_ = signal<string | null>(null);
+  get fromLocationId(): string | null { return this.fromLocationId_(); }
+  set fromLocationId(v: string | null) { this.fromLocationId_.set(v); }
+  private readonly toLocationId_ = signal<string | null>(null);
+  get toLocationId(): string | null { return this.toLocationId_(); }
+  set toLocationId(v: string | null) { this.toLocationId_.set(v); }
   note = '';
 
   pickedFile = signal<File | null>(null);
@@ -86,6 +93,9 @@ export class MoveFormComponent implements OnInit {
   overrideProjectId = signal<string | null>(null);
 
   submitting = signal(false);
+  private sent = false;
+  /** T317: asks before « back » loses it. */
+  dirty(): boolean { return !this.sent && (!!this.qty || !!this.note.trim() || !!this.pickedFile()); }
 
   // 50 MB upload limit (matches documents.component.ts)
   readonly maxFileSize = 50 * 1024 * 1024;
@@ -352,6 +362,7 @@ export class MoveFormComponent implements OnInit {
           summary: this.mtv(move.moveType).label + ' enregistrée',
           detail: `${move.itemName} — ${move.qty} ${move.uom}`,
         });
+        this.sent = true;
         this.router.navigate(['/stock/mouvements']);
       } else if (uploadedDocProjectId && documentId) {
         // COMPENSATION: upload succeeded but postMove failed → orphaned document.

@@ -62,6 +62,18 @@ class OrderCheckTest extends ServerTest {
         assertThat(JsonPath.<String>read(ok(get(owner, "/api/controls/passes")), "$.items[0].reason")).isEqualTo("Deuxième tranche");
     }
 
+    /** T318: an order that leaves with a delivery day already gone is late on its first day. */
+    @Test
+    void aDeliveryDayAlreadyGone_isAsked() {
+        String o = order(owner, "7", "5", today);
+        jdbc.update("update purchase_order set expected_at = ? where id = ?::uuid", today, o);
+        assertThat(codes(o)).as("today is not past").isEmpty();
+        jdbc.update("update purchase_order set expected_at = ? where id = ?::uuid", today.minusDays(12), o);
+        assertThat(codes(o)).containsExactly("ORDER_PAST_DATE");
+        rule(Control.ORDER_PAST_DATE, "BLOCK", "0", null);
+        refused(confirm(owner, o, null), 409, "CONTROL_BLOCKED");
+    }
+
     /** T237 (agrements.md): shown to the client and not accepted = said before the order; never shown = nothing said. */
     @Test
     void aMaterialNotAcceptedByTheClient_isSaid() {

@@ -10,6 +10,7 @@ import { DashboardApi, SiteBoard } from './dashboard.api';
 import { compareText, day, flowLink, monthName } from './dashboard-words';
 import { DashFigureComponent } from './figure.component';
 import { SiteStateComponent } from './site-state.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /**
  * T30 dashboard of one chantier (docs/modules/cash/tableaux-de-bord.md §4.2). Each half of the figures needs its own right; the server
@@ -18,7 +19,7 @@ import { SiteStateComponent } from './site-state.component';
  */
 @Component({
   selector: 'app-site-dashboard',
-  imports: [DashFigureComponent, ErrorComponent, GridComponent, IconComponent, SiteStateComponent],
+  imports: [LoadingComponent, DashFigureComponent, ErrorComponent, GridComponent, IconComponent, SiteStateComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './site.component.html',
   styles: `

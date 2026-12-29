@@ -94,7 +94,7 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
       <p class="muted">Une autre personne doit le valider avant qu'il serve aux virements.</p>
       <div class="actions">
         <hydra-button label="Fermer" kind="quiet" (press)="formVisible.set(false)" />
-        <hydra-button label="Envoyer pour validation" icon="send" kind="main" [busy]="busy()" [disabled]="!!problem(rib) || (!!state()?.active && !reason.trim())" (press)="send()" />
+        <hydra-button label="Envoyer pour validation" icon="send" kind="main" [busy]="busy()" [disabled]="!!problem(rib) || (!!state()?.active && !reason.trim())" [why]="problem(rib) ? 'Écrivez un RIB complet et juste.' : 'Écrivez pourquoi le RIB change.'" (press)="send()" />
       </div>
     </p-dialog>
 
@@ -118,8 +118,8 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
           <input id="rib-note" pInputText [(ngModel)]="note" maxlength="300" />
         </div>
         <div class="actions">
-          <hydra-button label="Refuser" icon="close" [busy]="busy()" [disabled]="!note.trim()" (press)="decide(w, false)" />
-          <hydra-button label="Valider" icon="approve" kind="main" [busy]="busy()" [disabled]="!check" (press)="decide(w, true)" />
+          <hydra-button label="Refuser" icon="close" [busy]="busy()" [disabled]="!note.trim()" why="Pour refuser, écrivez la remarque." (press)="decide(w, false)" />
+          <hydra-button label="Valider" icon="approve" kind="main" [busy]="busy()" [disabled]="!check" why="Pour valider, dites comment vous l'avez vérifié." (press)="decide(w, true)" />
         </div>
       }
     </p-dialog>

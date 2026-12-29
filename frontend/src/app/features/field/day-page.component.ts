@@ -15,11 +15,12 @@ import { StatusComponent, Tone } from '@app/shared/ui/status.component';
 import { NeedApi, NeedPromise } from '@app/features/need/need.api';
 import { DayKind, DaySheet, DayStory, DayWork, SiteCondition, SiteDayApi, WHOLE } from './site-day.api';
 import { addDays, idleText, lineText, longDay, qty, todayInTunis } from './site-day-words';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /** T59 (FJ10) « La journée d'un chantier »: the sheet, the quantities, the photos, the deliveries and the stops of one day. Read only, no amount. */
 @Component({
   selector: 'app-day-page',
-  imports: [ButtonComponent, ErrorComponent, HistoryComponent, IconComponent, PageComponent, RouterLink, StatusComponent],
+  imports: [LoadingComponent, ButtonComponent, ErrorComponent, HistoryComponent, IconComponent, PageComponent, RouterLink, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page [title]="story()?.projectName ?? 'Journée du chantier'" [sub]="title()">
@@ -86,7 +87,7 @@ import { addDays, idleText, lineText, longDay, qty, todayInTunis } from './site-
           </section>
           @for (f of sheets(); track f.day.id) { <section class="wide noprint"><p class="none">Fiche{{ f.day.teamName ? ' de ' + f.day.teamName : '' }} écrite par {{ f.day.authorName }}.</p><hydra-history kind="SITE_DAY" [id]="f.day.id" [mark]="f" /></section> }
         </div>
-      } @else { <p role="status">Chargement…</p> }
+      } @else { <hydra-loading shape="page" /> }
     </hydra-page>
   `,
   styles: `

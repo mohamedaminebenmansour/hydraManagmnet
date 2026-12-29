@@ -28,7 +28,7 @@ import { PanelComponent } from '@app/shared/ui/panel.component';
         @if (failed()) { <p class="bad" role="alert">Le compte n'a pas été ajouté. Réessayez.</p> }
       </div>
       <hydra-button foot kind="quiet" label="Annuler" (press)="visible.set(false)" />
-      <hydra-button foot kind="main" icon="add" label="Ajouter" [busy]="saving()" [disabled]="!bankName.trim() || !name.trim() || !!ribError()" (press)="save()" />
+      <hydra-button foot kind="main" icon="add" label="Ajouter" [busy]="saving()" [disabled]="!bankName.trim() || !name.trim() || !!ribError()" [why]="ribError() ? 'Corrigez le RIB.' : 'Écrivez la banque et le nom du compte.'" (press)="save()" />
     </hydra-panel>
   `,
     styles: [`

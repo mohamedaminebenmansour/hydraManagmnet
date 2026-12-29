@@ -24,6 +24,7 @@ import { VoiceSoundComponent } from './voice-sound.component';
 import { VoiceApi, VoiceDetail, VoiceHelp, VoiceKind, VoiceKnown, VoiceLink, VoicePart, VoiceRow, VoiceSame, VoiceSender, VoiceStart } from './voice.api';
 import { nextToHear, toHear, voiceKey } from './voice-queue';
 import { VOICE_KINDS, VOICE_SOURCES, VOICE_STATES, dayHour, voiceState } from './voice-words';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 type Doing = '' | 'problem' | 'known' | 'answer' | 'ask' | 'reply' | 'correct' | 'give';
 const CHAIN = 'hydra.ecouter.suivant';
@@ -36,7 +37,7 @@ const PARTS: Record<VoicePart['way'], string> = { IN: 'Dit', ASK: 'Question', AN
 @Component({
   selector: 'app-voice-panel',
   host: { '(document:keydown)': 'key($event)' },
-  imports: [AlertComponent, ButtonComponent, ErrorComponent, HistoryComponent, IconComponent, NeedAskComponent, PanelComponent, PickComponent, ReasonButtonComponent, StatusComponent, VoiceHeardComponent, VoicePrivateComponent, VoiceSayComponent, VoiceSoundComponent],
+  imports: [LoadingComponent, AlertComponent, ButtonComponent, ErrorComponent, HistoryComponent, IconComponent, NeedAskComponent, PanelComponent, PickComponent, ReasonButtonComponent, StatusComponent, VoiceHeardComponent, VoicePrivateComponent, VoiceSayComponent, VoiceSoundComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-panel [title]="sender()" [(open)]="open" [dirty]="doing() === 'problem' && title().length > 0">
@@ -149,7 +150,7 @@ const PARTS: Record<VoicePart['way'], string> = { IN: 'Dit', ASK: 'Question', AN
           @if (d.may.gerant && d.row.sounds) { <app-voice-heard [message]="d.row.id" /> }
           <hydra-history kind="SITE_MESSAGE" [id]="d.row.id" [mark]="d" />
         </div>
-      } @else { <p role="status">Chargement…</p> }
+      } @else { <hydra-loading shape="small" /> }
       @if (d() && (left().length || before().length)) {
         <div foot><div class="foot"><hydra-button icon="back" label="Précédent" [disabled]="!before().length" (press)="previous()" />
           <hydra-button icon="open" [label]="left().length ? 'Suivant (' + left().length + ')' : 'Suivant'" [disabled]="!left().length" (press)="next()" /></div></div>

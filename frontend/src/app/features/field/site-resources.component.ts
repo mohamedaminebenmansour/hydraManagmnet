@@ -74,7 +74,7 @@ import { todayInTunis } from './site-day-words';
         </details>
         @if (error()) { <p class="bad" role="alert"><hydra-icon name="refused" /> {{ error() }}</p> }
       </div>
-      <hydra-button foot kind="main" icon="ok" label="Enregistrer" [busy]="busy()" [disabled]="!changed().size" (press)="save()" />
+      <hydra-button foot kind="main" icon="ok" label="Enregistrer" [busy]="busy()" [disabled]="!changed().size" why="Rien n'a changé." (press)="save()" />
     </hydra-panel>
   `,
   styles: `

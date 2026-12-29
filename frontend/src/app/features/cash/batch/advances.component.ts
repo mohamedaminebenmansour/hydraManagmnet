@@ -14,6 +14,7 @@ import { PageComponent } from '@app/shared/ui/page.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
 import { AdvanceOne, AdvancePage, BatchApi } from './batch.api';
 import { MOVE_TEXT, day, lateLook, sinceText } from './batch-words';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 const KEYS = ['state'];
 
@@ -23,7 +24,7 @@ const KEYS = ['state'];
  */
 @Component({
   selector: 'app-cash-advances',
-  imports: [ButtonComponent, ErrorComponent, FilterBarComponent, GridComponent, MoneyComponent, PageComponent, PanelComponent, RouterLink],
+  imports: [LoadingComponent, ButtonComponent, ErrorComponent, FilterBarComponent, GridComponent, MoneyComponent, PageComponent, PanelComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page title="Avances ouvertes" sub="L'argent donné avant les tickets : chaque personne justifie par ses tickets ou rend le reste.">
@@ -41,7 +42,7 @@ const KEYS = ['state'];
                       [totals]="{ open: d.openTotal }" [filtered]="filtered()" (clearFilters)="go(clear())" [loading]="loading()"
                       emptyText="Aucune avance pour ces filtres." (rowClick)="openPerson($any($event['partyId']))" (pageChange)="go({ ...query(), page: $event })" />
         </div>
-      } @else { <p role="status">Chargement…</p> }
+      } @else { <hydra-loading shape="page" /> }
     </hydra-page>
 
     <hydra-panel [title]="one()?.person?.name ?? 'Avance'" [(open)]="personOpen">
@@ -68,7 +69,7 @@ const KEYS = ['state'];
             }
           </ul>
         </div>
-      } @else { <p role="status">Chargement…</p> }
+      } @else { <hydra-loading shape="page" /> }
       <div foot class="foot">
         @if (one(); as o) {
           @if (o.canJustify && o.person.open > 0) {

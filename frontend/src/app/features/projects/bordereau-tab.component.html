@@ -50,13 +50,13 @@
   }
 
   @if (loading()) {
-    <div class="bt-loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
+    <hydra-loading shape="small" />
   } @else if (versionsError()) {
     <app-load-error message="Impossible de charger les versions du bordereau." (retry)="loadVersions()" />
   } @else if (linesError()) {
     <app-load-error message="Impossible de charger les lignes du bordereau." (retry)="reloadLines()" />
   } @else if (linesLoading()) {
-    <div class="bt-loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
+    <hydra-loading shape="small" />
   } @else if (!lines().length) {
     <app-empty-state icon="pi pi-file-excel"
                      message="Aucune ligne de bordereau. Importez un fichier Excel ou ajoutez un article." />
@@ -71,7 +71,7 @@
                 [attr.aria-pressed]="warningsOnly()" (press)="warningsOnly.set(!warningsOnly())" />
       @if (isDraft() && canWrite()) {
         <span class="bt-selected">{{ selectedIds().size }} ligne(s) sélectionnée(s)</span>
-        <hydra-button label="Affecter à…" icon="site" (press)="openAssign()" [disabled]="!selectedIds().size" />
+        <hydra-button label="Affecter à…" icon="site" (press)="openAssign()" [disabled]="!selectedIds().size" why="Cochez au moins un article." />
       }
     </div>
     @for (group of groupedLines(); track group.section) {
@@ -305,7 +305,7 @@
   </div>
   <ng-template pTemplate="footer">
     <hydra-button label="Annuler" kind="quiet" (press)="showNewVersionDialog = false" />
-    <hydra-button label="Créer" icon="approve" kind="main" [disabled]="!newVersionLabel.trim()" (press)="createNewVersion()" />
+    <hydra-button label="Créer" icon="approve" kind="main" [disabled]="!newVersionLabel.trim()" why="Écrivez le nom de la version." (press)="createNewVersion()" />
   </ng-template>
 </p-dialog>
 
@@ -325,7 +325,7 @@
                   placeholder="Choisir…" styleClass="w100" />
       </div>
     </div>
-    <hydra-button label="Comparer" icon="transfer" kind="main" [busy]="compareLoading()" [disabled]="!compareOldId || !compareNewId || compareOldId === compareNewId" (press)="runCompare()" />
+    <hydra-button label="Comparer" icon="transfer" kind="main" [busy]="compareLoading()" [disabled]="!compareOldId || !compareNewId || compareOldId === compareNewId" why="Choisissez deux versions différentes." (press)="runCompare()" />
     @if (diffs().length) {
       <div class="bt-diffs">
         @for (d of diffs(); track $index) {

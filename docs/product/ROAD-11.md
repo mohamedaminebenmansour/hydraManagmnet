@@ -37,14 +37,14 @@ Status here is the only place that says it for the whole road. One detail per ta
 ### Part C — the same behaviour everywhere (`feature/road-11-c`, cut from B)
 | Step | Task | What | Finished when | Status | Detail |
 |---|---|---|---|---|---|
-| 15 | T343 | « Voir » opens the order: supplier, lines, prices | The approver decides without another page | todo | `ROAD-10.md` step 15 |
-| 16 | T319 | Page of a cash box: one balance, one list | One figure answers « combien il reste ? » | todo | `REVIEW-DAILY-WORK-2026-12-27.md` |
-| 17 | T318 | One question before closing a month or confirming an order | The result is written before the press | todo | same |
-| 18 | T356 | A grey button says why: `why` on `hydra-button`, words under it, never on hover only | The buttons of money, orders and site have their word; a guard counts the rest | todo | §4 |
-| 19 | T320, T321 | « Cette page n'est pas dans vos droits »; English text and codes gone | No silent return to the home page | todo | `REVIEW-DAILY-WORK-2026-12-27.md` |
-| 20 | T317 | A phone form asks before it loses text | Back, by mistake, loses nothing | todo | same |
-| 21 | T357 | One way to wait: `hydra-loading` with three shapes, the hand-made circles replaced | No page with two behaviours | todo | §4 |
-| 22 | T340 | A robot fills and saves every form of the menu | Its list of faults is empty, or written in `TASKS.md` | todo | `ROAD-10.md` step 11 |
+| 15 | T343 | « Voir » opens the order: supplier, lines, prices | The approver decides without another page | done | `ROAD-10.md` step 15 |
+| 16 | T319 | Page of a cash box: one balance, one list | One figure answers « combien il reste ? » | done | `REVIEW-DAILY-WORK-2026-12-27.md` |
+| 17 | T318 | One question before closing a month or confirming an order | The result is written before the press | done | same |
+| 18 | T356 | A grey button says why: `why` on `hydra-button`, words under it, never on hover only | The buttons of money, orders and site have their word; a guard counts the rest | done | §4 |
+| 19 | T320, T321 | « Cette page n'est pas dans vos droits »; English text and codes gone | No silent return to the home page | done | `REVIEW-DAILY-WORK-2026-12-27.md` |
+| 20 | T317 | A phone form asks before it loses text | Back, by mistake, loses nothing | done | same |
+| 21 | T357 | One way to wait: `hydra-loading` with three shapes, the hand-made circles replaced | No page with two behaviours | done | §4 |
+| 22 | T340 | A robot fills and saves every form of the menu | Its list of faults is empty, or written in `TASKS.md` | done | `ROAD-10.md` step 11 |
 
 ### Part D — real people (nothing starts alone)
 | Step | Task | What | Waits for | Status |

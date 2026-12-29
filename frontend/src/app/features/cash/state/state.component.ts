@@ -20,13 +20,14 @@ import { AlertRulesComponent } from './alert-rules.component';
 import { AlertSnoozeComponent } from './alert-snooze.component';
 import { ALERTS, accountState, ago, day, stateLook } from './alert-words';
 import { Account, MoneyAlert, MoneyState, StateApi } from './state.api';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 const KEYS = ['type', 'state', 'alert', 'who'];
 
 /** « État des comptes » (T29): what must be repaired first, then each account with its proof. One request; the lists are short, so the filters work here. */
 @Component({
   selector: 'app-money-state',
-  imports: [AccountGapComponent, AlertListComponent, AlertRulesComponent, AlertSnoozeComponent, ButtonComponent, ChoiceComponent, EmptyComponent, ErrorComponent,
+  imports: [LoadingComponent, AccountGapComponent, AlertListComponent, AlertRulesComponent, AlertSnoozeComponent, ButtonComponent, ChoiceComponent, EmptyComponent, ErrorComponent,
     FilterBarComponent, GridComponent, PageComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -57,7 +58,7 @@ const KEYS = ['type', 'state', 'alert', 'who'];
                         emptyText="Aucun compte pour ces filtres." (rowClick)="openRow($event)" (pageChange)="go({ ...query(), page: $event })" />
           </section>
         </div>
-      } @else { <p role="status">Chargement…</p> }
+      } @else { <hydra-loading shape="page" /> }
     </hydra-page>
     <app-account-gap [account]="chosen()" [(open)]="gapOpen" />
     <app-alert-snooze #later (done)="state.set($event)" />

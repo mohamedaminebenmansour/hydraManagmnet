@@ -5,6 +5,7 @@ import { FolderDefault, FolderDefaultsPage, FolderDefaultsService, FolderRights 
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
 import { StatusComponent } from '@app/shared/ui/status.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 type Right = Exclude<keyof FolderRights, 'roleCode'>;
 /** short: under the box, on a phone. */
@@ -16,7 +17,7 @@ const OWNER = 'OWNER';
 /** docs/modules/document/acces-dossiers.md: « Dossiers » of the page Entreprise. The company says once which role opens which folder; its chantiers follow. */
 @Component({
   selector: 'app-folder-defaults',
-  imports: [ButtonComponent, ErrorComponent, StatusComponent],
+  imports: [LoadingComponent, ButtonComponent, ErrorComponent, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (failed()) { <hydra-error text="Impossible de lire les accès aux dossiers." (retry)="load()" /> }
@@ -83,7 +84,7 @@ const OWNER = 'OWNER';
           </section>
         }
       </div>
-    } @else { <p role="status">Chargement…</p> }
+    } @else { <hydra-loading shape="small" /> }
   `,
   styles: `
     :host { display: grid; gap: var(--hy-4); }

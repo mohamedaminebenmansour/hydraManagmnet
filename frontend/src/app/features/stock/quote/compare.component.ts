@@ -15,20 +15,21 @@ import { PageComponent } from '@app/shared/ui/page.component';
 import { qtyText } from '../invoice/match.api';
 import { Cell, Compared, NeedLine, Offer, QuoteApi } from './quote.api';
 import { saveSheet } from './quotes.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 const day = (d: string | null) => d ? d.split('-').reverse().join('/') : '—';
 
 /** The quotes of a need side by side (DV7 to DV9, DV12): the cost of OUR quantity with the transport. HYDRA sorts and says; the person chooses. */
 @Component({
   selector: 'app-compare',
-  imports: [ButtonComponent, EmptyComponent, ErrorComponent, IconComponent, PageComponent, RouterLink],
+  imports: [LoadingComponent, ButtonComponent, EmptyComponent, ErrorComponent, IconComponent, PageComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let d = data();
     <hydra-page [title]="d?.request?.object ?? 'Comparaison'" [sub]="d ? d.request.projectName + (d.request.neededOn ? ', nécessaire le ' + day(d.request.neededOn) : '') : ''">
       @if (d && writes && !d.request.cancelled) { <hydra-button action kind="main" icon="add" label="Ajouter un devis" link="/stock/devis/new" [params]="{ besoin: d.request.id }" /> }
       @if (failed()) { <hydra-error text="Impossible de lire ce besoin." (retry)="load()" /> }
-      @else if (!d) { <p role="status">Chargement…</p> }
+      @else if (!d) { <hydra-loading shape="page" /> }
       @else {
         <div class="stack">
           @if (d.request.cancelled) { <p class="say"><hydra-icon name="refused" /> <span>Ce besoin est annulé. Ses devis restent dans la liste des devis.</span></p> }

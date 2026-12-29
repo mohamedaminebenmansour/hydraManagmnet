@@ -11,6 +11,7 @@ import { MoneyComponent } from '@app/shared/ui/money.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
 import { StatusComponent, Tone } from '@app/shared/ui/status.component';
 import { ClientFileComponent } from './client-file.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 type Code = 'TESTS' | 'PROVISIONAL' | 'PAPER' | 'RESERVES' | 'BILLS' | 'FINAL' | 'RETENTION' | 'CAUTIONS';
 /** Mirrors tn.hydra.market.MarketClosing. */
@@ -25,7 +26,7 @@ const STATE: Record<string, { tone: Tone; label: string }> = { DONE: { tone: 'ok
 /** T236 « Fin de chantier » (docs/modules/market/fin-de-chantier.md): the last steps in their order, the money each one holds, and the page that solves it. */
 @Component({
   selector: 'app-closing',
-  imports: [ButtonComponent, ClientFileComponent, DateInputComponent, ErrorComponent, FieldComponent, MoneyComponent, PanelComponent, StatusComponent],
+  imports: [LoadingComponent, ButtonComponent, ClientFileComponent, DateInputComponent, ErrorComponent, FieldComponent, MoneyComponent, PanelComponent, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (failed()) { <hydra-error text="Impossible de lire la fin du chantier." (retry)="load()" /> }
@@ -47,7 +48,7 @@ const STATE: Record<string, { tone: Tone; label: string }> = { DONE: { tone: 'ok
         </li> }</ol>
       <app-client-file [market]="market()" />
       <p class="hint">Les délais viennent de votre marché : HYDRA ne connaît pas la loi à votre place.</p>
-    } @else { <p role="status">Chargement…</p> }
+    } @else { <hydra-loading shape="small" /> }
     <hydra-panel title="Dates de réception" kind="window" [(open)]="open">
       <div class="form">
         <hydra-field label="Réception provisoire" for="cl-first" [optional]="true" help="La date écrite sur le PV, ou la date prévue. Elle arrête aussi le délai et la pénalité."><hydra-date-input inputId="cl-first" [value]="first()" (valueChange)="first.set($event ?? '')" /></hydra-field>

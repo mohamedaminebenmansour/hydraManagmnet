@@ -17,6 +17,7 @@ import {
 import { EmptyStateComponent } from '@app/shared/empty-state.component';
 import { NumberInputComponent } from '@app/shared/forms/number-input.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /**
  * OuvragesTabComponent — standalone component that shows the ouvrages of a
@@ -33,7 +34,7 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
  */
 @Component({
     selector: 'app-ouvrages-tab',
-    imports: [ButtonComponent, FormsModule,
+    imports: [LoadingComponent, ButtonComponent, FormsModule,
         InputTextModule, NumberInputComponent, SelectModule,
         ToggleSwitchModule, DialogModule, TooltipModule,
         EmptyStateComponent,

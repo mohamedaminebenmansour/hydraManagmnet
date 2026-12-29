@@ -20,6 +20,9 @@ import java.math.RoundingMode;
 import java.sql.Date;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -35,6 +38,9 @@ public class OrderChecks {
     public record Need(String item, String unit, BigDecimal need, BigDecimal before, BigDecimal here) {}
 
     public record Answer(List<ControlGate.Point> points, List<Need> needs) {}
+
+    private static final ZoneId TUNIS = ZoneId.of("Africa/Tunis");
+    private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final JdbcTemplate jdbc;
     private final PurchaseOrderService orders;
@@ -83,6 +89,8 @@ public class OrderChecks {
         BigDecimal known = free.isEmpty() ? total : null;
         if (bc.supplierPartyId() == null) out.add(new Found(Control.ORDER_SUPPLIER, known, "Aucun fournisseur n'est choisi."));
         if (!free.isEmpty()) out.add(new Found(Control.ORDER_PRICE, null, "Sans prix : " + names(free) + "."));
+        if (bc.expectedAt() != null && bc.expectedAt().isBefore(LocalDate.now(TUNIS))) out.add(new Found(Control.ORDER_PAST_DATE, null,
+                "La livraison prévue le " + DAY.format(bc.expectedAt()) + " est déjà passée. Est-ce la bonne date ?"));
         repository.findByIdAndOrgId(bc.id(), bc.orgId()).filter(po -> !approval.covered(po)).ifPresent(po ->
                 out.add(new Found(Control.ORDER_APPROVER, total, "Aucun circuit de visa ne couvre cette commande : elle part sans qu'une autre personne la voie.")));
         duplicates(bc).forEach((other, items) -> out.add(new Found(Control.ORDER_DUPLICATE, null, "Déjà commandé, même quantité, dans " + other + " : " + names(items) + ".")));

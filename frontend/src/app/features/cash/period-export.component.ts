@@ -31,7 +31,7 @@ import { PanelComponent } from '@app/shared/ui/panel.component';
           </select>
         </hydra-field>
       </div>
-      <div foot><hydra-button label="Exporter" icon="download" kind="main" [busy]="busy()" [disabled]="backwards()" (press)="run()" /></div>
+      <div foot><hydra-button label="Exporter" icon="download" kind="main" [busy]="busy()" [disabled]="backwards()" why="La fin est avant le début." (press)="run()" /></div>
     </hydra-panel>
   `,
   styles: `

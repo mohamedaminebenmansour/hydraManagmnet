@@ -25,11 +25,12 @@ import { VoiceOriginComponent } from '@app/features/voice/voice-origin.component
 import { amountOf } from './need-ask.component';
 import { NeedAct, NeedApi, NeedChoice, NeedDetail, NeedRow, NeedStore } from './need.api';
 import { NEED_STATES, count, needTitle } from './need-words';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /** T164: one request. First where it is and who has it; then what this person can do now, and nothing else; then what was done. */
 @Component({
   selector: 'app-need-panel',
-  imports: [ButtonComponent, DateInputComponent, DossierLinkComponent, ErrorComponent, FieldComponent, HistoryComponent, IconComponent, PanelComponent, PickComponent, ReasonButtonComponent, StatusComponent, VoiceOriginComponent],
+  imports: [LoadingComponent, ButtonComponent, DateInputComponent, DossierLinkComponent, ErrorComponent, FieldComponent, HistoryComponent, IconComponent, PanelComponent, PickComponent, ReasonButtonComponent, StatusComponent, VoiceOriginComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-panel [title]="title()" [(open)]="open">
@@ -54,7 +55,7 @@ import { NEED_STATES, count, needTitle } from './need-words';
             @if (d.may.explain) {
               <section class="todo"><h3>Pourquoi c'était urgent ?</h3>
                 <textarea class="hy-input" rows="2" maxlength="500" aria-label="Pourquoi c'était urgent" [value]="words()" (input)="words.set($any($event.target).value)"></textarea>
-                <hydra-button kind="main" icon="ok" label="Envoyer l'explication" [disabled]="words().trim().length < 3" [busy]="busy()" (press)="run('Explication envoyée', api.act(r.id, 'explain', { text: words().trim() }))" /></section>
+                <hydra-button kind="main" icon="ok" label="Envoyer l'explication" [disabled]="words().trim().length < 3" why="Écrivez l'explication." [busy]="busy()" (press)="run('Explication envoyée', api.act(r.id, 'explain', { text: words().trim() }))" /></section>
             }
             @if (d.may.decide && d.visa; as v) {
               <section class="todo"><h3>{{ v.instead ? 'Décider à la place de cette personne' : 'À vous de décider' }}</h3>
@@ -75,7 +76,7 @@ import { NEED_STATES, count, needTitle } from './need-words';
                     <hydra-field label="Combien ?" for="need-give"><input id="need-give" class="hy-input" inputmode="decimal" [value]="quantity()" (input)="quantity.set($any($event.target).value)" /></hydra-field>
                   </div>
                   <div class="acts">
-                    <hydra-button [kind]="far() ? 'plain' : 'main'" icon="stock" label="Donner" [busy]="busy()" [disabled]="!store()" (press)="give('give', 'Sortie du dépôt enregistrée')" />
+                    <hydra-button [kind]="far() ? 'plain' : 'main'" icon="stock" label="Donner" [busy]="busy()" [disabled]="!store()" why="Choisissez le dépôt." (press)="give('give', 'Sortie du dépôt enregistrée')" />
                     @if (far()) { <hydra-button kind="main" icon="delivery" label="Envoyer au dépôt du chantier" [busy]="busy()" (press)="give('move', 'Envoi vers le chantier enregistré')" /> }
                     @if (d.may.toBuy) { <hydra-button icon="buy" label="Pas au dépôt : à commander" [busy]="busy()" (press)="run('L\\'acheteur a la demande', api.act(r.id, 'to-buy'))" /> }
                   </div>
@@ -84,7 +85,7 @@ import { NEED_STATES, count, needTitle } from './need-words';
                 @if (d.may.plan) {
                   <div class="two"><hydra-field label="Prévu pour le" for="need-plan"><hydra-date-input inputId="need-plan" [value]="planned()" (valueChange)="planned.set($event)" /></hydra-field>
                     <hydra-field label="Précision" for="need-words" [optional]="true"><input id="need-words" class="hy-input" maxlength="500" placeholder="Avec son conducteur, à 7 h…" [value]="words()" (input)="words.set($any($event.target).value)" /></hydra-field></div>
-                  <div class="acts"><hydra-button kind="main" icon="month" label="C'est prévu" [busy]="busy()" [disabled]="!planned()" (press)="plan()" /></div>
+                  <div class="acts"><hydra-button kind="main" icon="month" label="C'est prévu" [busy]="busy()" [disabled]="!planned()" why="Choisissez la date." (press)="plan()" /></div>
                 }
                 <div class="acts">
                   @if (d.may.say) { <hydra-reason-button inputId="need-done" icon="ok" label="Terminer avec un mot" ask="Ce qui a été fait" [busy]="busy()" (confirmed)="run('Demande terminée', api.act(r.id, 'say', { key: key, words: $event }))" /> }
@@ -102,9 +103,9 @@ import { NEED_STATES, count, needTitle } from './need-words';
             @if (d.explanation) { <p><b>Pourquoi c'était urgent :</b> {{ d.explanation }}</p> }
             @if (d.may.cancel) { <div><hydra-button kind="quiet" icon="remove" label="Je n'en ai plus besoin" [busy]="busy()" (press)="cancel(r)" /></div> }
             <hydra-history kind="SITE_REQUEST" [id]="r.id" [mark]="d" />
-          } @else if (r.kind !== 'MONEY') { <p role="status">Chargement…</p> }
+          } @else if (r.kind !== 'MONEY') { <hydra-loading shape="small" /> }
         </div>
-      } @else { <p role="status">Chargement…</p> }
+      } @else { <hydra-loading shape="small" /> }
     </hydra-panel>
   `,
   styles: `

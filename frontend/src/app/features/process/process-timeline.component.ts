@@ -12,14 +12,15 @@ import {
 } from '@app/shared/process-visual';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { PageComponent } from '@app/shared/ui/page.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 @Component({
     selector: 'app-process-timeline',
-    imports: [PageComponent, ButtonComponent, Textarea, FormsModule, DatePipe],
+    imports: [LoadingComponent, PageComponent, ButtonComponent, Textarea, FormsModule, DatePipe],
     styleUrl: './process-timeline.component.scss',
     template: `
     @if (loading()) {
-      <div class="tl-loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
+      <hydra-loading shape="page" />
     } @else {
       @let inst = timeline();
       @if (inst) {
@@ -183,7 +184,7 @@ import { PageComponent } from '@app/shared/ui/page.component';
                       placeholder="Motif du rejet (obligatoire)"
                       class="action-text"></textarea>
             <div class="action-buttons">
-              <hydra-button label="Confirmer le rejet" icon="close" kind="danger" [busy]="acting()" [disabled]="!actionComment.trim()" (press)="confirmReject(cs)" />
+              <hydra-button label="Confirmer le rejet" icon="close" kind="danger" [busy]="acting()" [disabled]="!actionComment.trim()" why="Écrivez le motif." (press)="confirmReject(cs)" />
             </div>
           </div>
         }

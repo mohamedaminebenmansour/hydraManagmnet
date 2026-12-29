@@ -22,7 +22,7 @@ Status here is the only place that says it for the whole road; the detail of a t
 | 8 | T297 | **Unit of the article, dates years ahead** | Refused on the server and beside the box | done |
 | 9 | T303 | **Rights that match the work** | The gérant of a company already there accepts the change | done |
 | 10 | T339 | **Two notices**: « C'est à vous », « Votre demande a une réponse » | Order, request, payment and ticket reach a device | done |
-| 11 | T340 | Robot that types in the forms | Every form of the menu is filled and saved by the robot | later |
+| 11 | T340 | Robot that types in the forms | Every form of the menu is filled and saved by the robot | done |
 | 12 | T341 | Stock place for a new chantier, and « Créer cet article » inside an order | First delivery without calling the office | later |
 | 13 | T325 | Starting money of the cash box | An empty box says what to do | later |
 | — | **T231** | **Test with three people**: a site manager, a finance person, the owner of the company | Each does five tasks without help | later |

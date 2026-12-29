@@ -1,7 +1,7 @@
 @if (notFound()) {
   <app-empty-state icon="pi pi-exclamation-triangle" message="Document introuvable ou accès refusé."></app-empty-state>
 } @else if (loading()) {
-  <div class="loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
+  <hydra-loading shape="page" />
 } @else {
   @if (doc(); as d) {
   <div class="head">

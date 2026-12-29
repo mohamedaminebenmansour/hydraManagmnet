@@ -6,6 +6,7 @@ import { ErrorComponent } from '@app/shared/ui/error.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 type Code = 'TESTS' | 'AGREEMENTS' | 'PLANS' | 'RECORDS';
 /** Mirrors tn.hydra.market.ClientFile. */
@@ -15,7 +16,7 @@ const WORDS: Record<Code, string> = { TESTS: 'Essais conformes', AGREEMENTS: 'Ma
 /** T239 « Dossier pour le client » (docs/modules/market/dossier-client.md): what he receives is read first, then downloaded in one file. */
 @Component({
   selector: 'app-client-file',
-  imports: [ButtonComponent, ErrorComponent, IconComponent, PanelComponent],
+  imports: [LoadingComponent, ButtonComponent, ErrorComponent, IconComponent, PanelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="card"><span><strong>Dossier pour le client</strong><small>Les essais, le matériel accepté, les plans et les PV, en un seul fichier. Aucun prix.</small></span>
@@ -31,7 +32,7 @@ const WORDS: Record<Code, string> = { TESTS: 'Essais conformes', AGREEMENTS: 'Ma
         }
         @if (empty().length) { <p class="hint">Rien encore pour : {{ empty().join(', ') }}.</p> }
         <p class="hint">Regardez le dossier avant de l'envoyer : c'est vous qui l'envoyez, HYDRA n'envoie rien.</p>
-      } @else { <p role="status">Chargement…</p> }
+      } @else { <hydra-loading shape="small" /> }
       <ng-container ngProjectAs="[foot]">@if (data()?.files) { <a class="get" [href]="url() + '/zip'" download><hydra-icon name="export" /> Télécharger le dossier</a> }</ng-container>
     </hydra-panel>
   `,

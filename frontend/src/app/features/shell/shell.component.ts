@@ -22,6 +22,7 @@ import { BottomBarComponent } from './bottom-bar.component';
 import { PageFinderComponent } from './page-finder.component';
 import { OperationPanelComponent } from '../cash/operation/operation-panel.component';
 import { SideNavComponent } from './side-nav.component';
+import { backGuard } from '@app/shared/forms/typing';
 import { rememberPage, titleOf } from '@app/core/recent-pages';
 import { TroublePanelComponent } from '../trial/trouble-panel.component';
 
@@ -127,7 +128,7 @@ export class ShellComponent implements OnInit {
     const here = locate(this.all(), url);
     if (here?.exact) return rememberPage(user, { label: here.page.tab.label, detail: here.place.label, path });
     this.reading = setTimeout(() => {
-      if (this.path === path) rememberPage(user, { label: titleOf(this.host.nativeElement.querySelector('main')), detail: here?.page.tab.label ?? 'Fiche', path });
+      if (this.path === path && !this.host.nativeElement.querySelector('app-closed-page')) rememberPage(user, { label: titleOf(this.host.nativeElement.querySelector('main')), detail: here?.page.tab.label ?? 'Fiche', path });
     }, 1500);
   }
 
@@ -153,7 +154,7 @@ export class ShellComponent implements OnInit {
     let here = this.router.routerState.snapshot.root;
     while (here.firstChild) here = here.firstChild;
     this.loadTaskCount();
-    if (here.routeConfig?.canDeactivate?.length) return;
+    if (here.routeConfig?.canDeactivate?.some(g => g !== backGuard)) return;
     this.page.set(false);
     setTimeout(() => this.page.set(true));
   }

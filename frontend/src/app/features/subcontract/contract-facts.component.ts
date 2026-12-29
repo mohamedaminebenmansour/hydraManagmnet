@@ -13,6 +13,7 @@ import { ContractDaysComponent } from './contract-days.component';
 import { MaterialWaitsComponent } from './material-waits.component';
 import { FactRowComponent } from './fact-row.component';
 import { FactLine, FactPage, FactRequest, FactRow, FactsApi, requestOf, rowOf } from './facts.api';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /** What is being typed: answers copied from the paper, one correction, or an avenant. */
 type Mode = { is: 'COPY' } | { is: 'CORRECT'; line: FactLine } | { is: 'AMEND' };
@@ -20,7 +21,7 @@ type Mode = { is: 'COPY' } | { is: 'CORRECT'; line: FactLine } | { is: 'AMEND' }
 /** T177 (docs/modules/subcontract/contrat-faits.md): « Ce que dit le contrat », beside the signed paper. The paper wins: nothing here changes it. */
 @Component({
   selector: 'app-contract-facts',
-  imports: [ButtonComponent, ContractDaysComponent, ControlPointsComponent, DateInputComponent, ErrorComponent, FactRowComponent, FieldComponent, MaterialWaitsComponent, StatusComponent],
+  imports: [LoadingComponent, ButtonComponent, ContractDaysComponent, ControlPointsComponent, DateInputComponent, ErrorComponent, FactRowComponent, FieldComponent, MaterialWaitsComponent, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h2>Ce que dit le contrat</h2>
@@ -97,7 +98,7 @@ type Mode = { is: 'COPY' } | { is: 'CORRECT'; line: FactLine } | { is: 'AMEND' }
           @if (p.signed && p.canValidate) { <hydra-button kind="quiet" icon="sign" label="Avenant : le contrat a changé" (press)="amend()" /> }
         </div>
       }
-    } @else { <p role="status">Chargement…</p> }
+    } @else { <hydra-loading shape="small" /> }
   `,
   styles: `
     :host { scroll-margin-top: 84px; display: grid; gap: var(--hy-3); max-width: 860px; }

@@ -11,6 +11,7 @@ import { AskService } from '@app/shared/ui/ask.service';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
 import { StatusComponent, Tone } from '@app/shared/ui/status.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 const DAYS = [7, 14, 30, 60, 90], VOICE = [30, 60, 120, 180], HOURS = [16, 17, 18, 19, 20], SILENCE = [1, 2, 3, 5];
 /** The choices, with the value of the company when it is another one. */
@@ -22,7 +23,7 @@ const STATES: Record<SitePhone['state'], [Tone, string]> = {
 /** T128: « Téléphones de chantier », in the tab « Connexion » of the page Entreprise: stop a lost phone in two presses. */
 @Component({
   selector: 'app-phones',
-  imports: [ButtonComponent, DatePipe, ErrorComponent, FieldComponent, PhoneCodeComponent, PickComponent, StatusComponent],
+  imports: [LoadingComponent, ButtonComponent, DatePipe, ErrorComponent, FieldComponent, PhoneCodeComponent, PickComponent, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section>
@@ -75,7 +76,7 @@ const STATES: Record<SitePhone['state'], [Tone, string]> = {
             </li>
           } @empty { <li>Aucun téléphone connecté pour le moment.</li> }
         </ul>
-      } @else { <p role="status">Chargement…</p> }
+      } @else { <hydra-loading shape="small" /> }
     </section>
   `,
   styles: `

@@ -1,5 +1,6 @@
 import { leaveGuard } from '@app/shared/forms/leave.guard';
-import { Routes } from '@angular/router';
+import { backGuard } from '@app/shared/forms/typing';
+import { Route, Routes } from '@angular/router';
 import { permGuard, ownerGuard } from '@app/core/perm.guard';
 import { PERM } from '@app/core/permissions';
 import { inPanel } from '@app/core/services/operation-panel.service';
@@ -10,7 +11,7 @@ export const PAGES: Routes = [
   { path: 'mon-compte', loadComponent: () => import('./features/account/my-account.component').then(m => m.MyAccountComponent) },
   { path: 'tickets', canActivate: [permGuard(PERM.TICKET_READ)],
     loadComponent: () => import('./features/tickets/tickets.component').then(m => m.TicketsComponent) },
-  { path: 'tickets/new', canActivate: [permGuard(PERM.TICKET_WRITE)],
+  { path: 'tickets/new', canActivate: [permGuard(PERM.TICKET_WRITE)], canDeactivate: [leaveGuard],
     loadComponent: () => import('./features/tickets/ticket-create.component').then(m => m.TicketCreateComponent) },
   { path: 'tickets/:id', canActivate: [permGuard(PERM.TICKET_READ)],
     loadComponent: () => import('./features/tickets/ticket-detail.component').then(m => m.TicketDetailComponent) },
@@ -258,7 +259,7 @@ export const PAGES: Routes = [
     loadComponent: () => import('./features/stock/holder/hands-list.component').then(m => m.HandsListComponent) },
   { path: 'stock/chez-qui/:id', canActivate: [permGuard(PERM.STOCK_VIEW)],
     loadComponent: () => import('./features/stock/holder/hands.component').then(m => m.HandsComponent) },
-  { path: 'stock/mouvements/new', canActivate: [permGuard(PERM.STOCK_MOVE)],
+  { path: 'stock/mouvements/new', canActivate: [permGuard(PERM.STOCK_MOVE)], canDeactivate: [leaveGuard],
     loadComponent: () => import('./features/stock/move-form.component').then(m => m.MoveFormComponent) },
   { path: 'stock/articles/importer', canActivate: [permGuard(PERM.ITEM_WRITE)], canDeactivate: [leaveGuard], data: { list: 'items' },
     loadComponent: () => import('./features/imports/import-page.component').then(m => m.ImportPageComponent) },
@@ -303,7 +304,7 @@ export const PAGES: Routes = [
     loadComponent: () => import('./features/stock/quote/compare.component').then(m => m.CompareComponent) },
   { path: 'stock/receptions', canActivate: [permGuard(PERM.STOCK_VIEW)],
     loadComponent: () => import('./features/stock/receptions.component').then(m => m.ReceptionsComponent) },
-  { path: 'stock/receptions/new', canActivate: [permGuard(PERM.STOCK_MOVE)],
+  { path: 'stock/receptions/new', canActivate: [permGuard(PERM.STOCK_MOVE)], canDeactivate: [leaveGuard],
     loadComponent: () => import('./features/stock/bl-form.component').then(m => m.BlFormComponent) },
   { path: 'stock/receptions/:id', canActivate: [permGuard(PERM.STOCK_VIEW)],
     loadComponent: () => import('./features/stock/bl-detail.component').then(m => m.BlDetailComponent) },
@@ -319,3 +320,6 @@ export const PAGES: Routes = [
   { path: 'stock/factures/:id', canActivate: [permGuard(PERM.INVOICE_READ)],
     loadComponent: () => import('./features/stock/facture-detail.component').then(m => m.FactureDetailComponent) },
 ];
+
+/** T317: on every page, « back » asks before it loses what is typed in a panel. Here and not in `app.routes.ts`: the sign-in does not wait for it. */
+export const HELD: Routes = PAGES.map((r: Route) => r.redirectTo === undefined ? { ...r, canDeactivate: [backGuard, ...(r.canDeactivate ?? [])] } : r);

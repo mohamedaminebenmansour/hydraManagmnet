@@ -22,7 +22,7 @@
   }
 
   @if (loading()) {
-    <div class="loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
+    <hydra-loading shape="small" />
   } @else if (loadError()) {
     <div class="load-error" role="alert">
       <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
@@ -152,7 +152,7 @@
   </div>
   <ng-template pTemplate="footer">
     <hydra-button label="Annuler" kind="quiet" [disabled]="saving()" (press)="showDialog = false" />
-    <hydra-button [label]="editMode ? 'Enregistrer' : 'Créer l\'ouvrage'" icon="approve" kind="main" [busy]="saving()" [disabled]="!formName.trim()" (press)="save()" />
+    <hydra-button [label]="editMode ? 'Enregistrer' : 'Créer l\'ouvrage'" icon="approve" kind="main" [busy]="saving()" [disabled]="!formName.trim()" why="Écrivez le nom de l'ouvrage." (press)="save()" />
   </ng-template>
 </p-dialog>
 

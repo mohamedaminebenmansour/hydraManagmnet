@@ -23,7 +23,7 @@
     <app-load-error message="Impossible de charger les dossiers du chantier." (retry)="loadFolders()" />
   }
   @if (loading()) {
-    <div class="loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
+    <hydra-loading shape="page" />
   } @else {
     @if (subFolders().length) {
       <ul class="subfolders" aria-label="Sous-dossiers">

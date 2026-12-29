@@ -9,13 +9,14 @@ import { ErrorComponent } from '@app/shared/ui/error.component';
 import { StatusComponent } from '@app/shared/ui/status.component';
 import { PurchaseTaxesComponent } from './purchase-taxes.component';
 import { RateFormComponent } from './rate-form.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Africa/Tunis' });
 
 /** T85: « Taux » of the page Entreprise: the legal rates in force, those that come, and who typed them. */
 @Component({
   selector: 'app-tax-rates',
-  imports: [ButtonComponent, ErrorComponent, PurchaseTaxesComponent, RateFormComponent, StatusComponent],
+  imports: [LoadingComponent, ButtonComponent, ErrorComponent, PurchaseTaxesComponent, RateFormComponent, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (failed()) { <hydra-error text="Impossible de lire les taux." (retry)="load()" /> }
@@ -40,7 +41,7 @@ const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Africa/T
           }
         </ul>
       </section>
-    } @else { <p role="status">Chargement…</p> }
+    } @else { <hydra-loading shape="small" /> }
     <app-purchase-taxes [version]="version()" (changeVat)="form().show()" />
     <app-rate-form (saved)="load(); version.update(up)" />
   `,

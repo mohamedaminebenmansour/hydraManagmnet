@@ -9,6 +9,7 @@ import { StockService } from '@app/core/services/stock.service';
 import { Document, mapDocument } from '@app/core/models/document.model';
 import { StockDocKind } from '@app/core/models/stock.model';
 import { ButtonComponent } from '@app/shared/ui/button.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /**
  * DocumentPickerDialogComponent — reusable picker for existing project documents.
@@ -26,13 +27,13 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
  */
 @Component({
     selector: 'app-document-picker-dialog',
-    imports: [ButtonComponent, FormsModule, InputTextModule, DialogModule],
+    imports: [LoadingComponent, ButtonComponent, FormsModule, InputTextModule, DialogModule],
     template: `
     <p-dialog header="Choisir un document existant" [(visible)]="visible" [modal]="true"
               [style]="{ width: '600px' }" (onHide)="onHide()">
       <div class="dpd">
         @if (loading()) {
-          <div class="dpd-loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
+          <hydra-loading shape="small" />
         } @else if (error()) {
           <div class="dpd-error">
             <i class="pi pi-exclamation-triangle"></i>
@@ -68,17 +69,17 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
       </div>
       <ng-template pTemplate="footer">
         <hydra-button label="Annuler" kind="quiet" (press)="cancel()" />
-        <hydra-button label="Lier ce document" icon="link" kind="main" [disabled]="!selectedId()" (press)="confirm()" />
+        <hydra-button label="Lier ce document" icon="link" kind="main" [disabled]="!selectedId()" why="Choisissez un document." (press)="confirm()" />
       </ng-template>
     </p-dialog>
   `,
     styles: [`
     .dpd { display: flex; flex-direction: column; gap: var(--hy-3); min-height: 200px; }
-    .dpd-loading, .dpd-empty, .dpd-error {
+    .dpd-empty, .dpd-error {
       text-align: center; padding: 30px 20px; color: var(--hy-ink-2);
       display: flex; flex-direction: column; align-items: center; gap: var(--hy-2);
     }
-    .dpd-loading i, .dpd-empty i { font-size: 2rem; color: var(--hy-ink-2); }
+    .dpd-empty i { font-size: 2rem; color: var(--hy-ink-2); }
     .dpd-error { color: var(--hy-bad); }
     .dpd-error i { color: var(--hy-bad); }
     .dpd-empty small { color: var(--hy-ink-2); }
@@ -133,7 +134,10 @@ export class DocumentPickerDialogComponent implements OnChanges {
   error = signal<string | null>(null);
   documents = signal<Document[]>([]);
   selectedId = signal<string | null>(null);
-  search = '';
+  // T340: a signal behind the box. As a plain field, the list kept its first answer and the words typed filtered nothing.
+  private readonly search_ = signal<string>('');
+  get search(): string { return this.search_(); }
+  set search(v: string) { this.search_.set(v); }
 
   filtered = computed(() => {
     const q = this.search.trim().toLowerCase();

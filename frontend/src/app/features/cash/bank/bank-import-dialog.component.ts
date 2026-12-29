@@ -10,6 +10,7 @@ import {
   BANK_FIELDS, BankImportResult, BankPreview, BankProfile, profileUsable,
 } from '@app/core/models/bank.model';
 import { ButtonComponent } from '@app/shared/ui/button.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 type Step = 'file' | 'columns' | 'done';
 
@@ -22,7 +23,7 @@ type Step = 'file' | 'columns' | 'done';
 @Component({
     selector: 'app-bank-import-dialog',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [ButtonComponent, FormsModule, DialogModule, SelectModule, InputNumberModule, InputTextModule],
+    imports: [LoadingComponent, ButtonComponent, FormsModule, DialogModule, SelectModule, InputNumberModule, InputTextModule],
     template: `
     <p-dialog header="Importer un relevé bancaire" [(visible)]="visible" [modal]="true"
               [style]="{ width: 'min(960px, 96vw)' }" (onHide)="reset()">
@@ -34,7 +35,7 @@ type Step = 'file' | 'columns' | 'done';
             <span>{{ file()?.name || 'Choisir le fichier' }}</span>
             <input type="file" accept=".xlsx,.xls,.csv,.txt" (change)="pick($event)" />
           </label>
-          @if (busy()) { <p><i class="pi pi-spin pi-spinner" aria-hidden="true"></i> Lecture…</p> }
+          @if (busy()) { <hydra-loading shape="small" text="Lecture…" /> }
           @if (error()) { <p class="bi-err"><i class="pi pi-times-circle" aria-hidden="true"></i> {{ error() }}</p> }
         }
         @case ('columns') {
@@ -105,9 +106,9 @@ type Step = 'file' | 'columns' | 'done';
         <hydra-button label="Fermer" kind="quiet" (press)="visible.set(false)" />
         @if (step() === 'columns') {
           @if (gap() && isOwner()) {
-            <hydra-button label="Importer quand même" icon="late" kind="main" [busy]="busy()" [disabled]="!forceReason.trim()" (press)="run(true)" />
+            <hydra-button label="Importer quand même" icon="late" kind="main" [busy]="busy()" [disabled]="!forceReason.trim()" why="Écrivez pourquoi vous importez malgré l'écart." (press)="run(true)" />
           }
-          <hydra-button label="Importer" icon="upload" kind="main" [busy]="busy()" [disabled]="!usable()" (press)="run(false)" />
+          <hydra-button label="Importer" icon="upload" kind="main" [busy]="busy()" [disabled]="!usable()" why="Il manque une colonne." (press)="run(false)" />
         }
       </ng-template>
     </p-dialog>

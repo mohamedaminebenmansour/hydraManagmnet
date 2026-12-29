@@ -46,6 +46,7 @@ public enum Control {
             new BigDecimal("1000")),
     ORDER_DUPLICATE(Group.ORDER, "Commande en double", "La même quantité du même article est déjà commandée pour ce chantier.", Mode.WARN, "Chercher sur", "jours", new BigDecimal("30")),
     ORDER_OVER_MARKET(Group.ORDER, "Plus que le besoin du chantier", "Le total commandé dépasse ce qu'il faut pour les quantités du marché.", Mode.WARN, "Dépassement accepté", "%", BigDecimal.ZERO),
+    ORDER_PAST_DATE(Group.ORDER, "Livraison dans le passé", "La date de livraison prévue est déjà passée quand la commande part.", Mode.WARN),
     ORDER_NOT_AGREED(Group.ORDER, "Matériel pas accepté par le client", "Une ligne commande un matériel montré au client, et il ne l'a pas encore accepté.", Mode.WARN),
     DELIVERY_INVOICED(Group.ORDER, "Réception annulée après la facture", "Une réception s'annule alors que la facture du fournisseur est déjà validée sur la même commande.", Mode.WARN),
 

@@ -18,10 +18,11 @@ import { LoadErrorComponent } from '@app/shared/load-error.component';
 import { BordereauArticlesComponent } from './bordereau-articles.component';
 import { BordereauHandComponent } from './bordereau-hand.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 @Component({
     selector: 'app-bordereau-tab',
-    imports: [ButtonComponent, FormsModule, RouterLink, SelectModule, DialogModule, TooltipModule, TagModule,
+    imports: [LoadingComponent, ButtonComponent, FormsModule, RouterLink, SelectModule, DialogModule, TooltipModule, TagModule,
         EmptyStateComponent, LoadErrorComponent, BordereauArticlesComponent, BordereauHandComponent,
     ],
     templateUrl: './bordereau-tab.component.html',
