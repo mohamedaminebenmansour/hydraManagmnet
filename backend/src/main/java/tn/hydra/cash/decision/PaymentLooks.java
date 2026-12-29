@@ -6,6 +6,7 @@ import tn.hydra.cash.batch.AdvanceQuery;
 import tn.hydra.cash.count.HeldMoney;
 import tn.hydra.cash.operation.DeliveryRefs;
 import tn.hydra.cash.rib.PartyRibRules;
+import tn.hydra.subcontract.PaidWork;
 import tn.hydra.user.AppUser;
 
 import java.util.ArrayList;
@@ -24,8 +25,8 @@ import java.util.stream.Collectors;
 @Component
 public class PaymentLooks {
 
-    /** source: what the payment pays (V101), null for an advance. proof: the paper to show. looks: PROOF, SOURCE, INVOICE_GAP, TWICE, RIB, DELIVERY, ADVANCE, BOX. */
-    public record Look(String source, String invoice, UUID proof, List<String> looks) {}
+    /** source: what the payment pays (V101), null for an advance. proof: the paper to show. looks: PROOF, SOURCE, INVOICE_GAP, TWICE, RIB, DELIVERY, ADVANCE, BOX. work (T366): the metres it pays, for a subcontractor. */
+    public record Look(String source, String invoice, UUID proof, List<String> looks, String work) {}
 
     private record Row(UUID id, UUID party, boolean transfer, String source, String invoice, UUID proof, List<String> looks) {}
 
@@ -34,8 +35,10 @@ public class PaymentLooks {
     private final DeliveryRefs deliveries;
     private final AdvanceQuery advances;
     private final HeldMoney held;
+    private final PaidWork work;
 
-    public PaymentLooks(JdbcTemplate jdbc, PartyRibRules ribs, DeliveryRefs deliveries, AdvanceQuery advances, HeldMoney held) {
+    public PaymentLooks(JdbcTemplate jdbc, PartyRibRules ribs, DeliveryRefs deliveries, AdvanceQuery advances, HeldMoney held, PaidWork work) {
+        this.work = work;
         this.jdbc = jdbc;
         this.ribs = ribs;
         this.deliveries = deliveries;
@@ -80,6 +83,8 @@ public class PaymentLooks {
         Set<UUID> withAdvance = advances.open(me).stream().map(AdvanceQuery.Person::partyId).collect(Collectors.toSet());
         Set<UUID> withBox = held.withMoney(me, parties);
 
+        Map<UUID, List<PaidWork.Paper>> paid = work.of(org, movements);
+
         Map<UUID, Look> out = new HashMap<>();
         for (Row r : rows) {
             if (r.transfer() && (r.party() == null || ribToCheck.contains(r.party()))) r.looks().add("RIB");
@@ -87,7 +92,7 @@ public class PaymentLooks {
             // A salary or a day of work may have no party: asking an immutable set for null stops the whole list (T77).
             if (r.party() != null && withAdvance.contains(r.party())) r.looks().add("ADVANCE");
             if (r.party() != null && withBox.contains(r.party())) r.looks().add("BOX");
-            out.put(r.id(), new Look(r.source(), r.invoice(), r.proof(), List.copyOf(r.looks())));
+            out.put(r.id(), new Look(r.source(), r.invoice(), r.proof(), List.copyOf(r.looks()), PaidWork.words(paid.get(r.id()))));
         }
         return out;
     }

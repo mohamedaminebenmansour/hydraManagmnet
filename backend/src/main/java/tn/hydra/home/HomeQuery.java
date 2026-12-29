@@ -236,7 +236,7 @@ public class HomeQuery {
     private void waiting(Authentication auth, List<Line> lines) {
         boolean bankLine = can(auth, "BANK_RECONCILE");
         for (MyActionsService.Group g : actions.groups(auth)) {
-            if (bankLine && "BANK_LINE".equals(g.type()) || "PROBLEM".equals(g.type())) continue;   // T289: the problems keep their two lines, mine and without anybody
+            if (bankLine && "BANK_LINE".equals(g.type()) || "PROBLEM".equals(g.type()) || "SUB_ATTACHMENT".equals(g.type())) continue;   // T289: the problems keep their two lines, mine and without anybody; T366: the subcontractors say their own
             lines.add(new Line(g.type(), g.count(), g.late(), day(g.oldest()), text(g.subjectId()), g.stepInstanceId(), g.instanceId()));
         }
     }

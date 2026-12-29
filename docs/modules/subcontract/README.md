@@ -39,6 +39,8 @@ A contract already running starts with its « situation de départ » (T55, D190
 
 **Papers asked before paying (T166, D281, V156).** Guarantee and « ses ouvriers sont payés » per situation: `LawPaperService`; said at the payment by `cash/operation/SubcontractorPapers`; never blocking. Rules PL-1 to PL-5: `papiers-du-sous-traitant.md`.
 
+**The attachement on paper (T366).** In « Mes actions » until somebody validates it, printed with its metres to sign, shown to who approves the payment. Never the price of the client. Rules AP1 to AP5: `attachement-papier.md`.
+
 **The advance (T167, D283, V158).** Repaid at once, by a share of each situation or by a fixed amount: `AdvanceService`, one calculation `hydra_sub_advance`, read by `hydra_sub_left`. Every new sum of « left to pay » uses `hydra_sub_left`. Rules AV1 to AV7: `avance-reprise.md`.
 
 **Money he gives back (T295, D357, V203).** `docs/modules/cash/argent-rendu.md`: `hydra_sub_left` counts it; « Avance » closes the open advance. Never sum `cash_movement` alone.

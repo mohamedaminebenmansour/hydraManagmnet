@@ -51,11 +51,16 @@ public class ProofSheet {
     }
 
     @Transactional(readOnly = true)
-    public Sheet of(AppUser me, Side s, UUID id) {
+    public Sheet of(AppUser me, Side s, UUID id) { return of(me, s, id, null); }
+
+    /** next (T366): what a draft would hold if it was validated now, for who signs it or decides. A fixed paper reads its own list. Null: not known, a draft then has no line. */
+    @Transactional(readOnly = true)
+    public Sheet of(AppUser me, Side s, UUID id, List<PaperProofs.Item> next) {
         Paper p = jdbc.query("select a." + s.owner + ", o.project_id, a.number, a.status, a.opening, a.proofs_at is not null from " + s.table + " a join " + (s == Side.SUB ? "sub_contract" : "mkt_market") + " o on o.id = a." + s.owner + " where a.org_id = ? and a.id = ?",
                 (rs, i) -> new Paper(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getInt(3), rs.getString(4), rs.getBoolean(5), rs.getBoolean(6)), me.getOrgId(), id).getFirst();
-        if (!p.fixed()) return new Sheet(p.opening() ? "OPENING" : "DRAFT".equals(p.status()) ? "NOT_YET" : "BEFORE", List.of(), 0, 0);
-        List<Row> rows = rows(me, s, id);
+        boolean draft = !p.fixed() && !p.opening() && "DRAFT".equals(p.status());
+        if (!p.fixed() && (!draft || next == null)) return new Sheet(p.opening() ? "OPENING" : draft ? "NOT_YET" : "BEFORE", List.of(), 0, 0);
+        List<Row> rows = draft ? rows(me, next) : rows(me, s, id);
         List<Row> sent = rows.stream().limit(MOST).toList();
         List<UUID> ids = sent.stream().map(Row::entry).distinct().toList();
         Map<UUID, Where> where = places.of(me, p.project(), ids);
@@ -71,8 +76,13 @@ public class ProofSheet {
                     troubles.getOrDefault(r.entry(), List.of()).stream().limit(3).map(t -> new Problem(t.id(), t.title(), t.open())).toList()));
         }
         List<Line> lines = new ArrayList<>();
-        lines(me, s, p, id).forEach((key, l) -> lines.add(new Line(l.label(), l.unit(), l.quantity(), proved.getOrDefault(key, BigDecimal.ZERO), l.without(), proofs.getOrDefault(key, List.of()))));
-        return new Sheet("FIXED", lines, (int) rows.stream().filter(r -> !r.back() && r.corrected()).count(), rows.size() - sent.size());
+        Map<String, Asked> asked = lines(me, s, p, id);
+        if (draft) next.forEach(i -> asked.putIfAbsent(at(i.line().id(), i.line().key()), new Asked(i.line().label(), i.line().unit(), BigDecimal.ZERO, null)));
+        asked.forEach((key, l) -> {
+            BigDecimal here = proved.getOrDefault(key, BigDecimal.ZERO), gap = l.without() == null ? null : draft ? l.without().subtract(here) : l.without();
+            lines.add(new Line(l.label(), l.unit(), l.quantity(), here, gap == null || gap.signum() <= 0 ? null : gap, proofs.getOrDefault(key, List.of())));
+        });
+        return new Sheet(draft ? "NOT_YET" : "FIXED", lines, (int) rows.stream().filter(r -> !r.back() && r.corrected()).count(), rows.size() - sent.size());
     }
 
     /** The papers that hold this entry, or the entry it corrects, among those this person may read. */
@@ -99,6 +109,13 @@ public class ProofSheet {
                         rs.getBigDecimal(9), rs.getBoolean(10), rs.getObject(11, Integer.class)), me.getOrgId(), id);
     }
 
+    private List<Row> rows(AppUser me, List<PaperProofs.Item> next) {
+        Map<UUID, String[]> people = new HashMap<>();
+        jdbc.query("select e.id, coalesce(u.full_name, u.email), coalesce(v.full_name, v.email) from site_entry e join app_user u on u.id = e.author_id left join app_user v on v.id = e.decided_by where e.org_id = ? and e.id = any (?)",
+                rs -> { people.put(rs.getObject(1, UUID.class), new String[] {rs.getString(2), rs.getString(3)}); }, me.getOrgId(), next.stream().map(PaperProofs.Item::entryId).toArray(UUID[]::new));
+        return next.stream().map(i -> new Row(i.line().key(), i.line().id(), i.entryId(), i.quantity(), i.back(), i.day(), people.get(i.entryId())[0], people.get(i.entryId())[1], null, false, null)).toList();
+    }
+
     private static String changed(Side s, Row r) {
         if (r.back() || !r.corrected()) return null;
         return (r.now() != null && r.now().signum() == 0 ? "Annulée depuis : ses " + PaperProofs.qty(r.quantity()) + " ne comptent plus. " : "Corrigée depuis : " + PaperProofs.qty(r.now()) + " au lieu de " + PaperProofs.qty(r.quantity()) + ". ") + (r.takenIn() == null ? "L'écart sera dit dans le prochain papier." : "Repris dans " + s.word + " n°" + r.takenIn() + ".");
@@ -111,7 +128,7 @@ public class ProofSheet {
         String line = s == Side.SUB ? "contract_line_id" : "null::uuid", key = s == Side.SUB ? "null::text" : "article_key", table = s == Side.SUB ? "sub_attachment_line" : "mkt_decompte_line";
         String of = s == Side.SUB ? "p.contract_line_id" : "null::uuid", ofKey = s == Side.SUB ? "null::text" : "p.article_key";
         // The papers that have a list, up to this one: what they asked, what is proved.
-        String sql = "with papers as (select id from " + s.table + " where org_id = ? and " + s.owner + " = ? and proofs_at is not null and (id = ? or archived_at is null and status = '" + s.done + "' and number < ?)),"
+        String sql = "with papers as (select id from " + s.table + " where org_id = ? and " + s.owner + " = ? and (id = ? or proofs_at is not null and archived_at is null and status = '" + s.done + "' and number < ?)),"
                 + " asked as (select " + line + " as line, " + key + " as k, sum(quantity) as q, coalesce(sum(quantity) filter (where " + s.column + " = ?), 0) as here from " + table + " where " + s.column + " in (select id from papers) group by 1, 2),"
                 + " proved as (select " + of + " as line, " + ofKey + " as k, sum(p.quantity) as q, bool_or(p." + s.column + " = ?) as here from paper_proof p where p." + s.column + " in (select id from papers) group by 1, 2)"
                 + " select coalesce(a.line, v.line), coalesce(a.k, v.k), coalesce(a.here, 0), coalesce(a.q, 0) - coalesce(v.q, 0) from asked a full join proved v on coalesce(v.line::text, v.k) = coalesce(a.line::text, a.k)"

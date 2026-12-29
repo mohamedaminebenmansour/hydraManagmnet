@@ -12,6 +12,7 @@ import tn.hydra.document.service.PaperFiles;
 import tn.hydra.dossier.DossierLinks.Found;
 import tn.hydra.dossier.DossierLinks.Kind;
 import tn.hydra.exception.ResourceNotFoundException;
+import tn.hydra.subcontract.AttachmentPaper;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 
@@ -174,8 +175,10 @@ public class DossierQuery {
     private final PaperFiles files;
     private final MarketBills bills;
     private final ProofSheet proofs;
+    private final AttachmentPaper attachments;
 
-    public DossierQuery(JdbcTemplate jdbc, AppUserRepository users, DossierLinks links, PaperFiles files, MarketBills bills, ProofSheet proofs) {
+    public DossierQuery(JdbcTemplate jdbc, AppUserRepository users, DossierLinks links, PaperFiles files, MarketBills bills, ProofSheet proofs, AttachmentPaper attachments) {
+        this.attachments = attachments;
         this.jdbc = jdbc;
         this.users = users;
         this.links = links;
@@ -245,7 +248,7 @@ public class DossierQuery {
         if (kind != Kind.ATTACHMENT && kind != Kind.BILL) throw notFound();
         AppUser me = me(auth);
         if (rows(auth, me, kind, List.of(id)).stream().noneMatch(Row::seen)) throw notFound();
-        return proofs.of(me, kind == Kind.BILL ? PaperProofs.Side.CLIENT : PaperProofs.Side.SUB, id);
+        return kind == Kind.BILL ? proofs.of(me, PaperProofs.Side.CLIENT, id) : attachments.sheet(me, id);
     }
 
     /** DO4: a paper is sent only when it belongs to a step this person sees. */

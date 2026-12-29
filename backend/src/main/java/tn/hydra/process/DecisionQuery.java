@@ -43,11 +43,11 @@ public class DecisionQuery {
     /**
      * act: APPROVE a visa, SEND a request that is prepared, or EXECUTE a payment already approved. looks: what to check first (codes of
      * {@link PaymentLooks}, and OWN, VISAS, LIMIT). canApprove: false when the step wants a paper that is not there. bulk: may be approved with others.
-     * note: why it reached this person (T163). insteadOf: the gérant sees every step; this one belongs to somebody else (their name, else the code of the role). Null: mine.
+     * note: why it reached this person (T163). work: the metres that a payment to a subcontractor pays (T366). insteadOf: the gérant sees every step; this one belongs to somebody else (their name, else the code of the role). Null: mine.
      */
     public record Decision(UUID stepInstanceId, UUID instanceId, String subjectType, UUID subjectId, String who, BigDecimal amount, String what,
                            String invoice, String source, String projectName, String askedBy, Instant since, boolean late, String stepName, String act,
-                           Paper paper, boolean hasPaper, List<String> looks, boolean canApprove, boolean bulk, String insteadOf, String note) {}
+                           Paper paper, boolean hasPaper, List<String> looks, boolean canApprove, boolean bulk, String insteadOf, String note, String work) {}
 
     /** Mine first, then the steps of others; others: how many of the total are not mine. */
     public record DecisionPage(List<Decision> items, long total, long late, long others, int page, int size) {}
@@ -143,7 +143,7 @@ public class DecisionQuery {
                 look == null ? null : look.source(), r.projectName(), r.askedBy(), r.since(), r.late(), r.stepName(), act,
                 proof == null ? null : papers.get(proof), proof != null, List.copyOf(check), can,
                 // DL4: only a payment, only a visa, nothing to check. An order has its lines to read first.
-                payment && look != null && "APPROVE".equals(act) && can && check.isEmpty() && r.insteadOf() == null, r.insteadOf(), r.note());
+                payment && look != null && "APPROVE".equals(act) && can && check.isEmpty() && r.insteadOf() == null, r.insteadOf(), r.note(), look == null ? null : look.work());
     }
 
     /** The last version of each paper, only those this person may download. One question per folder, not per paper. */

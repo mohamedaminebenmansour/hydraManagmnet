@@ -8,6 +8,7 @@ import { PERM } from '@app/core/permissions';
 import { VoiceSoundComponent } from '@app/features/voice/voice-sound.component';
 import { DossierKind, dossierKind } from '@app/shared/chain/dossier-link.component';
 import { dateText } from '@app/shared/forms/date-text';
+import { AttachmentPrintComponent } from '@app/shared/proof/attachment-print.component';
 import { ProofSheetComponent } from '@app/shared/proof/proof-sheet.component';
 import { ProofPaper } from '@app/shared/proof/proof.api';
 import { ButtonComponent } from '@app/shared/ui/button.component';
@@ -30,7 +31,7 @@ const PAGES: Record<DossierKind, { path: string; param?: string; perms: string[]
 /** T159 « Le dossier »: the whole story of one payment, invoice, order, delivery, contract or site paper: who, when, which paper, how long. It only reads. */
 @Component({
   selector: 'app-dossier',
-  imports: [LoadingComponent, ButtonComponent, ErrorComponent, IconComponent, PageComponent, ProofSheetComponent, RouterLink, StatusComponent, VoiceSoundComponent],
+  imports: [AttachmentPrintComponent, LoadingComponent, ButtonComponent, ErrorComponent, IconComponent, PageComponent, ProofSheetComponent, RouterLink, StatusComponent, VoiceSoundComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page [title]="page() ? 'Le dossier : ' + page()!.title : 'Le dossier'" [sub]="sub()">
@@ -53,6 +54,7 @@ const PAGES: Record<DossierKind, { path: string; param?: string; perms: string[]
               </div>
               @for (x of s.sounds; track x) { <app-voice-sound [message]="s.id" [part]="x" [label]="'Voix de ' + (s.party ?? 'la personne')" /> }
               <ul>@for (a of s.acts; track $index) { <li><span>{{ hour(a.at) }}</span> <strong>{{ a.what }}</strong>{{ a.who ? ' : ' + a.who : '' }}@if (a.note) { <em>{{ a.note }}</em> }</li> }</ul>
+              @if (paper(s) === 'ATTACHMENT') { <app-attachment-print [attachment]="s.id" /> }
               @if (paper(s); as k) { <app-proof-sheet [kind]="k" [paper]="s.id" /> }
             </li>
           }

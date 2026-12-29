@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { HeldByComponent } from './held-by.component';
+import { PaidWorkComponent } from './paid-work.component';
 import { ProofSheetComponent } from './proof-sheet.component';
 import { HeldBy, Proof, ProofSheet, proofText } from './proof.api';
 
@@ -44,6 +45,26 @@ describe('Preuves du chantier', () => {
     const el = sheet({ lines: [{ label: 'Pose', unit: 'ml', quantity: 10, proved: 100, without: null, proofs: [proof({})] }] }).nativeElement as HTMLElement;
     expect(el.textContent).toContain('Le chantier a accepté plus que ce papier');
     expect(el.textContent).toContain('Personne A, accepté par Personne B');
+  });
+
+  it('a draft shows what it would hold (T366)', () => {
+    const el = sheet({ state: 'NOT_YET', lines: [{ label: 'Pose', unit: 'ml', quantity: 150, proved: 140, without: 10, proofs: [proof({ place: 'T1 : de P1 à P2', photos: ['/api/f/1'] })] }] }).nativeElement as HTMLElement;
+    expect(el.textContent).toContain("voici ce que ce papier prouverait aujourd'hui.");
+    expect(el.textContent).toContain('T1 : de P1 à P2');
+  });
+
+  it('the payment says the metres it pays, the photos on one press (T366)', () => {
+    const f = TestBed.createComponent(PaidWorkComponent), el = f.nativeElement as HTMLElement;
+    f.componentRef.setInput('movementId', 'm1');
+    f.detectChanges();
+    http.expectOne('/api/cash/movements/m1/work').flush([{ id: 'a2', number: 2, end: '2026-12-20', contractId: 'c1', reference: 'CT-1', lines: [{ designation: 'Pose', unit: 'ml', quantity: 140, after: 200 }] }]);
+    f.detectChanges();
+    expect(el.textContent).toContain('Le travail payé : attachement n°2');
+    expect(el.textContent).toContain('140 ml');
+    el.querySelector<HTMLButtonElement>('button')!.click();
+    f.detectChanges();
+    http.expectOne('/api/dossiers/ATTACHMENT/a2/proofs');
+    expect(el.querySelector('a')!.getAttribute('href')).toBe('/api/subcontracts/attachments/a2/paper.pdf');
   });
 
   it('five entries first, the others on one press', () => {

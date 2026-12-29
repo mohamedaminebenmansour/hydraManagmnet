@@ -82,6 +82,17 @@ public abstract class ServerTest {
         return r.headers().allValues("set-cookie").stream().filter(c -> !c.startsWith("XSRF-TOKEN=")).map(c -> c.substring(0, c.indexOf(';'))).findFirst().orElseThrow();
     }
 
+    /** A file as it is served: a PDF read as text would be broken. */
+    protected byte[] bytes(String session, String path) {
+        try {
+            HttpResponse<byte[]> r = HttpClient.newHttpClient().send(HttpRequest.newBuilder(uri(path)).header("Cookie", session).GET().build(), HttpResponse.BodyHandlers.ofByteArray());
+            assertThat(r.statusCode()).isEqualTo(200);
+            return r.body();
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     protected HttpResponse<String> get(String session, String path) {
         return send(HttpRequest.newBuilder(uri(path)).header("Cookie", session).GET());
     }

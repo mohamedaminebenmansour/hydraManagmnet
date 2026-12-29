@@ -8,7 +8,7 @@ it is under each attachement and each décompte, in « Le dossier », and on the
 ## Rules
 | Rule | |
 |---|---|
-| **PV1** The list is fixed when the paper is validated | HYDRA never calculates the quantity: a person types it, the list proves it. A draft shows what it would hold |
+| **PV1** The list is fixed when the paper is validated | HYDRA never calculates the quantity: a person types it, the list proves it. A draft shows what it would hold, with places and photos (T366, `docs/modules/subcontract/attachement-papier.md`) |
 | **PV2** One metre, one paper | An accepted entry is in one attachement of a subcontractor and in one décompte of the client. The database refuses a second one (`uq_paper_proof_sub`, `uq_paper_proof_client`) |
 | **PV3** A décompte taken back into draft frees its entries | The rows stay, with `released_at` |
 | **PV4** A late correction is said, never silent | The signed paper does not change. The next one takes back the old quantity, adds the new one, and says it: « corrigée : 90 au lieu de 120 ml », or « annulée : ses 120 ml ne comptent plus » (T292). Before « Accepter », the page of the correction names the paper that will not change |
