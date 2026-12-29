@@ -27,6 +27,7 @@ import tn.hydra.cash.source.PaymentSources;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 import tn.hydra.guard.Control;
+import tn.hydra.cash.count.NewBox;
 import tn.hydra.guard.ControlGate;
 import tn.hydra.withholding.PaymentWithholding;
 import tn.hydra.withholding.PaymentWithholding.Proposal;
@@ -55,19 +56,19 @@ public class OperationPreview {
 
     public record Ask(String kind, BigDecimal amount, UUID fromPotId, UUID toPotId, UUID projectId, UUID partyId, UUID factureId,
                       String nature, String paymentMode, UUID replaces, LocalDate date, UUID forPartyId, String deliveryRefs, String moneyKind,
-                      boolean order, boolean paper, boolean explained, PaymentWithholding.Choice withholding, String paymentRef) {
+                      boolean order, boolean paper, boolean explained, PaymentWithholding.Choice withholding, String paymentRef, String voucherNo) {
 
         /** The same request for the money that really leaves. */
         Ask withAmount(BigDecimal net) {
-            return new Ask(kind, net, fromPotId, toPotId, projectId, partyId, factureId, nature, paymentMode, replaces, date, forPartyId, deliveryRefs, moneyKind, order, paper, explained, withholding, paymentRef);
+            return new Ask(kind, net, fromPotId, toPotId, projectId, partyId, factureId, nature, paymentMode, replaces, date, forPartyId, deliveryRefs, moneyKind, order, paper, explained, withholding, paymentRef, voucherNo);
         }
     }
 
     /** level: INFO, WARN or BLOCK (it will be refused). icon: a meaning of the screen's icon list. */
     public record Line(String level, String icon, String text) {}
 
-    /** canSend: no BLOCK. canPost: this person may also validate a receipt or a transfer of this amount alone. noSource: a payment no document explains (T57). withholding: the tax taken off this payment (T101), null when it does not concern it; rules: those it may choose. points: the checks of the company that want a reason (D249); those that warn or block are lines. */
-    public record Preview(List<Line> lines, boolean canSend, boolean canPost, boolean noSource, PaymentWithholding.Proposal withholding, List<PurchaseTaxes.InForce> rules, List<ControlGate.Point> points) {}
+    /** canSend: no BLOCK. canPost: this person may also validate a receipt or a transfer of this amount alone. noSource: a payment no document explains (T57). withholding: the tax taken off this payment (T101), null when it does not concern it; rules: those it may choose. points: the checks of the company that want a reason (D249); those that warn or block are lines. missing: the box that has not enough, so the form can ask « Une entrée manque ? » (T325). */
+    public record Preview(List<Line> lines, boolean canSend, boolean canPost, boolean noSource, PaymentWithholding.Proposal withholding, List<PurchaseTaxes.InForce> rules, List<ControlGate.Point> points, NewBox.Short missing) {}
 
     private final HeldMoney held;
     private final JdbcTemplate jdbc;
@@ -90,11 +91,13 @@ public class OperationPreview {
     private final RequestStart starts;
     private final WorkProof proof;
     private final PartnerTransfers partners;
+    private final NewBox boxes;
 
     public OperationPreview(HeldMoney held, JdbcTemplate jdbc, AppUserRepository users, CashService cash, BalanceVisibility visibility,
                             CashCountRules counts, LedgerRules ledger, PartyRibRules ribs, ApprovalRuleService rules, PayChecks checks,
                             DeliveryRefs deliveries, OpenAdvance advances, CurrentAccounts currents, PaymentSources sources, SubcontractorDue subcontractors, PaymentWithholding withholdings,
-                            PayTotal totals, RequestStart starts, WorkProof proof, ClientDue clients, PartnerTransfers partners) {
+                            PayTotal totals, RequestStart starts, WorkProof proof, ClientDue clients, PartnerTransfers partners, NewBox boxes) {
+        this.boxes = boxes;
         this.partners = partners;
         this.clients = clients;
         this.proof = proof;
@@ -150,6 +153,7 @@ public class OperationPreview {
                     if (p.mode() == Control.Mode.REASON || p.instead() != null) asked.add(p);        // T338: its button is beside it
                     else out.add(new Line(p.mode().name(), p.code() == Control.PAY_CASH ? "money" : "late", p.text()));
                 }
+                clients.givingBack(me, a).ifPresent(out::add);
                 subcontractors.before(me, ask).ifPresent(out::add);      // his account counts the whole (RS7)
             }
             deliveries.check(me, a.partyId(), a.factureId(), DeliveryRefs.read(a.deliveryRefs()), a.replaces())
@@ -173,7 +177,10 @@ public class OperationPreview {
                         .ifPresent(name -> out.add(new Line("INFO", "work", "Pour " + name + " : une fois payé, il attendra sur son compte, à déduire ou offrir.")));
             }
         } else if (amount) {
-            if ("IN".equals(kind)) clients.before(me, a).ifPresent(out::add);
+            if ("IN".equals(kind)) {
+                clients.before(me, a).ifPresent(out::add);
+                subcontractors.givingBack(me, a).ifPresent(out::add);
+            }
             BigDecimal limit = ledger.selfPostLimit(me.getOrgId());
             String partner = "TRANSFER".equals(kind) ? partners.refusal(me, a.toPotId(), a.amount()) : null;
             if (partner != null) {
@@ -190,9 +197,14 @@ public class OperationPreview {
             out.addAll(arrival(me, a));
             if (amount) asked.addAll(checks.toBox(me, a));
         }
-        if (!"IN".equals(kind)) after(auth, me, a.fromPotId(), amount ? a.amount().negate() : null).ifPresent(out::add);
+        NewBox.Short missing = null;
+        if (!"IN".equals(kind)) {
+            Optional<Line> left = after(auth, me, a.fromPotId(), amount ? a.amount().negate() : null);
+            left.ifPresent(out::add);
+            if (left.filter(l -> "BLOCK".equals(l.level())).isPresent() && reads(me, a.fromPotId())) missing = boxes.of(auth, me, a.fromPotId()).orElse(null);
+        }
         if (!"OUT".equals(kind)) after(auth, me, a.toPotId(), amount ? a.amount() : null).ifPresent(out::add);
-        return new Preview(out, out.stream().noneMatch(l -> "BLOCK".equals(l.level())), mayPost, noSource, tax, !"OUT".equals(a.kind()) || "ADVANCE".equals(a.moneyKind()) || a.partyId() == null && a.factureId() == null ? List.of() : withholdings.rules(me.getOrgId(), a.date()), asked);
+        return new Preview(out, out.stream().noneMatch(l -> "BLOCK".equals(l.level())), mayPost, noSource, tax, !"OUT".equals(a.kind()) || "ADVANCE".equals(a.moneyKind()) || a.partyId() == null && a.factureId() == null ? List.of() : withholdings.rules(me.getOrgId(), a.date()), asked, missing);
     }
 
     /** A year typed wrong goes unseen: it is said here; a payment beyond six months is refused (T297). Two months ahead leaves room for post-dated cheques. */

@@ -19,7 +19,7 @@ receptions already made. **The old page was always empty**: it read the answer o
 
 ## 4. The form « Nouvelle réception » (T127, D254)
 - **RC5** — Only the orders with something still to come are offered (`GET /api/receptions/orders?projectId=`). One chantier, one order, one place: already chosen.
-- **RC6** — The quantity proposed is **what is left**, never the whole order again (`GET /api/receptions/left?orderId=`, both `STOCK_MOVE`, no price). More than what is left is said before it is sent; the server refuses it too.
+- **RC6** — The quantity proposed is **what is left**, never the whole order again (`GET /api/receptions/left?orderId=`, both `STOCK_MOVE`, no price). More than what is left is asked once before it is sent (T316, [`livre-en-trop.md`](livre-en-trop.md)); without that word the server refuses it.
 - **RC7** — « Recevoir » creates and posts in one press and one transaction (`POST /api/receptions`, multipart `delivery` + `paper`). « Garder en brouillon » is for who must count again. The form has its own id: sent twice after a cut, it is one delivery.
 - **RC8** — No order: the form sends to « Photo d'une livraison », the office does the reception. The storekeeper (`STOCK_ADMIN`) opens this form from « Accueil », also without the right to read the orders.
 
@@ -34,4 +34,4 @@ receptions already made. **The old page was always empty**: it read the answer o
 Tests: `ReceptionListTest`, `TrueDeliveryTest`, `bl-form.spec.ts`, `bl-detail.spec.ts`.
 
 ## 5. Not in this step
-The page of one reception has the look of the site pages (T131): it says when it cannot be loaded, and asks before a draft is given up. More than ordered is still refused: the office changes the order first. The signature drawn on the phone waits: the photo of the signed paper replaces it.
+The page of one reception has the look of the site pages (T131): it says when it cannot be loaded, and asks before a draft is given up. More than ordered: written once counted, then the buyer decides ([`livre-en-trop.md`](livre-en-trop.md)). The signature drawn on the phone waits: the photo of the signed paper replaces it.

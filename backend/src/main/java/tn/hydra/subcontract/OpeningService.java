@@ -90,8 +90,8 @@ public class OpeningService {
 
         // SD3 and SD4: what HYDRA already has up to the day goes inside the position; the rest stays on top.
         List<Payment> all = query.known(me, h);
-        List<Payment> known = r.asOf() == null ? List.of() : all.stream().filter(p -> "PAID".equals(p.state()) && !p.date().isAfter(r.asOf())).toList();
-        BigDecimal knownSum = sum(known), posted = sum(all.stream().filter(p -> "PAID".equals(p.state())).toList());
+        List<Payment> known = r.asOf() == null ? List.of() : all.stream().filter(p -> AccountQuery.moved(p) && !p.date().isAfter(r.asOf())).toList();
+        BigDecimal knownSum = sum(known), posted = sum(all.stream().filter(AccountQuery::moved).toList());
         BigDecimal circuit = sum(all.stream().filter(p -> "IN_PROGRESS".equals(p.state())).toList());
         if (paid.compareTo(knownSum) < 0) {
             errors.add("HYDRA connaît déjà " + (known.size() == 1 ? "1 paiement" : known.size() + " paiements") + " jusqu'au " + SubcontractWords.day(r.asOf()) + " : "

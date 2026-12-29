@@ -33,5 +33,5 @@ export class WaitingPaymentsComponent {
   private readonly drafts = toSignal(inject(CashService).listMovements({ status: 'DRAFT' }));
   protected readonly waiting = computed(() => this.drafts()?.filter(m => !!m.processInstanceId));
   /** « 12/01/2026 · Bon 14 · 1 200,000 »: when, the paper number if there is one, how much. */
-  protected readonly line = (m: CashMovement) => [formatDate(m.movementDate), m.voucherNo && `Bon ${m.voucherNo}`, formatAmount(m.amount)].filter(Boolean).join(' · ');
+  protected readonly line = (m: CashMovement) => [formatDate(m.movementDate), m.voucherNo && `Bon papier ${m.voucherNo}`, formatAmount(m.amount)].filter(Boolean).join(' · ');
 }

@@ -47,6 +47,7 @@ const ATT_LOOK: Record<string, StatusLook> = {
   PAID: { label: 'Payé', icon: 'pi-check-circle', color: 'var(--hy-ok)', soft: 'var(--hy-ok-soft)' },
   IN_PROGRESS: { label: 'En attente de visa', icon: 'pi-clock', color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)' },
   OPENING: { label: 'Avant HYDRA', icon: 'pi-history', color: 'var(--hy-info)', soft: 'var(--hy-info-soft)' },
+  GIVEN_BACK: { label: 'Rendu', icon: 'pi-undo', color: 'var(--hy-info)', soft: 'var(--hy-info-soft)' },
   COVERED: { label: 'Déjà compris', icon: 'pi-check', color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)' },
 };
 
@@ -120,6 +121,7 @@ export class ContractComponent {
   protected readonly rows = computed<AccountRow[]>(() => {
     const d = this.data()!, a = d.account, c = d.contract, ht = c.priceBasis === 'HT';
     const out: AccountRow[] = [{ label: 'Travaux validés' + (ht ? ' HT' : ''), amount: a.works, tab: 'travaux', note: this.worksNote(d) }];
+    const back = d.payments.filter(p => p.state === 'GIVEN_BACK').reduce((n, p) => n - p.amount, 0);
     const before = (v: number | undefined) => (v ? `dont ${this.money(v)} avant HYDRA` : undefined);
     if (ht) out.push({ label: `TVA ${this.vatText(d)}`, amount: a.vat }, { label: 'Travaux TTC', amount: a.worksTtc, strong: true });
     out.push(
@@ -129,7 +131,8 @@ export class ContractComponent {
       { label: 'Payé à sa place', amount: a.paidForHim, minus: true, tab: 'deductions', note: before(d.opening?.paidFor) },
       ...(a.late ? [{ label: 'Retard', amount: a.late, minus: true, tab: 'deductions' as const }] : []),
       { label: 'Dû au sous-traitant', amount: a.due, strong: true },
-      { label: 'Déjà payé', amount: a.paid, minus: true, tab: 'paiements', note: a.advanceGiven ? `dont ${this.money(a.advanceGiven)} d'avance` : before(d.opening?.paid) },
+      { label: 'Déjà payé', amount: a.paid, minus: true, tab: 'paiements', note: [a.advanceGiven ? `dont ${this.money(a.advanceGiven)} d'avance` : before(d.opening?.paid),
+        back ? `${this.money(back)} rendus par lui, déjà enlevés` : ''].filter(Boolean).join(' ; ') || undefined },
     );
     if (a.inCircuit) out.push({ label: 'Bons en circuit (en attente de visa)', amount: a.inCircuit, minus: true, tab: 'paiements' });
     if (a.advanceOpen) out.push({ label: 'Avance encore ouverte', amount: a.advanceOpen, plus: true, note: 'ses prochaines situations la rembourseront' });

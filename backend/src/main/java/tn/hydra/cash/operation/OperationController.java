@@ -79,10 +79,11 @@ public class OperationController {
             @RequestParam(required = false) String moneyKind, @RequestParam(required = false) UUID bcId,
             @RequestParam(defaultValue = "false") boolean paper, @RequestParam(defaultValue = "false") boolean explained,
             @RequestParam(required = false) UUID withholdingRule, @RequestParam(defaultValue = "false") boolean withholdingNone,
-            @RequestParam(required = false) BigDecimal withholdingAmount, @RequestParam(required = false) String paymentRef, Authentication auth) {
+            @RequestParam(required = false) BigDecimal withholdingAmount, @RequestParam(required = false) String paymentRef,
+            @RequestParam(required = false) String voucherNo, Authentication auth) {
         return preview.check(auth, new OperationPreview.Ask(kind, amount, fromPotId, toPotId, projectId, partyId, factureId,
                 nature, paymentMode, replaces, date == null ? LocalDate.now() : date, forPartyId, deliveryRefs, moneyKind,
-                bcId != null, paper, explained, new PaymentWithholding.Choice(withholdingRule, withholdingNone, withholdingAmount, null), paymentRef));
+                bcId != null, paper, explained, new PaymentWithholding.Choice(withholdingRule, withholdingNone, withholdingAmount, null), paymentRef, voucherNo));
     }
 
     @PostMapping

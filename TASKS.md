@@ -7,7 +7,7 @@ Update this file **in the same branch** as the work. Newest handoff note first.
 **Current phase (27/12/2026): repair, then one real month.** Five reviews on one day say the same: stop adding.
 **The order of work is `docs/product/ROAD-11.md`** (owner, 28/12/2026): thirty steps in order, the test by three people after step 22. ROAD-9 and ROAD-10 keep the detail of their tasks, no longer their order; ROAD.md to ROAD-7.md are history.
 **Next**: the first `todo` of ROAD-11, parts A, B, C without waiting. Then the test, the real data protected (O6, O9 to O12) and one real month beside the Excel (T12, T232). No new module before.
-Next free on 28/12/2026: task **T358**, decision **D357**, migration **V203**.
+Next free on 28/12/2026: task **T358**, decision **D361**, migration **V207**.
 
 ## Road (what we build, and when; the detail is in each task)
 
@@ -234,9 +234,9 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T290 | **One truck enters once.** Reception, order cap and stock exits wait for their turn (`docs/product/ROAD-9.md`) | claude account2 | done | `fix/documents-of-the-chantier` |  |
 | T291 | **A payment stays a payment.** a. done; b. done: one single door to pay, the site ticket keeps the withholding (`docs/product/ROAD-10.md`, step 7) | claude | done | `fix/road-10-b` |  |
 | T292 | « Annuler cette quantité » on an accepted site entry (`docs/product/ROAD-9.md`) | — | todo | — |  |
-| T293 | A payment keeps photos and PDF, never a voice; a cancelled receipt frees its entry (`docs/product/ROAD-9.md`) | — | todo | — | T290 |
+| T293 | A payment keeps photos and PDF, never a voice; a cancelled receipt frees its entry (`docs/product/ROAD-9.md`) | claude account2 | done | `fix/road-11-a` | T290 |
 | T294 | Received order not cancelled; a reception takes only the lines of its order; supplier of the invoice = supplier of the order (`docs/product/ROAD-9.md`) | claude account2 | done | `fix/documents-of-the-chantier` |  |
-| T295 | Money given back is counted, client and subcontractor (`docs/product/ROAD-9.md`) | — | todo | — | T291 |
+| T295 | Money given back is counted, client and subcontractor (`docs/product/ROAD-9.md`) | claude account2 | done | `fix/road-11-a` | T291 |
 | T296 | Repayment of the advance on the cumulated work (`docs/product/ROAD-9.md`) | — | todo | — | accountant |
 | T297 | Unit of the article; no payment dated years ahead (`docs/product/ROAD-9.md`) | claude | done | `fix/road-10-b` | T290 |
 | T298 | Dead code of the second opinion (`docs/product/ROAD-9.md`) | — | todo | — | T12 |
@@ -257,7 +257,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T313 | Wrong words: cost message, code on « Saisies de terrain » (`docs/product/ROAD-9.md`) | claude (session « Screens ») | done | `fix/screens-quantities-words` |  |
 | T314 | Second decision seen; décompte to issue or hand in on the home page (`docs/product/ROAD-9.md`) | — | todo | — |  |
 | T315 | One named checker for site work; one count everywhere (`docs/product/ROAD-9.md`) | — | todo | — | T292 |
-| T316 | Delivery above the order: recorded, the buyer decides (`docs/product/ROAD-9.md`) | — | todo | — | T290 |
+| T316 | Delivery above the order: recorded, the buyer decides (`docs/product/ROAD-9.md`) | claude account2 | done | `fix/road-11-a` | T290 |
 | T317 | A phone form asks before it loses text (`docs/product/ROAD-9.md`) | — | todo | — | T312 |
 | T318 | One question before closing a month or confirming an order (`docs/product/ROAD-9.md`) | — | todo | — |  |
 | T319 | Page of a cash box: one balance, one list (`docs/product/ROAD-9.md`) | — | todo | — |  |
@@ -265,8 +265,8 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T321 | Words: English text, numbers, amounts in messages (`docs/product/ROAD-9.md`) | — | todo | — |  |
 | T322 | Fewer choices per job (`docs/product/ROAD-9.md`) | — | todo | — | T231 |
 | T323 | **Import of a real price list reads its quantities** (`docs/product/ROAD-9.md`) | claude | done | `fix/road-10-a` | T305 |
-| T324 | Same bon number on two sites: warn (`docs/product/ROAD-9.md`) | — | todo | — |  |
-| T325 | Box below zero: « Une entrée manque ? » (`docs/product/ROAD-9.md`) | — | todo | — |  |
+| T324 | Same bon number on two sites: warn (`docs/product/ROAD-9.md`) | claude account2 | done | `fix/road-11-a` |  |
+| T325 | Box below zero: « Une entrée manque ? » (`docs/product/ROAD-9.md`) | claude account2 | done | `fix/road-11-a` |  |
 | T326 | Base of the taxes kept by the client (`docs/product/ROAD-9.md`) | — | todo | — | accountant |
 | T327 | Account with a main contractor (`docs/product/ROAD-9.md`) | — | todo | — | owner |
 | T328 | Invoice to the client (`docs/product/ROAD-9.md`) | — | todo | — | accountant |
@@ -282,7 +282,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T338 | **Dinars or millimes?** A question beside the amount, never a change (work of `chore/two-companies`, where it was wrongly called T208) (`docs/product/ROAD-10.md`, step 6) | claude | done | `fix/road-10-b` |  |
 | T339 | **Two notices**: « C'est à vous », « Votre demande a une réponse » (`docs/product/ROAD-10.md`, step 10) | claude | done | `fix/road-10-b` |  |
 | T340 | Robot that types in the forms (`docs/product/ROAD-10.md`, step 11) | — | todo | — |  |
-| T341 | Stock place for a new chantier, « Créer cet article » inside an order (`docs/product/ROAD-10.md`, step 12) | — | todo | — |  |
+| T341 | Stock place for a new chantier, « Créer cet article » inside an order (`docs/product/ROAD-10.md`, step 12) | claude account2 | done | `fix/road-11-a` |  |
 | T342 | What blocked the three people of T231 (`docs/product/ROAD-10.md`, step 14) | — | todo | — | T231 |
 | T343 | « Voir » opens the order (`docs/product/ROAD-10.md`, step 15) | — | todo | — |  |
 | T344 | One list of problem kinds, with « Fuite » (`docs/product/ROAD-10.md`, step 16) | — | todo | — |  |
@@ -292,7 +292,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T348 | **A payment and an order follow their real amount, chantier and box** (D354, V200, `docs/modules/purchase/README.md` §3, `docs/modules/tresorerie.md`, `docs/modules/cash/compte-courant.md` CC7) | claude account2 | done (PR #334) | `fix/payment-order-approval-rules` | T347 |
 | T349 | **One date of acceptance, works billed after it, reserves asked in time, age of a sample** (D355, V202, `docs/modules/market/fin-de-chantier.md` FC8, `delai-et-arrets.md` RO1, `essais-chantier.md` EC9) | claude account2 | done (PR #335) | `fix/market-dates-and-proofs` | T348 |  |
 | T350 | Small repairs of approvals and of the cash box; the list is asked of the owner (`docs/product/ROAD-11.md`, step 1) | — | todo | — |  |
-| T351 | The invented month played again with the new rules (`docs/product/ROAD-11.md`, step 8) | — | todo | — | T350, T295, T316 |
+| T351 | The invented month played again with the new rules (`docs/product/ROAD-11.md`, step 8) | claude account2 | done | `fix/road-11-a` | T350, T295, T316 |
 | T352 | « Sur le chantier » on the page of a contract: his people and his machines (`docs/product/ROAD-11.md`, step 9) | — | todo | — |  |
 | T353 | « Ce soir » and « Hier »: ours and his apart, « prévu, personne vu » (`docs/product/ROAD-11.md`, step 10) | — | todo | — | T352 |
 | T354 | Phone: add the people of a subcontractor who was not there yesterday (`docs/product/ROAD-11.md`, step 11) | — | todo | — |  |
@@ -497,6 +497,7 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 
 ## Handoff notes
 
+**28/12/2026, ROAD-11 part A (`fix/road-11-a`, claude account2).** One commit for each step; the status is in `docs/product/ROAD-11.md`. Step 1 (T350) waits for the private list, on the computer of the owner. Next: the first `todo` of part A, then part B from this branch.
 **28/12/2026, ROAD-11 (`docs/road-11`, claude account2).** Documents only: thirty steps in order, what is missing for the people and machines of a subcontractor (read in the code), what the data could give later (not to build). Next: part A by one session, then B, then C.
 **28/12/2026, T349 (`fix/market-dates-and-proofs`).** Done: four repairs found by reading a finished file: one réception provisoire (V202 keeps the date of « Fin de chantier » when the two were different), a reason for works billed after it, « Ordre de service à lire » on the home page, the age of a sample. Played in the application on a base of V195. Choices the owner may change: a reason and not a block; five days before the last day the order comes first. Left: the phone application does not send the day of the laboratory.
 **28/12/2026, T348 (`fix/payment-order-approval-rules`).** Done: the rules of D354 on the server, V200, one new limit in « Règles de la trésorerie » (5 000 TND to a partner's account in 30 days). Review: an invoice in another unit than the order was multiplied by the wrong quantity, repaired (V201). Left: nothing of this task. Choices the owner may change: the limit; an order without a price takes the longest circuit; the difference accepted on an invoice asks nobody.

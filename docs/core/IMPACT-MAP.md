@@ -53,6 +53,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `ctl_validation` | V55 | controle | — |  |
 | `data_takeout` | V180 | takeout | — |  |
 | `dated_paper` | V188 | letter | — |  |
+| `delivery_surplus` | V205 | purchase | — |  |
 | `doc_folder` | V8 | cash, config, document, project, stock | market, purchase, security, takeout, timeline | ⚠ |
 | `doc_folder_template` | V8 | — | config, document, project, security |  |
 | `doc_number_series` | V65 | letter | — |  |

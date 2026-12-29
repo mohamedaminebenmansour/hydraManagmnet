@@ -316,6 +316,16 @@ describe('Sous-traitants: starting position (T55)', () => {
     expect(el.textContent).toContain('Déjà compris');
   });
 
+  it('money he gives back is below zero, said on the account and in its row (T295)', () => {
+    const pay = { number: null, date: '2026-12-01', label: 'Paiement' };
+    const { f, el } = page(detail({ payments: [{ ...pay, id: '1', amount: 5000, state: 'PAID' }, { ...pay, id: '2', amount: -1200, state: 'GIVEN_BACK' }] }));
+    expect(flat(el.textContent!)).toContain('1 200,000 TND rendus par lui, déjà enlevés');
+    f.componentInstance['tab'].set('paiements');
+    f.detectChanges();
+    expect(el.textContent).toContain('Rendu');
+    expect(flat(el.querySelector('hydra-grid tfoot')!.textContent!)).toContain('3 800,000');
+  });
+
   it('after another attachement: only the amounts, and a reason is asked (SD6)', async () => {
     const { f, http } = page(detail({ opening: { ...opening, editable: false } }));
     press('Corriger');

@@ -107,6 +107,7 @@
 /api/quality/tests/{id} = quality_test
 /api/quotes/{id} = supplier_quote
 /api/quotes/{id}/lines/{lineId} = supplier_quote_line
+/api/receptions/lines/{line} = bon_livraison_line
 /api/receptions/{id} = bon_livraison
 /api/reminders/{id} = let_letter
 /api/roles/{id} = role

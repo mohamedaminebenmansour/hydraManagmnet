@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, OnInit, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { Subject, catchError, debounceTime, of, switchMap, tap } from 'rxjs';
@@ -8,6 +8,7 @@ import { CashService } from '@app/core/services/cash.service';
 import { ControlPointsComponent, mayGoOn } from '@app/shared/control-points.component';
 import { ChoiceComponent, ChoiceOption } from '@app/shared/forms/choice.component';
 import { FieldComponent } from '@app/shared/forms/field.component';
+import { CountDialogComponent } from '../count/count-dialog.component';
 import { SourceReasonComponent } from '../source/reason-field.component';
 import { FileInputComponent } from '@app/shared/forms/file-input.component';
 import { MoneyInputComponent } from '@app/shared/forms/money-input.component';
@@ -18,9 +19,11 @@ import { ErrorComponent } from '@app/shared/ui/error.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { moneyText } from '@app/shared/ui/money.component';
 import { NextComponent } from '@app/shared/ui/next.component';
+import { PanelComponent } from '@app/shared/ui/panel.component';
 import { PeekComponent } from '@app/shared/ui/peek.component';
 import { OpenInvoice, OperationApi, OperationKind, OperationResult } from './operation.api';
 import { OperationOptionsComponent } from './operation-options.component';
+import { OperationWentComponent } from './operation-went.component';
 import { OperationWithholdingComponent } from './operation-withholding.component';
 import { OperationStart, OperationState } from './operation.state';
 
@@ -35,8 +38,8 @@ const TYPES: Record<string, string> = { SUPPLIER: 'Fournisseur', SUB: 'Sous-trai
  */
 @Component({
   selector: 'app-operation-form',
-  imports: [BarComponent, DatePipe, ButtonComponent, ChoiceComponent, ControlPointsComponent, ErrorComponent, FieldComponent, FileInputComponent, IconComponent, MoneyInputComponent, NextComponent,
-    OperationOptionsComponent, OperationWithholdingComponent, PeekComponent, PickComponent, SourceReasonComponent],
+  imports: [BarComponent, DatePipe, ButtonComponent, ChoiceComponent, ControlPointsComponent, CountDialogComponent, ErrorComponent, FieldComponent, FileInputComponent, IconComponent, MoneyInputComponent, NextComponent,
+    OperationOptionsComponent, OperationWentComponent, OperationWithholdingComponent, PanelComponent, PeekComponent, PickComponent, SourceReasonComponent],
   providers: [OperationState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './operation-form.component.html',
@@ -71,6 +74,13 @@ export class OperationFormComponent implements OnInit {
   private readonly maySubmit = this.auth.can(PERM.CASH_SUBMIT);
   private readonly mayPost = this.auth.can(PERM.CASH_POST);
   protected readonly mayDraft = this.auth.can(PERM.CASH_DRAFT);
+
+  /** T325: the money that is missing is written beside, so what is typed here stays. */
+  protected readonly entry = signal<OperationStart | null>(null);
+  protected readonly entered = signal<OperationResult | null>(null);
+  protected readonly counting = signal(false);
+  protected readonly countPot = signal('');
+  protected readonly inner = viewChild(OperationFormComponent);
 
   protected readonly errors = computed(() => this.s.tried() ? this.s.problems() : {});
   /** ST16: the subcontractors of the chantier, not the one being paid. */
@@ -146,6 +156,13 @@ export class OperationFormComponent implements OnInit {
         this.showFirst('.refused');
       },
     });
+  }
+
+  protected writeEntry(): void { this.entered.set(null); this.entry.set({ kind: 'IN', toPotId: this.s.from() }); }
+
+  protected closeEntry(): void {
+    if (this.entered()) { this.cash.invalidatePots(); this.s.recheck(); }
+    this.entry.set(null);
   }
 
   /** The money is already written: a file that does not go through is said, and nothing is sent again. */

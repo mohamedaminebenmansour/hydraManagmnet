@@ -35,6 +35,7 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
           <span [class.late]="b.overdue">
             <i class="pi" [class]="b.overdue ? 'pi-exclamation-triangle' : 'pi-calculator'" aria-hidden="true"></i>
             @if (b.lastCountAt) { Dernier comptage : <strong>{{ date(b.lastCountAt) }}</strong> ({{ b.lastNumber }}) }
+            @else if (b.untouched) { &ngsp;<strong>Quel était l'argent au départ ?</strong> Comptez-le : HYDRA l'écrit comme solde de départ. }
             @else { Cette caisse n'a jamais été comptée }
             @if (b.overdue) { — à compter maintenant }
           </span>
@@ -57,7 +58,7 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
         }
         <div class="line">
           @if (b.canCount) {
-            <hydra-button label="Compter la caisse" icon="count" kind="main" (press)="countVisible.set(true)" />
+            <hydra-button [label]="b.untouched ? 'Compter pour le départ' : 'Compter la caisse'" icon="count" kind="main" (press)="countVisible.set(true)" />
           }
           @if (canDraft && (b.toRefill ?? 0) > 0) {
             <hydra-button label="Réapprovisionner" icon="more" [params]="{ type: 'TRANSFER', toPotId: b.potId, amount: b.toRefill, label: 'Réapprovisionnement de la caisse' }" link="/tresorerie/operations/new" />

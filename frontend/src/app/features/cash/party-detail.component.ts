@@ -151,7 +151,7 @@ import { avatarGradient, initials } from '@app/shared/hydra-design';
                         <span><i class="pi pi-building"></i> {{ potName(m.fromPotId) }}</span>
                       }
                       @if (m.voucherNo) {
-                        <span class="mv-bon"><i class="pi pi-ticket"></i> {{ m.voucherNo }}</span>
+                        <span class="mv-bon"><i class="pi pi-ticket"></i> Bon papier {{ m.voucherNo }}</span>
                       }
                       @if (m.paymentMode) {
                         <span class="mv-mode"><i class="pi" [class]="modeIcon(m.paymentMode)"></i> {{ modeLabel(m.paymentMode) }}</span>

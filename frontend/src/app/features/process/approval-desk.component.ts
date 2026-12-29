@@ -109,7 +109,7 @@ import {
 
         <section class="desk-meta">
           <span><i class="pi" [class]="modeIcon(d.paymentMode)" aria-hidden="true"></i>{{ modeLabel(d.paymentMode) }}</span>
-          @if (d.voucherNo) { <span><i class="pi pi-ticket" aria-hidden="true"></i>Carnet papier {{ d.voucherNo }}</span> }
+          @if (d.voucherNo) { <span><i class="pi pi-ticket" aria-hidden="true"></i>N° du bon papier : {{ d.voucherNo }}</span> }
           @if (d.nature) { <span><i class="pi pi-tag" aria-hidden="true"></i>{{ natureLabel(d.nature) }}</span> }
           <span><i class="pi pi-calendar" aria-hidden="true"></i>{{ formatDate(d.movementDate) }}</span>
           @if (d.fromPotName) { <span><i class="pi pi-building" aria-hidden="true"></i>{{ d.fromPotName }}</span> }

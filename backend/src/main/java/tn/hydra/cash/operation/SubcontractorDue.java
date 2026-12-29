@@ -9,6 +9,7 @@ import tn.hydra.subcontract.AccountQuery;
 import tn.hydra.user.AppUser;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -32,6 +33,24 @@ class SubcontractorDue {
         boolean advance = "ADVANCE".equals(a.moneyKind());
         UUID project = jdbc.queryForObject("select hydra_cash_project(?, ?, null)", UUID.class, a.projectId(), a.fromPotId());
         return accounts.beforePaying(me, a.partyId(), project, a.replaces()).map(account -> advance ? advance(account, a.amount()) : line(account, a.amount()));
+    }
+
+    /** T295 (AR5): he gives money back. What is due to him goes up by it, except when he gives back an advance that his work was to repay. */
+    Optional<Line> givingBack(AppUser me, Ask a) {
+        if (a.partyId() == null || a.moneyKind() != null && !List.of("REAL", "ADVANCE").contains(a.moneyKind())) return Optional.empty();
+        UUID project = jdbc.queryForObject("select hydra_cash_project(?, null, ?)", UUID.class, a.projectId(), a.toPotId());
+        return accounts.beforePaying(me, a.partyId(), project, a.replaces()).map(account -> back(account, a.amount(), "ADVANCE".equals(a.moneyKind())));
+    }
+
+    static Line back(Account.Lines account, BigDecimal amount, boolean advance) {
+        BigDecimal open = account.advanceOpen();
+        if (advance && open.signum() > 0) {
+            return new Line("INFO", "money", "Il rend son avance : encore ouverte " + tnd(open) + " TND, puis " + tnd(open.subtract(amount).max(BigDecimal.ZERO)) + " TND.");
+        }
+        BigDecimal after = account.left().add(amount);
+        String said = "Argent rendu par ce sous-traitant : " + (after.signum() < 0 ? "il aura encore reçu " + tnd(after.negate()) + " TND de trop." : "il lui restera dû " + tnd(after) + " TND.");
+        return open.signum() > 0 ? new Line("WARN", "money", said + " Il a aussi une avance ouverte de " + tnd(open) + " TND : si c'est elle qu'il rend, choisissez « Avance » dans « Type d'argent ».")
+                : new Line("INFO", "money", said);
     }
 
     static Line line(Account.Lines account, BigDecimal amount) {

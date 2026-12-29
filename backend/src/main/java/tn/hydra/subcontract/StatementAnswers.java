@@ -99,7 +99,7 @@ public class StatementAnswers {
         List<Payment> pays = query.payments(me, h);
         for (int i = 0; i < pays.size(); i++) {
             Payment p = pays.get(i);
-            if (p.id() != null && "PAID".equals(p.state())) out.add(new Choice("PAYMENT", p.id(), code('P', i), "Paiement " + (p.number() == null ? "" : p.number() + " ") + "du " + p.date().format(DAY), p.amount()));
+            if (p.id() != null && AccountQuery.moved(p)) out.add(new Choice("PAYMENT", p.id(), code('P', i), (p.amount().signum() < 0 ? "Argent rendu " : "Paiement ") + (p.number() == null ? "" : p.number() + " ") + "du " + p.date().format(DAY), p.amount()));
         }
         return out;
     }

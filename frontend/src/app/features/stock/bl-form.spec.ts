@@ -63,6 +63,30 @@ describe('« Nouvelle réception » (T127, T143)', () => {
     http.expectNone('/api/receptions');
   });
 
+  it('more than the order: asked once, then written with « bien compté »; a changed number asks again (T316)', async () => {
+    change(0, { paper: '55' });
+    c['save']('post');
+    expect(c['problem']()).toContain('15 ML de plus que la commande');
+    http.expectNone('/api/receptions');
+    change(0, { paper: '56' });
+    expect(c['asking']()).toBe('');
+    c['save']('post');
+    http.expectNone('/api/receptions');
+    c['counted']();
+    const d = await sent(http.expectOne('/api/receptions'));
+    expect([d.above, d.lines[0].onPaper]).toEqual([true, 56]);
+  });
+
+  it('a line already received can come again: it counts whole as above the order (T316)', async () => {
+    change(0, { paper: '' });
+    change(1, { more: true, paper: '1' });
+    c['save']('post');
+    expect(c['problem']()).toContain('« Vanne »');
+    c['counted']();
+    const d = await sent(http.expectOne('/api/receptions'));
+    expect(d.lines.map((l: any) => l.bcLineId)).toEqual(['l2']);
+  });
+
   it('counted, refused and shared: the parts go to their place; pressed twice, it is one delivery; an error keeps the same id', async () => {
     const go = spyOn(TestBed.inject(Router), 'navigate');
     c['share']('h:s1');

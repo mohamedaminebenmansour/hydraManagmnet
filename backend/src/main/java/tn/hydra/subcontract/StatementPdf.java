@@ -230,7 +230,7 @@ final class StatementPdf {
             t.addCell(text(StatementAnswers.code('P', rows.indexOf(p))));
             t.addCell(text(DAY.format(p.date())));
             t.addCell(text(p.number() != null ? p.number() : "IN_PROGRESS".equals(p.state()) ? "En circuit" : "—"));
-            t.addCell(text(p.label() + ("IN_PROGRESS".equals(p.state()) ? " (en attente de visa)" : "COVERED".equals(p.state()) ? " (déjà compris dans la situation de départ)" : "")));
+            t.addCell(text(p.label() + ("IN_PROGRESS".equals(p.state()) ? " (en attente de visa)" : "COVERED".equals(p.state()) ? " (déjà compris dans la situation de départ)" : "GIVEN_BACK".equals(p.state()) ? " (rendu par le sous-traitant)" : "")));
             t.addCell(number(Money.number(p.amount())));
         }
         if (rows.isEmpty()) t.addCell(span("Aucun paiement.", 5));

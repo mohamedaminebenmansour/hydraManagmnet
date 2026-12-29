@@ -101,6 +101,7 @@ public class MarketComingService {
             audit.log("MARKET_RETENTION_UNMARKED", "mkt_market", marketId, "{}");
             return;
         }
+        if (receipt.amount().signum() < 0) throw new BusinessRuleException("MKT_RETENTION_GIVEN_BACK", "Cet argent est sorti : vous l'avez rendu au client. Ce n'est pas sa retenue de garantie.");
         if (!MarketQuery.counts(receipt)) throw new BusinessRuleException("MKT_RETENTION_COVERED", "Cet encaissement est déjà compris dans la situation de départ.");
         BigDecimal left = coming.read(me, marketId).retention().left();
         if (receipt.amount().compareTo(left) > 0) {

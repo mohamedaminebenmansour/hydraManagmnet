@@ -136,9 +136,28 @@ public class MarketBills {
         return out;
     }
 
-    /** The money that counts (not what the starting position already holds). */
+    /** The money that counts and that we kept (not what the starting position already holds, not what was given back). */
     List<MarketQuery.Receipt> receipts(AppUser me, Header h) {
-        return query.receipts(me, h).stream().filter(MarketQuery::counts).toList();
+        return afterGivingBack(query.receipts(me, h).stream().filter(MarketQuery::counts).toList());
+    }
+
+    /** AR4: what was given back to the client pays no bill. It is taken off the last receipts of that day or before, then off the others. */
+    static List<MarketQuery.Receipt> afterGivingBack(List<MarketQuery.Receipt> all) {
+        if (all.stream().noneMatch(r -> r.amount().signum() < 0)) return all;
+        List<MarketQuery.Receipt> in = new ArrayList<>(all.stream().filter(r -> r.amount().signum() > 0).toList());
+        for (MarketQuery.Receipt back : all.stream().filter(r -> r.amount().signum() < 0).toList()) {
+            BigDecimal rest = back.amount().negate();
+            for (boolean later : new boolean[] {false, true}) {
+                for (int i = in.size() - 1; i >= 0 && rest.signum() > 0; i--) {
+                    MarketQuery.Receipt r = in.get(i);
+                    if (r.date().isAfter(back.date()) != later) continue;
+                    BigDecimal taken = rest.min(r.amount());
+                    rest = rest.subtract(taken);
+                    in.set(i, new MarketQuery.Receipt(r.id(), r.number(), r.date(), r.label(), r.amount().subtract(taken), r.state()));
+                }
+            }
+        }
+        return in.stream().filter(r -> r.amount().signum() > 0).toList();
     }
 
     BillLife.Placed placed(AppUser me, Header h, List<MarketQuery.Receipt> receipts) {

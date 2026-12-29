@@ -80,7 +80,7 @@ import { OperationState } from './operation.state';
           <input #ref id="op-ref" class="hy-input" maxlength="80" [value]="s.invoiceRef()" (input)="s.invoiceRef.set(ref.value)" />
         </hydra-field>
       }
-      <hydra-field label="N° du carnet papier" for="op-paper" [optional]="true" help="Seulement si un bon papier existe déjà : HYDRA numérote le sien.">
+      <hydra-field label="N° du bon papier" for="op-paper" [optional]="true" help="Le numéro imprimé sur le papier. HYDRA donne aussi le sien : « N° HYDRA ».">
         <input #paper id="op-paper" class="hy-input" maxlength="60" [value]="s.voucherNo()" (input)="s.voucherNo.set(paper.value)" />
       </hydra-field>
       <hydra-field label="Remarque" for="op-note" [optional]="true">

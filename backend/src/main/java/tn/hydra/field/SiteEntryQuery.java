@@ -359,9 +359,7 @@ public class SiteEntryQuery {
         jdbc.query("""
                 select po.id, coalesce(po.number, po.reference, 'Commande') || coalesce(' — ' || t.name, '') as label, po.supplier_party_id,
                        l.id as line_id, l.item_id, i.name as item, l.uom, l.qty_ordered,
-                       greatest(l.qty_ordered - coalesce((select sum(r.qty_received) from bon_livraison_line r
-                                   join bon_livraison b on b.id = r.bon_livraison_id and b.status = 'POSTED'
-                                  where r.bc_line_id = l.id), 0), 0) as qty_left
+                       greatest(l.qty_ordered - hydra_line_received(l.id), 0) as qty_left
                   from purchase_order po join purchase_order_line l on l.purchase_order_id = po.id
                   join stock_item i on i.id = l.item_id left join party t on t.id = po.supplier_party_id
                  where po.org_id = ? and po.project_id = ? and po.status = 'CONFIRMED' order by po.created_at desc, l.created_at

@@ -42,8 +42,9 @@ e2e/stories/clock.sh stop
 | 23–24 | Boxes counted, an invoice | 20 short; the holder decides alone; two people pay the same invoice |
 | 25–27 | Décompte, subcontractors paid, the client pays | 1 000 ml for 100; the advance forgotten; 11 331,562 for 11 313,562 |
 | 28 | A payment on the wrong chantier, reversed and written again | wrong chantier |
+| 28, afternoon | 45 bags for an order of 40, the buyer keeps them; the price of the sand comes after its delivery; the acceptance of Alpha and 10 m3 dug after it; the client is given back 201,130; ST Sami gives back 120 of his advance (T351) | 45 for 40; a bill after the acceptance; the client pays twice |
 | 30 | Statement of November | a line already entered; closing on the 30th |
-| 1 Dec | What is missing, totals of the Excel, « Valider le mois »; margin of each price of Alpha, 3 471,500 as on the dashboard (T39); the company takes its data away; the support reads for two hours, and is out at 13:05 because the clock moved (T201) | payment typed in a closed month; forgotten invoice of November; another chantier; another company; wrong password; finance wants the data; the support tries to write |
+| 1 Dec | What is missing, totals of the Excel, « Valider le mois »; margin of each price of Alpha, 3 671,500 as on the dashboard (T39); the company takes its data away; the support reads for two hours, and is out at 13:05 because the clock moved (T201) | payment typed in a closed month; forgotten invoice of November; another chantier; another company; wrong password; finance wants the data; the support tries to write |
 
 All lines played, with the answer of HYDRA: `SCENARIOS-2.md`, story 199.
 
@@ -71,6 +72,21 @@ Order: wrong amount, work stopped, too many presses, not clear. One fault, one t
 | F9 | not clear | Who adds up « Opérations » in the data taken away finds 50,000 TND too much in the box of Beta: the envelope of 1 500 arrived with 1 450. The sheet has « Montant reçu », nobody said to use it | `LISEZ-MOI.txt` says how to find a balance (`TakeoutTest`) |
 
 **Looked at, not a fault**: the text of a contract stays « Projet » with its scan until somebody marks it signed; and « Accueil » keeps its line until the answers about money are read beside the scan (CF4). The month did it wrong first, and HYDRA was right.
+
+## Played again with the rules of ROAD-10 and ROAD-11 (T351, 28/12/2026)
+96 lines, 50 mistakes, no fault; 22 totals of 22 equal to `analyse.py`. First played as it was, before the new lines: 83 lines, no fault. Then, on the 28th in the afternoon:
+
+| What | Hand calculation | HYDRA |
+|---|---|---|
+| 45 bags for an order of 40 (T316), sand without a price until the supplier says 38,500 | 45 × 14,200 + 5 × 38,500 = 831,500 HT, 989,485 TTC | the invoice is accepted without a reason, 75 bags entered this month |
+| 10 m3 after the acceptance of the 27th (T349) | 200 HT, 238 TTC, less 23,800 kept, 3,570 and 9,500 withheld = 201,130 | refused without a reason, then the client owes 201,130 |
+| The client pays it twice, one is given back (T295) | 0 | −201,130, then 0; the cost of Alpha does not move |
+| ST Sami takes 300, gives 120 back (T295) | paid 906,066 + 180, left −180 | the same |
+
+**A limit of the Excel, not of HYDRA.** `convert.py` reads every entry in the box of a chantier as money sent by the office. When ST Sami gave his 120 to the box of Beta, HYDRA said « received 120 » and the Excel 0. In the story he pays at the bank.
+In real life, compare this line by hand.
+
+`clock.sh` takes another clock library with `CLOCK_LIB`, for a machine without the package `faketime`.
 
 ## Not in this step
 The phone app (its own story is 22 and 197), a second VAT rate, a loan, a partner, a full year. The Excel has no partner line: its two « STE » sheets are there, empty, because `analyse.py` takes its list of chantiers from them.

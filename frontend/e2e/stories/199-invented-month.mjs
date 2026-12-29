@@ -65,7 +65,7 @@ const co = {};
 let gerant, bureau, achat, magasin, chefA, chefB, chefProjet, metreur, finance;
 
 // ── Each part keeps a copy of the database: FROM=week3 plays only from there (while one works on this file) ──
-const PARTS = { november: month, week1, contracts, orders, week2, week3, week4, december, leaving }, FROM = process.env.FROM ?? 'november', KEEP = join(OUT, 'keep');
+const PARTS = { november: month, week1, contracts, orders, week2, week3, week4, truth, statement30, december, leaving }, FROM = process.env.FROM ?? 'november', KEEP = join(OUT, 'keep');
 const psqlFile = f => execFileSync('psql', ['-d', process.env.PGDATABASE ?? 'hydra_live', '-q', '-v', 'ON_ERROR_STOP=1', '-f', f], { stdio: 'pipe', maxBuffer: 1 << 28 });
 function keep(part) {
   mkdirSync(KEEP, { recursive: true });
@@ -590,6 +590,78 @@ async function week4() {
   mistake('Finance', 'pays the hire of Beta on Alpha; the gérante reverses it, it is written again', `out: Alpha ${costs[0]}, Beta ${costs[1]}`, same(costs[0], 8932.275) && same(costs[1], 2213.256));
   await agree('after the wrong chantier');
 
+}
+
+/** T351: the four rules of ROAD-10 and ROAD-11 in the same month: more than the order, a price that comes later, works after the acceptance, money given back. */
+async function truth() {
+  // ── Saturday 28, afternoon: 45 bags for an order of 40, and sand whose price nobody knows yet ─
+  await day(28, '14:00');
+  co.sand = must(await achat.post('/api/stock/items', { code: 'SAB', name: 'Sable de carrière', uom: 'M3' }), 'sand').id;
+  co.orderB = must(await achat.post('/api/purchase-orders', { projectId: co.siteB, supplierPartyId: co.cement, reference: null, orderedAt: now, expectedAt: now, notes: null,
+    lines: [{ itemId: co.bags, qtyOrdered: 40, uom: 'U', unitPrice: 14.2 }, { itemId: co.sand, qtyOrdered: 5, uom: 'M3', unitPrice: null }] }), 'order Beta').id;
+  must(await achat.post(`/api/purchase-orders/${co.orderB}/confirm`, { reason: 'Le prix du sable vient lundi' }), 'confirm Beta');
+  await approveAll(co.orderB, 'PURCHASE_ORDER', finance, chefProjet, gerant);
+  const [bagsLine, sandLine] = (await achat.get(`/api/purchase-orders/${co.orderB}`)).json.lines.sort((a, b) => b.qtyOrdered - a.qtyOrdered).map(l => l.id);
+  const truck = { id: id(), projectId: co.siteB, bcId: co.orderB, day: now, reference: 'BL-712', signer: 'US', lines: [{ bcLineId: bagsLine, itemId: co.bags, onPaper: 45, counted: 45, refused: 0, reason: null }, { bcLineId: sandLine, itemId: co.sand, onPaper: 5, counted: 5, refused: 0, reason: null }] };
+  let r = await chefB.form('/api/receptions', 'delivery', truck, 'paper', [paper('bl-712')]);
+  mistake('Fournisseur Deux', 'brings 45 bags, 40 are ordered', `${answer(r)}: the chef must say that he counted them`, r.status === 409);
+  const inB = must(await chefB.form('/api/receptions', 'delivery', { ...truck, above: true }, 'paper', [paper('bl-712')]), 'delivery above').id;
+  const lineOf = item => sql(`select id from bon_livraison_line where bon_livraison_id = '${inB}' and item_id = '${item}'`), extra = lineOf(co.bags);
+  const home = (await achat.get('/api/home')).json.lines.find(l => l.code === 'DELIVERY_SURPLUS');
+  await achat.go(`/stock/receptions/${inB}`); await shot(achat, '35-livre-en-trop');
+  must(await achat.post(`/api/receptions/lines/${extra}/surplus`, { decision: 'KEEP', reason: null }), 'keep');
+  await approveAll(co.orderB, 'PURCHASE_ORDER', finance, chefProjet, gerant);
+  const stock = +sql(`select coalesce(sum(case when to_location_id is not null then qty else -qty end), 0) from stock_move where item_id = '${co.bags}' and move_type in ('IN', 'OUT') and project_id = '${co.siteB}'`);
+  good('Chef Beta, then Achat', 'counts 45; the buyer finds the 5 bags on « Accueil » and keeps them', `${home ? 'on « Accueil »' : 'nothing on « Accueil »'}; ${stock} bags came in this month`, !!home && stock === 75);
+  const wait = async () => (await achat.get('/api/purchase-orders/to-price?size=50')).json, waits = await wait();
+  must(await achat.put(`/api/purchase-orders/to-price/${lineOf(co.sand)}`, { unitPrice: 38.5 }), 'price');
+  await achat.go('/stock/a-valoriser'); await shot(achat, '36-prix-venu-apres');
+  good('Achat', 'the supplier says the price of the sand on the phone: 38,500', `${(waits.items ?? waits).length} line(s) waited for a price`, JSON.stringify(waits).includes('Sable'));
+  // 45 × 14,200 + 5 × 38,500 = 831,500 HT, VAT 157,985
+  const lines = [{ itemId: co.bags, bcLineId: bagsLine, blLineId: extra, description: 'Ciment', qty: 45, uom: 'U', unitPrice: 14.2, lineHt: 639 }, { itemId: co.sand, bcLineId: sandLine, blLineId: lineOf(co.sand), description: 'Sable', qty: 5, uom: 'M3', unitPrice: 38.5, lineHt: 192.5 }];
+  const f = must(await achat.post('/api/factures', { projectId: co.siteB, supplierPartyId: co.cement, bcId: co.orderB, reference: 'C-95', invoiceDate: now, dueDate: D(30), amountHt: 831.5, amountTva: 157.985, amountTtc: 989.485, lines }), 'invoice C-95').id;
+  r = await achat.post(`/api/factures/${f}/validate`);
+  const why = answer(r);
+  if (r.status > 299) must(await achat.post(`/api/factures/${f}/validate`, { reason: 'Prix du sable dit au téléphone' }), 'validate C-95');
+  good('Achat', 'the invoice of 45 bags and of the sand', why, r.status < 300);
+  await paid(finance, { amount: 989.485, fromPotId: co.bank, projectId: co.siteB, paymentMode: 'VIREMENT', partyId: co.cement, factureId: f, label: 'Facture C-95' });
+  wrote('bank', { out: 989.485, dest: 'Beta', facture: 'C-95', cat: 'Ciment', what: 'Règlement facture C-95' });
+  await agree('after the invoice of 45 bags');
+
+  // ── The acceptance of Alpha was on the 27th; 10 m3 are dug after it ─────────────────────────
+  must(await chefProjet.put(`/api/markets/${co.market}/closing`, { provisionalOn: D(27) }), 'acceptance');
+  const d = must(await metreur.post(`/api/markets/${co.market}/decomptes`, { periodEnd: now, lines: [{ key: co.a[102], quantity: 10 }] }), 'décompte 2').id;
+  r = await chefProjet.post(`/api/markets/decomptes/${d}/issue`, { version: 0 });
+  mistake('Métreur', 'bills 10 m3 dug after the acceptance of the 27th', answer(r), r.status === 409 && /réception provisoire/.test(r.says));
+  must(await chefProjet.post(`/api/markets/decomptes/${d}/issue`, { version: 0, reason: 'Réserve levée : fouille reprise au regard 3' }), 'issue 2');
+  for (const kind of ['FILED', 'ACCEPTED']) must(await metreur.post(`/api/markets/decomptes/${d}/steps`, { kind, day: now }), kind);
+  // 10 × 20 = 200 HT, 238 TTC; kept 23,800, withheld 3,570 and 9,500
+  const owes = async () => num((await metreur.get(`/api/markets/${co.market}`)).json.account.left);
+  good('Chef de projet', 'gives the reason: 200 HT', `the client owes ${await owes()}`, same(await owes(), 201.13));
+
+  // ── The client pays it twice; we give one back ─────────────────────────────────────────────
+  const again = async label => must(await gerant.post(`/api/cash/movements/${must(await finance.post('/api/cash/operations', { key: id(), kind: 'IN', send: false, amount: 201.13, date: now, toPotId: co.bank, projectId: co.siteA, partyId: co.client, label, paymentMode: 'VIREMENT' }), label).id}/post`), label);
+  await again('Décompte 2'); await again('Décompte 2, reçu deux fois');
+  wrote('bank', { in: 201.13, dest: 'Alpha', what: 'Décompte 2 client' }); wrote('bank', { in: 201.13, dest: 'Alpha', what: 'Décompte 2 client, reçu deux fois' });
+  mistake('MO-A', 'pays the décompte n°2 twice', `the client owes ${await owes()}`, same(await owes(), -201.13));
+  await paid(finance, { amount: 201.13, fromPotId: co.bank, projectId: co.siteA, paymentMode: 'VIREMENT', partyId: co.client, label: 'Rendu : décompte 2 payé deux fois', noInvoiceReason: 'Trop reçu' });
+  wrote('bank', { out: 201.13, dest: 'Alpha', what: 'Rendu au client' });
+  await chefProjet.go(`/marches/${co.market}`); await shot(chefProjet, '37-rendu-au-client');
+  good('Finance', 'gives the second one back', `the client owes ${await owes()}`, same(await owes(), 0));
+
+  // ── ST Sami takes an advance of 300 and gives 120 back at the bank ─────────────────────────
+  await paid(finance, { amount: 300, fromPotId: co.bank, projectId: co.siteB, paymentMode: 'CHEQUE', paymentRef: '0001203', partyId: co.sami, label: 'Avance ST Sami', noInvoiceReason: 'Avance' });
+  wrote('bank', { out: 300, mode: 'Chèque', bon: '0001203', dest: 'Beta', cat: 'ST Sami', what: 'Avance ST Sami' });
+  must(await gerant.post(`/api/cash/movements/${must(await finance.post('/api/cash/operations', { key: id(), kind: 'IN', send: false, amount: 120, date: now, toPotId: co.bank, projectId: co.siteB, partyId: co.sami, label: 'Avance rendue', paymentMode: 'VIREMENT' }), 'back').id}/post`), 'back');
+  wrote('bank', { in: 120, dest: 'Beta', what: 'Avance rendue par ST Sami' });          // convert.py reads every entry of the box of a chantier as money of the office
+  money.sub['ST Sami Beta'].push({ date: now, work: 0, paid: 300, mode: 'Chèque', what: 'Avance' }, { date: now, work: 0, paid: -120, mode: 'Virement', what: 'Avance rendue' });
+  const a = (await metreur.get(`/api/subcontracts/${co.ctSami}`)).json.account;
+  good('ST Sami', 'gives back 120 of the 300 he took', `paid ${a.paid}, left ${a.left}`, same(num(a.paid), 1086.066) && same(num(a.left), -180));
+  await agree('after the money given back');
+}
+
+async function statement30() {
+  let r;
   // ── Monday 30: the bank statement, and closing too early ───────────────────────────────────
   await day(30, '10:00');
   const rows = money.bank.filter(m => m.date > '2026-11').map(m => [m.date, m.mode === 'Chèque' ? `CHEQUE ${m.bon}` : m.in ? `VERSEMENT ${m.what}` : m.mode === 'Espèces' ? `RETRAIT ${m.what}` : `VIR ${m.what}`, m.out, m.in]);
@@ -650,10 +722,10 @@ async function december() {
   for (const [name, ct] of [['ST Ali Alpha', co.ctAli], ['ST Sami Beta', co.ctSami]]) { const a = (await metreur.get(`/api/subcontracts/${ct}`)).json.account; subs[name] = { work: a.worksTtc - a.retention, paid: a.paid, left: a.left }; }
   // T202: the margin of each price of Alpha (T39) is the margin of the dashboard, line by line.
   const board = (await gerant.get(`/api/cash/insight/dashboard/projects/${co.siteA}`)).json.account.margin, prices = (await gerant.get(`/api/projects/${co.siteA}/margin`)).json, total = k => +prices.items.reduce((n, x) => n + num(x[k]), 0).toFixed(3);
-  // By hand, without VAT: 11 250 sold, less 2 575 of ST Ali, 5 005 of pipes, 198,500 of tickets.
+  // By hand, without VAT: 11 250 and 200 sold, less 2 575 of ST Ali, 5 005 of pipes, 198,500 of tickets.
   await gerant.go(`/couts/marge?projectId=${co.siteA}`); await shot(gerant, '31-marge-par-prix');
   const margin = { sold: total('sold'), left: total('left'), board: num(board.amount) };
-  good('Gérante', 'opens « Marge par prix » of Alpha', `sold ${margin.sold}, left ${margin.left}; the dashboard says ${margin.board}`, same(margin.sold, 11250) && same(margin.left, 11250 - 2575 - 5005 - 198.5) && same(margin.left, margin.board));
+  good('Gérante', 'opens « Marge par prix » of Alpha', `sold ${margin.sold}, left ${margin.left}; the dashboard says ${margin.board}`, same(margin.sold, 11450) && same(margin.left, 11450 - 2575 - 5005 - 198.5) && same(margin.left, margin.board));
   writeFileSync(join(OUT, 'hydra-totaux.json'), JSON.stringify({ accounts, projects, subs }, null, 1));
   // Another chantier, another company.
   r = await chefB.get(`/api/projects/${co.siteA}`);

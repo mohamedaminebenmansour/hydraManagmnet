@@ -43,8 +43,9 @@ public class CashCountService {
     /** denominations: {"20": 3, "0.5": 4}; without them, countedAmount. requestId: the surprise count asked for. */
     public record CountRequest(Map<String, Integer> denominations, BigDecimal countedAmount, String note, UUID requestId) {}
 
+    /** start (T325): the first count of a box that never held money in HYDRA found money: it was there before. mayKeepStart: this person may say so now. */
     public record CountResult(UUID id, String number, BigDecimal counted, BigDecimal expected, BigDecimal gap,
-                              UUID gapId, String gapStatus) {}
+                              UUID gapId, String gapStatus, boolean start, boolean mayKeepStart) {}
 
     public record BoxSettings(BigDecimal floatAmount, Integer countEveryDays) {}
 
@@ -52,11 +53,11 @@ public class CashCountService {
 
     public record SignRequest(Boolean agreed, String note) {}
 
-    /** toRefill: what brings the box back to its fixed float. balanceHidden (D154): count first, amounts are absent. requestId: a surprise count waits for me. */
+    /** untouched (T325): never counted and no money ever moved. toRefill: what brings the box back to its fixed float. balanceHidden (D154): count first, amounts are absent. requestId: a surprise count waits for me. */
     public record BoxState(UUID potId, BigDecimal floatAmount, Integer countEveryDays, Instant lastCountAt,
                            String lastNumber, Instant dueAt, boolean overdue, String holderName, BigDecimal balance,
                            BigDecimal toRefill, int openGaps, boolean canCount, UUID requestId,
-                           boolean balanceHidden) {}
+                           boolean balanceHidden, boolean untouched) {}
 
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
@@ -65,10 +66,12 @@ public class CashCountService {
     private final CashService cash;
     private final CashGapService gaps;
     private final BalanceVisibility visibility;
+    private final NewBox newBox;
 
     public CashCountService(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit,
                             DocumentNumbering numbering, CashService cash, CashGapService gaps,
-                            BalanceVisibility visibility) {
+                            BalanceVisibility visibility, NewBox newBox) {
+        this.newBox = newBox;
         this.visibility = visibility;
         this.jdbc = jdbc;
         this.users = users;
@@ -110,7 +113,7 @@ public class CashCountService {
         return new BoxState(potId, fund, every, last, (String) r.get("number"), due,
                 due != null && due.isBefore(Instant.now()), (String) r.get("holder_name"), balance,
                 fund == null || hidden ? null : fund.subtract(balance).max(BigDecimal.ZERO),
-                ((Number) r.get("gaps")).intValue(), requestId != null || mayCount(auth, me, pot.holderId()), requestId, hidden);
+                ((Number) r.get("gaps")).intValue(), requestId != null || mayCount(auth, me, pot.holderId()), requestId, hidden, last == null && newBox.untouched(potId));
     }
 
     /** Fixed float and count frequency; both optional, so a small company is not reminded of anything. */
@@ -166,6 +169,7 @@ public class CashCountService {
         }
         BigDecimal expected = jdbc.queryForObject(
                 "select coalesce(sum(signed_amount), 0) from cash_pot_leg where pot_id = ?", BigDecimal.class, potId);
+        boolean start = counted.signum() > 0 && newBox.untouched(potId);
         List<String> lastOp = jdbc.queryForList("""
                 select number from cash_movement where (from_pot_id = ? or to_pot_id = ?) and number is not null
                  order by posted_at desc nulls last, number desc limit 1
@@ -192,8 +196,9 @@ public class CashCountService {
         BigDecimal gap = counted.subtract(expected);
         audit.log("CASH_COUNTED", "cash_count", id, "{\"number\":\"" + number + "\",\"potId\":\"" + potId
                 + "\",\"counted\":" + counted + ",\"expected\":" + expected + ",\"gap\":" + gap + "}");
-        CashGapService.Opened opened = gaps.fromCount(me, potId, id, number, holder, gap);
-        return new CountResult(id, number, counted, expected, gap, opened.id(), opened.status());
+        CashGapService.Opened opened = gaps.fromCount(me, potId, id, number, holder, gap, start);
+        return new CountResult(id, number, counted, expected, gap, opened.id(), opened.status(), start,
+                start && auth.getAuthorities().stream().anyMatch(a -> "PERM_CASH_GAP_DECIDE".equals(a.getAuthority())) && (owner(me) || !me.getId().equals(holder)));
     }
 
     /** A surprise count is asked to someone who does not hold the box. The holder is not told (`39` §9.1-6). */
@@ -280,7 +285,7 @@ public class CashCountService {
     }
 
     /** The holder; without a holder, whoever posts the money. The gérant always. */
-    private static boolean mayCount(Authentication auth, AppUser me, UUID holder) {
+    static boolean mayCount(Authentication auth, AppUser me, UUID holder) {
         if (me.getId().equals(holder) || owner(me)) return true;
         return holder == null && auth.getAuthorities().stream().anyMatch(a -> "PERM_CASH_POST".equals(a.getAuthority()));
     }

@@ -9,6 +9,7 @@
         "waiting": 45.5,
         "toReceive": 300,
         "countFirst": false,
+        "untouched": false,
         "lastCountAt": "2026-12-20T16:00:00Z"
       },
       "lines": [

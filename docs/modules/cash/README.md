@@ -52,11 +52,13 @@ Money of the company: bank accounts and cash boxes, payments, bank statement mat
 0k. `docs/modules/cash/compte-courant.md` — paid by a partner or a sister company, a debt and never our cash: rules CC1–CC6
 0g. `docs/modules/cash/bon-de-livraison.md` — delivery notes on a payment: rules BL1–BL6
 0j. `docs/modules/cash/depart-detenteur.md` — a person who leaves with a box, gap, ticket or advance: rules LV1–LV6
+0k. `docs/modules/cash/caisse-vide.md` — a new box is asked what it held, a box without enough money whether an entry is missing: rules CV1–CV5, `cash/count/NewBox`
 0h. `docs/modules/cash/avance-avant-paiement.md` — the open advance said before the next payment: rules AP1–AP6
 0m. `docs/modules/cash/demander-un-paiement.md` — asking for a payment, « le travail est fait », three circuits by amount: rules DP-A to DP-F
 0n. `docs/modules/cash/a-payer.md` — « À payer », the same total on every page, « On nous doit »: rules AP-1 to AP-7
 0l. `docs/modules/cash/source-du-paiement.md` — the document behind each payment, or a reason, and the monthly share: rules PS1–PS8
 0i. `docs/modules/cash/bon-remplace.md` — a corrected bon names the one it replaces: rules BR1–BR6
+0j. `docs/modules/cash/argent-rendu.md` — money given back by a subcontractor or to a client: rules AR1–AR6, view `money_given_back`
 0m. `docs/modules/cash/chaine.md` — the form in a panel, « Où c'est allé », the chain: rules CH1–CH6
 0n. `docs/modules/cash/dossier.md` — « Le dossier », its PDF, « À regarder ce mois » (T159), DO1–DO9, D292
 0n. `docs/modules/cash/tiers.md` — the list « Tiers », what we owe each one, what a client paid us: rules TI1–TI5

@@ -31,11 +31,13 @@ public class SiteEntryFiles {
     private final DocumentService documents;
     private final FolderFilingService folders;
     private final FileStorage storage;
+    private final EntryPapers follow;
 
     @PersistenceContext
     private EntityManager em;
 
-    public SiteEntryFiles(JdbcTemplate jdbc, SiteEntryQuery query, DocumentService documents, FolderFilingService folders, FileStorage storage) {
+    public SiteEntryFiles(JdbcTemplate jdbc, SiteEntryQuery query, DocumentService documents, FolderFilingService folders, FileStorage storage, EntryPapers follow) {
+        this.follow = follow;
         this.jdbc = jdbc;
         this.query = query;
         this.documents = documents;
@@ -54,7 +56,7 @@ public class SiteEntryFiles {
 
     /** imported: true when the office sends it; never shown as « Prise sur place » (CAP-06). */
     void add(Authentication auth, AppUser me, UUID entryId, UUID mediaId, boolean imported, boolean voice, MultipartFile f) {
-        Map<String, Object> e = jdbc.queryForMap("select project_id, kind, paper_kind, paper_ref from site_entry where id = ? and org_id = ?", entryId, me.getOrgId());
+        Map<String, Object> e = jdbc.queryForMap("select project_id, kind, paper_kind, paper_ref from site_entry where id = ? and org_id = ? for no key update", entryId, me.getOrgId());
         String kind = (String) e.get("kind"), ref = (String) e.get("paper_ref");
         String title = (voice ? "Message vocal — " : "Saisie de terrain — ") + SiteEntryQuery.kindLabel(kind) + (ref == null ? "" : " — " + ref);
         String paper = (String) e.get("paper_kind"), folder = folder(kind, paper, voice);
@@ -64,6 +66,7 @@ public class SiteEntryFiles {
                 : keep(auth, project, folder, title, type(kind, paper, voice), null, f);
         jdbc.update("insert into site_media (id, org_id, entry_id, document_id, imported, kind, sha256) values (?, ?, ?, ?, ?, ?, ?)",
                 mediaId, me.getOrgId(), entryId, kept.documentId(), imported, voice ? "VOICE" : "PHOTO", kept.sha256());
+        if (!voice) follow.follow(me.getOrgId(), entryId);      // decided before its photo arrived: the photo follows
     }
 
     /** The caller has checked the right on the entry or the problem. */

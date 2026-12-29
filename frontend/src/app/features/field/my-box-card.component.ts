@@ -42,7 +42,7 @@ export function lineWords(l: MyBoxLine): { title: string; detail: string } {
         </div>
       }
       <div class="count">
-        <span class="soft">{{ box().lastCountAt ? 'Dernier comptage : ' + (box().lastCountAt | date: 'dd/MM/yyyy') : 'Caisse jamais comptée' }}</span>
+        <span [class.soft]="!box().untouched">{{ box().untouched ? "Quel était l'argent au départ ? Comptez-le." : box().lastCountAt ? 'Dernier comptage : ' + (box().lastCountAt | date: 'dd/MM/yyyy') : 'Caisse jamais comptée' }}</span>
         @if (cashPages()) { <hydra-button icon="count" label="Compter ma caisse" [link]="'/tresorerie/caisses/' + box().id" [params]="{ compter: '1' }" /> }
         @else { <hydra-button icon="count" label="Compter ma caisse" (press)="counting.set(true)" /> }
       </div>

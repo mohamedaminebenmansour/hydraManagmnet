@@ -10,7 +10,6 @@ import org.springframework.web.multipart.MultipartFile;
 import tn.hydra.answer.AnswerVoice;
 import tn.hydra.answer.Refusal;
 import tn.hydra.audit.EventLogService;
-import tn.hydra.cash.CashService;
 import tn.hydra.cash.PaymentFacade;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.exception.BadRequestException;
@@ -52,7 +51,13 @@ public class SiteEntryService {
 
     public record Line(UUID bcLineId, UUID itemId, BigDecimal quantity, String uom) {}
 
-    public record Reception(UUID locationId, UUID bcId, UUID partyId, String reference, List<Line> lines) {}
+    /** above (T316): more than the order was really counted. */
+    public record Reception(UUID locationId, UUID bcId, UUID partyId, String reference, List<Line> lines, Boolean above) {
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public Reception {}
+
+        public Reception(UUID locationId, UUID bcId, UUID partyId, String reference, List<Line> lines) { this(locationId, bcId, partyId, reference, lines, null); }
+    }
 
     public record Cash(UUID potId, BigDecimal amount, LocalDate date, UUID partyId, String nature, String label,
                        String differenceReason, PaymentWithholding.Choice withholding) {
@@ -83,7 +88,7 @@ public class SiteEntryService {
     private final SiteEntryIntake intake;
     private final BonLivraisonService receipts;
     private final PaymentFacade payments;
-    private final CashService cash;
+    private final EntryPapers follow;
     private final EventLogService audit;
     private final SiteEntryChecks checks;
     private final AnswerVoice voices;
@@ -93,7 +98,7 @@ public class SiteEntryService {
     @PersistenceContext
     private EntityManager em;
 
-    public SiteEntryService(JdbcTemplate jdbc, SiteEntryQuery query, SiteEntryIntake intake, BonLivraisonService receipts, PaymentFacade payments, CashService cash,
+    public SiteEntryService(JdbcTemplate jdbc, SiteEntryQuery query, SiteEntryIntake intake, BonLivraisonService receipts, PaymentFacade payments, EntryPapers follow,
                             EventLogService audit, SiteEntryChecks checks, AnswerVoice voices, PaperBecomes papers, SitePlaces stores) {
         this.stores = stores;
         this.papers = papers;
@@ -104,7 +109,7 @@ public class SiteEntryService {
         this.intake = intake;
         this.receipts = receipts;
         this.payments = payments;
-        this.cash = cash;
+        this.follow = follow;
         this.audit = audit;
     }
 
@@ -134,6 +139,7 @@ public class SiteEntryService {
             }
             default -> work(me, e, a == null ? null : a.work());
         }
+        follow.follow(me.getOrgId(), id);
         audit.log("SITE_ENTRY_ACCEPTED", "site_entry", id, "{\"kind\":\"" + e.kind() + "\"}");
         return query.detail(me, id);
     }
@@ -183,7 +189,7 @@ public class SiteEntryService {
             lines.add(new BonLivraisonService.CreateBlLineRequest(l.bcLineId(), l.itemId(), l.quantity(), l.uom(), null));
         }
         BonLivraisonService.BlResponse bl = receipts.create(auth, new BonLivraisonService.CreateBlRequest(e.projectId(), r.bcId(),
-                r.partyId(), first(r.reference(), e.paperRef()), r.locationId() == null ? stores.only(query.me(auth), e.projectId()) : r.locationId(), e.documentId(), e.note(), lines));
+                r.partyId(), first(r.reference(), e.paperRef()), r.locationId() == null ? stores.only(query.me(auth), e.projectId()) : r.locationId(), e.documentId(), e.note(), lines), Boolean.TRUE.equals(r.above()));
         receipts.post(auth, bl.id());
         return bl.id();
     }
@@ -201,7 +207,6 @@ public class SiteEntryService {
         PaymentFacade.SubmitPaymentResponse p = payments.submitPayment(auth, new PaymentFacade.SubmitPaymentRequest(c.potId(), amount,
                 day, e.projectId(), c.partyId(), label, e.note(), asked, asked == null ? null : amount, blank(c.differenceReason()),
                 "ESPECE", null, e.paperRef(), c.nature(), null, null, null, "Bon de caisse du terrain"), c.withholding());
-        if (e.documentId() != null) cash.linkProof(p.movement().id(), me.getOrgId(), e.documentId());
         return p.movement().id();
     }
 
@@ -244,7 +249,7 @@ public class SiteEntryService {
     private Row lockPending(AppUser me, UUID id) {
         query.requireVisible(me, id);
         Row e = jdbc.queryForObject("""
-                select e.*, (select m.document_id from site_media m where m.entry_id = e.id order by m.created_at, m.id limit 1) as document_id
+                select e.*, (select m.document_id from site_media m where m.entry_id = e.id and m.kind = 'PHOTO' order by m.created_at, m.id limit 1) as document_id
                   from site_entry e where e.id = ? and e.org_id = ? for update of e
                 """, (rs, i) -> new Row(id, rs.getObject("project_id", UUID.class), rs.getString("kind"), rs.getString("paper_kind"), rs.getString("status"),
                 rs.getString("note"), rs.getString("party_name"), rs.getString("paper_ref"),
@@ -277,6 +282,7 @@ public class SiteEntryService {
                          where id = ? and org_id = ? and kind = 'CASH' and status = 'PENDING'
                         """, me.getId(), refuseReason, entryId, me.getOrgId());
         if (done == 0) throw new BusinessRuleException("ENTRY_DECIDED", "Un ticket du relevé a déjà été vérifié ailleurs : rechargez le relevé.");
+        follow.follow(me.getOrgId(), entryId);
         audit.log(movementId != null ? "SITE_ENTRY_ACCEPTED" : "SITE_ENTRY_REFUSED", "site_entry", entryId, "{\"kind\":\"CASH\",\"batch\":true}");
     }
 

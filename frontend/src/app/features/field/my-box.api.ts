@@ -12,6 +12,8 @@ export interface MyBox {
   toReceive: number | null;
   countFirst: boolean;
   lastCountAt: string | null;
+  /** T325: never counted, and no money ever moved. */
+  untouched?: boolean;
 }
 
 /** amount: signed. transfer: from or to another account, which is not named. entryId: my ticket behind this line. */

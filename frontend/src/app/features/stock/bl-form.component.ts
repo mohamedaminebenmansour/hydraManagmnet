@@ -16,7 +16,7 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { PageComponent } from '@app/shared/ui/page.component';
-import { DeliveryLineComponent, TypedLine, accepted, arrived, lineProblem, typedLine } from './delivery/delivery-line.component';
+import { DeliveryLineComponent, TypedLine, above, aboveQuestion, accepted, arrived, lineProblem, typedLine } from './delivery/delivery-line.component';
 import { DeliveryStart, NewShare, ReceptionApi } from './reception.api';
 
 /**
@@ -95,8 +95,14 @@ import { DeliveryStart, NewShare, ReceptionApi } from './reception.api';
             <hydra-field label="Note" for="bl-notes" [optional]="true"><textarea #n id="bl-notes" class="hy-input" rows="2" [value]="notes()" (input)="notes.set(n.value)"></textarea></hydra-field>
           }
         }
-        @if (problem()) { <p class="bad" role="alert"><hydra-icon name="refused" /> {{ problem() }}</p> }
-        @if (left()) {
+        @if (problem()) { <p [class]="asking() ? 'wait' : 'bad'" role="alert"><hydra-icon [name]="asking() ? 'late' : 'refused'" /> {{ problem() }}</p> }
+        @if (asking()) {
+          <div class="above">
+            <p>Le camion est là : écrivez ce qui est vraiment arrivé. L'acheteur dira si on garde ou si on rend.</p>
+            <hydra-button kind="main" icon="ok" label="Oui, c'est bien compté" [busy]="!!busy()" (press)="counted()" />
+          </div>
+        }
+        @if (left() && !asking()) {
           <div class="save">
             <hydra-button kind="main" icon="ok" label="Recevoir" [busy]="busy() === 'post'" [disabled]="busy() === 'draft'" (press)="save('post')" />
             <hydra-button label="Garder en brouillon" [busy]="busy() === 'draft'" [disabled]="busy() === 'post'" (press)="save('draft')" />
@@ -119,6 +125,7 @@ import { DeliveryStart, NewShare, ReceptionApi } from './reception.api';
     .hint span { flex: 1 1 200px; }
     .bad { color: var(--hy-bad); font-weight: 600; }
     p.bad { display: flex; gap: var(--hy-2); }
+    .above { display: grid; gap: var(--hy-2); justify-items: start; }
     .save { display: flex; flex-wrap: wrap; gap: var(--hy-2); }
     @media (max-width: 640px) { .save { display: grid; } }
   `,
@@ -153,7 +160,10 @@ export class BlFormComponent {
   protected readonly problem = signal('');
   protected readonly busy = signal<'' | 'post' | 'draft'>('');
   protected readonly known = computed(() => this.orders().some(o => o.id === this.order()));
-  protected readonly left = computed(() => this.lines().some(l => l.left > 0));
+  protected readonly left = computed(() => this.lines().some(l => l.left > 0 || l.more));
+  /** T316: more than the order. asking: which press waits for « c'est bien compté ». */
+  protected readonly asking = signal<'' | 'post' | 'draft'>('');
+  private sure = false;
   protected readonly holders = computed(() => this.start().holders);
   /** The stores first, then « Chez » each subcontractor: `h:` marks a person, not a store. */
   protected readonly places = computed(() => [...this.start().places.map(p => ({ id: p.id ?? NEW, label: p.name + (p.central ? ' (central)' : '') })),
@@ -206,6 +216,8 @@ export class BlFormComponent {
   protected pickOrder(id: string): void {
     this.order.set(id);
     this.lines.set([]);
+    this.sure = false;
+    this.asking.set('');
     this.failed.set(false);
     this.problem.set('');
     if (id) this.api.left(id).pipe(takeUntilDestroyed(this.gone)).subscribe({
@@ -214,7 +226,14 @@ export class BlFormComponent {
     });
   }
 
-  protected change(i: number, line: TypedLine): void { this.lines.update(all => all.map((l, x) => x === i ? line : l)); this.problem.set(''); }
+  protected change(i: number, line: TypedLine): void { this.lines.update(all => all.map((l, x) => x === i ? line : l)); this.problem.set(''); this.sure = false; this.asking.set(''); }
+
+  protected counted(): void {
+    const how = this.asking();
+    this.sure = true;
+    this.asking.set('');
+    if (how) this.save(how);
+  }
 
   /** Straight to him: he is the one who signed, most of the time. It can still be changed. */
   protected goesTo(id: string): void {
@@ -241,11 +260,17 @@ export class BlFormComponent {
     const problem = this.missing();
     this.problem.set(problem);
     if (problem || this.busy()) return;
+    const more = this.lines().filter(l => above(l) > 0);
+    if (more.length && !this.sure) {
+      this.problem.set(more.map(aboveQuestion).join(' '));
+      this.asking.set(how);
+      return;
+    }
     this.busy.set(how);
     const his = this.signer() === 'SUB';
     this.api.receive({
       id: this.id, projectId: this.site(), bcId: this.order(), ...where(this.place()), day: this.day(), reference: this.reference().trim() || null, note: this.notes().trim() || null,
-      signer: his ? 'SUB' : 'US', signerPartyId: his ? this.hisId() : null, signerName: null, draft: how === 'draft',
+      signer: his ? 'SUB' : 'US', signerPartyId: his ? this.hisId() : null, signerName: null, draft: how === 'draft', ...(more.length ? { above: true } : {}),
       lines: this.lines().filter(arrived).map(l => ({ bcLineId: l.lineId, itemId: l.itemId, uom: l.uom, onPaper: num(l.paper) ?? 0, counted: num(l.counted), refused: num(l.refused) ?? 0,
         reason: l.reason.trim() || null, shares: this.also().filter(p => num(l.shares[p.id] ?? '')).map(p => ({ ...where(p.id), quantity: num(l.shares[p.id])! })) })),
     }, this.paper()).pipe(takeUntilDestroyed(this.gone)).subscribe({
@@ -254,7 +279,7 @@ export class BlFormComponent {
         this.busy.set('');
         const kept = how === 'draft', gap = this.lines().some(l => arrived(l) && (num(l.paper) ?? 0) > accepted(l));
         this.msgs.add({ severity: 'success', summary: kept ? 'Brouillon gardé' : 'Livraison reçue',
-          detail: kept ? 'Le stock ne change pas encore.' : gap ? 'Le matériel accepté est dans le stock. L\'acheteur voit ce qui manque.' : 'Le matériel est dans le stock.' });
+          detail: kept ? 'Le stock ne change pas encore.' : more.length ? 'Tout est dans le stock. L\'acheteur voit ce qui est en trop.' : gap ? 'Le matériel accepté est dans le stock. L\'acheteur voit ce qui manque.' : 'Le matériel est dans le stock.' });
         void this.router.navigate(['/stock/receptions', bl.id]);
       },
       error: e => { this.busy.set(''); this.problem.set(serverMessage(e, 'Impossible d\'enregistrer. Vérifiez la connexion, puis recommencez : rien n\'est compté deux fois.')); },

@@ -37,6 +37,28 @@ export function lineStory(l: TruthLine): string {
           @if (t.canClaim) { <hydra-button icon="ok" label="C'est réclamé" [busy]="busy()" (press)="claim()" /> }
         </div>
       }
+      @for (l of t.lines; track l.id) {
+        @if (l.surplus; as s) {
+          @if (s.quantity > 0) {
+            <div class="todo">
+              @switch (s.goneAt ? 'GONE' : s.decision) {
+                @case ('GONE') { <p class="done"><hydra-icon name="ok" /> <span>{{ qty(s.quantity) }} {{ l.uom }} de « {{ l.item }} » en trop, repartis chez le fournisseur le {{ when(s.goneAt) }} (dit par {{ s.goneBy }}).</span></p> }
+                @case ('KEEP') { <p class="done"><hydra-icon name="ok" /> <span>{{ qty(s.quantity) }} {{ l.uom }} de « {{ l.item }} » en plus de la commande, gardés par {{ s.by }}, le {{ when(s.at) }}.</span></p> }
+                @case ('RETURN') { <p><hydra-icon name="late" /> <span><strong>À rendre au fournisseur : {{ qty(s.quantity) }} {{ l.uom }} de « {{ l.item }} ».</strong> Décidé par {{ s.by }}. Le stock baisse quand le matériel repart.</span></p> }
+                @default { <p><hydra-icon name="late" /> <span><strong>Livré en trop : {{ qty(s.quantity) }} {{ l.uom }} de « {{ l.item }} ».</strong> {{ qty(s.ordered) }} commandés. {{ t.canDecide ? 'Dites si on garde ou si on rend.' : "L'acheteur décide." }}</span></p> }
+              }
+              <div class="acts">
+                @if (t.canDecide && !s.decision) {
+                  <hydra-button kind="main" icon="ok" label="Garder" [busy]="busy()" (press)="keep(l)" />
+                  <hydra-button icon="redo" label="Rendre au fournisseur" [disabled]="busy()" (press)="giveBack(l)" />
+                }
+                @if (t.canGiveBack && s.decision === 'RETURN' && !s.goneAt) { <hydra-button kind="main" icon="delivery" label="C'est reparti" [busy]="busy()" (press)="left(l)" /> }
+                @if (t.canDecide && s.decision && !s.goneAt) { <hydra-button kind="quiet" [label]="s.decision === 'KEEP' ? 'Rendre finalement' : 'Garder finalement'" [disabled]="busy()" (press)="s.decision === 'KEEP' ? giveBack(l) : keep(l)" /> }
+              </div>
+            </div>
+          }
+        }
+      }
       <dl>
         @if (t.deliveredOn) { <div><dt>Livré le</dt><dd>{{ day(t.deliveredOn) }}</dd></div> }
         <div><dt>Saisi par</dt><dd>{{ t.typedBy }}, le {{ when(t.typedAt) }}</dd></div>
@@ -73,6 +95,8 @@ export function lineStory(l: TruthLine): string {
     small { color: var(--hy-ink-2); font-size: var(--hy-text-s); }
     small.gap { color: var(--hy-wait); font-weight: 600; }
     .todo { display: grid; gap: var(--hy-2); justify-items: start; padding: var(--hy-3); border-radius: var(--hy-r); background: var(--hy-ground); }
+    .acts { display: flex; flex-wrap: wrap; gap: var(--hy-2); }
+    .acts:empty { display: none; }
     .todo p { display: flex; gap: var(--hy-2); }
     .todo hydra-icon { color: var(--hy-wait); }
     .done hydra-icon { color: var(--hy-ok); }
@@ -117,6 +141,26 @@ export class DeliveryTruthComponent {
   protected async claim(): Promise<void> {
     const note = await this.asker.askWhy({ title: 'Manque réclamé au fournisseur', text: 'La livraison quitte la liste de ce qui reste à réclamer.', why: 'Qu\'avez-vous demandé ?', yes: 'C\'est réclamé' });
     if (note) this.send(this.api.claimed(this.id(), note), 'Réclamation notée');
+  }
+
+  /** T316: the order costs more; its approval is asked again by the server when the company wants one. */
+  protected async keep(l: TruthLine): Promise<void> {
+    const s = l.surplus!;
+    if (await this.asker.ask({ title: `Garder ${qty(s.quantity)} ${l.uom} en plus ?`, text: `La commande compte ${qty(s.ordered)} ${l.uom}, plus ${qty(s.quantity)} ${l.uom} au même prix. La facture du fournisseur peut les demander.`, yes: 'Garder' })) {
+      this.send(this.api.surplus(l.id, 'KEEP'), 'Matériel gardé');
+    }
+  }
+
+  protected async giveBack(l: TruthLine): Promise<void> {
+    if (await this.asker.ask({ title: `Rendre ${qty(l.surplus!.quantity)} ${l.uom} au fournisseur ?`, text: 'On ne les paie pas. Le magasin les prépare, et le stock baisse quand ils repartent.', yes: 'Rendre' })) {
+      this.send(this.api.surplus(l.id, 'RETURN'), 'À rendre au fournisseur');
+    }
+  }
+
+  protected async left(l: TruthLine): Promise<void> {
+    if (await this.asker.ask({ title: 'Le matériel est reparti ?', text: `${qty(l.surplus!.quantity)} ${l.uom} de « ${l.item} » sortent du stock.`, yes: 'C\'est reparti' })) {
+      this.send(this.api.gone(l.id), 'Sorti du stock');
+    }
   }
 
   private send(call: ReturnType<ReceptionApi['confirm']>, done: string): void {

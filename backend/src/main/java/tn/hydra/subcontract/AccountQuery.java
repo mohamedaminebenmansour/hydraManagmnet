@@ -39,7 +39,7 @@ public class AccountQuery {
 
     /**
      * A payment to the subcontractor: PAID (posted, not cancelled), IN_PROGRESS (in its approval circuit), COVERED (inside the starting position, not
-     * counted again, SD3) or OPENING (the total already paid before HYDRA; no id).
+     * counted again, SD3), OPENING (the total already paid before HYDRA; no id) or GIVEN_BACK (he gave money back, below zero: T295, AR1).
      */
     public record Payment(UUID id, String number, LocalDate date, String label, BigDecimal amount, String state) {}
 
@@ -96,12 +96,17 @@ public class AccountQuery {
             if (rs.getDate(4) != null) last.put(rs.getObject(1, UUID.class), rs.getDate(4).toLocalDate());
             if (rs.getString(5) != null) payers.put(rs.getObject(1, UUID.class), Arrays.stream(rs.getString(5).split(",")).map(UUID::fromString).collect(Collectors.toSet()));
         }, me.getOrgId());
+        Map<UUID, BigDecimal> back = new HashMap<>();
+        jdbc.query("""
+                select c.id, sum(b.amount) from sub_contract c join money_given_back b on b.org_id = c.org_id and b.party_id = c.party_id and b.project_id = c.project_id and b.side = 'SUB'
+                 where c.org_id = ? and c.archived_at is null and not hydra_sub_covered(c.id, b.day, b.known_at) group by c.id
+                """, rs -> { back.put(rs.getObject(1, UUID.class), rs.getBigDecimal(2)); }, me.getOrgId());
         Map<UUID, Integer> handed = handed(me, null);
         Map<UUID, BigDecimal> vatLater = rates.vatLater(me.getOrgId(), null);
         Map<UUID, Account.Advance> advances = advances(me, null, null);
         return heads.stream().map(h -> {
             BigDecimal[] p = paid.getOrDefault(h.id(), new BigDecimal[] {BigDecimal.ZERO, BigDecimal.ZERO});
-            BigDecimal before = starts.containsKey(h.id()) ? starts.get(h.id()).paid() : BigDecimal.ZERO;
+            BigDecimal before = (starts.containsKey(h.id()) ? starts.get(h.id()).paid() : BigDecimal.ZERO).subtract(back.getOrDefault(h.id(), BigDecimal.ZERO));
             Account.Lines a = Account.of(terms(h, vatLater), works(lines.getOrDefault(h.id(), List.of())), charges.getOrDefault(h.id(), List.of()), before.add(p[0]), p[1],
                     handed.getOrDefault(h.id(), 0), advances.getOrDefault(h.id(), Account.Advance.AT_ONCE));
             return new Standing(h, a, last.get(h.id()), payers.getOrDefault(h.id(), Set.of()));
@@ -161,7 +166,7 @@ public class AccountQuery {
         Opening start = openings.of(me, h.id());
         List<Account.Charge> charges = new ArrayList<>(start == null ? List.of() : start.charges());
         charges(me, h.id()).stream().filter(c -> !c.cancelled()).forEach(c -> charges.add(new Account.Charge(c.source(), c.decision(), c.amount())));
-        return Account.of(terms(h, rates.vatLater(me.getOrgId(), h.id())), works(lines(me, h.id())), charges, sum(pays, "PAID").add(sum(pays, "OPENING")), sum(pays, "IN_PROGRESS"), handed(me, h.id()).getOrDefault(h.id(), 0),
+        return Account.of(terms(h, rates.vatLater(me.getOrgId(), h.id())), works(lines(me, h.id())), charges, sum(pays, "PAID").add(sum(pays, "OPENING")).add(sum(pays, "GIVEN_BACK")), sum(pays, "IN_PROGRESS"), handed(me, h.id()).getOrDefault(h.id(), 0),
                 advances(me, h.id(), except).getOrDefault(h.id(), Account.Advance.AT_ONCE));
     }
 
@@ -270,12 +275,33 @@ public class AccountQuery {
             out.add(new Payment(null, null, start.asOf(), "Déjà payé avant HYDRA (situation de départ)", start.paid(), "OPENING"));
         }
         out.addAll(read(me, h, "case when s.state = 'PAID' and " + COVERED_SQL + " then 'COVERED' else s.state end"));
+        List<Payment> back = back(me, h);
+        if (!back.isEmpty()) {
+            out.addAll(back);
+            out.sort(java.util.Comparator.comparing(Payment::date));
+        }
         return out;
     }
 
-    /** Every payment HYDRA has, whatever the starting position says: PAID or IN_PROGRESS (SD4). */
+    /** Every payment HYDRA has, whatever the starting position says: PAID, IN_PROGRESS or GIVEN_BACK (SD4). */
     List<Payment> known(AppUser me, Header h) {
-        return read(me, h, "s.state");
+        List<Payment> out = new ArrayList<>(read(me, h, "s.state"));
+        back(me, h).forEach(b -> out.add(new Payment(b.id(), b.number(), b.date(), b.label(), b.amount(), "GIVEN_BACK")));
+        return out;
+    }
+
+    /** AR1: the money he gave back, as a minus. The same rows as hydra_sub_given_back. */
+    private List<Payment> back(AppUser me, Header h) {
+        return jdbc.query("""
+                select b.id, b.number, b.day, coalesce(b.label, 'Argent rendu'), -b.amount, case when hydra_sub_covered(?, b.day, b.known_at) then 'COVERED' else 'GIVEN_BACK' end
+                  from money_given_back b where b.side = 'SUB' and b.org_id = ? and b.party_id = ? and b.project_id = ? order by b.day, b.created_at
+                """, (rs, n) -> new Payment(rs.getObject(1, UUID.class), rs.getString(2), rs.getDate(3).toLocalDate(), rs.getString(4), rs.getBigDecimal(5), rs.getString(6)),
+                h.id(), me.getOrgId(), h.partyId(), h.projectId());
+    }
+
+    /** Money that really moved between him and us: paid to him, or given back by him. */
+    static boolean moved(Payment p) {
+        return "PAID".equals(p.state()) || "GIVEN_BACK".equals(p.state());
     }
 
     private List<Payment> read(AppUser me, Header h, String state) {

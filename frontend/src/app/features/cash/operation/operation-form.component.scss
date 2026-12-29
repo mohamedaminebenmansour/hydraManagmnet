@@ -27,3 +27,5 @@ aside { position: sticky; top: var(--hy-4); display: grid; gap: var(--hy-3); }
 .open button:hover, .chips button:hover { border-color: var(--hy-brand); background: var(--hy-brand-soft); }
 .open button:focus-visible, .chips button:focus-visible { outline: 3px solid var(--hy-focus); }
 .chips { display: flex; flex-wrap: wrap; gap: var(--hy-2); }
+
+.missing { display: flex; flex-wrap: wrap; gap: var(--hy-2); }

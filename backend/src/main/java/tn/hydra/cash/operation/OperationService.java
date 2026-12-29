@@ -124,7 +124,7 @@ public class OperationService {
         PaymentWithholding.Proposal tax = tax(me, r, party);
         BigDecimal net = tax == null ? r.amount() : tax.net();
         List<ControlGate.Found> odd = net == null ? List.of() : checks.found(me, new OperationPreview.Ask("OUT", net, r.fromPotId(), null, project, party, r.factureId(), r.nature(), r.paymentMode(),
-                r.replaces(), day(r), r.forPartyId(), r.deliveryRefs(), r.moneyKind(), bc != null, false, true, r.withholding(), r.paymentRef()));
+                r.replaces(), day(r), r.forPartyId(), r.deliveryRefs(), r.moneyKind(), bc != null, false, true, r.withholding(), r.paymentRef(), r.voucherNo()));
         PaymentFacade.SubmitPaymentResponse sent = payments.submitPayment(auth, new PaymentFacade.SubmitPaymentRequest(
                 r.fromPotId(), net, day(r), project, party, r.label(), r.note(), claimed(r, net), net, r.varianceReason(),
                 r.paymentMode(), r.paymentRef(), r.voucherNo(), r.nature(), invoiceRef, bc, r.factureId(), r.noInvoiceReason(), r.mode(), r.moneyKind()),

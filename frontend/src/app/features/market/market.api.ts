@@ -49,8 +49,8 @@ export interface DecompteRow {
   issuedBy: string | null; version: number; opening?: boolean;
 }
 
-/** state (T55): COUNTED; COVERED = inside the starting position, not counted again; OPENING = the total received before HYDRA; RETENTION = the retention coming back, it pays no bill (T65). */
-export interface Receipt { id: string; number: string | null; date: string; label: string; amount: number; state?: 'COUNTED' | 'COVERED' | 'OPENING' | 'RETENTION' }
+/** state (T55): COUNTED; COVERED = inside the starting position, not counted again; OPENING = the total received before HYDRA; RETENTION = the retention coming back, it pays no bill (T65); GIVEN_BACK = money given back to the client, below zero (T295). */
+export interface Receipt { id: string; number: string | null; date: string; label: string; amount: number; state?: 'COUNTED' | 'COVERED' | 'OPENING' | 'RETENTION' | 'GIVEN_BACK' }
 
 /** T55 (docs/modules/subcontract/situation-de-depart.md): the starting position. received: advance included. */
 export interface Opening {

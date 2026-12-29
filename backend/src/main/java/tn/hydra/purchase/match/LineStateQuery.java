@@ -37,6 +37,7 @@ public class LineStateQuery {
     static final Map<String, String> STATES = new LinkedHashMap<>();
     static {
         STATES.put("OVER_INVOICE", "Facturé plus que reçu");
+        STATES.put("SURPLUS", "Livré en trop, à décider");
         STATES.put("MISSING_FACTURE", "Reçu, à facturer");
         STATES.put("MISSING_BL", "Pas encore reçu");
         STATES.put("PARTIAL_RECEIVE", "Reçu en partie");
@@ -56,7 +57,7 @@ public class LineStateQuery {
              join stock_item i on i.id = s.item_id left join party t on t.id = po.supplier_party_id
             where s.org_id = ? and po.status::text in ('CONFIRMED', 'CLOSED')""";
 
-    private static final String ORDER = " order by array_position(array['OVER_INVOICE','QTY_MISMATCH','MISSING_FACTURE'], s.state), po.ordered_at desc, po.id, i.name, s.bc_line_id";
+    private static final String ORDER = " order by array_position(array['OVER_INVOICE','SURPLUS','QTY_MISMATCH','MISSING_FACTURE'], s.state), po.ordered_at desc, po.id, i.name, s.bc_line_id";
 
     private final JdbcTemplate jdbc;
 

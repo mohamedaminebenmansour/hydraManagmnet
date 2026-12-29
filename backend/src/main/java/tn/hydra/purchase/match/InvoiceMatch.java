@@ -12,7 +12,9 @@ import tn.hydra.user.AppUser;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -56,7 +58,8 @@ public class InvoiceMatch {
                 factureId, me.getOrgId()).stream().findFirst().orElseThrow(() -> new ResourceNotFoundException("FACTURE_NOT_FOUND", "Facture introuvable"));
         MatchRule.Rule rule = rules.of(f.orgId());
         List<Gaps.Line> lines = lines(factureId);
-        List<Compared> compared = lines.stream().map(l -> new Compared(l, Gaps.of(l, rule))).toList();
+        Map<UUID, BigDecimal> waiting = undecided(factureId);
+        List<Compared> compared = lines.stream().map(l -> new Compared(l, above(l, waiting, Gaps.of(l, rule)))).toList();
 
         BigDecimal value = null, others = BigDecimal.ZERO;
         if (f.bcId() != null) {
@@ -118,6 +121,24 @@ public class InvoiceMatch {
         boolean setsTheRules = Boolean.TRUE.equals(me.getIsOwner())
                 || auth.getAuthorities().stream().anyMatch(a -> "PERM_ORG_SETTINGS".equals(a.getAuthority()));
         return "BLOCK".equals(rule.mode()) && !setsTheRules ? "BLOCKED" : "REASON";
+    }
+
+    /** T316: the invoice also asks for what came above the order, and the buyer has not said « Garder ». */
+    private static List<Gaps.Gap> above(Gaps.Line l, Map<UUID, BigDecimal> waiting, List<Gaps.Gap> gaps) {
+        BigDecimal undecided = waiting.get(l.id());
+        if (undecided == null || l.here().add(l.before()).compareTo(l.received().subtract(undecided)) <= 0) return gaps;
+        List<Gaps.Gap> all = new ArrayList<>(gaps);
+        all.add(new Gaps.Gap("SURPLUS", Gaps.qty(undecided) + " livrés en trop : l'acheteur n'a pas encore dit s'il les garde.", false));
+        return all;
+    }
+
+    private Map<UUID, BigDecimal> undecided(UUID factureId) {
+        Map<UUID, BigDecimal> out = new HashMap<>();
+        jdbc.query("""
+                select l.id, s.undecided from facture_line l left join bon_livraison_line d on d.id = l.bl_line_id and d.org_id = l.org_id
+                  join purchase_line_state s on s.bc_line_id = coalesce(l.bc_line_id, d.bc_line_id) and s.undecided > 0 where l.facture_id = ?
+                """, rs -> { out.put(rs.getObject(1, UUID.class), rs.getBigDecimal(2)); }, factureId);
+        return out;
     }
 
     private List<Gaps.Line> lines(UUID factureId) {

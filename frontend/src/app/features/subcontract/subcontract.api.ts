@@ -77,8 +77,8 @@ export interface Charge {
   sheetNow?: number | null;
 }
 
-/** COVERED: inside the starting position, not counted again; OPENING: the total paid before HYDRA (T55). */
-export interface Payment { id: string; number: string | null; date: string; label: string; amount: number; state: 'PAID' | 'IN_PROGRESS' | 'COVERED' | 'OPENING' }
+/** COVERED: inside the starting position, not counted again; OPENING: the total paid before HYDRA (T55); GIVEN_BACK: money he gave back, below zero (T295). */
+export interface Payment { id: string; number: string | null; date: string; label: string; amount: number; state: 'PAID' | 'IN_PROGRESS' | 'COVERED' | 'OPENING' | 'GIVEN_BACK' }
 
 /** T55 (docs/modules/subcontract/situation-de-depart.md): the starting position. editable: everything may still change (SD6). */
 export interface Opening {

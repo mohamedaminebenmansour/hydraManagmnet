@@ -3,11 +3,11 @@
 #   clock.sh start            a new empty database and a server, on DAY0 at 07:00 (Tunis)
 #   clock.sh set 2026-11-05 10:30
 #   clock.sh stop
-# BACKEND_PORT (8086), FRONT_PORT (3006), PGPORT (5544), PGDATABASE (hydra_month), WORK (/tmp/hydra-clock), OWNER_EMAIL, OWNER_PASSWORD, NAMES (controle-noms.json).
+# BACKEND_PORT (8086), FRONT_PORT (3006), PGPORT (5544), PGDATABASE (hydra_month), WORK (/tmp/hydra-clock), OWNER_EMAIL, OWNER_PASSWORD, NAMES (controle-noms.json), CLOCK_LIB (another library that reads FAKETIME_TIMESTAMP_FILE, where the package is not installed).
 set -e
 WORK=${WORK:-/tmp/hydra-clock}; BP=${BACKEND_PORT:-8086}; FP=${FRONT_PORT:-3006}; PP=${PGPORT:-5544}; DB=${PGDATABASE:-hydra_month}
 HERE=$(cd "$(dirname "$0")" && pwd); ROOT=$(cd "$HERE/../../.." && pwd); RC=$WORK/faketimerc; PG=$(ls -d /usr/lib/postgresql/*/bin | tail -1); PGD=$WORK/pg
-FAKE="env LD_PRELOAD=$(ls /usr/lib/*/faketime/libfaketimeMT.so.1 | head -1) FAKETIME_TIMESTAMP_FILE=$RC FAKETIME_NO_CACHE=1 FAKETIME_DONT_FAKE_MONOTONIC=1"
+FAKE="env LD_PRELOAD=${CLOCK_LIB:-$(ls /usr/lib/*/faketime/libfaketimeMT.so.1 2>/dev/null | head -1)} FAKETIME_TIMESTAMP_FILE=$RC FAKETIME_NO_CACHE=1 FAKETIME_DONT_FAKE_MONOTONIC=1"
 AS=""; [ "$(id -u)" = 0 ] && AS="setpriv --reuid=postgres --regid=postgres --clear-groups"
 export PGHOST=127.0.0.1 PGUSER=postgres PGPASSWORD=hydra PGPORT=$PP
 move() { local d=$(( $(TZ=Africa/Tunis date -d "$1 $2" +%s) - $(date +%s) )); [ $d -ge 0 ] && d=+$d; echo "${d}s" > "$RC"; }

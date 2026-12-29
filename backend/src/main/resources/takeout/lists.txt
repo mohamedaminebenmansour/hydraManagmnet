@@ -69,6 +69,7 @@ purchase_order = Bons de commande
 purchase_order_line = Lignes des commandes
 bon_livraison = Livraisons
 bon_livraison_line = Lignes des livraisons
+delivery_surplus = Livré en trop
 bon_livraison_share = Partage des livraisons
 facture = Factures reçues
 facture_line = Lignes des factures

@@ -68,7 +68,7 @@ const TITLE: Record<EntryKind, string> = { RECEPTION: 'Photo d\'une livraison', 
           <div class="two">
             <hydra-field [label]="kind() === 'CASH' ? 'Payé à' : 'Fournisseur'" for="fe-t" [optional]="true">
               <input #t id="fe-t" class="hy-input" maxlength="200" placeholder="Comme sur le papier" [value]="party()" (input)="party.set(t.value)" /></hydra-field>
-            <hydra-field [label]="kind() === 'CASH' ? 'N° du bon' : kind() === 'PAPER' ? 'N° du papier' : 'N° du bon de livraison'" for="fe-r" [optional]="true">
+            <hydra-field [label]="kind() === 'CASH' ? 'N° du bon papier' : kind() === 'PAPER' ? 'N° du papier' : 'N° du bon de livraison'" for="fe-r" [optional]="true">
               <input #r id="fe-r" class="hy-input" maxlength="100" [value]="paper()" (input)="paper.set(r.value)" /></hydra-field>
           </div>
         } @else {

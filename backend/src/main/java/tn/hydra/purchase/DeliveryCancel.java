@@ -69,7 +69,8 @@ public class DeliveryCancel {
         gate.pass(me, "bon_livraison", bl.id(), bl.projectId(), invoiced(me, bl), why);
         List<UUID> moves = jdbc.queryForList("""
                 select m.id from stock_move m join bon_livraison_line l on l.id = m.bl_line_id
-                 where l.bon_livraison_id = ? and m.reverses_id is null and not exists (select 1 from stock_move r where r.reverses_id = m.id) order by m.created_at, m.id
+                 where l.bon_livraison_id = ? and m.reverses_id is null and not exists (select 1 from stock_move r where r.reverses_id = m.id)
+                 order by m.move_type = 'IN', case when m.move_type = 'IN' then m.created_at end, m.created_at desc, m.id   -- what went back to the supplier returns first (T316)
                 """, UUID.class, bl.id());
         try {
             for (UUID move : moves) stock.reverse(auth, move, new StockService.ReverseRequest("Réception annulée : " + why));
