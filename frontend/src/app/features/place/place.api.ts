@@ -71,7 +71,10 @@ export interface PlacePage {
   /** T395: said on site without a plan, no place yet; and the works that nobody drew. */
   waiting?: FreeWork[];
   works?: (Choice & { kind: BigWork })[];
+  /** T398: begun and not ended, or an end alone. */
+  rocks?: RockMark[];
 }
+export interface RockMark { id: string; lineId: string; line: string; state: 'OPEN' | 'ALONE'; pk: number; where: string; at: string; who: string; photo: string | null; proof: string | null; mine: boolean }
 export interface PointsRead { points: LinePoint[]; problems: string[]; notes: string[]; calculated: boolean }
 export interface Near { entryId: string | null; at: string; photo: string | null; note: string | null; pk: number; away: number; accuracy: number | null; words: string }
 export interface Seen { id: string; step: string; fromPk: number | null; toPk: number; day?: string; entryId: string | null; lat: number | null; lng: number | null; accuracyM: number | null; withBefore?: boolean; why?: string | null; grounds?: Ground[] }
@@ -130,6 +133,7 @@ export class PlaceApi {
   finish(piece: string, body: { id: string; step: PieceStep; day?: string; why: string | null; entryId?: string }, photo: File | null): Observable<void> { return this.http.post<void>(`${this.base}/pieces/${piece}/steps`, form('done', body, photo)); }
   /** « C'est bon ainsi »: no plan will come for this work. */
   keep(entryId: string, ouvrageId: string | null): Observable<void> { return this.http.put<void>(`${this.base}/waiting/${entryId}`, { ouvrageId }); }
+  removeRock(id: string): Observable<void> { return this.http.delete<void>(`${this.base}/rocks/${id}`); }
   undo(id: string): Observable<void> { return this.http.delete<void>(`${this.base}/steps/${id}`); }
 
   /** The articles of the bordereau, as the sheet of the day offers them. */

@@ -44,8 +44,9 @@ public class LineAlerts {
                 .stream().filter(s -> sites.contains(s.site())).toList();
         Map<UUID, List<Evening.Alert>> out = new HashMap<>();
         pieces(me, sites, out);
-        if (said.isEmpty()) return out;                                                      // no work said: nothing left behind, nothing that comes
         Map<UUID, List<Point>> points = new HashMap<>();
+        rocks(me, sites, today, points, out);
+        if (said.isEmpty()) return out;                                                      // no work said: nothing left behind, nothing that comes
         Map<String, Nature> order = lines.natures(me.getOrgId());
         said.stream().filter(s -> order.getOrDefault(s.step(), Nature.WORK) != Nature.PROOF).collect(Collectors.groupingBy(s -> s.line() + s.step())).values().forEach(all -> {
             Said one = all.getFirst();
@@ -81,6 +82,17 @@ public class LineAlerts {
             if (sites.contains(site)) out.computeIfAbsent(site, k -> new ArrayList<>()).add(new Evening.Alert("SPECIAL", rs.getObject(2, UUID.class), rs.getString(3) + ", " + rs.getString(4) + " : " + missing + (missing > 1 ? " choses à préparer" : " chose à préparer"),
                     there ? Integer.valueOf(0) : null, there));
         }, me.getOrgId());
+    }
+
+    /** T398: a rock begun before today and not ended, or an end that finds no beginning: nothing is counted before somebody says it. */
+    private void rocks(AppUser me, Set<UUID> sites, LocalDate today, Map<UUID, List<Point>> points, Map<UUID, List<Evening.Alert>> out) {
+        record Mark(UUID site, UUID line, String name, boolean begins, double pk, LocalDate day) {}
+        jdbc.query("""
+                select k.project_id, k.line_id, l.name, k.side = 'BEGIN', k.pk, (k.marked_at at time zone 'Africa/Tunis')::date from lin_rock_mark k join lin_line l on l.id = k.line_id and l.archived_at is null join site_entry e on e.id = k.entry_id
+                 where k.org_id = ? and k.cancelled_at is null and e.status <> 'REFUSED' and case k.side when 'END' then k.begin_id is null else not exists (select 1 from lin_rock_mark x where x.begin_id = k.id and x.cancelled_at is null) end order by k.marked_at
+                """, (rs, i) -> new Mark(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getBoolean(4), rs.getDouble(5), rs.getDate(6).toLocalDate()), me.getOrgId()).stream()
+                .filter(k -> sites.contains(k.site()) && k.day().isBefore(today)).forEach(k -> out.computeIfAbsent(k.site(), s -> new ArrayList<>()).add(new Evening.Alert("ROCK", k.line(), (k.begins() ? "Rocher commencé, " : "Fin du rocher sans début, ") + k.name() + " "
+                        + Rocks.spot(points(points, me, k.line()), k.pk()) + (k.begins() ? " : dites où il finit" : " : dites où il commence"), SpecialPlaces.days(k.day(), today), false)));
     }
 
     /** Only those where something is not ready. */

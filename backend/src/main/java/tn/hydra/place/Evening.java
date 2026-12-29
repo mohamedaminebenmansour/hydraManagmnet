@@ -29,7 +29,7 @@ public class Evening {
     /** exact: written with a quantity. Not exact: seen on a photo or on the line, « environ ». */
     public record Work(String what, BigDecimal quantity, String unit, boolean exact) {}
 
-    /** kind: MACHINE, STOP, REQUEST, DELIVERY, STOCK, PROBLEM, HOLE, SPECIAL. days: since how many days it waits; for STOCK and SPECIAL, how many are left. */
+    /** kind: MACHINE, STOP, REQUEST, DELIVERY, STOCK, PROBLEM, HOLE, SPECIAL, ROCK. days: since how many days it waits; for STOCK and SPECIAL, how many are left. */
     public record Alert(String kind, UUID id, String what, Integer days, boolean late) {}
 
     /** Somebody of the chantier waits for an answer or for a thing. turn: DECIDE = nobody answered; SERVE = said yes, not brought yet. */

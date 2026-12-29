@@ -94,6 +94,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `lin_line` | V191 | place | config, field, ticket |  |
 | `lin_measure` | V191 | field | place |  |
 | `lin_point` | V191 | place | field |  |
+| `lin_rock_mark` | V227 | place | — |  |
 | `lin_seen` | V191 | place | field |  |
 | `lin_special` | V193 | place | config |  |
 | `lin_special_need` | V193 | place | — |  |

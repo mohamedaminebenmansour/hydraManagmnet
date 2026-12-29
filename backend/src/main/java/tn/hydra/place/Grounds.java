@@ -49,12 +49,12 @@ public class Grounds {
         jdbc.batchUpdate("insert into lin_ground (org_id, seen_id, kind, from_pk, to_pk) values (?, ?, ?, ?, ?)", pieces(in).stream().map(g -> new Object[] {org, seen, g.kind(), g.from(), g.to()}).toList());
     }
 
-    /** By line, then by step. */
+    /** By line, then by step. What was marked at its beginning and its end is said after the rough pieces of a day: these do not move it (T398). */
     Map<UUID, Map<String, Said>> of(UUID org, UUID site) {
         record Row(UUID line, String step, Ground ground) {}
         List<Row> rows = jdbc.query("""
                 select s.line_id, s.step, g.kind, g.from_pk, g.to_pk from lin_ground g join lin_seen s on s.id = g.seen_id
-                 where g.org_id = ? and s.project_id = ? and s.cancelled_at is null order by s.seen_on, s.created_at, s.id, g.from_pk
+                 where g.org_id = ? and s.project_id = ? and s.cancelled_at is null order by exists (select 1 from lin_rock_mark k where k.seen_id = s.id), s.seen_on, s.created_at, s.id, g.from_pk
                 """, (rs, i) -> new Row(rs.getObject(1, UUID.class), rs.getString(2), new Ground(rs.getString(3), rs.getBigDecimal(4), rs.getBigDecimal(5))), org, site);
         return rows.stream().collect(Collectors.groupingBy(Row::line, TreeMap::new, Collectors.groupingBy(Row::step, Collectors.collectingAndThen(Collectors.mapping(Row::ground, Collectors.toList()), Grounds::said))));
     }

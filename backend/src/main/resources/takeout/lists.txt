@@ -216,6 +216,7 @@ lin_seen = Lignes, avancement vu
 lin_measure = Lignes, métrages
 lin_ground = Lignes, terre rocher sable
 wrk_step = Travail dit sans plan
+lin_rock_mark = Début ou fin d'un rocher
 lin_special = Lignes, endroits difficiles
 lin_special_need = Lignes, à préparer
 plc_problem = Problèmes, lieu et chiffres

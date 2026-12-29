@@ -16,6 +16,7 @@ import { PlaceMapComponent } from './place-map.component';
 import { PlaceSettingsComponent } from './place-settings.component';
 import { PlaceApi, PlacePage } from './place.api';
 import { ProblemsComponent } from './problems.component';
+import { RocksComponent } from './rocks.component';
 
 const VIEWS = [['lignes', 'Lignes'], ['ouvrages', 'Ouvrages'], ['carte', 'Carte'], ['problemes', 'Problèmes']] as const;
 type View = (typeof VIEWS)[number][0];
@@ -23,7 +24,7 @@ type View = (typeof VIEWS)[number][0];
 /** T250 to T256 « Avancement » (docs/modules/place/README.md): where the work is, on a line, on a structure, on a map. Seen every day, exact only when a person measures. */
 @Component({
   selector: 'app-places',
-  imports: [ButtonComponent, EmptyComponent, ErrorComponent, FieldComponent, FreeWorksComponent, LinesComponent, LoadingComponent, PageComponent, PiecesComponent, PlaceMapComponent, PlaceSettingsComponent, ProblemsComponent, TabsComponent],
+  imports: [ButtonComponent, EmptyComponent, ErrorComponent, FieldComponent, FreeWorksComponent, LinesComponent, LoadingComponent, PageComponent, PiecesComponent, PlaceMapComponent, PlaceSettingsComponent, ProblemsComponent, RocksComponent, TabsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page title="Avancement" sub="Où en est le travail. On le voit tous les jours ; on mesure quand il faut un papier.">
@@ -36,6 +37,7 @@ type View = (typeof VIEWS)[number][0];
           @else { <p class="site"><strong>{{ p.sites[0]?.name }}</strong></p> }
           <hydra-tabs label="Avancement" [tabs]="tabs()" [current]="view()" />
           @if (p.waiting?.length) { <app-free-works [page]="p" (changed)="load()" /> }
+          @if (p.rocks?.length) { <app-rocks [page]="p" (changed)="load()" /> }
           <div class="view">
             @switch (view()) {
               @case ('ouvrages') { <app-pieces [page]="p" (changed)="load()" /> }

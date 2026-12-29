@@ -164,6 +164,7 @@
 /api/places/sites/{projectId}/position = project
 /api/places/photos/{documentId} = document
 /api/places/waiting/{entryId} = site_entry
+/api/places/rocks/{id} = lin_rock_mark
 /api/places/lines/{id} = lin_line
 /api/places/lines/{id}/near = lin_line
 /api/places/lines/{id}/seen = lin_line

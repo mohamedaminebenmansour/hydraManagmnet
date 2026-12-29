@@ -183,7 +183,8 @@
           "name": "Station exemple",
           "kind": "STATION"
         }
-      ]
+      ],
+      "rocks": []
     }
   ],
   "messages": [

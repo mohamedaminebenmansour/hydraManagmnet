@@ -946,6 +946,20 @@ why = Pourquoi
 cancelled_by = Retiré par | ref:app_user
 cancelled_at = Retiré le | time
 
+[lin_rock_mark] Début ou fin d'un rocher (title = side)
+line_id = Ligne | ref:lin_line
+side = Côté | BEGIN:Le rocher commence, END:Le rocher finit
+pk = Endroit sur la ligne (m)
+marked_at = Dit le | time
+entry_id = -
+found = Trouvé par le téléphone
+accuracy_m = Position à (m)
+names = -
+begin_id = -
+seen_id = -
+cancelled_by = Retiré par | ref:app_user
+cancelled_at = Retiré le | time
+
 [wrk_step] Travail dit sans plan (title = step)
 entry_id = -
 kind = Ouvrage | PIPE:Conduite, TANK:Réservoir, STATION:Station, OTHER:Autre ouvrage

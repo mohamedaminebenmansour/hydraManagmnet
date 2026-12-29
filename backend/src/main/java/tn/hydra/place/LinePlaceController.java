@@ -27,9 +27,11 @@ public class LinePlaceController {
     private final PlaceStory story;
     private final SpecialPlaces specials;
     private final FreeWorks free;
+    private final Rocks rocks;
 
-    public LinePlaceController(PlaceAccess access, LineWork work, PlaceStory story, SpecialPlaces specials, FreeWorks free) {
+    public LinePlaceController(PlaceAccess access, LineWork work, PlaceStory story, SpecialPlaces specials, FreeWorks free, Rocks rocks) {
         this.free = free;
+        this.rocks = rocks;
         this.access = access;
         this.work = work;
         this.story = story;
@@ -67,6 +69,12 @@ public class LinePlaceController {
     @PreAuthorize("hasAuthority('PERM_FIELD_CHECK')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void keep(@PathVariable UUID entryId, @RequestBody(required = false) FreeWorks.Keep body, Authentication auth) { free.keep(access.me(auth), entryId, body); }
+
+    /** T398: the beginning or the end of a rock, said by mistake. */
+    @DeleteMapping("/rocks/{id}")
+    @PreAuthorize("hasAnyAuthority('PERM_FIELD_CREATE', 'PERM_FIELD_CHECK')")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void removeRock(@PathVariable UUID id, Authentication auth) { rocks.cancel(access.me(auth), id); }
 
     public record Ready(boolean ready) {}
 

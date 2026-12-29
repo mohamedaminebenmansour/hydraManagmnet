@@ -202,6 +202,11 @@ public class LineWork {
         Mine m = jdbc.query("select project_id, created_by = ? from lin_seen where id = ? and org_id = ? and cancelled_at is null and hydra_sees_project(project_id, ?, 'SITE_DAY_READ')",
                 (rs, i) -> new Mine(rs.getObject(1, UUID.class), rs.getBoolean(2)), me.getId(), id, me.getOrgId(), me.getId()).stream().findFirst().orElseThrow(LineWork::gone);
         if (!m.mine() && !access.may(me, m.project(), PlaceAccess.PLAN)) throw new AccessDeniedException("Taken back by who said it, or by who checks the chantier");
+        takeBack(me, id);
+    }
+
+    /** The right is already checked. */
+    void takeBack(AppUser me, UUID id) {
         jdbc.update("update lin_seen set cancelled_at = now(), cancelled_by = ? where (id = ? or implied_by = ?) and org_id = ? and cancelled_at is null", me.getId(), id, id, me.getOrgId());
         audit.log("LINE_SEEN_CANCELLED", "lin_seen", id, "{}");
     }

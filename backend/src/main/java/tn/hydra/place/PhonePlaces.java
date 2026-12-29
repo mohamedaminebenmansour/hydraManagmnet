@@ -28,8 +28,8 @@ public class PhonePlaces {
     /** sites: the last ones where this person worked first, {@link #SITES} at most, only those that have a line, a work or an open problem. messages: of all the chantiers. bigWorks (T395): the steps of each big work, for what the office has not drawn. */
     public record Places(List<Site> sites, List<TicketPlaces.Left> messages, List<FreeWorks.KindSteps> bigWorks) {}
 
-    /** says: this person may say how far the work is. works (T395): those of the chantier without a line and without a piece. */
-    public record Site(UUID id, boolean says, List<Line> lines, List<Structure> structures, List<Difficult> difficult, List<Trouble> problems, List<Solved> solved, List<FreeWorks.Work> works) {}
+    /** says: this person may say how far the work is. works (T395): those of the chantier without a line and without a piece. rocks (T398): begun and not ended. */
+    public record Site(UUID id, boolean says, List<Line> lines, List<Structure> structures, List<Difficult> difficult, List<Trouble> problems, List<Solved> solved, List<FreeWorks.Work> works, List<Rocks.Open> rocks) {}
 
     public record Line(UUID id, String name, BigDecimal from, BigDecimal to, List<Point> points, List<Step> steps) {}
 
@@ -63,9 +63,11 @@ public class PhonePlaces {
     private final TicketProblems problems;
     private final TicketPlaces tickets;
     private final FreeWorks free;
+    private final Rocks rocks;
 
-    public PhonePlaces(JdbcTemplate jdbc, PlaceAccess access, Lines lines, Pieces pieces, SpecialPlaces specials, SiteMap map, TicketProblems problems, TicketPlaces tickets, FreeWorks free) {
+    public PhonePlaces(JdbcTemplate jdbc, PlaceAccess access, Lines lines, Pieces pieces, SpecialPlaces specials, SiteMap map, TicketProblems problems, TicketPlaces tickets, FreeWorks free, Rocks rocks) {
         this.free = free;
+        this.rocks = rocks;
         this.jdbc = jdbc;
         this.access = access;
         this.lines = lines;
@@ -103,7 +105,7 @@ public class PhonePlaces {
                 specials.of(me, site, all, structures, limits).stream().map(s -> new Difficult(s.id(), s.lineId(), s.pieceId(), s.from(), s.to(), s.kind(), where(all, s.lineId(), s.where()), s.note(),
                         s.needs().stream().filter(n -> !n.ready()).map(SpecialPlaces.Need::label).toList())).toList(),
                 !reads ? List.of() : problems.last(me, site, true, OPEN).stream().map(t -> new Trouble(t.id(), t.lineId(), t.pieceId(), t.from(), t.to(), t.kind(), where(all, t), cut(t.text() == null ? t.title() : t.text()), t.urgent(), t.happenedAt())).toList(),
-                !reads ? List.of() : problems.last(me, site, false, SEEN).stream().map(t -> new Solved(t.kind(), where(all, t), cut(t.text() == null ? t.title() : t.text()), cut(t.solution()))).toList(), free.of(me, site));
+                !reads ? List.of() : problems.last(me, site, false, SEEN).stream().map(t -> new Solved(t.kind(), where(all, t), cut(t.text() == null ? t.title() : t.text()), cut(t.solution()))).toList(), free.of(me, site), rocks.open(me, site));
     }
 
     private static Line line(Lines.Line l) {
