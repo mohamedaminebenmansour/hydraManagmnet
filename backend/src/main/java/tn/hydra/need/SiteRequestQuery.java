@@ -35,10 +35,10 @@ public class SiteRequestQuery {
     /** What the form offers. boxes: the boxes this person holds, for money. resources: machines and trades of the company. */
     public record Start(List<Choice> items, List<Choice> machines, List<Choice> trades, List<Choice> articles, List<Choice> teams, List<Choice> boxes) {}
 
-    /** state: DECIDE, SERVE, DONE, REFUSED, CANCELLED. stage (T335): ORDER_VISA or ORDERED, an accepted request that waits for its delivery. where: the line of DM7. explain: a reason is still asked (DM5). amount: money only. */
+    /** state: DECIDE, SERVE, DONE, REFUSED, CANCELLED. stage (T335): ORDER_VISA or ORDERED, an accepted request that waits for its delivery. where: the line of DM7. explain: a reason is still asked (DM5). amount: money only. taken (T371): it already left the store, its exit is missing. */
     public record Row(UUID id, String kind, String what, BigDecimal quantity, String unit, UUID projectId, String projectName, LocalDate neededOn, boolean urgent, String askedBy, Instant askedAt,
-                      String forWhom, String state, String stage, String where, Instant since, boolean late, boolean explain, BigDecimal amount, Clock clock) {
-        Row with(Clock c) { return new Row(id, kind, what, quantity, unit, projectId, projectName, neededOn, urgent, askedBy, askedAt, forWhom, state, stage, where, since, late, explain, amount, c); }
+                      String forWhom, String state, String stage, String where, Instant since, boolean late, boolean explain, BigDecimal amount, Clock clock, boolean taken) {
+        Row with(Clock c) { return new Row(id, kind, what, quantity, unit, projectId, projectName, neededOn, urgent, askedBy, askedAt, forWhom, state, stage, where, since, late, explain, amount, c, taken); }
     }
 
     /** T178: for a subcontractor, until when we may bring it by his contract. tone: ok, wait, bad (our last day has passed) or off (nothing is counted). */
@@ -152,8 +152,8 @@ public class SiteRequestQuery {
                    case r.state when 'DECIDE' then v.holder
                         when 'SERVE' then case when r.stage is null then coalesce(h.names, 'le gérant') when r.stage = 'ORDER_VISA' then w.holder end
                    end as holder,
-                   e.kind as end_kind, e.day as end_day, e.words as end_words, e.expected_at, coalesce(z.full_name, z.email) as ended_name
-              from site_request_now r join project p on p.id = r.project_id join app_user a on a.id = r.asked_by
+                   e.kind as end_kind, e.day as end_day, e.words as end_words, e.expected_at, coalesce(z.full_name, z.email) as ended_name, q.taken
+              from site_request_now r join site_request q on q.id = r.id join project p on p.id = r.project_id join app_user a on a.id = r.asked_by
               left join party t on t.id = r.party_id left join app_user z on z.id = r.ended_by
               left join lateral (select s.started_at, coalesce(u.full_name, u.email, (select l.label from role l where l.code = s.assignee_role and (l.org_id = i.org_id or l.org_id is null)
                                                                                        order by l.org_id nulls last limit 1), 'le gérant') as holder
@@ -177,7 +177,7 @@ public class SiteRequestQuery {
             select m.id, 'MONEY', coalesce(m.reason, c.name), null, null, coalesce(m.project_id, c.project_id), coalesce(p.name, 'Bureau'), null, false, coalesce(a.full_name, a.email), m.captured_at,
                    null, case m.status when 'PENDING' then 'DECIDE' when 'SENT' then case when v.status = 'VOID' then 'REFUSED' else 'DONE' end else 'REFUSED' end,
                    m.status = 'PENDING' and m.created_at < now() - interval '2 days', false, m.amount, null, null, null, m.refuse_reason, m.created_at, m.asked_by, null, null,
-                   coalesce(m.decided_at, m.created_at), 'le bureau', case when v.status = 'IN_TRANSIT' then 'MONEY_ON_WAY' else 'MONEY' end, null, null, null, coalesce(d.full_name, d.email)
+                   coalesce(m.decided_at, m.created_at), 'le bureau', case when v.status = 'IN_TRANSIT' then 'MONEY_ON_WAY' else 'MONEY' end, null, null, null, coalesce(d.full_name, d.email), false
               from money_request m join cash_pot c on c.id = m.pot_id join app_user a on a.id = m.asked_by left join project p on p.id = coalesce(m.project_id, c.project_id)
               left join app_user d on d.id = m.decided_by left join cash_movement v on v.id = m.movement_id
              where m.org_id = ? and m.asked_by = ?
@@ -256,7 +256,7 @@ public class SiteRequestQuery {
         boolean open = "DECIDE".equals(state) || "SERVE".equals(state);
         return new Row(rs.getObject("id", UUID.class), rs.getString("kind"), rs.getString("what"), rs.getBigDecimal("quantity"), rs.getString("unit"), rs.getObject("project_id", UUID.class),
                 rs.getString("project_name"), rs.getObject("needed_on", LocalDate.class), rs.getBoolean("urgent"), rs.getString("asker"), instant(rs, "captured_at"), rs.getString("for_whom"), state, rs.getString("stage"),
-                where(rs, state), instant(rs, "since"), open && rs.getBoolean("late"), rs.getBoolean("explain"), rs.getBigDecimal("amount"), null);
+                where(rs, state), instant(rs, "since"), open && rs.getBoolean("late"), rs.getBoolean("explain"), rs.getBigDecimal("amount"), null, rs.getBoolean("taken"));
     }
 
     /** T178 (MC10): the same day for everybody who reads the request. */
@@ -280,7 +280,7 @@ public class SiteRequestQuery {
                         ? "Commandé, une partie est livrée, " + (due == null ? "sans date pour le reste." : "le reste est prévu le " + DAY.format(due) + ".")
                         : "Commandé" + (due == null ? ", sans date de livraison." : ", livraison prévue le " + DAY.format(due) + ".");
                 String what = switch (rs.getString("serve")) {
-                    case "STORE" -> "Accepté, à préparer au dépôt";
+                    case "STORE" -> rs.getBoolean("taken") ? "Déjà pris, sortie à écrire au dépôt" : "Accepté, à préparer au dépôt";
                     case "BUY" -> rs.getObject("draft_id") == null ? "Accepté, à commander" : "Commande en préparation";
                     default -> "Accepté, à organiser";
                 };
@@ -298,7 +298,7 @@ public class SiteRequestQuery {
         LocalDate day = rs.getObject("end_day", LocalDate.class), came = rs.getObject("delivered_on", LocalDate.class);
         String words = rs.getString("end_words");
         return switch (rs.getString("end_kind")) {
-            case "EXIT" -> "Donné au dépôt.";
+            case "EXIT" -> rs.getBoolean("taken") ? "Pris, sortie écrite au dépôt." : "Donné au dépôt.";
             case "TRANSFER" -> "Envoyé au dépôt du chantier.";
             case "ORDER" -> came == null ? "Livré." : "Livré le " + DAY.format(came) + ".";
             case "DAY" -> "Prévu le " + DAY.format(day) + (words == null ? "." : " : " + words);
@@ -336,7 +336,7 @@ public class SiteRequestQuery {
             BigDecimal quantity = rs.getBigDecimal("quantity"), left = quantity == null ? null : quantity.subtract(rs.getBigDecimal("served")).max(BigDecimal.ZERO);
             boolean draft = rs.getObject("draft_id") != null;
             Visa visa = "DECIDE".equals(row.state()) && (!mine || Boolean.TRUE.equals(me.getIsOwner())) ? visa(me, id, row.projectId()) : null;
-            May may = new May(serving && material && store, serving && material && store, serving && buy && !draft, serving && material && "STORE".equals(rs.getString("serve")) && serves,
+            May may = new May(serving && material && store, serving && material && store && !row.taken(), serving && buy && !draft && !row.taken(), serving && material && !row.taken() && "STORE".equals(rs.getString("serve")) && serves,
                     serving && !material && serves, waits && serves, serving && serves, open && mine && row.stage() == null, mine && row.explain(), visa != null);
             boolean helps = open && (may.give() || may.order() || may.decide() || serves);
             return new Detail(row, rs.getString("note"), rs.getString("article"), item, rs.getString("item_name"), left, buy ? rs.getObject("draft_id", UUID.class) : null, rs.getString("end_reason"),

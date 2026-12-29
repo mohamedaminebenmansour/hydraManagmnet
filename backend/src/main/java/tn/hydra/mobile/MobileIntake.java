@@ -42,8 +42,10 @@ public class MobileIntake {
     private final MoneyRequestService money;
     private final VoicePhone voices;
     private final PhoneWork places;
+    private final MobileNeeds needs;
 
-    public MobileIntake(SiteEntryIntake entries, MobileProblems problems, MobileTeam team, MoneyRequestService money, VoicePhone voices, PhoneWork places) {
+    public MobileIntake(SiteEntryIntake entries, MobileProblems problems, MobileTeam team, MoneyRequestService money, VoicePhone voices, PhoneWork places, MobileNeeds needs) {
+        this.needs = needs;
         this.places = places;
         this.entries = entries;
         this.problems = problems;
@@ -88,6 +90,7 @@ public class MobileIntake {
         }
         if ("MESSAGE".equals(e.kind())) return voices.receive(auth, message(e), from);        // who may speak: VoiceIntake, the same as in the web page
         require(auth, "PAPER".equals(e.kind()) ? "PERM_PAPER_SEND" : "PERM_FIELD_CREATE");
+        if ("NEED".equals(e.kind())) return needs.receive(auth, e, from.files());
         if ("TEAM".equals(e.kind())) return team.receive(auth, e, from);
         if ("MONEY".equals(e.kind())) return money.ask(auth, new MoneyRequestService.Ask(e.id(), e.boxId(), e.amount(), e.note(), e.projectId(), from.phoneId(), e.capturedAt()));
         NewEntry said = new NewEntry(e.id(), e.projectId(), e.kind(), e.capturedAt(), null, e.note(), e.partyName(), e.paperRef(),

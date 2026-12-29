@@ -68,6 +68,12 @@ public class SiteRequestCircuit implements ProcessSubjectHandler {
         processes.getObject().startByTemplateId(auth, a.projectId(), found.getFirst(), SUBJECT, id, "FIELD_CREATE", null);
     }
 
+    /** T371: already taken, there is nothing left to decide. The store has it, whatever the stock says: only an exit makes the figure true again. */
+    void taken(AppUser me, UUID id) {
+        jdbc.update("update site_request set status = 'ACCEPTED', accepted_at = now(), serve = 'STORE' where id = ? and org_id = ? and status = 'PENDING'", id, me.getOrgId());
+        audit.logAs(me.getOrgId(), me.getId(), "SITE_REQUEST_ACCEPTED", "site_request", id, "{\"serve\":\"STORE\",\"taken\":true}");
+    }
+
     /** The asker holds a level of this circuit whose limit covers the value. A yes to oneself is right here: no money leaves, and the order has its own visa. */
     private boolean mayDecide(AppUser me, Asked a, UUID template, BigDecimal value) {
         return !jdbc.queryForList("""

@@ -19,18 +19,19 @@ public final class MobileEntry {
     public record Batch(Instant sentAt, List<Entry> entries) {}
 
     /**
-     * kind: RECEPTION, WORK, CASH, PAPER, PROBLEM, TEAM, MONEY or MESSAGE. files: how many photos and voices will follow.
+     * kind: RECEPTION, WORK, CASH, PAPER, PROBLEM, TEAM, MONEY, MESSAGE or NEED. files: how many photos and voices will follow.
      * paperKind: INVOICE, DELIVERY, OTHER (PAPER only). category: PROBLEM, MESSAGE. blocking: PROBLEM only.
      * team: TEAM only, who is present today. boxId: MONEY only, the box that asks for the amount.
      * MESSAGE only (T183): source SAID or WHATSAPP, speaker who said a WHATSAPP, saidFrom FILE when the day is in the name of the file,
      * prints the SHA-256 of its sounds, repliesTo the message whose question is answered.
      * machines (T355): TEAM only, the machines touched on the phone; null = an app of before, or nothing said.
+     * need (T371): NEED only, what the chantier asks (« Il me faut ») or already took (« J'ai pris »); quantity and uom say how much.
      * place (T259): WORK, how far the work is; PROBLEM, where it is.
      */
     public record Entry(UUID id, UUID projectId, String kind, Instant capturedAt, String note, String partyName, String paperRef,
                         BigDecimal quantity, String uom, BigDecimal amount, UUID articleId, UUID correctsId, String paperKind,
                         String category, Boolean blocking, Integer files, Position position, List<Present> team, UUID boxId,
-                        String source, Speaker speaker, String saidFrom, List<String> prints, UUID repliesTo, PhoneWork.Place place, List<Machine> machines) {}
+                        String source, Speaker speaker, String saidFrom, List<String> prints, UUID repliesTo, PhoneWork.Place place, List<Machine> machines, MobileNeeds.Need need) {}
 
     /** An account, a subcontractor, a name, or the name of a person of a subcontractor. */
     public record Speaker(UUID userId, UUID partyId, String name) {}

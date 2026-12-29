@@ -8,6 +8,7 @@ import tn.hydra.common.BusinessRuleException;
 import tn.hydra.exception.ResourceNotFoundException;
 import tn.hydra.field.SiteEntryFiles;
 import tn.hydra.history.ChangeContext;
+import tn.hydra.need.SiteRequestFiles;
 import tn.hydra.voice.VoicePhone;
 
 import java.sql.Timestamp;
@@ -23,8 +24,10 @@ public class MobileFiles {
     private final MobileProblems problems;
     private final VoicePhone voices;
     private final ChangeContext context;
+    private final SiteRequestFiles needs;
 
-    public MobileFiles(JdbcTemplate jdbc, SiteEntryFiles entries, MobileProblems problems, VoicePhone voices, ChangeContext context) {
+    public MobileFiles(JdbcTemplate jdbc, SiteEntryFiles entries, MobileProblems problems, VoicePhone voices, ChangeContext context, SiteRequestFiles needs) {
+        this.needs = needs;
         this.context = context;
         this.jdbc = jdbc;
         this.entries = entries;
@@ -44,7 +47,10 @@ public class MobileFiles {
                 union all
                 select 'MESSAGE', h.captured_at, h.files_expected, (select count(*) from site_message_part c where c.phone_entry_id = h.id and c.id <> ?)
                   from site_message_phone h join app_user u on u.id = h.author_id where h.id = ? and u.email = ?
-                """, mediaId, entryId, auth.getName(), mediaId, entryId, auth.getName(), mediaId, entryId, auth.getName()).stream().findFirst()
+                union all
+                select 'NEED', r.captured_at, r.files_expected, (select count(*) from site_request_photo c where c.request_id = r.id and c.media_id <> ?)
+                  from site_request r join app_user u on u.id = r.asked_by where r.id = ? and u.email = ?
+                """, mediaId, entryId, auth.getName(), mediaId, entryId, auth.getName(), mediaId, entryId, auth.getName(), mediaId, entryId, auth.getName()).stream().findFirst()
                 .orElseThrow(() -> new ResourceNotFoundException("ENTRY_NOT_FOUND", "La saisie de ce fichier n'est pas encore arrivée."));
         if (((Number) to.get("others")).intValue() >= ((Number) to.get("files_expected")).intValue()) {
             throw new BusinessRuleException("TOO_MANY_PHOTOS", "Cette saisie a déjà tous ses fichiers.");
@@ -52,6 +58,7 @@ public class MobileFiles {
         context.notedAt(((Timestamp) to.get("captured_at")).toInstant());     // the photo often waits for a Wi-Fi, after the closing
         if ("MESSAGE".equals(to.get("target"))) return voices.receiveFile(auth, entryId, mediaId, f);
         f.requireM4a();
+        if ("NEED".equals(to.get("target"))) return needs.receive(auth, entryId, mediaId, f.voice(), f);
         return "ENTRY".equals(to.get("target")) ? entries.receive(auth, entryId, mediaId, f.voice(), f)
                 : problems.receiveFile(auth, entryId, mediaId, f.voice(), f);
     }

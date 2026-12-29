@@ -33,6 +33,9 @@ public class SiteRequestAsk {
     public record NewRequest(UUID id, UUID projectId, String kind, String what, UUID itemId, UUID resourceId, BigDecimal quantity, String unit, LocalDate neededOn, Boolean urgent, UUID articleId,
                              UUID partyId, String note, Instant capturedAt, UUID boxId, BigDecimal amount, byte[] voice) {}
 
+    /** T371: what only the phone knows. files: how many photos and voices follow. taken: the material has already left the store. */
+    public record FromPhone(int files, boolean taken) {}
+
     private record Named(String what, String unit) {}
 
     static final int MAX_PHOTOS = 5;
@@ -64,7 +67,13 @@ public class SiteRequestAsk {
     }
 
     @Transactional
-    public void ask(Authentication auth, NewRequest r, List<MultipartFile> files) {
+    public void ask(Authentication auth, NewRequest r, List<MultipartFile> files) { ask(auth, r, files, new FromPhone(0, false)); }
+
+    /** False: this person sent it before. Its photos and its voice come after it ({@link SiteRequestFiles}). */
+    @Transactional
+    public boolean fromPhone(Authentication auth, NewRequest r, FromPhone phone) { return ask(auth, r, List.of(), phone); }
+
+    private boolean ask(Authentication auth, NewRequest r, List<MultipartFile> files, FromPhone phone) {
         AppUser me = query.me(auth);
         if (r == null || r.id() == null) throw new BadRequestException("ENTRY_ID_REQUIRED", "La demande n'a pas d'identifiant.");
         List<MultipartFile> photos = files == null ? List.of() : files;
@@ -72,17 +81,17 @@ public class SiteRequestAsk {
             // One request of money exists (T130): the holder of a box asks for this box. Never a second one.
             if (r.boxId() == null) throw new BadRequestException("BOX_REQUIRED", "L'argent se demande pour une caisse que vous tenez.");
             money.ask(auth, new MoneyRequestService.Ask(r.id(), r.boxId(), r.amount(), blank(r.note()) == null ? r.what() : r.note(), r.projectId(), null, r.capturedAt()));
-            return;
+            return true;
         }
         if (r.kind() == null || !KINDS.contains(r.kind())) throw new BadRequestException("KIND_UNKNOWN", "Choisissez ce dont vous avez besoin.");
         jdbc.queryForList("select pg_advisory_xact_lock(hashtextextended(?, 153))", "site_request:" + r.id());
         List<UUID> before = jdbc.queryForList("select asked_by from site_request where id = ?", UUID.class, r.id());
         if (!before.isEmpty()) {
             if (!before.getFirst().equals(me.getId())) throw new BusinessRuleException("ENTRY_ID_USED", "Cet identifiant est déjà utilisé.");
-            return;
+            return false;
         }
         query.requireSite(me, r.projectId());
-        Named n = named(me, r, !photos.isEmpty() || r.voice() != null && r.voice().length > 0);
+        Named n = named(me, r, phone.files() > 0 || !photos.isEmpty() || r.voice() != null && r.voice().length > 0);
         BigDecimal quantity = quantity(r);
         if (photos.size() > MAX_PHOTOS) throw new BadRequestException("TOO_MANY_PHOTOS", MAX_PHOTOS + " photos au maximum.");
         String note = blank(r.note());
@@ -95,18 +104,23 @@ public class SiteRequestAsk {
         boolean urgent = Boolean.TRUE.equals(r.urgent());
         Instant captured = r.capturedAt() == null ? Instant.now() : r.capturedAt();
         jdbc.update("""
-                insert into site_request (id, org_id, project_id, kind, what, item_id, resource_id, quantity, unit, needed_on, urgent, article_id, party_id, note, asked_by, captured_at)
-                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, least(?, now()))
+                insert into site_request (id, org_id, project_id, kind, what, item_id, resource_id, quantity, unit, needed_on, urgent, article_id, party_id, note, asked_by, captured_at, taken, files_expected)
+                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, least(?, now()), ?, ?)
                 """, r.id(), me.getOrgId(), r.projectId(), r.kind(), n.what(), "MATERIAL".equals(r.kind()) ? r.itemId() : null, "MATERIAL".equals(r.kind()) ? null : r.resourceId(), quantity, n.unit(),
-                r.neededOn(), urgent, r.articleId(), r.partyId(), note, me.getId(), Timestamp.from(captured));
+                r.neededOn(), urgent, r.articleId(), r.partyId(), note, me.getId(), Timestamp.from(captured), phone.taken(), phone.files());
         audit.log("SITE_REQUEST_ASKED", "site_request", r.id(), "{\"kind\":\"" + r.kind() + "\",\"urgent\":" + urgent + "}");
         for (MultipartFile f : photos) {
             UUID doc = papers.keep(auth, r.projectId(), "03_EXEC.PHOTOS", "Demande du chantier : " + n.what(), DocType.PHOTO, f);
             jdbc.update("insert into site_request_photo (document_id, request_id, org_id) values (?, ?, ?)", doc, r.id(), me.getOrgId());
         }
         voices.keep(me, r.id(), new Refusal(null, null, r.voice()));
+        if (phone.taken()) {
+            circuit.taken(me, r.id());
+            return true;
+        }
         SiteRequestAnswers.Facts facts = answers.facts(me, new SiteRequestAnswers.Ask(r.projectId(), "MATERIAL".equals(r.kind()) ? r.itemId() : null, quantity, r.partyId(), r.kind()));
         circuit.start(auth, me, r.id(), facts, urgent);
+        return true;
     }
 
     /** The name and the unit come from the list when there is one; a photo or a voice is enough when nothing is written (a person who does not write). */

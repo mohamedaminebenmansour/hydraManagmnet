@@ -84,5 +84,6 @@
     "to": "19:00",
     "sunday": false
   },
-  "machines": []
+  "machines": [],
+  "things": []
 }

@@ -38,7 +38,7 @@ public class SiteRequestServe {
     public record Said(UUID key, String words) {}
 
     private record Request(UUID id, UUID projectId, String kind, String what, UUID itemId, BigDecimal quantity, BigDecimal served, String unit, LocalDate neededOn, UUID articleId, UUID partyId,
-                           String serve, UUID serveBy, String state, UUID draftId, String asker, String stage) {}
+                           String serve, UUID serveBy, String state, UUID draftId, String asker, String stage, boolean taken) {}
 
     private static final String WORD = "WORD";
     private static final ZoneId TUNIS = ZoneId.of("Africa/Tunis");
@@ -72,7 +72,7 @@ public class SiteRequestServe {
         r = withItem(me, r, g.itemId());
         BigDecimal quantity = quantity(r, g.quantity());
         exits.post(auth, new StockExitService.NewExit(g.key(), "WORK", g.locationId(), r.projectId(), LocalDate.now(TUNIS), List.of(new StockExitService.NewLine(r.itemId(), quantity)), r.articleId(),
-                r.articleId() == null, r.partyId(), cut(r.asker(), 80), null, "Demande du chantier"), List.of());
+                r.articleId() == null, r.partyId(), cut(r.asker(), 80), null, r.taken() ? "Pris sur le chantier, dit au téléphone" : "Demande du chantier"), List.of());
         UUID move = jdbc.queryForObject("select move_id from stock_exit_line where exit_id = ? and org_id = ?", UUID.class, g.key(), me.getOrgId());
         act(me, r, g.key(), "EXIT", quantity, move, null, null, null);
     }
@@ -83,6 +83,7 @@ public class SiteRequestServe {
         AppUser me = query.me(auth);
         Request r = serving(me, id, g == null ? null : g.key(), "STORE");
         if (r == null) return;
+        gone(r);
         r = withItem(me, r, g.itemId());
         BigDecimal quantity = quantity(r, g.quantity());
         UUID to = jdbc.queryForList("select id from stock_location where org_id = ? and project_id = ? and active and type = 'SITE' order by created_at limit 1", UUID.class, me.getOrgId(), r.projectId())
@@ -104,6 +105,7 @@ public class SiteRequestServe {
             if (!before.isEmpty()) return before.getFirst();
         }
         Request r = serving(me, id, o == null ? null : o.key(), "BUY");
+        gone(r);
         if (r.draftId() != null) return r.draftId();
         if ("MATERIAL".equals(r.kind())) r = withItem(me, r, o.itemId());
         BigDecimal quantity = "MATERIAL".equals(r.kind()) ? quantity(r, o.quantity()) : null;
@@ -123,6 +125,7 @@ public class SiteRequestServe {
         Request r = locked(me, id);
         if ("BUY".equals(r.serve())) return;
         requireServing(me, r, "STORE");
+        gone(r);
         jdbc.update("update site_request set serve = 'BUY', serve_by = null where id = ?", id);
         audit.log("SITE_REQUEST_TO_BUY", "site_request", id, "{}");
     }
@@ -175,11 +178,11 @@ public class SiteRequestServe {
         query.requireSeen(me, id);
         jdbc.queryForList("select id from site_request where id = ? and org_id = ? for update", UUID.class, id, me.getOrgId());
         return jdbc.queryForObject("""
-                select r.id, r.project_id, r.kind, r.what, r.item_id, r.quantity, r.served, r.unit, r.needed_on, r.article_id, r.party_id, r.serve, r.serve_by, r.state, r.draft_id, coalesce(a.full_name, a.email), r.stage
-                  from site_request_now r join app_user a on a.id = r.asked_by where r.id = ? and r.org_id = ?
+                select r.id, r.project_id, r.kind, r.what, r.item_id, r.quantity, r.served, r.unit, r.needed_on, r.article_id, r.party_id, r.serve, r.serve_by, r.state, r.draft_id, coalesce(a.full_name, a.email), r.stage, q.taken
+                  from site_request_now r join site_request q on q.id = r.id join app_user a on a.id = r.asked_by where r.id = ? and r.org_id = ?
                 """, (rs, i) -> new Request(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4), rs.getObject(5, UUID.class), rs.getBigDecimal(6), rs.getBigDecimal(7),
                 rs.getString(8), rs.getObject(9, LocalDate.class), rs.getObject(10, UUID.class), rs.getObject(11, UUID.class), rs.getString(12), rs.getObject(13, UUID.class), rs.getString(14),
-                rs.getObject(15, UUID.class), rs.getString(16), rs.getString(17)), id, me.getOrgId());
+                rs.getObject(15, UUID.class), rs.getString(16), rs.getString(17), rs.getBoolean(18)), id, me.getOrgId());
     }
 
     /** need: STORE or BUY for an act of the store or of the buyer, whoever has it now; null: the person who has it; WORD: the same person, who may also say that what was ordered came (T335). */
@@ -193,13 +196,18 @@ public class SiteRequestServe {
         if (r.stage() != null && !WORD.equals(need)) throw new BusinessRuleException("REQUEST_ORDERED", "Cette demande est déjà commandée : elle attend sa livraison.");
     }
 
+    /** T371: what is already taken is not sent nor bought: only its exit is missing. */
+    private static void gone(Request r) {
+        if (r.taken()) throw new BusinessRuleException("REQUEST_TAKEN", "Ce matériel est déjà pris : écrivez sa sortie, ou refusez avec une raison.");
+    }
+
     /** Asked in words or with a photo: the person who serves says which item it is. */
     private Request withItem(AppUser me, Request r, UUID chosen) {
         if (r.itemId() != null) return r;
         if (!"MATERIAL".equals(r.kind())) throw new BadRequestException("PLAN_KIND", "Seul le matériel sort du dépôt.");
         if (chosen == null) throw new BadRequestException("ITEM_REQUIRED", "Dites de quel matériel il s'agit.");
         query.requireItem(me, chosen);
-        return new Request(r.id(), r.projectId(), r.kind(), r.what(), chosen, null, r.served(), r.unit(), r.neededOn(), r.articleId(), r.partyId(), r.serve(), r.serveBy(), r.state(), r.draftId(), r.asker(), r.stage());
+        return new Request(r.id(), r.projectId(), r.kind(), r.what(), chosen, null, r.served(), r.unit(), r.neededOn(), r.articleId(), r.partyId(), r.serve(), r.serveBy(), r.state(), r.draftId(), r.asker(), r.stage(), r.taken());
     }
 
     private static BigDecimal quantity(Request r, BigDecimal typed) {

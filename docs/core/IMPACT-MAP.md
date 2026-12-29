@@ -191,9 +191,9 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `site_message_phone` | V169 | voice | mobile, notice |  |
 | `site_problem` | V137 | mobile | ticket |  |
 | `site_problem_media` | V137 | mobile | — |  |
-| `site_request` | V153 | need | dossier, field, notice, process, project, subcontract, timeline, trial, voice |  |
+| `site_request` | V153 | need | dossier, field, mobile, notice, process, project, subcontract, timeline, trial, voice |  |
 | `site_request_act` | V153 | need | dossier, notice, subcontract, trial |  |
-| `site_request_photo` | V153 | need | dossier |  |
+| `site_request_photo` | V153 | need | dossier, mobile |  |
 | `site_resource` | V126 | field, machine | article, config, mobile, need, place, subcontract, timeline | ⚠ |
 | `site_resource_rate` | V126 | field | — |  |
 | `site_team` | V151 | field | config, mobile, timeline |  |
@@ -211,12 +211,12 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `spring_session` | V60 | security | — |  |
 | `spring_session_attributes` | V60 | — | — | orpheline |
 | `starting_check` | V130 | opening | — |  |
-| `stock_exit` | V129 | stock | article, place |  |
-| `stock_exit_line` | V129 | stock | article, need, place |  |
+| `stock_exit` | V129 | stock | article, mobile, place |  |
+| `stock_exit_line` | V129 | stock | article, mobile, need, place |  |
 | `stock_exit_photo` | V129 | stock | — |  |
-| `stock_item` | V30 | stock | article, config, field, find, imports, letter, machine, market, need, place, purchase, subcontract, timeline |  |
+| `stock_item` | V30 | stock | article, config, field, find, imports, letter, machine, market, mobile, need, place, purchase, subcontract, timeline |  |
 | `stock_location` | V30 | stock | field, need, place, purchase, subcontract |  |
-| `stock_move` | V30 | — | article, machine, need, place, purchase, stock, subcontract |  |
+| `stock_move` | V30 | — | article, machine, mobile, need, place, purchase, stock, subcontract |  |
 | `stock_move_document` | V31 | stock | — |  |
 | `sub_advance_word` | V158 | subcontract | — |  |
 | `sub_amendment` | V89 | subcontract | — |  |
