@@ -54,3 +54,6 @@ data.json
 
 # Private studies: real names, real papers, real amounts. Never in GitHub.
 private/
+
+# Files of a server started from this folder (demo photos)
+/data/
