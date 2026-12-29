@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ListPage, ListParams } from '@app/shared/list/list-state';
 
-export interface JournalLine { id: number; createdAt: string; userId: string | null; userFullName: string | null; action: string; entityType: string; details: string | null }
+export interface JournalLine { id: number; createdAt: string; userId: string | null; userFullName: string | null; action: string; entityType: string; details: string | null; changes?: string[]; closed?: boolean }
 
 @Injectable({ providedIn: 'root' })
 export class JournalApi {

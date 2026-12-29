@@ -15,6 +15,7 @@
 - **HI6 — Newest first**, 20 saves at a time. A save of more than 30 lines shows 30 and says how many more.
 - **HI7 — Read only.** Nobody can change or delete the history, not even HYDRA (V61). Undoing is done on the page, and makes a new entry.
 - **HI8 — Loaded when opened**, never before: the page stays as fast as today.
+- **HI9 — The journal shows it too** (T345). « Journal d'activité » adds to each line what changed in the same save, before → after, from the same words (`JournalChanges`). Who may not open the record reads « Le détail est réservé à qui ouvre la fiche »; a record without « Historique » is for the gérant. A line that has nothing to show says « Rien de plus n'est noté ». Three changes in the list, all in the panel, and the same words in Excel.
 
 ## 3. Pages and API
 A closed line « Historique » at the bottom of: chantier, signalement, document, commande, réception, facture, opération, tiers, caisse ou compte, relevé de caisse, contrat de sous-traitance, marché, saisie de terrain, rôle, and « Entreprise ». A button « Historique » in the panel of a user and on the line of an article.
