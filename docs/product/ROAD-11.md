@@ -15,7 +15,7 @@ Status here is the only place that says it for the whole road. One detail per ta
 ### Part A — the money is true (`fix/road-11-a`, one session only)
 | Step | Task | What | Finished when | Status | Detail |
 |---|---|---|---|---|---|
-| 1 | T350 | Small repairs of approvals and of the cash box | Each has a test that failed before | todo | asked of the owner, not written here |
+| 1 | T350 | Small repairs of approvals and of the cash box | Each has a test that failed before | done | D361 below, branch `fix/road-11-d` |
 | 2 | T295 | Money given back is counted, client and subcontractor | A refund changes what is left, once, on every page that shows it | done | `SECOND-OPINION-2026-12-27.md` |
 | 3 | T293 | A payment keeps its photos and PDF, never a voice; a cancelled receipt puts its entry back « à vérifier » | The paper is one press from the money | done | same |
 | 4 | T316 | Delivery above the order: recorded, the buyer decides | What came is written the same day; nobody is stopped at the truck | done | `REVIEW-DAILY-WORK-2026-12-27.md` |
@@ -125,3 +125,4 @@ All stay calculations that name their rule (D160). Three habits to teach from th
 - **D358** (T316) — More than the order is written once the person says it was counted; the buyer then keeps it (the order and its approval follow) or gives it back (the stock goes down when it leaves). Rules SU1 to SU7: `docs/modules/purchase/livre-en-trop.md`.
 - **D359** (T324) — A paper voucher number already used is a warning, never a refusal, because each chantier numbers its own vouchers. « N° du bon papier » is the number on the paper, « N° HYDRA » the one HYDRA gives.
 - **D360** (T325) — A box without enough money still refuses; it now asks what is missing. The first money counted in a box that never moved is its starting money, never a small gain, even under the tolerance. Rules CV1 to CV5: `docs/modules/cash/caisse-vide.md`.
+- **D361** (T350) — A second person looks. A payment made from the bank keeps its mark until another person says « vu ». Who sent an entry of the site does not accept it (control `SITE_SELF`, the company may choose « prévenir »). Who made an order does not approve its new price. A refused price waits until it changes. Small missing amounts of a cash count have a total of 30 days. « À regarder ce mois » names every change of a circuit. The gérant is never blocked; it is written.

@@ -92,6 +92,15 @@ export interface GapRow {
 
 export interface GapPage { items: GapRow[]; total: number; missing: number; surplus: number; page: number; size: number }
 
+/** T350: the small missing amounts accepted without a decision. limit: above it in 30 days, the next one waits for a decision. */
+export interface SmallGaps {
+  items: { potId: string; potName: string; holderId: string | null; holderName: string | null; counts: number; missing: number }[];
+  from: string;
+  to: string;
+  total: number;
+  limit: number;
+}
+
 export type GapDecision = 'COMPANY' | 'HOLDER' | 'EXPLAINED' | 'OPENING' | 'RECEIVED' | 'RETURNED';
 
 /** Notes and coins of Tunisia, biggest first. Same list as the server. */

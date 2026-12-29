@@ -101,6 +101,7 @@ public class BankReconcileService {
                 update bank_line set status = 'MATCHED', movement_id = ?, matched_auto = false, matched_by = ?,
                        matched_at = now() where id = ?
                 """, movementId, me.getId(), lineId);
+        keepMark(lineId);
         if (l.get("proposed_by") != null) clearProposal(lineId);
         audit.log("BANK_LINE_MATCHED", "bank_line", lineId, "{\"movement\":\"" + movementId + "\"}");
         return new LineResult(lineId, "MATCHED", movementId);
@@ -138,10 +139,16 @@ public class BankReconcileService {
             jdbc.update("insert into bank_line_part (org_id, bank_line_id, movement_id, pot_id, created_by) values (?, ?, ?, ?, ?)",
                     me.getOrgId(), lineId, id, l.get("pot_id"), me.getId());
         }
+        keepMark(lineId);
         if (l.get("proposed_by") != null) clearProposal(lineId);
         audit.log("BANK_LINE_MATCHED", "bank_line", lineId, "{\"movements\":["
                 + String.join(",", ids.stream().map(i -> "\"" + i + "\"").toList()) + "]}");
         return new LineResult(lineId, "MATCHED", null);
+    }
+
+    /** T350: a payment that waits for « vu » still waits on the line it is matched with now. */
+    private void keepMark(UUID lineId) {
+        jdbc.update("update bank_line set review_needed = exists (select 1 from hydra_line_checks(id)), reviewed_by = null, reviewed_at = null where id = ?", lineId);
     }
 
     /** A movement is on one line per account. The database says it too (V79), for two people at the same moment. */
@@ -238,10 +245,12 @@ public class BankReconcileService {
         if (!Boolean.TRUE.equals(l.get("review_needed")) || l.get("reviewed_at") != null) {
             throw new BusinessRuleException("NOTHING_TO_REVIEW", "Cette ligne n'attend pas de vérification.");
         }
-        if (me.getId().equals(l.get("matched_by")) && !Boolean.TRUE.equals(me.getIsOwner())) {
+        if (!Boolean.TRUE.equals(me.getIsOwner()) && (me.getId().equals(l.get("matched_by"))
+                || Boolean.TRUE.equals(jdbc.queryForObject("select exists (select 1 from hydra_line_checks(?) where made_by = ?)", Boolean.class, lineId, me.getId())))) {
             throw new BusinessRuleException("SECOND_PERSON_REQUIRED", "Vous avez créé cette opération : une autre personne la vérifie.");
         }
         jdbc.update("update bank_line set reviewed_by = ?, reviewed_at = now() where id = ?", me.getId(), lineId);
+        jdbc.update("update bank_check set seen_by = ?, seen_at = now() where org_id = ? and movement_id in (select movement_id from hydra_line_checks(?))", me.getId(), me.getOrgId(), lineId);
         audit.log("BANK_LINE_REVIEWED", "bank_line", lineId, "{\"movement\":\"" + l.get("movement_id") + "\"}");
         return new LineResult(lineId, "MATCHED", (UUID) l.get("movement_id"));
     }
@@ -304,6 +313,7 @@ public class BankReconcileService {
                 update bank_line set status = 'MATCHED', movement_id = ?, matched_auto = false, matched_by = ?,
                        matched_at = now(), review_needed = ? where id = ?
                 """, id, author, review, lineId);
+        if (review) jdbc.update("insert into bank_check (movement_id, org_id, made_by) values (?, ?, ?)", id, me.getOrgId(), author);
         if (l.get("proposed_by") != null) clearProposal(lineId);
         audit.log("BANK_LINE_MOVEMENT_CREATED", "bank_line", lineId,
                 "{\"movement\":\"" + id + "\",\"number\":\"" + number + "\",\"amount\":" + signed

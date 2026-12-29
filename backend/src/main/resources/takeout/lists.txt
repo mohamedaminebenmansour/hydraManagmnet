@@ -106,6 +106,7 @@ starting_check = Soldes de départ vérifiés
 bank_statement = Relevés bancaires
 bank_line = Lignes bancaires
 bank_line_part = Partage lignes bancaires
+bank_check = Banque, à vérifier
 bank_import_profile = Formats des relevés
 cost_key = Imputations
 cash_forecast_item = Prévisions

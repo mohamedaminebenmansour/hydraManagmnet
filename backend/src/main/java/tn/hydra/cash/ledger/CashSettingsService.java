@@ -26,17 +26,18 @@ public class CashSettingsService {
     /** gapTolerance (D144): a count gap up to this amount is written off at once; null on update = unchanged. */
     /** requireRib (D145): a bank transfer needs an approved RIB; null on update = unchanged. */
     /** partnerTransferLimit (D354): above this total of 30 days, only the gérant sends money to the account of a partner; null on update = unchanged. */
+    /** smallGapTotal (T350): total of 30 days of the small missing amounts accepted without a decision; null on update = unchanged. */
     /** buyersCreateParty (D219): who orders or enters invoices may create a supplier; null on update = unchanged. */
-    public record CashSettings(BigDecimal selfPostLimit, String bankCreateControl, BigDecimal gapTolerance, Boolean requireRib, Boolean buyersCreateParty, BigDecimal partnerTransferLimit) {
+    public record CashSettings(BigDecimal selfPostLimit, String bankCreateControl, BigDecimal gapTolerance, Boolean requireRib, Boolean buyersCreateParty, BigDecimal partnerTransferLimit, BigDecimal smallGapTotal) {
         @com.fasterxml.jackson.annotation.JsonCreator
         public CashSettings {}
 
         public CashSettings(BigDecimal selfPostLimit, String bankCreateControl) {
-            this(selfPostLimit, bankCreateControl, null, null, null, null);
+            this(selfPostLimit, bankCreateControl, null, null, null, null, null);
         }
 
         public CashSettings(BigDecimal selfPostLimit, String bankCreateControl, BigDecimal gapTolerance) {
-            this(selfPostLimit, bankCreateControl, gapTolerance, null, null, null);
+            this(selfPostLimit, bankCreateControl, gapTolerance, null, null, null, null);
         }
     }
 
@@ -62,7 +63,7 @@ public class CashSettingsService {
                 rules.gapTolerance(me.getOrgId()), jdbc.queryForObject(
                         "select exists (select 1 from company_profile where org_id = ? and require_rib)", Boolean.class, me.getOrgId()),
                 jdbc.queryForObject("select not exists (select 1 from company_profile where org_id = ? and not buyers_create_party)", Boolean.class, me.getOrgId()),
-                partners.limit(me.getOrgId()));
+                partners.limit(me.getOrgId()), rules.smallGapTotal(me.getOrgId()));
     }
 
     @Transactional
@@ -90,11 +91,14 @@ public class CashSettingsService {
         if (partner.signum() < 0 || partner.compareTo(new BigDecimal("100000000")) > 0) {
             throw new BadRequestException("LIMIT_INVALID", "Le montant vers le compte d'un associé doit être entre 0 et 100 000 000 TND.");
         }
+        // A total smaller than one accepted gap would say two different things: it follows the gap.
+        BigDecimal small = (req.smallGapTotal() == null ? before.smallGapTotal() : req.smallGapTotal()).max(tolerance);
+        if (small.compareTo(new BigDecimal("100000000")) > 0) throw new BadRequestException("LIMIT_INVALID", "Le total des petits manques doit être entre 0 et 100 000 000 TND.");
         int n = jdbc.update("""
                 update company_profile set cash_self_post_limit = ?, bank_create_control = ?, cash_gap_tolerance = ?,
-                       require_rib = ?, buyers_create_party = ?, partner_transfer_limit = ?, updated_at = now()
+                       require_rib = ?, buyers_create_party = ?, partner_transfer_limit = ?, cash_small_gap_total = ?, updated_at = now()
                  where org_id = ?
-                """, limit, control, tolerance, requireRib, buyers, partner, me.getOrgId());
+                """, limit, control, tolerance, requireRib, buyers, partner, small, me.getOrgId());
         if (n == 0) {
             throw new BusinessRuleException("COMPANY_PROFILE_MISSING",
                     "Complétez d'abord la fiche Entreprise, puis réglez les règles de trésorerie.");
@@ -103,8 +107,8 @@ public class CashSettingsService {
                 "{\"selfPostLimit\":[" + before.selfPostLimit() + "," + limit + "],\"bankCreateControl\":[\""
                         + before.bankCreateControl() + "\",\"" + control + "\"],\"gapTolerance\":[" + before.gapTolerance()
                         + "," + tolerance + "],\"requireRib\":[" + before.requireRib() + "," + requireRib
-                        + "],\"buyersCreateParty\":[" + before.buyersCreateParty() + "," + buyers + "],\"partnerTransferLimit\":[" + before.partnerTransferLimit() + "," + partner + "]}");
-        return new CashSettings(limit, control, tolerance, requireRib, buyers, partner);
+                        + "],\"buyersCreateParty\":[" + before.buyersCreateParty() + "," + buyers + "],\"partnerTransferLimit\":[" + before.partnerTransferLimit() + "," + partner + "],\"smallGapTotal\":[" + before.smallGapTotal() + "," + small + "]}");
+        return new CashSettings(limit, control, tolerance, requireRib, buyers, partner, small);
     }
 
     private AppUser me(Authentication auth) {

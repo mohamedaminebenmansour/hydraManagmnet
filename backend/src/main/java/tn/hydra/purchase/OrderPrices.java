@@ -76,6 +76,9 @@ public class OrderPrices {
             BigDecimal now = approval.amount(me.getOrgId(), id), before = approved(me.getOrgId(), id);
             if (needed(po, now, before).isEmpty()) continue;
             String name = jdbc.queryForObject("select coalesce(number, reference, 'sans numéro') from purchase_order where id = ?", String.class, id);
+            String no = refused(me, id, now);
+            if (no != null) throw new ToApprove(id, now, "Avec cette facture, la commande " + name + " coûte " + tnd(now) + " TND HT. " + no
+                    + " Corrigez le prix de la facture avec le fournisseur, ou le gérant peut demander ce prix encore une fois.");
             throw new ToApprove(id, now, "Avec cette facture, la commande " + name + " coûte " + tnd(now) + " TND HT ; " + tnd(before)
                     + " TND sont approuvés. L'approbation du nouveau prix est demandée : validez la facture quand elle est donnée.");
         }
@@ -91,13 +94,27 @@ public class OrderPrices {
         approval.lockCumul(po);
         BigDecimal before = approved(me.getOrgId(), order);
         Optional<UUID> rule = needed(po, amount, before);
-        if (rule.isEmpty()) return;
+        if (rule.isEmpty() || refused(me, order, amount) != null) return;
         List<BigDecimal> waiting = jdbc.queryForList("select coalesce(asked_amount, 0) from process_instance where org_id = ? and subject_type = ? and subject_id = ? and status = 'RUNNING'",
                 BigDecimal.class, me.getOrgId(), PurchaseOrderApproval.SUBJECT, order);
         if (waiting.stream().anyMatch(w -> w.compareTo(amount) >= 0)) return;                    // asked once
         if (!waiting.isEmpty()) approval.withdraw(me.getOrgId(), order, me.getId(), "Le prix a encore monté : une nouvelle demande la remplace");
         approval.start(auth, po, rule.get(), amount, permission);
         audit.log("STOCK_BC_PRICE_TO_APPROVE", "purchase_order", order, "{\"approved\":" + before + ",\"amount\":" + amount + "}");
+    }
+
+    /** T350: this price was refused already, by whom and why; it is not asked again until it changes. Null: not refused, or the gérant asks. */
+    private String refused(AppUser me, UUID order, BigDecimal amount) {
+        if (Boolean.TRUE.equals(me.getIsOwner())) return null;
+        return jdbc.queryForList("""
+                select 'Ce prix a été refusé' || coalesce(' par ' || coalesce(u.full_name, u.email), '') || ' le ' || to_char(coalesce(s.completed_at, i.updated_at) at time zone 'Africa/Tunis', 'DD/MM/YYYY')
+                       || coalesce(' : « ' || nullif(btrim(s.comment), '') || ' »', '') || '.'
+                  from process_instance i
+                  left join lateral (select x.completed_by, x.completed_at, x.comment from process_step_instance x where x.instance_id = i.id and x.status = 'REJECTED' order by x.completed_at desc limit 1) s on true
+                  left join app_user u on u.id = s.completed_by
+                 where i.org_id = ? and i.subject_type = ? and i.subject_id = ? and i.status = 'REJECTED' and i.asked_amount = ?
+                 order by i.updated_at desc limit 1
+                """, String.class, me.getOrgId(), PurchaseOrderApproval.SUBJECT, order, amount).stream().findFirst().orElse(null);
     }
 
     /** The circuit to ask, or empty: not a confirmed order, not more than approved (the difference the company accepts on an invoice is not a new price), or an amount nobody has to approve. */

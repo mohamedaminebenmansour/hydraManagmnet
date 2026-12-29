@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { BoxState, CountBody, CountPage, CountResult, GapDecision, GapPage } from '@app/core/models/cash-count.model';
+import { BoxState, CountBody, CountPage, CountResult, GapDecision, GapPage, SmallGaps } from '@app/core/models/cash-count.model';
 
 type Params = Record<string, string | string[]>;
 
@@ -49,6 +49,10 @@ export class CashCountService {
 
   gaps(params: Params): Observable<GapPage> {
     return this.http.get<GapPage>('/api/cash/gaps', { params });
+  }
+
+  smallGaps(params: Params): Observable<SmallGaps> {
+    return this.http.get<SmallGaps>('/api/cash/gaps/small', { params });
   }
 
   exportGaps(params: Params): Observable<Blob> {

@@ -15,7 +15,7 @@ Who: whoever may open the record: finance, gérant, buyer, conducteur, the outsi
 - **DO5 — Reads only** (CH6): no table. What is missing is said: « Pas de papier ».
 - **DO6 — Three presses** from an amount of the bank to the photo: the payment, « Le dossier », the photo.
 - **DO7 — PDF « Dossier de paiement »**: the story, then every paper once, in the order of the story. A file that cannot be printed (WebP, damaged) is named, never forgotten in silence. 80 papers at most.
-- **DO8 — « À regarder ce mois »**, four questions, for a person who does not follow the accounts: **one person did both acts** (typed and validated: a payment, an invoice, an attachement) · **a payment without paper** (with its reason when there is one) · **a limit or a rule was changed** · **an entry was corrected or cancelled**. It accuses nobody and blocks nothing: each line opens its dossier or its history.
+- **DO8 — « À regarder ce mois »**, four questions, for a person who does not follow the accounts: **one person did both acts** (typed and validated: a payment, an invoice, an attachement) · **a payment without paper** (with its reason when there is one) · **a limit or a rule was changed**, every change of a circuit included, one line per save (`dossier/CircuitChanges`, T350) · **an entry was corrected or cancelled**. It accuses nobody and blocks nothing: each line opens its dossier or its history.
 - **DO9 — Nothing is erased**: a correction is a new entry, and both stay in the list.
 
 - **DO10 — The voice that started it** (T182, D294): the story begins with « Message du chantier », its sound to listen to, then « Demande du chantier ». Found from the payment, and from the message itself. Only for who may hear it

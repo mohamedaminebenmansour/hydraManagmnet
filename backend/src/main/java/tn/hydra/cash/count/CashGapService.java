@@ -49,9 +49,11 @@ public class CashGapService {
     private final EventLogService audit;
     private final CashService cash;
     private final LedgerRules rules;
+    private final SmallGaps small;
 
     public CashGapService(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit, CashService cash,
-                          LedgerRules rules) {
+                          LedgerRules rules, SmallGaps small) {
+        this.small = small;
         this.jdbc = jdbc;
         this.users = users;
         this.audit = audit;
@@ -67,7 +69,7 @@ public class CashGapService {
                 insert into cash_gap (org_id, pot_id, source, count_id, holder_id, amount)
                 values (?, ?, 'COUNT', ?, ?, ?) returning id
                 """, UUID.class, me.getOrgId(), potId, countId, holder, gap);
-        if (start || gap.abs().compareTo(rules.gapTolerance(me.getOrgId())) > 0) return new Opened(id, "OPEN");
+        if (start || gap.abs().compareTo(rules.gapTolerance(me.getOrgId())) > 0 || gap.signum() < 0 && small.above(me.getOrgId(), potId, holder, gap.negate())) return new Opened(id, "OPEN");
         String why = "Écart sous la tolérance de la société";
         UUID movement = adjust(me, potId, gap, "REAL", "Écart de caisse " + number, why);
         close(me, id, "COMPANY", why, null, null, movement, true);

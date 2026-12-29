@@ -48,6 +48,12 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
                          [minFractionDigits]="0" [maxFractionDigits]="3" />
           <small class="csc-note">Jusqu'à ce montant, l'écart d'un comptage devient un coût tout de suite. Au-delà, le gérant décide.</small>
         </div>
+        <div class="csc-field">
+          <label for="csc-small">Total de ces petits manques en 30 jours, pour une caisse ou une personne (TND)</label>
+          <p-inputNumber locale="fr-FR" inputId="csc-small" [(ngModel)]="smallTotal" mode="decimal" [min]="0"
+                         [minFractionDigits]="0" [maxFractionDigits]="3" />
+          <small class="csc-note">Au-delà, le manque suivant attend une décision, même petit.</small>
+        </div>
         <div class="csc-opt">
           <input type="checkbox" id="csc-rib" [(ngModel)]="requireRib" />
           <label for="csc-rib"><strong>Virement seulement vers un RIB validé</strong><br />
@@ -86,6 +92,7 @@ export class CashSettingsCardComponent implements OnInit {
   partnerLimit: number | null = 5000;
   control: BankCreateControl = 'REVIEW';
   tolerance: number | null = 1;
+  smallTotal: number | null = 10;
   requireRib = false;
   buyersCreateParty = true;
 
@@ -97,6 +104,7 @@ export class CashSettingsCardComponent implements OnInit {
         this.partnerLimit = s.partnerTransferLimit;
         this.control = s.bankCreateControl;
         this.tolerance = s.gapTolerance;
+        this.smallTotal = s?.smallGapTotal ?? null;
         this.requireRib = s.requireRib;
         this.buyersCreateParty = s.buyersCreateParty;
         this.loaded.set(true);
@@ -108,8 +116,9 @@ export class CashSettingsCardComponent implements OnInit {
   save(): void {
     if (this.limit == null || this.partnerLimit == null) return;
     this.saving.set(true);
-    this.bank.saveSettings({ selfPostLimit: this.limit, partnerTransferLimit: this.partnerLimit, bankCreateControl: this.control, gapTolerance: this.tolerance ?? 0, requireRib: this.requireRib, buyersCreateParty: this.buyersCreateParty }).subscribe({
-      next: () => {
+    this.bank.saveSettings({ selfPostLimit: this.limit, partnerTransferLimit: this.partnerLimit, bankCreateControl: this.control, gapTolerance: this.tolerance ?? 0, ...(this.smallTotal == null ? {} : { smallGapTotal: this.smallTotal }), requireRib: this.requireRib, buyersCreateParty: this.buyersCreateParty }).subscribe({
+      next: s => {
+        this.smallTotal = s?.smallGapTotal ?? null;
         this.saving.set(false);
         this.msgs.add({ severity: 'success', summary: 'Règles enregistrées' });
       },

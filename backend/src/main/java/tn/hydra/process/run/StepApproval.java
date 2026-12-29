@@ -63,7 +63,9 @@ public class StepApproval {
                        psi.step_key, psi.assignee_user_id, psi.assignee_role,
                        psi.requires_attachment,
                        pi.project_id, pi.status as instance_status,
-                       pi.subject_type, pi.subject_id, pi.org_id, pi.created_by as requested_by,
+                       pi.subject_type, pi.subject_id, pi.org_id,
+                       -- T350: who made the order never approves it, even when somebody else asked (its new price comes with the invoice)
+                       coalesce((select o.created_by from purchase_order o where pi.subject_type = 'PURCHASE_ORDER' and o.id = pi.subject_id and o.created_by = ?), pi.created_by) as requested_by,
                        coalesce(pts.approval_mode, 'ANY') as approval_mode
                 from process_step_instance psi
                 join process_instance pi on pi.id = psi.instance_id
@@ -72,7 +74,7 @@ public class StepApproval {
                 where psi.id = ? and psi.instance_id = ? and pi.org_id = ?
                 for update of pi, psi   -- two people in the same second: the second one reads the decision of the first
                 """,
-                stepInstanceId, instanceId, me.getOrgId());
+                me.getId(), stepInstanceId, instanceId, me.getOrgId());
 
         if (rows.isEmpty()) {
             throw new ResourceNotFoundException("STEP_NOT_FOUND",

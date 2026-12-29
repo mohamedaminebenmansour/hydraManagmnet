@@ -66,6 +66,8 @@ public enum Control {
     SITE_OVER(Group.SITE, "Plus que le bordereau", "La quantité acceptée dépasse de beaucoup celle du bordereau : souvent un zéro de trop.", Mode.REASON, "Dépassement accepté", "%", new BigDecimal("20")),
     SITE_TWICE(Group.SITE, "Saisie déjà faite", "Le même jour, une autre saisie du chantier dit la même chose.", Mode.WARN),
 
+    SITE_SELF(Group.SITE, "Vérifier sa propre saisie", "La personne qui a envoyé une quantité, une livraison ou un ticket l'accepte elle-même. Le gérant le peut toujours, et c'est écrit dans l'historique.", Mode.BLOCK),
+
     MONTH_DELIVERY(Group.MONTH, "Livraison sans facture", "Une livraison du mois n'a pas de facture validée.", Mode.WARN),
     MONTH_ATTACHMENT(Group.MONTH, "Attachement pas validé", "L'attachement d'un sous-traitant, qui finit dans le mois, est encore en brouillon.", Mode.WARN),
     MONTH_MESSAGE(Group.MONTH, "Message pas fini", "Un message du chantier dit dans le mois n'est pas encore terminé.", Mode.WARN),

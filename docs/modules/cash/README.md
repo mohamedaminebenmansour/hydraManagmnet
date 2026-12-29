@@ -12,7 +12,7 @@ Money of the company: bank accounts and cash boxes, payments, bank statement mat
 | Screens | `frontend/src/app/features/cash/` |
 | Pages | « Argent » opens on « À payer » and has three groups: Chaque jour, Contrôler, Décider (T58, `docs/core/FRONT-V2.md` §3). `/tresorerie/ou-va-argent` (tree, T28), `/tresorerie/etat-comptes` (accounts and alerts, T29), `/tresorerie/prevision` (13-week forecast, T31); `/tresorerie/caisses` is the one page of balances (total, accounts, payments that wait, export of a period; T223), `/tresorerie` and `/tresorerie/finance` open it; `/tableau-de-bord` (company dashboard, T30, 2nd tab of « Accueil »), `/projects/:id/tableau` (chantier dashboard), `/tresorerie/releves` and `/tresorerie/avances` (cash tickets checked together, open advances, T25) |
 | API | `/api/chain` (T71), `/api/bank`, `/api/cash` (the form: `/api/cash/operations`; the tree, the accounts, the alerts, the dashboards and the forecast: `/api/cash/insight`), `/api/parties` (address: `/api/parties/{id}/address`; roles and terms: `/api/parties/{id}/terms`), `/api/party-ribs`, `/api/cash/money-requests` (T130), `/api/payables` |
-| Tables | `cash_pot`, `cash_movement`, `cash_movement_document`, `bank_import_profile`, `bank_statement`, `bank_line`, `payment_allocation`, `cash_count`, `cash_gap`, `party`, `party_rib`, `payment_mode_def`, `payment_voucher_setting`, `payment_voucher`, `cash_operation_key`, `cash_forecast_item`, `tax_calendar_item`, `cash_batch`, `cash_batch_line`, `cash_batch_document`, `payment_reason`, `money_request` |
+| Tables | `cash_pot`, `cash_movement`, `cash_movement_document`, `bank_import_profile`, `bank_statement`, `bank_line`, `bank_check`, `payment_allocation`, `cash_count`, `cash_gap`, `party`, `party_rib`, `payment_mode_def`, `payment_voucher_setting`, `payment_voucher`, `cash_operation_key`, `cash_forecast_item`, `tax_calendar_item`, `cash_batch`, `cash_batch_line`, `cash_batch_document`, `payment_reason`, `money_request` |
 | Permissions | `BANK_READ`, `BANK_RECONCILE`, `CASH_DRAFT`, `CASH_GAP_DECIDE`, `CASH_POST`, `CASH_POT_MANAGE`, `CASH_READ`, `CASH_SUBMIT`, `CASH_VOID`, `ORG_SETTINGS`, `PARTY_ADMIN`, `PARTY_MANAGE`, `PERIOD_CLOSE`, `RIB_APPROVE` |
 | Tests | `backend/src/test/java/tn/hydra/cash/` |
 
@@ -83,5 +83,9 @@ Files over 400 lines (18/12/2026). Do not make them longer: put new logic in a n
 | `movement-detail.component.ts` | 715 |
 | `PartyService.java` | 476 |
 | `pot-detail.component.ts` | 426 |
+
+**A second person looks (T350, D361, V209).** A payment made from a bank line, above the limit, has its own mark (table `bank_check`: who made it, who saw it; a validated payment itself never changes): it follows the payment on every line it is matched with, until another person says « vu ». `bank_line.review_needed` is only its shadow, written by `BankReconcileService.keepMark`. Test: `BankMarkTest`.
+
+**Small missing amounts (T350, D361).** A count accepts a small gap without a decision (`cash_gap_tolerance`), up to a total of 30 days for one box or one person (`company_profile.cash_small_gap_total`, 10 TND the first day, « Règles de la trésorerie »). Above, the next one waits like a big one; after a decision the count starts again. Money in excess is never taken off. « Écarts » shows the total per box and person (`cash/count/SmallGaps`, `GET /api/cash/gaps/small`). Test: `SmallGapsTest`.
 
 **A payment that was reversed (T200, D305).** `cash/ledger/ReversedPair`: reversed in the same month and never seen by the bank, it is neither « entrée » nor « sortie », and no bank line is linked to it alone. `ClientDue`: money of a client that is more or less than he owes is said before it is written, never stopped.

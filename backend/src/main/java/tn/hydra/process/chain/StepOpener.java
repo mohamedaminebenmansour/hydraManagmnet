@@ -16,7 +16,9 @@ import tn.hydra.process.ProcessSubjectHandler;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static tn.hydra.process.template.ProcessText.jsonEscape;
 
@@ -24,7 +26,7 @@ import static tn.hydra.process.template.ProcessText.jsonEscape;
 @Service
 public class StepOpener {
 
-    private record Request(UUID id, UUID org, UUID project, UUID askedBy, UUID version, Way way, String subjectType, UUID subject, OffsetDateTime since) {}
+    private record Request(UUID id, UUID org, UUID project, UUID askedBy, UUID maker, UUID version, Way way, String subjectType, UUID subject, OffsetDateTime since) {}
 
     private record Line(Step step, boolean paper) {}
 
@@ -54,10 +56,11 @@ public class StepOpener {
 
     private boolean next(UUID instance, int after, Boolean byOwner, UUID by, UUID given) {
         Request r = jdbc.queryForObject("""
-                select i.id, i.org_id, i.project_id, i.created_by, i.version_id, v.way, i.subject_type, i.subject_id, i.created_at
+                select i.id, i.org_id, i.project_id, i.created_by, i.version_id, v.way, i.subject_type, i.subject_id, i.created_at,
+                       (select o.created_by from purchase_order o where i.subject_type = 'PURCHASE_ORDER' and o.id = i.subject_id)
                   from process_instance i join process_version v on v.id = i.version_id where i.id = ?
                 """, (rs, n) -> new Request(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getObject(3, UUID.class), rs.getObject(4, UUID.class),
-                rs.getObject(5, UUID.class), rs.getString(6) == null ? null : Way.valueOf(rs.getString(6)), rs.getString(7), rs.getObject(8, UUID.class),
+                rs.getObject(10, UUID.class), rs.getObject(5, UUID.class), rs.getString(6) == null ? null : Way.valueOf(rs.getString(6)), rs.getString(7), rs.getObject(8, UUID.class),
                 rs.getObject(9, OffsetDateTime.class)), instance);
         List<Line> lines = jdbc.query("""
                 select s.step_order, s.step_key, s.name, s.assignee_role, coalesce((select l.label from role l where l.code = s.assignee_role
@@ -84,18 +87,18 @@ public class StepOpener {
         return new Facts(amount, h == null ? List.of() : h.doubts(r.subject(), r.org(), r.since()));
     }
 
-    /** The gérant holds only his own role: what he may do for others is said in words, not counted as a level. */
-    public Holders holders(UUID project, String role, UUID asker) {
+    /** The gérant holds only his own role: what he may do for others is said in words, not counted as a level. askers: who asks, and who made the order (T350); null counts for nobody. */
+    public Holders holders(UUID project, String role, UUID... askers) {
         return jdbc.queryForObject("""
-                select count(*) > 0, count(*) filter (where u.id is distinct from ?) > 0
+                select count(*) > 0, count(*) filter (where u.id <> all(?::uuid[])) > 0
                   from app_user u join project p on p.id = ? and p.org_id = u.org_id
                  where u.is_active and case when ? = 'OWNER' then u.is_owner else hydra_holds_role(p.id, u.id, ?) end
-                """, (rs, i) -> new Holders(rs.getBoolean(1), rs.getBoolean(2)), asker, project, role, role);
+                """, (rs, i) -> new Holders(rs.getBoolean(1), rs.getBoolean(2)), Stream.of(askers).filter(Objects::nonNull).toArray(UUID[]::new), project, role, role);
     }
 
     /** To do the work of a step, the person named for the chantier counts too, as {@link StepAssignee} says; a visa asks who holds the role. */
     private Holders onTheSpot(Request r, Step s) {
-        Holders h = holders(r.project(), s.role(), r.askedBy());
+        Holders h = holders(r.project(), s.role(), r.askedBy(), r.maker());
         return h.anyone() || r.way() != null && s.visa() ? h : new Holders(assignee.resolveAssigneeByRole(r.project(), s.role()) != null, h.others());
     }
 
@@ -103,7 +106,11 @@ public class StepOpener {
         Step s = next.opens();
         UUID person = assignee.resolveAssigneeByRole(r.project(), next.toOwner() ? "OWNER" : s.role());
         // Two people hold the role and the first one asks: the step belongs to the role, so the other one finds it.
-        if (r.way() != null && s.visa() && !"OWNER".equals(s.role()) && r.askedBy().equals(person) && !next.toOwner()) person = null;
+        if (r.way() != null && s.visa() && !"OWNER".equals(s.role()) && (r.askedBy().equals(person) || person != null && person.equals(r.maker())) && !next.toOwner()) person = null;
+        // A circuit without a way does not pass over anybody: what the maker of an order may not approve goes to a colleague of the same role, else to the gérant.
+        if (r.way() == null && s.visa() && person != null && person.equals(r.maker()) && !"OWNER".equals(s.role())) {
+            person = holders(r.project(), s.role(), r.askedBy(), r.maker()).others() ? null : assignee.resolveAssigneeByRole(r.project(), "OWNER");
+        }
         UUID id = UUID.randomUUID();
         jdbc.update("""
                 insert into process_step_instance (id, instance_id, step_order, step_key, name, status, assignee_role, assignee_user_id, requires_attachment, started_at, created_at, note)

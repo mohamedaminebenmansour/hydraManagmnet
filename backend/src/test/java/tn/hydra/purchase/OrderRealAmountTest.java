@@ -116,6 +116,57 @@ class OrderRealAmountTest extends WebCompany {
         assertThat(jdbc.queryForObject("select status from facture where id = ?::uuid", String.class, invoice)).isEqualTo("DRAFT");
     }
 
+    /** T350: a refused price is not asked again until it changes. The gérant may ask it once more. */
+    @Test
+    void aRefusedPrice_isNotAskedAgain_untilItChanges() {
+        String order = confirmed("400", 10);
+        deliver(order, 10);
+        String invoice = invoice(order, 10, "700");
+        refused(validate(invoice), 409, "ORDER_PRICE_TO_APPROVE");
+        refuse(order, "Trop cher");
+        java.net.http.HttpResponse<String> again = validate(invoice);
+        refused(again, 409, "ORDER_PRICE_TO_APPROVE");
+        assertThat(again.body()).contains("a été refusé").contains("Trop cher");
+        assertThat(running(order)).isNull();
+
+        refused(validate(invoice(order, 10, "690")), 409, "ORDER_PRICE_TO_APPROVE");
+        assertThat(running(order)).as("another price is another question").isEqualByComparingTo("6900");
+        refuse(order, "Encore trop cher");
+        assertThat(post(gerant, "/api/factures/" + invoice + "/validate", "{\"reason\":\"Le fournisseur a changé son prix\"}").statusCode()).isEqualTo(409);
+        assertThat(running(order)).as("asked by the gérant").isEqualByComparingTo("7000");
+    }
+
+    /** T350: who made the order does not approve its new price, whoever entered the invoice. */
+    @Test
+    void whoMadeTheOrder_neverApprovesItsNewPrice() {
+        String maker = chef;
+        buyer = maker;
+        String order = confirmed("400", 10);
+        deliver(order, 10);
+        refused(validate(invoice(order, 10, "700")), 409, "ORDER_PRICE_TO_APPROVE");
+        assertThat(ok(get(maker, "/api/my-actions?size=100&type=" + ORDER))).doesNotContain("nouveau prix");
+        assertThat(ok(get(maker, "/api/my-actions/decisions"))).doesNotContain("nouveau prix");
+        UUID[] at = waiting(order);
+        refused(post(maker, "/api/processes/" + at[0] + "/steps/" + at[1] + "/complete", "{}"), 409, "OWN_REQUEST");
+        assertThat(jdbc.queryForObject("select assignee_user_id from process_step_instance where id = ?", UUID.class, at[1])).as("nobody else holds the role").isEqualTo(gerantId);
+
+        chef = member("CHEF_PROJET", site);                                          // a colleague of the same role
+        String second = confirmed("400", 20);
+        refused(validate(invoice(second, 20, "700")), 409, "ORDER_PRICE_TO_APPROVE");
+        approve(second, ORDER, chef, direction);
+        assertThat(running(second)).isNull();
+    }
+
+    private UUID[] waiting(String order) {
+        UUID instance = jdbc.queryForObject("select id from process_instance where subject_id = ?::uuid and status = 'RUNNING'", UUID.class, order);
+        return new UUID[] {instance, jdbc.queryForObject("select id from process_step_instance where instance_id = ? and status = 'PENDING'", UUID.class, instance)};
+    }
+
+    private void refuse(String order, String why) {
+        UUID[] at = waiting(order);
+        ok(post(chef, "/api/processes/" + at[0] + "/steps/" + at[1] + "/reject", "{\"comment\":\"" + why + "\"}"));
+    }
+
     /** The approved price, and the small difference that the company accepts on an invoice, ask nobody again. */
     @Test
     void theApprovedAmount_isNotAskedAgain() {

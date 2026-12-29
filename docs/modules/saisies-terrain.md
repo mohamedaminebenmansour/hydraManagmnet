@@ -57,6 +57,9 @@ View `site_work_done`: accepted quantities. RLS, history.
   else HYDRA takes one: conduct of the works, then measures, then head of the project, then anybody else with `FIELD_CHECK`, the gérant last. An absent or closed account is passed over.
   The home page, the bell and the e-mail of the others do not count this work; they may still open and check it. The gérant still sees all, as for the approvals (D155).
   Problems, deliveries and papers wait for the same people as before.
+- **R13** — Who sent an entry is not who accepts it (T350, D361, V209): a quantity, a delivery or a ticket waits for another person who may check it, else for the gérant.
+  It is the control `SITE_SELF` of « Contrôles »: a company of one or two people chooses « prévenir » and goes on, and it is written in the history. The gérant always may, written too.
+  Taking back what one sent, and filing a paper, stay free. In a relevé of a box, the person who sent one of its tickets does not validate it. Test: `OwnEntryTest`.
 
 ## 7. Controls (shown, never blocking)
 | Control | Meaning |
@@ -65,7 +68,7 @@ View `site_work_done`: accepted quantities. RLS, history.
 | Photo déjà utilisée | the same file is on another entry (a photo taken again, or cropped, is not detected) |
 | Reçue plus de 7 jours après | late |
 | Heure du téléphone, sans position, position simulée | phone entries only |
-| Saisie et vérifiée par la même personne | allowed (small company), written on the page |
+| Saisie et vérifiée par la même personne | only the gérant, or when the company chose it (R13); written on the page |
 | Cumul above the quantity of the bordereau | said before accepting |
 | `FIELD_TODO` in « Valider le mois » | WARN, with a link |
 

@@ -57,7 +57,8 @@ public class BankMatcher {
                      and movement_id in (select movement_id from c group by movement_id having count(*) = 1)
                 )
                 update bank_line b set status = 'MATCHED', movement_id = sure.movement_id, matched_auto = true,
-                       matched_at = now()
+                       matched_at = now(), review_needed = exists (select 1 from bank_check w where w.movement_id = sure.movement_id and w.seen_at is null),
+                       reviewed_by = null, reviewed_at = null
                   from sure where b.id = sure.line_id
                 """, org, potId);
     }

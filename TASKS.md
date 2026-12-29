@@ -7,7 +7,7 @@ Update this file **in the same branch** as the work. Newest handoff note first.
 **Current phase (27/12/2026): repair, then one real month.** Five reviews on one day say the same: stop adding.
 **The order of work is `docs/product/ROAD-11.md`** (owner, 28/12/2026): thirty steps in order, the test by three people after step 22. ROAD-9 and ROAD-10 keep the detail of their tasks, no longer their order; ROAD.md to ROAD-7.md are history.
 **Next**: the first `todo` of ROAD-11, parts A, B, C without waiting. Then the test, the real data protected (O6, O9 to O12) and one real month beside the Excel (T12, T232). No new module before.
-Next free on 28/12/2026: task **T358**, decision **D361**, migration **V209**.
+Next free on 29/12/2026: task **T358**, decision **D362**, migration **V210**.
 
 ## Road (what we build, and when; the detail is in each task)
 
@@ -291,7 +291,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T347 | **Who names the approver, one circuit per payment, one approval per payment** (D351, V196, `docs/modules/process/README.md` §3) | claude account2 | done (PR #331) | `fix/approval-rules-one-place` |  |
 | T348 | **A payment and an order follow their real amount, chantier and box** (D354, V200, `docs/modules/purchase/README.md` §3, `docs/modules/tresorerie.md`, `docs/modules/cash/compte-courant.md` CC7) | claude account2 | done (PR #334) | `fix/payment-order-approval-rules` | T347 |
 | T349 | **One date of acceptance, works billed after it, reserves asked in time, age of a sample** (D355, V202, `docs/modules/market/fin-de-chantier.md` FC8, `delai-et-arrets.md` RO1, `essais-chantier.md` EC9) | claude account2 | done (PR #335) | `fix/market-dates-and-proofs` | T348 |  |
-| T350 | Small repairs of approvals and of the cash box; the list is asked of the owner (`docs/product/ROAD-11.md`, step 1) | — | todo | — |  |
+| T350 | Small repairs of approvals and of the cash box: a second person looks (`docs/product/ROAD-11.md`, step 1, D361) | claude account2 | done | `fix/road-11-d` |  |
 | T351 | The invented month played again with the new rules (`docs/product/ROAD-11.md`, step 8) | claude account2 | done | `fix/road-11-a` | T350, T295, T316 |
 | T352 | « Sur le chantier » on the page of a contract: his people and his machines (`docs/product/ROAD-11.md`, step 9) | claude account2 | done | `feature/road-11-b` |  |
 | T353 | « Ce soir » and « Hier »: ours and his apart, « prévu, personne vu » (`docs/product/ROAD-11.md`, step 10) | claude account2 | done | `feature/road-11-b` | T352 |
@@ -496,6 +496,8 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 | 10 | The old sentence that quoted the decree beside the agreement of the public buyer is now a question | `contract-proofs.component.ts` |
 
 ## Handoff notes
+
+**29/12/2026, ROAD-11 step 1 (T350, claude account2).** Branch `fix/road-11-d`, on top of `feature/road-11-c`: merged last. Migration V209. New: `cash/count/SmallGaps`, `dossier/CircuitChanges`, control `SITE_SELF`; the output file `frontend/summary.json` is out of the repository. Order: PR 337, PR 338, `hydra_v0` PR 11, PR 339, then this one. Next: the owner tries the application (step 23).
 
 **28/12/2026, ROAD-11 steps 2 to 22 (claude account2).** Coded, one commit for each step; the status is in `docs/product/ROAD-11.md`. Merge order: PR #337 (`fix/road-11-a`), PR #338 (`feature/road-11-b`), `hydra_v0` PR 11, then `feature/road-11-c`. Step 1 (T350) waits for the private list, on the computer of the owner. Left on purpose: the 82 grey buttons still without a word (guard « grey », the number only goes down); the robot of `docs/core/SCREEN-TESTS.md` is started by hand and does not play the Excel imports nor a form opened from a record. Next: the owner tries it (step 23), then nothing new before the real month.
 **28/12/2026, ROAD-11 (`docs/road-11`, claude account2).** Documents only: thirty steps in order, what is missing for the people and machines of a subcontractor (read in the code), what the data could give later (not to build). Next: part A by one session, then B, then C.
