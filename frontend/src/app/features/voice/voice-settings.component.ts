@@ -47,7 +47,7 @@ import { LoadingComponent } from '@app/shared/ui/loading.component';
           @if (problem()) { <p class="bad" role="alert"><hydra-icon name="refused" /> {{ problem() }}</p> }
         </div>
       } @else { <hydra-loading shape="small" /> }
-      @if (mayChange()) { <hydra-button foot kind="main" icon="ok" label="Enregistrer" [busy]="busy()" [disabled]="!dirty()" (press)="save()" /> }
+      @if (mayChange()) { <hydra-button foot kind="main" icon="ok" label="Enregistrer" [busy]="busy()" [disabled]="!dirty()" why="Changez un réglage pour enregistrer." (press)="save()" /> }
     </hydra-panel>
   `,
   styles: `

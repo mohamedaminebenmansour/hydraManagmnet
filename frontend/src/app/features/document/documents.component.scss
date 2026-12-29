@@ -15,18 +15,7 @@ a.crumb-link { text-decoration: none; }
 .subfolder .pi-folder { color: var(--hy-brand); font-size: var(--hy-text-l); }
 .sf-name { flex: 1; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sf-count { font-size: var(--hy-text-s); color: var(--hy-ink-2); white-space: nowrap; }
-.tree-sub { padding-left: 18px; }
 .crumbs i { color: var(--hy-ink-2); font-size: var(--hy-text-s); }
 .crumb-link { color: var(--hy-brand); cursor: pointer; }
 .crumb-link:hover { text-decoration: underline; }
 .crumb-current { font-weight: 600; color: var(--hy-ink); }
-.dlg-form { display: flex; flex-direction: column; gap: 14px; }
-.two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-.field { display: flex; flex-direction: column; gap: 6px; }
-.field label { font-size: var(--hy-text-s); font-weight: 700; color: var(--hy-ink-2);
-  text-transform: uppercase; letter-spacing: 0.03em; }
-.inp { font-size: var(--hy-text); padding: 10px var(--hy-3); width: 100%; box-sizing: border-box; }
-.w100 { width: 100%; }
-.hint { color: var(--hy-ink-2); font-size: var(--hy-text-s); }
-:host ::ng-deep .p-progressbar { height: 8px; margin-top: 10px; }
-@media (max-width: 860px) { .two { grid-template-columns: 1fr; } }

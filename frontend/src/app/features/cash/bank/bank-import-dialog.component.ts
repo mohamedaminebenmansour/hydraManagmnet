@@ -36,7 +36,7 @@ type Step = 'file' | 'columns' | 'done';
             <input type="file" accept=".xlsx,.xls,.csv,.txt" (change)="pick($event)" />
           </label>
           @if (busy()) { <hydra-loading shape="small" text="Lecture…" /> }
-          @if (error()) { <p class="bi-err"><i class="pi pi-times-circle" aria-hidden="true"></i> {{ error() }}</p> }
+          @if (error()) { <p class="bi-err" role="alert"><i class="pi pi-times-circle" aria-hidden="true"></i> {{ error() }}</p> }
         }
         @case ('columns') {
           @if (preview(); as pv) {
@@ -81,7 +81,7 @@ type Step = 'file' | 'columns' | 'done';
               </table>
             </div>
             @if (error()) {
-              <p class="bi-err"><i class="pi pi-times-circle" aria-hidden="true"></i> {{ error() }}</p>
+              <p class="bi-err" role="alert"><i class="pi pi-times-circle" aria-hidden="true"></i> {{ error() }}</p>
               @if (gap() && isOwner()) {
                 <div class="bi-field">
                   <label for="bi-reason">Importer quand même — motif (gérant, journalisé)</label>

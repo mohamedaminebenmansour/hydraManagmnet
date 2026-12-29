@@ -54,7 +54,7 @@ import { LoadingComponent } from '@app/shared/ui/loading.component';
           </section>
         }
       } @else { <hydra-loading shape="small" /> }
-      <hydra-button foot kind="main" icon="ok" label="Enregistrer les réglages" [busy]="busy()" [disabled]="!form()" (press)="save()" />
+      <hydra-button foot kind="main" icon="ok" label="Enregistrer les réglages" [busy]="busy()" [disabled]="!form()" why="Les réglages arrivent." (press)="save()" />
     </hydra-panel>
   `,
   styles: `

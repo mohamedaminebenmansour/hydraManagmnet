@@ -47,7 +47,7 @@ import { LoadingComponent } from '@app/shared/ui/loading.component';
             @for (x of hours; track x) { <option [value]="x" [selected]="x === at()">{{ x }}</option> }
           </select>
         </hydra-field>
-        <div class="acts"><hydra-button kind="main" icon="ok" label="Enregistrer" [busy]="busy()" [disabled]="!changed() || (monday() && !chosen().size)" (press)="save()" /></div>
+        <div class="acts"><hydra-button kind="main" icon="ok" label="Enregistrer" [busy]="busy()" [disabled]="!changed() || (monday() && !chosen().size)" [why]="changed() ? 'Choisissez au moins une personne pour le lundi.' : 'Changez un réglage pour enregistrer.'" (press)="save()" /></div>
       </section>
       <section>
         <h2>Votre e-mail du matin, maintenant</h2>
@@ -59,10 +59,10 @@ import { LoadingComponent } from '@app/shared/ui/loading.component';
                 <li><span>{{ l.text }} @if (l.late) { <strong class="late">({{ l.late }})</strong> }</span><strong>{{ l.count }}</strong></li>
               }</ul>
             </div>
-            <div class="acts"><hydra-button label="M'envoyer cet exemple" [busy]="sending()" [disabled]="!s.mailReady" (press)="send(false)" /></div>
+            <div class="acts"><hydra-button label="M'envoyer cet exemple" [busy]="sending()" [disabled]="!s.mailReady" why="Les e-mails ne sont pas encore réglés sur le serveur." (press)="send(false)" /></div>
           } @else { <p>Rien ne vous attend : vous ne recevriez pas d'e-mail.</p> }
         }
-        <div class="acts"><hydra-button label="M'envoyer le récap du lundi" [busy]="sending()" [disabled]="!s.mailReady" (press)="send(true)" /></div>
+        <div class="acts"><hydra-button label="M'envoyer le récap du lundi" [busy]="sending()" [disabled]="!s.mailReady" why="Les e-mails ne sont pas encore réglés sur le serveur." (press)="send(true)" /></div>
       </section>
     } @else { <hydra-loading shape="small" /> }
   `,

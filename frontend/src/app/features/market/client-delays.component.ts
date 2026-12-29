@@ -22,7 +22,7 @@ import { Detail, MarketApi } from './market.api';
         </hydra-field>
       </div>
       <hydra-button foot label="Annuler" (press)="open.set(false)" />
-      <hydra-button foot kind="main" icon="ok" label="Enregistrer les délais" [busy]="busy()" [disabled]="bad()" (press)="save()" />
+      <hydra-button foot kind="main" icon="ok" label="Enregistrer les délais" [busy]="busy()" [disabled]="bad()" why="Écrivez un nombre de jours dans chaque case." (press)="save()" />
     </hydra-panel>
   `,
   styles: `.form { display: grid; gap: var(--hy-4); }`,

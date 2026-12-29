@@ -50,7 +50,9 @@ Passwords are made for the run and kept out of the repository and the chat.
 `frontend/e2e/stories/340-every-form.mjs` opens every form of the menu as the gérant of an invented company, fills each empty box, saves, and says for each form:
 `SAVED`; `ASKED` (not saved, the screen says what is missing); `FAULT` (an error, a refusal nobody sees, a button that does nothing and says nothing). It ends with 1 on a `FAULT`.
 Played by hand before a release, on an empty database (settings of the stories: top of `lib.mjs`); `ONLY=/users,/tickets` plays some pages. A new form of the menu is played without changing the file.
-Not played: the imports of an Excel file, and what opens from a record (a contract, a market, an order).
+Since T359 it also plays, on every tab, what opens from a contract, a market and an order (`ONLY=records`, or `ONLY=records/marches`), and each import of an Excel file with a good file and a damaged one (`ONLY=imports`).
+`GONE` means that a form saved before took the button away. The whole menu takes about ten minutes: parts can run side by side, each one makes its own company.
+Not played: the import « Contrôle » to its end (it needs the private file of names), the questions asked for one line of a table, and an order already delivered or invoiced.
 
 ## Not covered yet
 - Clicks inside a page on GitHub: only the opening of each page is checked there.

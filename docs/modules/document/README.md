@@ -24,7 +24,9 @@ Files, revisions, folders and file storage (disk or S3).
   (`DocumentService.assertMayChange`). A reader who cannot open the folder gets 404, like everywhere.
 - Kinds of file: `FileTypes` only, for a new file and for a revision. The server decides the kind from the name, never from what the sender says.
 - What a person types (revision, code of the chantier) goes into a file name only through `FilenameBuilder`.
-- The documents of a folder are a `hydra-grid`, like the register; what changes a document (revision, delete) is on the page of the document only (T300).
+- The documents of a folder are a `hydra-grid`, like the register; what changes a document (revision, name, type, state, delete) is on the page of the document only (T300).
+- A document is added by `document-add.component.ts` (T307): the files first, one or many. `document-guess.ts` proposes the title from the name and the type from the name, then the folder, then the kind of file. A refused file stays on the screen with the sentence of the server. The list of kinds of `hydra-file-input kind="any"` is the one of `FileTypes`.
+- The page asks `GET /api/documents/{id}/rights` and offers only what the server accepts (T309). Every change of a document holds it first (`DocumentRepository.lock`), and a visa carries the revision that was read (`seenRev`): a newer file answers `DOCUMENT_NEW_FILE` (T332). There is no approval circuit: who has « approuver » in the folder presses one button.
 - The next mark of a revision comes from `RevisionNumbers`, while the document is held by `DocumentRepository.lock`. A new file on an approved document puts it back to « Brouillon » (T302).
 - Red banner « Stockage temporaire » = files are lost at each deployment: configure S3 first.
 

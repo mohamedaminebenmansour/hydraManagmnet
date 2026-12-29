@@ -38,7 +38,7 @@ type Screen = 'state' | 'password' | 'image' | 'paper' | 'renew' | 'stop';
           <form (ngSubmit)="start()">
             <label for="ss-pass">Votre mot de passe HYDRA
               <input id="ss-pass" name="password" type="password" autocomplete="current-password" class="hy-input" [ngModel]="typed()" (ngModelChange)="typed.set($event)" /></label>
-            <div class="acts"><hydra-button label="Continuer" kind="main" type="submit" [busy]="busy()" [disabled]="!typed()" /><hydra-button label="Annuler" kind="quiet" (press)="go('state')" /></div>
+            <div class="acts"><hydra-button label="Continuer" kind="main" type="submit" [busy]="busy()" [disabled]="!typed()" why="Écrivez votre mot de passe." /><hydra-button label="Annuler" kind="quiet" (press)="go('state')" /></div>
           </form>
         }
         @case ('image') {
@@ -53,7 +53,7 @@ type Screen = 'state' | 'password' | 'image' | 'paper' | 'renew' | 'stop';
                 <form (ngSubmit)="confirm()">
                   <label for="ss-code">Tapez le code de 6 chiffres affiché
                     <input id="ss-code" name="code" class="hy-input code" autocomplete="one-time-code" inputmode="numeric" maxlength="7" [ngModel]="typed()" (ngModelChange)="typed.set($event)" /></label>
-                  <div class="acts"><hydra-button label="Vérifier et activer" kind="main" type="submit" [busy]="busy()" [disabled]="!typed()" /><hydra-button label="Annuler" kind="quiet" (press)="go('state')" /></div>
+                  <div class="acts"><hydra-button label="Vérifier et activer" kind="main" type="submit" [busy]="busy()" [disabled]="!typed()" why="Écrivez le code à 6 chiffres." /><hydra-button label="Annuler" kind="quiet" (press)="go('state')" /></div>
                 </form></li>
             </ol>
           }
@@ -63,7 +63,7 @@ type Screen = 'state' | 'password' | 'image' | 'paper' | 'renew' | 'stop';
           <ul class="codes">@for (c of paper(); track c) { <li><code>{{ c }}</code></li> }</ul>
           <div class="acts"><hydra-button label="Télécharger pour imprimer" icon="document" (press)="download()" /></div>
           <label class="noted"><input type="checkbox" [checked]="noted()" (change)="noted.set(!noted())" /> J'ai noté mes codes</label>
-          <div class="acts"><hydra-button label="Terminer" kind="main" [disabled]="!noted()" (press)="finish()" /></div>
+          <div class="acts"><hydra-button label="Terminer" kind="main" [disabled]="!noted()" why="Cochez d'abord : codes notés." (press)="finish()" /></div>
         }
         @default {
           <form (ngSubmit)="screen() === 'stop' ? stop() : renew()">
@@ -71,7 +71,7 @@ type Screen = 'state' | 'password' | 'image' | 'paper' | 'renew' | 'stop';
               : 'Les anciens codes de secours ne marcheront plus.' }}</p>
             <label for="ss-again">Code de votre téléphone, ou un code de secours
               <input id="ss-again" name="code" class="hy-input code" autocomplete="one-time-code" [ngModel]="typed()" (ngModelChange)="typed.set($event)" /></label>
-            <div class="acts"><hydra-button [label]="screen() === 'stop' ? 'Arrêter' : 'Donner de nouveaux codes'" [kind]="screen() === 'stop' ? 'danger' : 'main'" type="submit" [busy]="busy()" [disabled]="!typed()" />
+            <div class="acts"><hydra-button [label]="screen() === 'stop' ? 'Arrêter' : 'Donner de nouveaux codes'" [kind]="screen() === 'stop' ? 'danger' : 'main'" type="submit" [busy]="busy()" [disabled]="!typed()" why="Écrivez le code." />
               <hydra-button label="Annuler" kind="quiet" (press)="go('state')" /></div>
           </form>
         }

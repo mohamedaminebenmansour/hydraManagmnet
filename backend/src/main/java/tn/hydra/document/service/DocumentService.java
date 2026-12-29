@@ -385,9 +385,14 @@ public class DocumentService {
     @Transactional
     public DocumentResponse update(Authentication auth, UUID id, UpdateDocumentRequest req) {
         AppUser me = currentUser(auth);
+        documents.lock(id, me.getOrgId()); // T332: a file being sent arrives first, then the state is decided
         Document doc = documents.findByIdAndOrgId(id, me.getOrgId())
                 .orElseThrow(() -> new ResourceNotFoundException("DOCUMENT_NOT_FOUND", "Document introuvable"));
         assertMayChange(auth, me, doc, req.status());
+        DocStatus before = doc.getStatus();
+        if (req.status() != null && req.status() != before && req.seenRev() != null && !req.seenRev().equals(doc.getCurrentRev()))
+            throw new tn.hydra.common.BusinessRuleException("DOCUMENT_NEW_FILE",
+                    "Un nouveau fichier vient d'arriver (" + doc.getCurrentRev() + "). Ouvrez-le, puis changez l'état.");
 
         if (req.title() != null && !req.title().isBlank()) doc.setTitle(req.title().trim());
         if (req.description() != null) doc.setDescription(req.description());
@@ -398,14 +403,28 @@ public class DocumentService {
 
         documents.save(doc);
         audit.log("DOCUMENT_UPDATED", "document", doc.getId(),
-                "{\"reference\":\"" + esc(doc.getReference()) + "\"}");
+                "{\"reference\":\"" + esc(doc.getReference()) + "\"" + (doc.getStatus() == before ? "" : ",\"status\":[\"" + before + "\",\"" + doc.getStatus() + "\"]") + "}");
         return toResponse(doc);
+    }
+
+    /** T309: what this person may do on this document, so that the page offers nothing that would be refused. The same questions as {@link #assertMayChange}. */
+    public record Rights(boolean change, boolean approve, boolean archive) {}
+
+    public Rights rights(Authentication auth, UUID id) {
+        AppUser me = currentUser(auth);
+        Document doc = documents.findByIdAndOrgId(id, me.getOrgId()).orElseThrow(() -> new ResourceNotFoundException("DOCUMENT_NOT_FOUND", "Document introuvable"));
+        UUID folder = doc.getFolder().getId();
+        folderAccess.assertAccess(me.getId(), folder, FolderAction.READ);
+        boolean change = auth.getAuthorities().stream().anyMatch(a -> "PERM_DOCUMENT_UPLOAD".equals(a.getAuthority()))
+                && folderAccess.mayOpen(me.getId(), folder, FolderAction.UPLOAD) && mayUpload(me, doc.getFolder().getProject().getId());
+        return new Rights(change, change && folderAccess.mayOpen(me.getId(), folder, FolderAction.APPROVE), change && folderAccess.mayOpen(me.getId(), folder, FolderAction.DELETE));
     }
 
     // ── link / unlink ticket ─────────────────────────────────────────────
     @Transactional
     public DocumentResponse linkTicket(Authentication auth, UUID id, LinkTicketRequest req) {
         AppUser me = currentUser(auth);
+        documents.lock(id, me.getOrgId());
         Document doc = documents.findByIdAndOrgId(id, me.getOrgId())
                 .orElseThrow(() -> new ResourceNotFoundException("DOCUMENT_NOT_FOUND", "Document introuvable"));
         assertMayChange(auth, me, doc, null);
@@ -420,6 +439,7 @@ public class DocumentService {
     @Transactional
     public void softDelete(Authentication auth, UUID id) {
         AppUser me = currentUser(auth);
+        documents.lock(id, me.getOrgId());
         Document doc = documents.findByIdAndOrgId(id, me.getOrgId())
                 .orElseThrow(() -> new ResourceNotFoundException("DOCUMENT_NOT_FOUND", "Document introuvable"));
         folderAccess.assertAccess(me.getId(), doc.getFolder().getId(), FolderAction.DELETE);
@@ -465,17 +485,17 @@ public class DocumentService {
      * project member with can_upload = true, or hold an ADMIN / MANAGER project role.
      */
     void assertCanUpload(Authentication auth, AppUser me, UUID projectId) {
-        if (Boolean.TRUE.equals(me.getIsOwner())) return;
+        if (!mayUpload(me, projectId))
+            throw new tn.hydra.common.BusinessRuleException("UPLOAD_NOT_ALLOWED",
+                    "Vous n'avez pas le droit de téléverser dans ce projet");
+    }
 
-        Boolean allowed = jdbc.query("""
+    private boolean mayUpload(AppUser me, UUID projectId) {
+        return Boolean.TRUE.equals(me.getIsOwner()) || Boolean.TRUE.equals(jdbc.query("""
                 select (can_upload = true or project_role in ('ADMIN','MANAGER')) as ok
                 from project_member
                 where project_id = ? and user_id = ?
-                """, rs -> rs.next() ? rs.getBoolean("ok") : false, projectId, me.getId());
-
-        if (!Boolean.TRUE.equals(allowed))
-            throw new tn.hydra.common.BusinessRuleException("UPLOAD_NOT_ALLOWED",
-                    "Vous n'avez pas le droit de téléverser dans ce projet");
+                """, rs -> rs.next() ? rs.getBoolean("ok") : false, projectId, me.getId()));
     }
 
     /** The same door as for a new file. A visa needs the right to approve, and to archive is to delete. status: null = not changed. */

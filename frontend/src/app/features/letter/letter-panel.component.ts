@@ -55,7 +55,7 @@ type Step = '' | 'stamp' | 'file' | 'close' | 'cancel';
               <section class="step"><h3>La copie avec le cachet</h3>
                 <hydra-field label="La copie tamponnée" for="lp-scan" help="Ou l'accusé de réception de la poste."><hydra-file-input inputId="lp-scan" [(file)]="file" /></hydra-field>
                 <hydra-field label="Date écrite sur le cachet" for="lp-on" help="C'est elle qui fait partir le délai de réponse."><hydra-date-input inputId="lp-on" [value]="on()" (valueChange)="on.set($event); typing.set(true)" /></hydra-field>
-                <div class="acts"><hydra-button kind="main" icon="ok" label="Enregistrer le cachet" [disabled]="!on() || !file()" [busy]="busy()" (press)="run(api.stamp(l.id, on(), l.version, file()), 'Envoi prouvé')" /><hydra-button label="Retour" (press)="step.set('')" /></div></section>
+                <div class="acts"><hydra-button kind="main" icon="ok" label="Enregistrer le cachet" [disabled]="!on() || !file()" [why]="file() ? 'Écrivez la date du cachet.' : 'Ajoutez la copie tamponnée.'" [busy]="busy()" (press)="run(api.stamp(l.id, on(), l.version, file()), 'Envoi prouvé')" /><hydra-button label="Retour" (press)="step.set('')" /></div></section>
             }
             @case ('file') {
               <section class="step"><h3>Ajouter un fichier</h3><hydra-file-input inputId="lp-add" [(file)]="file" />

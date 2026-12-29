@@ -23,7 +23,7 @@ import { alertLine, count, eveningSay, eveningText, newsSay, peopleSay, siteText
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page title="Ce soir" sub="Tous les chantiers sur une page. Personne ne l'écrit : HYDRA lit ce que la journée a laissé.">
-      <hydra-button action kind="main" icon="copy" label="Copier pour WhatsApp" [disabled]="!read()?.sites?.length" (press)="copy()" />
+      <hydra-button action kind="main" icon="copy" label="Copier pour WhatsApp" [disabled]="!read()?.sites?.length" why="Rien à copier ce jour-là." (press)="copy()" />
       <div class="day" role="group" aria-label="Jour">
         <hydra-button icon="back" label="Avant" (press)="go(-1)" /><strong aria-live="polite">{{ name() }}</strong><hydra-button icon="open" label="Après" [disabled]="day() >= now" (press)="go(1)" />
         <hydra-button [icon]="map() ? 'todo' : 'map'" [label]="map() ? 'Voir la liste' : 'Voir la carte'" (press)="flip()" />

@@ -30,7 +30,7 @@ import { StatusComponent } from '@app/shared/ui/status.component';
         <label class="on"><input type="checkbox" [checked]="sunday()" (change)="sunday.set(!sunday())" />Aussi le dimanche</label>
         <p>En dehors de ces heures, la notification attend l'ouverture. Seul un message « danger » part à toute heure.</p>
       }
-      <hydra-button kind="main" icon="ok" label="Enregistrer" [busy]="busy()" [disabled]="!changed() || from() >= to()" (press)="save()" />
+      <hydra-button kind="main" icon="ok" label="Enregistrer" [busy]="busy()" [disabled]="!changed() || from() >= to()" [why]="from() >= to() ? 'Corrigez les heures.' : 'Changez un réglage pour enregistrer.'" (press)="save()" />
     }
   `,
   styles: `

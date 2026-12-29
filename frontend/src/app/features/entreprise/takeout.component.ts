@@ -27,7 +27,7 @@ interface Inside { themes: { name: string; lists: number; lines: number }[]; lis
           <hydra-field label="Votre mot de passe" for="to-pass" help="Ce dossier contient aussi les RIB, les contrats et l'argent : gardez-le en lieu sûr.">
             <input #p id="to-pass" class="hy-input" type="password" autocomplete="current-password" (input)="typed.set(!!p.value)" />
           </hydra-field>
-          <hydra-button kind="main" type="submit" icon="export" [label]="label()" [busy]="busy()" [disabled]="!typed()" />
+          <hydra-button kind="main" type="submit" icon="export" [label]="label()" [busy]="busy()" [disabled]="!typed()" why="Écrivez votre mot de passe." />
         </form>
         @if (started()) { <p class="ok" role="status">Le téléchargement commence. Laissez cette page ouverte jusqu'à la fin ; votre navigateur dit où est le dossier.</p> }
       </section>

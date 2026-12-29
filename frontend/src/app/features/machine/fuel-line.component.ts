@@ -42,7 +42,7 @@ const READY_STORE = ['Groupe ou pompe sans fiche', 'Litres pas écrits sur la fi
               <section aria-label="Litres par heure">
                 <hydra-field label="Combien de litres cet engin prend par heure ?" for="fu-burns" [optional]="true" help="Écrivez le chiffre du carnet de l'engin. Vide : HYDRA compare avec ses autres mois.">
                   <input #b id="fu-burns" class="hy-input" inputmode="decimal" autocomplete="off" [value]="burns()" (input)="burns.set(b.value)" /></hydra-field>
-                <hydra-button icon="fuel" [label]="burns().trim() ? 'Comparer avec ' + burns().trim() + ' L par heure' : 'Comparer avec ses autres mois'" [disabled]="burns().trim() === burnsWas()" [busy]="busy()" (press)="saveBurns()" />
+                <hydra-button icon="fuel" [label]="burns().trim() ? 'Comparer avec ' + burns().trim() + ' L par heure' : 'Comparer avec ses autres mois'" [disabled]="burns().trim() === burnsWas()" why="Écrivez un autre nombre de litres." [busy]="busy()" (press)="saveBurns()" />
               </section>
             }
             <a [routerLink]="['/engins', r.machineId]">Voir les jours de {{ r.machine }}</a>

@@ -41,7 +41,7 @@ interface Draft { label: string; unit: string; min: string; max: string }
         <hydra-button link="/entreprise" [params]="{ onglet: 'controles' }" icon="settings" label="Liste des essais : Entreprise, « Contrôles »" />
         @if (problem()) { <p class="bad" role="alert">{{ problem() }}</p> }
       </div>
-      <hydra-button foot kind="main" icon="ok" label="Enregistrer" [disabled]="!!problem()" [busy]="busy()" (press)="save()" />
+      <hydra-button foot kind="main" icon="ok" label="Enregistrer" [disabled]="!!problem()" why="Corrigez la ligne en rouge." [busy]="busy()" (press)="save()" />
     </hydra-panel>
   `,
   styles: `

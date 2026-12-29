@@ -37,7 +37,7 @@
           <label>Fonction</label>
           <input pInputText [(ngModel)]="editJobTitle" placeholder="Ex. : Conducteur de travaux" />
         </div>
-        <hydra-button label="Enregistrer" icon="approve" kind="main" [busy]="savingProfile()" [disabled]="!profileChanged()" (press)="saveProfile()" />
+        <hydra-button label="Enregistrer" icon="approve" kind="main" [busy]="savingProfile()" [disabled]="!profileChanged()" why="Changez une ligne pour enregistrer." (press)="saveProfile()" />
       </section>
 
       <!-- Sécurité -->

@@ -220,6 +220,7 @@ description = Description
 status = Statut | OPEN:Ouvert, IN_PROGRESS:En cours, RESOLVED:Résolu — à vérifier, CLOSED:Clos, CANCELLED:Annulé, DRAFT:Brouillon, IN_REVIEW:En revue, APPROVED:Approuvé, IFC:Bon pour exécution, AS_BUILT:As-built
 type = Type | PROBLEME:Problème chantier, RESERVE:Réserve / non-conformité, DEMANDE:Demande, TACHE:Tâche, VISA_DOCUMENT:Visa de document
 category = Catégorie | ref:ticket_category
+category_word = Sorte de problème
 priority = Priorité | LOW:Basse, MEDIUM:Moyenne, HIGH:Haute
 origin = Origine | CLIENT:Client, INTERNE:Interne
 assigned_to = Confié à | ref:app_user
@@ -1325,6 +1326,7 @@ can_approve = Approuver | bool
 can_delete = Supprimer | bool
 
 [company_list_item] Liste de l'entreprise (title = label)
+code = -
 list = Liste | TEST:Essais, CLAUSE:Clauses des contrats, LOSS_CAUSE:Causes de perte de matériel, EXTRA_CAUSE:Causes de travail en plus, WEEK_CAUSE:Causes d'un travail pas fait, LINE_STEP:Étapes d'une ligne, JUMP_REASON:Raisons de sauter un morceau, PROBLEM_KIND:Sortes de problème, SPECIAL_KIND:Endroits difficiles, BRAND_REASON:Raisons d'une marque imposée
 label = Nom
 words = Mots reconnus

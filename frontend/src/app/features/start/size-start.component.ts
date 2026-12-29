@@ -40,7 +40,7 @@ import { StartPage, StartSize } from './start.api';
       @if (page().replaced.length && s.code !== page().chosen) { <p class="warn">Vous aviez changé : {{ page().replaced.join(', ').toLowerCase() }}. Ce choix l'écrit de nouveau.</p> }
       @if (!profiled()) { <p class="warn">Complétez d'abord la fiche de l'entreprise : le choix y est écrit.</p> }
       @if (s.code !== page().chosen) {
-        <div><hydra-button kind="main" icon="ok" [label]="'Mettre en place : ' + s.label" [busy]="busy()" [disabled]="!profiled() || !may" (press)="choose.emit(s.code)" /></div>
+        <div><hydra-button kind="main" icon="ok" [label]="'Mettre en place : ' + s.label" [busy]="busy()" [disabled]="!profiled() || !may" [why]="may ? 'Complétez la fiche de la société.' : 'Demandez à qui règle les circuits.'" (press)="choose.emit(s.code)" /></div>
         @if (!may) { <p class="hint">Seule une personne qui règle les circuits peut choisir.</p> }
       }
       <p class="hint">Tout se change ensuite dans « Entreprise » : Commandes, Paiements, Contrôles. Une demande déjà envoyée garde son circuit.</p>

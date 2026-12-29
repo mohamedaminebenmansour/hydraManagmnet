@@ -125,7 +125,7 @@ public class ChangeHistoryService {
     }
 
     /** One changed row; null when nothing of it may be shown (a technical column, or a right that is missing). */
-    private Item item(List<Map<String, Object>> fields, RecordReader reader, ValueWriter writer) {
+    Item item(List<Map<String, Object>> fields, RecordReader reader, ValueWriter writer) {
         Map<String, Object> head = fields.getFirst();
         String table = (String) head.get("table_name"), op = (String) head.get("op");
         if (words.permission(table) != null && !reader.has(words.permission(table))) return null;

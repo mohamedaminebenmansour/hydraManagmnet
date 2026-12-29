@@ -66,7 +66,7 @@ import { qtyText, readNumber, typedQty } from './subcontract-words';
         </hydra-field>
       </div>
       <hydra-button foot kind="main" icon="ok" label="Enregistrer le brouillon" [busy]="busy()" (press)="save(false)" />
-      @if (canValidate()) { <hydra-button foot icon="approve" label="Enregistrer et valider" [busy]="busy()" [disabled]="!mayValidate()" (press)="save(true)" /> }
+      @if (canValidate()) { <hydra-button foot icon="approve" label="Enregistrer et valider" [busy]="busy()" [disabled]="!mayValidate()" why="Répondez aux points de contrôle au-dessus." (press)="save(true)" /> }
       @if (draft()) { <hydra-button foot kind="quiet" icon="remove" label="Abandonner le brouillon" [busy]="busy()" (press)="abandon()" /> }
     </hydra-panel>
   `,

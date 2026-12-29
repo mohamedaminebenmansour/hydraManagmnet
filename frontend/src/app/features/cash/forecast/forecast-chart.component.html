@@ -59,8 +59,8 @@
     </select>
     @if (line(); as l) {
       <span class="where">Semaine {{ l.week }} · {{ day(plan().weeks[l.week - 1].from) }}</span>
-      <hydra-button label="Une semaine plus tôt" [disabled]="busy() || l.week === 1" (press)="to(l, l.week - 1)" />
-      <hydra-button label="Une semaine plus tard" [disabled]="busy() || l.week === plan().weeks.length" (press)="to(l, l.week + 1)" />
+      <hydra-button label="Une semaine plus tôt" [disabled]="busy() || l.week === 1" [why]="l.week === 1 ? 'Déjà la première semaine.' : ''" (press)="to(l, l.week - 1)" />
+      <hydra-button label="Une semaine plus tard" [disabled]="busy() || l.week === plan().weeks.length" [why]="l.week === plan().weeks.length ? 'Déjà la dernière semaine.' : ''" (press)="to(l, l.week + 1)" />
     } @else {
       <span class="where wide"><hydra-icon name="info" /> Ou glissez une ligne vers une autre semaine. Rien n'est enregistré.</span>
     }

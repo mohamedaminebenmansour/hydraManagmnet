@@ -36,7 +36,7 @@ const LAST_PROJECT = 'hydra.costs.lastProject';
         <p-select [options]="natures" optionLabel="label" optionValue="value" [ngModel]="nature()" (ngModelChange)="go(projectId(), $event)"
                   ariaLabel="Nature" placeholder="Toutes les natures" [showClear]="true" styleClass="flt" />
         @if (mayMargin && projectId()) { <hydra-button label="Marge par prix" icon="taxes" [params]="{ projectId: projectId() }" link="/couts/marge" /> }
-        <hydra-button label="Exporter Excel" icon="export" [busy]="exporting()" [disabled]="!summary()" (press)="exportExcel()" />
+        <hydra-button label="Exporter Excel" icon="export" [busy]="exporting()" [disabled]="!summary()" why="Les coûts ne sont pas encore affichés." (press)="exportExcel()" />
       </div>
 
       @if (error()) {

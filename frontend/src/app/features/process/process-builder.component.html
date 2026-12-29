@@ -55,7 +55,7 @@
 
         <div class="form-actions">
           <hydra-button label="Annuler" kind="quiet" (press)="router.navigate(['/processus'])" />
-          <hydra-button [label]="isEdit() ? 'Continuer' : 'Créer & continuer'" icon="open" kind="main" [busy]="saving()" [disabled]="!name().trim()" (press)="continueFromQuoi()" />
+          <hydra-button [label]="isEdit() ? 'Continuer' : 'Créer & continuer'" icon="open" kind="main" [busy]="saving()" [disabled]="!name().trim()" why="Écrivez le nom du circuit." (press)="continueFromQuoi()" />
         </div>
       </div>
     </div>
@@ -146,7 +146,7 @@
 
       <div class="form-actions">
         <hydra-button label="Retour" icon="back" kind="quiet" (press)="goto(1)" />
-        <hydra-button label="Continuer" icon="open" kind="main" [busy]="saving()" [disabled]="!!amountError('amount_min') || !!amountError('amount_max')" (press)="continueFromQuand()" />
+        <hydra-button label="Continuer" icon="open" kind="main" [busy]="saving()" [disabled]="!!amountError('amount_min') || !!amountError('amount_max')" why="Écrivez un montant plus grand que zéro." (press)="continueFromQuand()" />
       </div>
     </div>
   }
@@ -229,7 +229,7 @@
           <p-select [options]="projects()" optionValue="id" optionLabel="name"
                     [ngModel]="testProject()" (ngModelChange)="testProject.set($event)"
                     placeholder="Chantier"></p-select>
-          <hydra-button label="Tester" icon="open" kind="main" [busy]="testing()" [disabled]="testAmount() == null || !testProject()" (press)="runTest()" />
+          <hydra-button label="Tester" icon="open" kind="main" [busy]="testing()" [disabled]="testAmount() == null || !testProject()" [why]="testAmount() == null ? 'Écrivez un montant.' : 'Choisissez un chantier.'" (press)="runTest()" />
         </div>
         @if (!testProject()) {
           <div class="chip-err">Choisissez un chantier</div>

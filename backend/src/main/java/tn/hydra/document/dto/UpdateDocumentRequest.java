@@ -9,6 +9,7 @@ import java.util.UUID;
 /**
  * Partial update: title / docType / status / description / ticketId are applied only
  * when non-null. A non-null tagNames replaces the whole tag set.
+ * seenRev: the revision the person was looking at (T332). When a newer file arrived meanwhile, the state is not changed.
  */
 public record UpdateDocumentRequest(
         String title,
@@ -16,4 +17,5 @@ public record UpdateDocumentRequest(
         DocType docType,
         DocStatus status,
         List<String> tagNames,
-        UUID ticketId) {}
+        UUID ticketId,
+        String seenRev) {}

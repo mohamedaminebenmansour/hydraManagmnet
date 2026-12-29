@@ -41,7 +41,7 @@ const DAYS = [0, 7, 14, 30, 60, 90];
           </select>
         </hydra-field>
         @if (who() !== 'NOBODY' && who() !== s.who) { <p class="warn">Chaque personne concernée devra l'activer à sa prochaine connexion. Prévenez-les : il faut le téléphone à côté.</p> }
-        <div class="acts"><hydra-button kind="main" icon="ok" label="Enregistrer" [busy]="busy()" [disabled]="!changed()" (press)="save()" /></div>
+        <div class="acts"><hydra-button kind="main" icon="ok" label="Enregistrer" [busy]="busy()" [disabled]="!changed()" why="Changez un choix pour enregistrer." (press)="save()" /></div>
       </section>
       <section>
         <h2>Les personnes</h2>

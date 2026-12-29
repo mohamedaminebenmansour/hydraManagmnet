@@ -300,3 +300,12 @@ export function detailText(raw: unknown): string {
     return text == null ? null : FACTS[k].endsWith('n°') || FACTS[k] === 'N°' ? `${FACTS[k]} ${text}` : `${FACTS[k]} : ${text}`;
   }).filter(Boolean).join(' · ');
 }
+
+export const NOTHING_MORE = "Rien de plus n'est noté";
+export const CLOSED = 'Le détail est réservé à qui ouvre la fiche';
+
+/** T345: the facts, then what changed (three at most: the panel shows all). A line that has nothing to show says so. */
+export function factsText(e: { details: unknown; changes?: string[]; closed?: boolean }): string {
+  const changes = e.changes ?? [], more = changes.length - 3;
+  return [detailText(e.details), ...changes.slice(0, 3), more > 0 ? `et ${more} autre${more > 1 ? 's' : ''}` : '', e.closed ? CLOSED : ''].filter(Boolean).join(' · ') || NOTHING_MORE;
+}

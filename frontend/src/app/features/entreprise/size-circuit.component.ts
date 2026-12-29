@@ -92,7 +92,7 @@ export function levelsProblem(free: number | null, levels: Level[]): string {
       }
       @if (p.own.length) { <p class="warn">Vos propres circuits passent d'abord : {{ p.own.join(', ') }}. Ils se règlent dans « Modèles ».</p> }
       @if (size()) {
-        <div class="acts"><hydra-button kind="main" icon="ok" label="Enregistrer" [busy]="busy()" [disabled]="!changed() || !!problem()" (press)="save()" /></div>
+        <div class="acts"><hydra-button kind="main" icon="ok" label="Enregistrer" [busy]="busy()" [disabled]="!changed() || !!problem()" [why]="problem() ? 'Corrigez la ligne en rouge.' : 'Changez un choix pour enregistrer.'" (press)="save()" /></div>
         <app-circuit-try [circuit]="problem() ? null : choice()" />
       }
     } @else { <hydra-loading /> }

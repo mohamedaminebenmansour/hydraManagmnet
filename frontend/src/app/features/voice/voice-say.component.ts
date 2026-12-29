@@ -20,8 +20,8 @@ import { soundFile } from './voice-words';
       <p class="hint">WhatsApp s'ouvre avec ce texte. C'est vous qui appuyez sur Envoyer. HYDRA garde le texte ici.</p>
     } @else { <app-voice-recorder (recorded)="voice.set($event)" (recording)="recording.set($event)" /> }
     @if (files()) { <label class="file"><input type="file" accept="audio/*,.opus,.ogg,.m4a" (change)="file.set($any($event.target).files[0] ?? null)" /> Ou la voix reçue sur WhatsApp</label> }
-    <div class="acts">@if (whatsapp()) { <hydra-button kind="main" icon="open" [label]="label() + ' sur WhatsApp'" [busy]="busy()" [disabled]="!words().trim() || number() === null" (press)="send(true)" /> }
-      <hydra-button [kind]="whatsapp() ? 'plain' : 'main'" icon="send" [label]="whatsapp() ? 'C\\'est déjà dit' : label()" [busy]="busy()" [disabled]="recording() || !(words().trim() || voice() || file())" (press)="send()" />
+    <div class="acts">@if (whatsapp()) { <hydra-button kind="main" icon="open" [label]="label() + ' sur WhatsApp'" [busy]="busy()" [disabled]="!words().trim() || number() === null" [why]="number() === null ? 'Corrigez le numéro.' : 'Écrivez le message.'" (press)="send(true)" /> }
+      <hydra-button [kind]="whatsapp() ? 'plain' : 'main'" icon="send" [label]="whatsapp() ? 'C\\'est déjà dit' : label()" [busy]="busy()" [disabled]="recording() || !(words().trim() || voice() || file())" [why]="recording() ? 'Arrêtez le micro pour envoyer.' : 'Dites ou écrivez votre réponse.'" (press)="send()" />
       <hydra-button kind="quiet" label="Annuler" (press)="left.emit()" /></div>
   `,
   styles: `

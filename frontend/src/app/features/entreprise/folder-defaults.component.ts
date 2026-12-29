@@ -76,7 +76,7 @@ const OWNER = 'OWNER';
               </div>
               @if (f.byHand) { <p class="hint">{{ f.byHand === 1 ? 'Un chantier a' : f.byHand + ' chantiers ont' }} un accès choisi à la main pour ce dossier : ce choix-là reste.</p> }
               <div class="line">
-                <hydra-button kind="main" icon="approve" label="Enregistrer" [busy]="busy()" [disabled]="!drafts()[f.code]" (press)="save(f)" />
+                <hydra-button kind="main" icon="approve" label="Enregistrer" [busy]="busy()" [disabled]="!drafts()[f.code]" why="Changez un accès pour enregistrer." (press)="save(f)" />
                 @if (drafts()[f.code]) { <hydra-button label="Annuler" [disabled]="busy()" (press)="drop(f.code)" /> }
                 @else if (f.source === 'COMPANY') { <hydra-button kind="quiet" icon="redo" [label]="back(f)" [disabled]="busy()" (press)="reset(f)" /> }
               </div>

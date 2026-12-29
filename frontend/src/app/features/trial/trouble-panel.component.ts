@@ -32,7 +32,7 @@ import { frontVersion, plainAddress } from './trial-words';
           </ul>
         }
       </div>
-      <hydra-button foot kind="main" icon="send" label="Envoyer" [busy]="busy()" [disabled]="recording() || !dirty()" (press)="send()" />
+      <hydra-button foot kind="main" icon="send" label="Envoyer" [busy]="busy()" [disabled]="recording() || !dirty()" [why]="recording() ? 'Arrêtez le micro pour envoyer.' : 'Dites ou écrivez votre souci.'" (press)="send()" />
     </hydra-panel>
   `,
   styles: `

@@ -29,9 +29,10 @@ public class TicketService {
     private final AppUserRepository users;
     private final EventLogService audit;
     private final TicketAccess access;
+    private final ProblemKinds kinds;
 
     public TicketService(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit) {
-        this.jdbc = jdbc; this.users = users; this.audit = audit; this.access = new TicketAccess(jdbc);
+        this.jdbc = jdbc; this.users = users; this.audit = audit; this.access = new TicketAccess(jdbc); this.kinds = new ProblemKinds(new tn.hydra.guard.CompanyLists(jdbc, audit));
     }
 
     /** Field-injected so the 3-arg constructor (used by the mock TicketServiceTest) stays unchanged. */
@@ -69,7 +70,7 @@ public class TicketService {
                    t.created_at, t.created_by, cu.full_name as created_by_name,
                    t.resolved_at, t.resolved_by,
                    t.document_id, t.process_instance_id,
-                   t.type, t.category, t.origin, t.location_text,
+                   t.type, t.category, t.category_word, t.origin, t.location_text,
                    t.ouvrage_id, o.name as ouvrage_name,
                    t.responsible_party_id, rp.name as responsible_party_name,
                    t.resolution_note, t.closed_at, t.closed_by, t.is_private
@@ -237,16 +238,15 @@ public class TicketService {
         // category: required for the signalement types incl. TACHE (and must belong to the type);
         // forbidden for VISA_DOCUMENT.
         String categoryNorm = null;
+        ProblemKinds.Kind kind = t == TicketType.PROBLEME ? kinds.of(me.getOrgId(), category) : null;
         if (t == TicketType.VISA_DOCUMENT) {
             if (!isBlank(category))
-                throw new BusinessRuleException("INVALID_CATEGORY",
-                        "Un visa de document n'a pas de catégorie");
+                throw new BusinessRuleException("INVALID_CATEGORY", "Un visa de document n'a pas de catégorie");
         } else {
             if (isBlank(category))
-                throw new BusinessRuleException("REQUIRED_FIELDS",
-                        "La catégorie est obligatoire pour ce type de signalement");
-            categoryNorm = category.trim().toUpperCase();
-            if (!t.hasCategory(categoryNorm))
+                throw new BusinessRuleException("REQUIRED_FIELDS", "La catégorie est obligatoire pour ce type de signalement");
+            categoryNorm = kind == null ? category.trim().toUpperCase() : ProblemKinds.category(kind);
+            if (kind == null && !t.hasCategory(categoryNorm))
                 throw new BusinessRuleException("INVALID_CATEGORY",
                         "Catégorie invalide pour ce type de signalement");
         }
@@ -278,12 +278,12 @@ public class TicketService {
                 insert into ticket (id, org_id, title, description, status, priority,
                                     project_id, assigned_to, start_at, due_at, created_by, document_id,
                                     type, category, origin, location_text, ouvrage_id, responsible_party_id,
-                                    is_private)
-                values (coalesce(?::uuid, gen_random_uuid()), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) returning id
+                                    is_private, category_word)
+                values (coalesce(?::uuid, gen_random_uuid()), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) returning id
                 """, UUID.class, newId, me.getOrgId(), title.trim(), description,
                 initial.name(), prio, projectId, assignedToId, startAt, due, me.getId(), documentId,
                 t.name(), categoryNorm, originNorm, locationText, ouvrageId, responsiblePartyId,
-                isPrivate);
+                isPrivate, kind == null ? null : kind.label());
 
         audit.log("TICKET_CREATED", "ticket", id,
                 "{\"title\":\"" + jsonEscape(title.trim()) + "\",\"type\":\"" + t.name() + "\"}");
@@ -455,7 +455,7 @@ public class TicketService {
     // ══════════════════ 7. CATALOG (labels for the UI) ══════════════════
 
     /** {@link TicketCatalog}. The frontend reads labels only from here. */
-    public List<CatalogType> catalog() { return TicketCatalog.all(); }
+    public List<CatalogType> catalog() { return TicketCatalog.all(kinds.choices(tn.hydra.tenant.TenantContext.orgId())); }
 
     // ══════════════════ 8. SEARCH ══════════════════
 
@@ -985,7 +985,7 @@ public class TicketService {
                 type,
                 tt.label(),
                 category,
-                tt.categoryLabel(category),
+                r.get("category_word") instanceof String word ? word : tt.categoryLabel(category),
                 (String) r.get("origin"),
                 (String) r.get("location_text"),
                 (UUID) r.get("ouvrage_id"),

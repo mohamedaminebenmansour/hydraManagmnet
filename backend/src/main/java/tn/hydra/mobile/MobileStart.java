@@ -13,7 +13,7 @@ import tn.hydra.auth.phone.PhoneService;
 import tn.hydra.field.SiteEntryQuery;
 import tn.hydra.field.WorkPictures;
 import tn.hydra.notice.push.PushService;
-import tn.hydra.ticket.TicketType;
+import tn.hydra.ticket.ProblemKinds;
 import tn.hydra.user.AppUser;
 import tn.hydra.voice.VoiceQuery;
 
@@ -78,8 +78,10 @@ public class MobileStart {
         private final PhoneService phones;
         private final VoiceQuery voices;
         private final PushService notices;
+        private final ProblemKinds kinds;
 
-        Reader(JdbcTemplate jdbc, SiteEntryQuery entries, PhoneService phones, VoiceQuery voices, PushService notices) {
+        Reader(JdbcTemplate jdbc, SiteEntryQuery entries, PhoneService phones, VoiceQuery voices, PushService notices, ProblemKinds kinds) {
+            this.kinds = kinds;
             this.jdbc = jdbc;
             this.entries = entries;
             this.phones = phones;
@@ -104,7 +106,7 @@ public class MobileStart {
                 WorkPictures.Trade rule = WorkPictures.trade(rs.getString(1));
                 return new Look(rs.getString(1), or(rs.getString(2), rule.picture()), or(rs.getString(3), rule.ar()), or(rs.getString(4), rule.en()));
             }, me.getOrgId());
-            List<Kind> problems = TicketType.PROBLEME.categories().entrySet().stream().map(c -> new Kind(c.getKey(), c.getValue())).toList();
+            List<Kind> problems = kinds.offered(me.getOrgId()).stream().map(k -> new Kind(k.code(), k.label())).toList();
             return new Start(me.getId(), me.getFullName(), rights, sites, trades.stream().map(Look::name).toList(), trades, problems, phones.setting(me.getOrgId()), notices.siteHours(me),
                     jdbc.queryForList("select name from site_resource where org_id = ? and kind = 'MACHINE' and archived_at is null order by name", String.class, me.getOrgId()));
         }

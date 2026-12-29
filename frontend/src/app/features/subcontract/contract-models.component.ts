@@ -27,7 +27,7 @@ const EMPTY: Typed = { label: '', title: 'Contrat de sous-traitance n° {contrat
               @if (m.now.lawyerOn) { <p class="hint">Lu par votre avocat le {{ day(m.now.lawyerOn) }}, dit par {{ m.now.lawyerBy }}.</p> }
               @else if (p.canWrite && !dirty()) {
                 <div class="lawyer"><hydra-field label="Votre avocat l'a lu le" for="cm-law"><hydra-date-input inputId="cm-law" [value]="read()" (valueChange)="read.set($event)" /></hydra-field>
-                  <hydra-button icon="ok" [label]="'Il a lu la version ' + m.now.number" [disabled]="!read()" [busy]="busy()" (press)="lawyer(m)" /></div>
+                  <hydra-button icon="ok" [label]="'Il a lu la version ' + m.now.number" [disabled]="!read()" why="Choisissez le jour de sa lecture." [busy]="busy()" (press)="lawyer(m)" /></div>
               }
               @if (m.used) { <p class="hint">{{ m.used === 1 ? '1 contrat a été fait' : m.used + ' contrats ont été faits' }} avec ce modèle. Changer le modèle ne change pas {{ m.used === 1 ? 'ce contrat' : 'ces contrats' }}.</p> }
               @if (m.figures.length && !dirty()) { <p class="wait">Un nombre est écrit dans le texte : {{ m.figures.join(', ') }}. S'il doit suivre le contrat, mettez un mot entre {{ '{' }} {{ '}' }}.</p> }
@@ -70,7 +70,7 @@ const EMPTY: Typed = { label: '', title: 'Contrat de sous-traitance n° {contrat
         </div>
         @if (editing() || adding()) {
           <div foot class="acts">
-            @if (p.canWrite) { <hydra-button kind="main" icon="ok" [label]="adding() ? 'Ajouter le modèle' : 'Enregistrer la version ' + (editing()!.now.number + 1)" [disabled]="!ok() || !dirty()" [busy]="busy()" (press)="save()" /> }
+            @if (p.canWrite) { <hydra-button kind="main" icon="ok" [label]="adding() ? 'Ajouter le modèle' : 'Enregistrer la version ' + (editing()!.now.number + 1)" [disabled]="!ok() || !dirty()" [why]="ok() ? 'Changez le texte pour faire une version.' : 'Écrivez le nom, le titre et le texte, dans chaque langue commencée.'" [busy]="busy()" (press)="save()" /> }
             <hydra-button icon="back" label="Retour aux modèles" (press)="back()" />
           </div>
         }

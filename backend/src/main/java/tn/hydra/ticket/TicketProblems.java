@@ -45,8 +45,8 @@ public class TicketProblems {
     public record Filter(UUID projectId, String state, String kind, UUID lineId, UUID pieceId, int months) {}
 
     private static final int SIZE = 20;
-    /** PB3: a problem that came by another door has the word of its category. */
-    private static final String KIND = "coalesce(x.kind, case t.category " + TicketType.PROBLEME.categories().entrySet().stream()
+    /** PB3: a problem that came by another door has its own word, or, before T344, the word of its category. */
+    private static final String KIND = "coalesce(x.kind, t.category_word, case t.category " + TicketType.PROBLEME.categories().entrySet().stream()
             .map(e -> "when '" + e.getKey() + "' then '" + e.getValue().replace("'", "''") + "'").collect(Collectors.joining(" ")) + " else 'Autre' end)";
     private static final String OPEN = "t.status not in ('RESOLVED', 'CLOSED')", HAPPENED = "coalesce(x.happened_at, t.created_at)", SOLVED = "case when " + OPEN + " then null else coalesce(x.solved_at, t.resolved_at, t.closed_at) end";
     private static final String FROM = " from ticket t join project p on p.id = t.project_id left join plc_problem x on x.ticket_id = t.id where t.org_id = ? and t.type = 'PROBLEME' and t.status <> 'CANCELLED'";
@@ -68,8 +68,7 @@ public class TicketProblems {
             throw gone();
         }
         String title = w.kind() + (w.text() == null ? "" : " : " + w.text().lines().findFirst().orElse(""));
-        String category = TicketType.PROBLEME.categories().entrySet().stream().filter(e -> e.getValue().equals(w.kind())).map(Map.Entry::getKey).findFirst().orElse("AUTRE");
-        tickets.create(auth, w.id(), title.length() > 120 ? title.substring(0, 119) + "…" : title, w.text(), w.projectId(), w.assignedToId(), w.urgent() ? "HIGH" : "MEDIUM", null, null, null, "PROBLEME", category, null, null, null, null, false);
+        tickets.create(auth, w.id(), title.length() > 120 ? title.substring(0, 119) + "…" : title, w.text(), w.projectId(), w.assignedToId(), w.urgent() ? "HIGH" : "MEDIUM", null, null, null, "PROBLEME", w.kind(), null, null, null, null, false);
         place(me, w);
         return true;
     }

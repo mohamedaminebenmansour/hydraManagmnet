@@ -88,7 +88,7 @@ public class RecordNames {
 
     String name(UUID org, String table, String id) {
         return switch (table) {
-            case "ticket_category" -> Arrays.stream(TicketType.values()).map(t -> t.categoryLabel(id)).filter(Objects::nonNull).findFirst().orElse(null);
+            case "ticket_category" -> Arrays.stream(TicketType.values()).map(t -> t.categoryLabel(id)).filter(Objects::nonNull).findFirst().orElseGet(() -> tn.hydra.guard.CompanyLists.firstWord(id));
             case "role_code" -> first("select label from role where code = ? and (org_id = ? or org_id is null) limit 1", id, org);
             case "doc_folder" -> first("select f.name from doc_folder f join project p on p.id = f.project_id where f.id = ?::uuid and p.org_id = ?", id, org);
             default -> first("select " + NAME.get(table) + " from " + table + " t where t.id = ?::uuid and (t.org_id = ? or t.org_id is null)", id, org);

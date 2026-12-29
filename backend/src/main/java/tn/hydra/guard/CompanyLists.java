@@ -19,8 +19,8 @@ public class CompanyLists {
 
     public enum Kind { TEST, CLAUSE, LOSS_CAUSE, EXTRA_CAUSE, BRAND_REASON, WEEK_CAUSE, LINE_STEP, JUMP_REASON, PROBLEM_KIND, SPECIAL_KIND }
 
-    /** id null: a value of the first day, before the company opened its list. */
-    public record Item(UUID id, String label, String words, boolean stopped, Nature nature) {}
+    /** id null: a value of the first day, before the company opened its list. code: a kind of problem of the first day. */
+    public record Item(UUID id, String label, String words, boolean stopped, Nature nature, String code) {}
 
     /** SQ2 (LINE_STEP only): WORK is deduced from what follows it, PROOF never is, COVER hides the rest. */
     public enum Nature { WORK, PROOF, COVER }
@@ -53,10 +53,11 @@ public class CompanyLists {
     private static final List<Item> JUMP_REASONS = List.of(first("Rocher", null), first("Réseau existant", null), first("Traversée à préparer", null), first("Accès refusé ou fermé", null), first("Matériel manquant", null),
             first("Deux équipes", null), first("Demande du client", null));
 
-    /** T267: the kinds of problem. Those that « Signalements » already has keep the same words: they count together. */
-    private static final List<Item> PROBLEM_KINDS = List.of(first("Matériel manquant", null), first("Panne d'engin", null), first("Équipe absente", null), first("Réseau existant trouvé", null), first("Rocher", null),
-            first("Eau dans la tranchée", null), first("Tranchée qui s'éboule", null), first("Joint ou soudure", null), first("Essai raté", null), first("Tuyau abîmé", null), first("Accès / riverains", null),
-            first("Erreur de plan", null), first("Météo", null), first("Autre", null));
+    /** T267, T344: the kinds of problem, the same for the tickets, the map, the voices and the phone. The code never changes: the company changes the word. */
+    private static final List<Item> PROBLEM_KINDS = List.of(coded("MATERIEL_MANQUANT", "Matériel manquant"), coded("PANNE_ENGIN", "Panne d'engin"), coded("EQUIPE_ABSENTE", "Équipe absente"), coded("RESEAU_TROUVE", "Réseau existant trouvé"),
+            coded("ROCHER", "Rocher"), coded("EAU_TRANCHEE", "Eau dans la tranchée"), coded("EBOULEMENT", "Tranchée qui s'éboule"), coded("JOINT", "Joint ou soudure"),
+            coded("ESSAI_RATE", "Essai raté"), coded("TUYAU_ABIME", "Tuyau abîmé"), coded("FUITE", "Fuite"), coded("ACCES_TERRAIN", "Accès / riverains"),
+            coded("ERREUR_PLAN", "Erreur de plan"), coded("METEO", "Météo"), coded("AUTRE", "Autre"));
 
     /** T271: a difficult place of a line. Its words: what must be ready before the work arrives. */
     private static final List<Item> SPECIAL_KINDS = List.of(first("Traversée de route", "autorisation, signalisation, déviation ou plaques, matériaux de réfection"),
@@ -75,8 +76,8 @@ public class CompanyLists {
 
     /** Reads only: safe anywhere. */
     public List<Item> read(UUID orgId, Kind kind) {
-        List<Item> own = jdbc.query("select id, label, words, stopped_at is not null, nature from company_list_item where org_id = ? and list = ? order by sort_order, label",
-                (rs, n) -> new Item(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getBoolean(4), kind == Kind.LINE_STEP ? nature(rs.getString(5), rs.getString(2)) : null), orgId, kind.name());
+        List<Item> own = jdbc.query("select id, label, words, stopped_at is not null, nature, code from company_list_item where org_id = ? and list = ? order by sort_order, label",
+                (rs, n) -> new Item(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getBoolean(4), kind == Kind.LINE_STEP ? nature(rs.getString(5), rs.getString(2)) : null, rs.getString(6)), orgId, kind.name());
         return own.isEmpty() ? firstDay(kind) : own;
     }
 
@@ -97,7 +98,7 @@ public class CompanyLists {
         if (now.getFirst().id() != null) return now;
         int order = 10;
         for (Item i : now) {
-            jdbc.update("insert into company_list_item (org_id, list, label, words, sort_order) values (?, ?, ?, ?, ?) on conflict do nothing", orgId, kind.name(), i.label(), i.words(), order);
+            jdbc.update("insert into company_list_item (org_id, list, label, words, sort_order, code) values (?, ?, ?, ?, ?, ?) on conflict do nothing", orgId, kind.name(), i.label(), i.words(), order, i.code());
             order += 10;
         }
         return read(orgId, kind);
@@ -126,6 +127,8 @@ public class CompanyLists {
         String name = label == null ? "" : label.trim().replaceAll("\\s+", " "), w = words == null || words.isBlank() ? null : words.trim();
         if (name.length() < 2 || name.length() > 80) throw new BadRequestException("LIST_LABEL_INVALID", "Le nom a de 2 à 80 caractères.");
         if (w != null && w.length() > 300) throw new BadRequestException("LIST_WORDS_TOO_LONG", "Les mots ont 300 caractères au plus.");
+        if (stopped && kind == Kind.PROBLEM_KIND && active(me.getOrgId(), kind).stream().allMatch(i -> i.id().equals(id)))
+            throw new BusinessRuleException("LIST_LAST_ITEM", "Gardez au moins une sorte : sans elle, personne ne peut signaler un problème.");
         try {
             if (id == null) {
                 jdbc.update("insert into company_list_item (org_id, list, label, words, sort_order, created_by, nature) values (?, ?, ?, ?, 1000, ?, ?)", me.getOrgId(), kind.name(), name, w, me.getId(), is);
@@ -146,6 +149,13 @@ public class CompanyLists {
     }
 
     private static Item first(String label, String words) {
-        return new Item(null, label, words, false, nature(null, label));
+        return new Item(null, label, words, false, nature(null, label), null);
+    }
+
+    private static Item coded(String code, String label) { return new Item(null, label, null, false, null, code); }
+
+    /** The first word of a kind of problem, or null: a code added by nobody. */
+    public static String firstWord(String code) {
+        return PROBLEM_KINDS.stream().filter(i -> i.code().equals(code)).map(Item::label).findFirst().orElse(null);
     }
 }

@@ -67,7 +67,7 @@ const QUESTIONS = 5;
           @if (refused()) { <p class="bad" role="alert"><hydra-icon name="late" /> {{ refused() }}</p> }
           <div class="foot">
             <span>{{ asked().length ? 'Répondez d\\'abord aux lignes à vérifier.' : toCreate() ? 'Rien n\\'est encore créé.' : 'Aucune ligne à créer dans ce fichier.' }}</span>
-            <hydra-button [label]="'Créer ' + say(toCreate())" icon="approve" kind="main" [busy]="busy() === 'run'" [disabled]="!toCreate() || asked().length > 0" (press)="run()" />
+            <hydra-button [label]="'Créer ' + say(toCreate())" icon="approve" kind="main" [busy]="busy() === 'run'" [disabled]="!toCreate() || asked().length > 0" [why]="asked().length ? 'Répondez aux lignes à vérifier.' : 'Aucune ligne nouvelle.'" (press)="run()" />
           </div>
         }
       }

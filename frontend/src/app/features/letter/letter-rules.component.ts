@@ -34,7 +34,7 @@ const NO_MODEL: ModelTyped = { label: '', subject: '', body: '', answerDays: '',
             <hydra-field label="Langue proposée d'abord" for="lr-lang" help="Pour « Relancer ». Elle change pour chaque lettre."><select #rl id="lr-lang" class="hy-input" (change)="set({ remindLang: $any(rl.value) })"><option value="FR" [selected]="r.remindLang === 'FR'">Français</option><option value="AR" [selected]="r.remindLang === 'AR'">Arabe</option></select></hydra-field>
           </div>
           @if (wrong()) { <p class="bad" role="alert">{{ wrong() }}</p> }
-          <hydra-button kind="main" icon="ok" label="Enregistrer les règles" [disabled]="!!wrong()" [busy]="busy()" (press)="save()" />
+          <hydra-button kind="main" icon="ok" label="Enregistrer les règles" [disabled]="!!wrong()" why="Corrigez la ligne en rouge." [busy]="busy()" (press)="save()" />
         }
         <details [open]="!!editing()"><summary>Modèles de courrier ({{ models().length }})</summary>
         <ul>
@@ -50,7 +50,7 @@ const NO_MODEL: ModelTyped = { label: '', subject: '', body: '', answerDays: '',
           }
           <hydra-field label="Jours pour la réponse" for="lr-days" [optional]="true"><input #d id="lr-days" class="hy-input num" inputmode="numeric" [value]="model().answerDays" (input)="put({ answerDays: d.value })" /></hydra-field>
           @if (editing()) { <label class="tick"><input type="checkbox" [checked]="model().active" (change)="put({ active: !model().active })" /> Proposé dans la liste</label> }
-          <div class="acts"><hydra-button icon="ok" [label]="editing() ? 'Enregistrer le modèle' : 'Ajouter le modèle'" [disabled]="!modelOk()" [busy]="busy()" (press)="saveModel()" />
+          <div class="acts"><hydra-button icon="ok" [label]="editing() ? 'Enregistrer le modèle' : 'Ajouter le modèle'" [disabled]="!modelOk()" why="Écrivez le nom, la phrase « Objet » et le texte." [busy]="busy()" (press)="saveModel()" />
             @if (editing()) { <hydra-button label="Retour" (press)="pick(null)" /> }</div>
         </section>
         </details>

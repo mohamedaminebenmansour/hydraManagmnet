@@ -1,14 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, input, model, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, model, output, signal } from '@angular/core';
 import { compressImage } from '@app/shared/image-compress';
 import { IconComponent } from '@app/shared/ui/icon.component';
 
 const MAX = 50 * 1024 * 1024;
 const KINDS = {
   paper: { types: /\.(pdf|png|jpe?g|webp)$/i, accept: '.pdf,.png,.jpg,.jpeg,.webp,image/*', what: 'Photo ou fichier', hint: 'PDF ou image, 50 Mo au plus', wrong: 'Choisissez un PDF ou une image.', icon: 'photo' },
+  any: { types: /\.(pdf|docx?|xlsx?|pptx?|rtf|png|jpe?g|gif|webp|heic|heif|dwg|dxf|ifc|zip|txt|csv|msg|eml)$/i, accept: '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.rtf,.png,.jpg,.jpeg,.gif,.webp,.heic,.heif,.dwg,.dxf,.ifc,.zip,.txt,.csv,.msg,.eml',
+    what: 'Choisir ou déposer', hint: 'PDF, photo, Word, Excel, plan, e-mail ou ZIP, 50 Mo au plus', wrong: 'HYDRA ne garde pas ce type de fichier.', icon: 'document' },
   sheet: { types: /\.(xlsx|xls|csv)$/i, accept: '.xlsx,.xls,.csv', what: 'Fichier Excel', hint: '.xlsx, .xls ou .csv', wrong: 'Choisissez un fichier Excel ou CSV.', icon: 'export' },
 } as const;
 
-/** `kind="sheet"`: an Excel list. Otherwise one paper: choose it, drop it on a computer, or photograph it on a phone. Photos are made smaller before they leave. */
+/** `kind="sheet"`: an Excel list; `kind="any"`: every file HYDRA keeps (T307). With `many`, several at once: they leave by `chosen` and the page lists them. Otherwise one paper: choose it, drop it on a computer, or photograph it on a phone. Photos are made smaller before they leave. */
 @Component({
   selector: 'hydra-file-input',
   imports: [IconComponent],
@@ -21,7 +23,7 @@ const KINDS = {
       </div>
     } @else {
       <label [class.over]="over()" (dragover)="$event.preventDefault(); over.set(true)" (dragleave)="over.set(false)" (drop)="drop($event)">
-        <input type="file" [accept]="k().accept" [id]="inputId()" (change)="take($any($event.target))" />
+        <input type="file" [multiple]="many()" [accept]="k().accept" [id]="inputId()" (change)="take($any($event.target))" />
         <hydra-icon [name]="k().icon" /> <span>{{ k().what }} <em>{{ k().hint }}</em></span>
       </label>
     }
@@ -45,6 +47,8 @@ const KINDS = {
 export class FileInputComponent {
   readonly inputId = input.required<string>();
   readonly kind = input<keyof typeof KINDS>('paper');
+  readonly many = input(false);
+  readonly chosen = output<File[]>();
   readonly file = model<File | null>(null);
   protected readonly k = computed(() => KINDS[this.kind()]);
   protected readonly over = signal(false);
@@ -55,23 +59,29 @@ export class FileInputComponent {
   }
 
   protected take(box: HTMLInputElement): void {
-    const f = box.files?.[0];
+    const all = Array.from(box.files ?? []);
     box.value = '';
-    if (f) void this.keep(f);
+    void this.keep(all);
   }
 
   protected drop(e: DragEvent): void {
     e.preventDefault();
     this.over.set(false);
-    const f = e.dataTransfer?.files[0];
-    if (f) void this.keep(f);
+    void this.keep(Array.from(e.dataTransfer?.files ?? []));
   }
 
-  private async keep(f: File): Promise<void> {
-    if (!this.k().types.test(f.name)) return this.problem.set(this.k().wrong);
-    if (f.size > MAX) return this.problem.set('Ce fichier dépasse 50 Mo.');
-    this.problem.set('');
-    // A photo that cannot be read here is sent as it is: the server decides.
-    this.file.set(f.type.startsWith('image/') ? await compressImage(f).catch(() => f) : f);
+  private async keep(files: File[]): Promise<void> {
+    const list = this.many() ? files : files.slice(0, 1), wrong: string[] = [], good: File[] = [];
+    if (!list.length) return;
+    for (const f of list) {
+      const why = !this.k().types.test(f.name) ? this.k().wrong : f.size > MAX ? 'Ce fichier dépasse 50 Mo.' : f.size === 0 ? 'Ce fichier est vide.' : '';
+      if (why) wrong.push(this.many() ? `« ${f.name} » : ${why}` : why);
+      // A photo that cannot be read here is sent as it is: the server decides.
+      else good.push(f.type.startsWith('image/') ? await compressImage(f).catch(() => f) : f);
+    }
+    this.problem.set(wrong.join(' '));
+    if (!good.length) return;
+    if (this.many()) this.chosen.emit(good);
+    else this.file.set(good[0]);
   }
 }

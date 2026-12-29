@@ -88,7 +88,7 @@ const NO_LOT = [
         @if (problem(); as p) { <p class="warn"><i class="pi pi-info-circle" aria-hidden="true"></i> {{ p }}</p> }
         <div class="actions">
           <hydra-button label="Fermer" kind="quiet" (press)="visible.set(false)" />
-          <hydra-button label="Enregistrer" icon="approve" kind="main" [busy]="busy()" [disabled]="!!problem()" (press)="save(s)" />
+          <hydra-button label="Enregistrer" icon="approve" kind="main" [busy]="busy()" [disabled]="!!problem()" why="Corrigez la répartition au-dessus." (press)="save(s)" />
         </div>
       }
     </p-dialog>

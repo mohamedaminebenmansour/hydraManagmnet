@@ -11,8 +11,14 @@
       <h2 class="title">{{ d.title }}</h2>
       <p-tag [value]="statusLabel(d.status)" [severity]="statusSeverity(d.status)" />
     </div>
+    @if (rights().approve && waits(d)) {
+      <hydra-button label="Approuver" icon="approve" kind="main" [busy]="approving()" (press)="approve(d)" />
+    }
+    @if (rights().change) {
+      <hydra-button label="Modifier" icon="sign" (press)="edit()?.show()" />
+    }
     @if (canUpload()) {
-      <hydra-button label="Nouvelle révision" icon="retry" kind="main" (press)="openRev()" />
+      <hydra-button label="Nouvelle révision" icon="retry" [kind]="rights().approve && waits(d) ? 'plain' : 'main'" (press)="openRev()" />
     }
     @if (canLink()) {
       <hydra-button label="Lier à un signalement" icon="link" (press)="openLink()" />
@@ -49,7 +55,7 @@
           </div>
         }
         <div class="m full"><span class="k">Description</span>
-          <span class="v">{{ d.description ?? '—' }}</span></div>
+          <span class="v">{{ d.description || '—' }}</span></div>
         <div class="m full"><span class="k">Tags</span>
           <span class="v tags">
             @if (d.tags.length) {
@@ -95,6 +101,7 @@
         <app-empty-state icon="pi pi-history" message="Aucune révision."></app-empty-state>
       }
     </div>
+    <app-document-edit [doc]="d" [rights]="rights()" (saved)="load()" />
     <hydra-history kind="DOCUMENT" [id]="docId!" [mark]="doc()" />
   </div>
   }
@@ -105,19 +112,15 @@
   <div class="dlg-form">
     <div class="field">
       <label>Révision (optionnel)</label>
-      <input pInputText class="inp" placeholder="auto : bump suivant" [(ngModel)]="revLabel" [disabled]="uploading()" />
+      <input pInputText class="inp" placeholder="Vide : HYDRA écrit la suivante" [(ngModel)]="revLabel" [disabled]="uploading()" />
     </div>
     <div class="field">
       <label>Note de changement (optionnel)</label>
       <textarea pTextarea rows="2" [(ngModel)]="revNote" [disabled]="uploading()"></textarea>
     </div>
     <div class="field">
-      <label>Fichier *</label>
-      <p-fileUpload #revFileUpload mode="advanced" customUpload="true" [auto]="false" [multiple]="false"
-                    [maxFileSize]="52428800" chooseLabel="Choisir un fichier"
-                    uploadLabel="Téléverser" cancelLabel="Annuler"
-                    (uploadHandler)="onRevFile($event)"
-                    [showUploadButton]="!uploading()" [showCancelButton]="!uploading()"></p-fileUpload>
+      <label for="rev-file">Fichier *</label>
+      <hydra-file-input inputId="rev-file" kind="any" [(file)]="revFile" />
       @if (uploading()) {
         <p-progressBar [value]="uploadProgress()" [showValue]="true"></p-progressBar>
       }
@@ -125,6 +128,7 @@
   </div>
   <ng-template pTemplate="footer">
     <hydra-button label="Fermer" kind="quiet" [disabled]="uploading()" (press)="showRevDialog = false" />
+    <hydra-button label="Ajouter la révision" icon="add" kind="main" [busy]="uploading()" [disabled]="!revFile()" why="Choisissez un fichier." (press)="sendRev()" />
   </ng-template>
 </p-dialog>
 

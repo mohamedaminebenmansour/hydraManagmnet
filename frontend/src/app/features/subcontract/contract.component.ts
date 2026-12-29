@@ -296,8 +296,9 @@ export class ContractComponent {
     });
   }
 
-  protected remove(): void {
+  protected async remove(): Promise<void> {
     const c = this.data()!.contract;
+    if (!await this.asker.ask({ title: 'Supprimer ce contrat ?', text: `${c.reference}, ${c.partyName} : il quitte la liste.`, yes: 'Oui, supprimer le contrat', no: 'Le garder', danger: true })) return;
     this.busy.set('remove');
     this.api.archive(c.id, c.version).subscribe({
       next: () => { this.msgs.add({ severity: 'success', summary: 'Contrat supprimé' }); void this.router.navigate(['/sous-traitants']); },

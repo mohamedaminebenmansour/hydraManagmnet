@@ -13,7 +13,7 @@ import { ArabicComponent } from '@app/shared/ui/arabic.component';
   template: `
     <section aria-labelledby="crew-title">
       <header><h3 id="crew-title">Nos gens @if (workers().length) { <small aria-live="polite">{{ say() }}</small> }<hydra-ar [of]="'Nos gens'" /></h3>
-        @if (workers().length) { <hydra-button kind="quiet" icon="ok" label="Tous présents" [disabled]="!someAway()" (press)="all()" /> }</header>
+        @if (workers().length) { <hydra-button kind="quiet" icon="ok" label="Tous présents" [disabled]="!someAway()" why="Tous sont déjà présents." (press)="all()" /> }</header>
       <ul>
         @for (w of workers(); track w.name; let i = $index) {
           <li [class.gone]="w.mark === 'ABSENT'">

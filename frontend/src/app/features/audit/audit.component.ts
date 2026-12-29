@@ -8,7 +8,7 @@ import { GridColumn, GridComponent } from '@app/shared/list/grid.component';
 import { listState } from '@app/shared/list/list-state';
 import { PageComponent } from '@app/shared/ui/page.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
-import { actionLabel, actionLook, detailText, entityLook } from './audit-words';
+import { CLOSED, NOTHING_MORE, actionLabel, actionLook, detailText, entityLook, factsText } from './audit-words';
 import { JournalApi, JournalLine } from './journal.api';
 
 const WHEN = new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -41,7 +41,8 @@ function day(ago: number): string {
           <dt>Quand</dt><dd>{{ r['when'] }}</dd>
           <dt>Qui</dt><dd>{{ r['who'] }}</dd>
           <dt>Sur quoi</dt><dd>{{ r['what'] }}</dd>
-          @if (r['facts']) { <dt>Détails</dt><dd>{{ r['facts'] }}</dd> }
+          <dt>Détails</dt>
+          <dd>@for (x of r['all']; track $index) { <p>{{ x }}</p> } @empty { @if (!r['closed']) { <p>{{ nothing }}</p> } } @if (r['closed']) { <p>{{ closed }}</p> }</dd>
         </dl>
       }
     </hydra-panel>
@@ -51,18 +52,21 @@ function day(ago: number): string {
     dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--hy-2) var(--hy-4); margin: 0; }
     dt { color: var(--hy-ink-2); }
     dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+    dd p { margin: 0 0 var(--hy-1); }
   `,
 })
 export class AuditComponent {
   private readonly api = inject(JournalApi);
   protected readonly list = listState<JournalLine>(['action', 'entityType', 'userId', 'from', 'to'], p => this.api.read(p), { read: p => this.api.excel(p), name: 'journal' });
   protected readonly look = actionLook;
+  protected readonly nothing = NOTHING_MORE;
+  protected readonly closed = CLOSED;
   protected readonly views: ListView[] = [{ name: 'Aujourd\'hui', params: { from: day(0), to: day(0) } }, { name: '7 derniers jours', params: { from: day(6), to: day(0) } }];
   protected readonly columns: GridColumn[] = [
     { key: 'when', label: 'Quand', card: 'amount' }, { key: 'who', label: 'Qui', card: 'title' }, { key: 'action', label: 'Action', kind: 'status' }, { key: 'what', label: 'Sur quoi', card: 'place' }, { key: 'facts', label: 'Détails' },
   ];
   protected readonly rows = computed(() => this.list.items().map(e => ({
-    when: WHEN.format(new Date(e.createdAt)).replace(',', ''), who: e.userFullName ?? 'HYDRA', action: e.action, what: entityLook(e.entityType).label, facts: detailText(e.details),
+    when: WHEN.format(new Date(e.createdAt)).replace(',', ''), who: e.userFullName ?? 'HYDRA', action: e.action, what: entityLook(e.entityType).label, facts: factsText(e), all: [detailText(e.details), ...(e.changes ?? [])].filter(Boolean), closed: !!e.closed,
   }) as Record<string, unknown>));
   protected readonly open = signal(false);
   protected readonly one = signal<Record<string, any> | null>(null);

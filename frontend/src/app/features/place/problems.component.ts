@@ -28,7 +28,7 @@ import { ProblemSolveComponent } from './problem-solve.component';
       <label>Où <select #a class="hy-input" (change)="all.set(a.value === '1'); turn(0)"><option value="0" [selected]="!all()">Ce chantier</option><option value="1" [selected]="all()">Tous mes chantiers</option></select></label>
       <label>État <select #s class="hy-input" (change)="state.set(s.value); turn(0)"><option value="">Tous</option><option value="OPEN" [selected]="state() === 'OPEN'">Ouverts</option><option value="DONE" [selected]="state() === 'DONE'">Réglés</option></select></label>
       <label>Depuis <select #m class="hy-input" (change)="months.set(+m.value); turn(0)">@for (x of periods; track x.n) { <option [value]="x.n" [selected]="x.n === months()">{{ x.say }}</option> }</select></label>
-      <hydra-button icon="export" label="Exporter Excel" [busy]="exporting()" [disabled]="!read()?.total" (press)="excel()" />
+      <hydra-button icon="export" label="Exporter Excel" [busy]="exporting()" [disabled]="!read()?.total" why="Aucun problème à exporter." (press)="excel()" />
     </div>
     @if (failed()) { <hydra-error text="Impossible de lire les problèmes." (retry)="load()" /> }
     @else if (read(); as r) {
@@ -55,7 +55,7 @@ import { ProblemSolveComponent } from './problem-solve.component';
           </footer></li>
       } @empty { <li><hydra-empty icon="problem" [text]="kind() || state() ? 'Aucun problème avec ce choix.' : 'Aucun problème noté. Une sorte, un endroit, une photo : HYDRA garde l\\'heure et la solution.'" /></li> }</ul>
       @if (r.total > r.size) {
-        <div class="bar"><hydra-button icon="back" label="Plus récents" [disabled]="!at()" (press)="turn(at() - 1)" /><span>{{ at() * r.size + 1 }} à {{ last(r) }} sur {{ r.total }}</span><hydra-button icon="open" label="Plus anciens" [disabled]="last(r) >= r.total" (press)="turn(at() + 1)" /></div>
+        <div class="bar"><hydra-button icon="back" label="Plus récents" [disabled]="!at()" why="Vous voyez les plus récents." (press)="turn(at() - 1)" /><span>{{ at() * r.size + 1 }} à {{ last(r) }} sur {{ r.total }}</span><hydra-button icon="open" label="Plus anciens" [disabled]="last(r) >= r.total" why="Vous voyez les plus anciens." (press)="turn(at() + 1)" /></div>
       } @else if (r.total) { <p class="note">{{ r.total }} en tout</p> }
     } @else { <hydra-loading /> }
     <app-problem-form [page]="page()" (saved)="done()" />

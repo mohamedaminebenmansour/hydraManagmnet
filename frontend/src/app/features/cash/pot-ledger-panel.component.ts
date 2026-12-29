@@ -59,7 +59,7 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
         <p-select inputId="plp-holder-select" [options]="users()" optionLabel="fullName" optionValue="id"
                   [(ngModel)]="holderId" placeholder="Personne" [showClear]="true" [filter]="true"
                   styleClass="plp-select" />
-        <hydra-button label="Enregistrer" icon="save" [disabled]="holderId === (pot().holderId ?? null)" (press)="saveHolder()" />
+        <hydra-button label="Enregistrer" icon="save" [disabled]="holderId === (pot().holderId ?? null)" why="Choisissez une autre personne." (press)="saveHolder()" />
         <small>Il confirme « Reçu » quand de l'argent arrive dans cette caisse.</small>
       </div>
       <p-dialog header="Changer le détenteur sans comptage ?" [(visible)]="forceVisible" [modal]="true"
