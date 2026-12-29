@@ -22,6 +22,14 @@ describe('« Nouvelle saisie » on a phone (T127)', () => {
     c.save();
     f.detectChanges();
     expect(f.nativeElement.querySelector('[role=alert]').textContent).toContain('Ajoutez une photo ou une note.');
+    const more = f.nativeElement.querySelector('details') as HTMLDetailsElement;
+    expect(more.open).withContext('nothing to type in the usual case (T390)').toBeFalse();
+    expect(more.querySelectorAll('#fe-t, #fe-r, #fe-n').length).withContext('number, supplier and note together').toBe(3);
+    c.hour.set('');
+    c.save();
+    f.detectChanges();
+    expect(more.open).withContext('what is missing is never hidden').toBeTrue();
+    c.hour.set('07:00');
     c.amount.set(45.5);
     const ids: string[] = [];
     for (let i = 0; i < 2; i++) {

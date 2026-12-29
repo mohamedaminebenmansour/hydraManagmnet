@@ -11,6 +11,8 @@ The driver waits. The person on site takes the photo of the bon de livraison and
 | AR3 | Three words: « Tout est là », « Il manque », « Abîmé ». « Il manque » and « Abîmé » are said in the list of entries to check too | `site_entry.arrived`, warnings `MISSING`, `DAMAGED` |
 | AR4 | The office opens the entry: the order recognised on site is chosen, with its photo beside it. « Tout est là » proposes the quantities that were awaited, because somebody counted them; « Il manque » and « Abîmé » leave them empty: only what is kept is written, the rest stays awaited on the order | `field-decision.component.ts`, `linesOf`, `arrivalHint` |
 | AR5 | Only the office receives. The phone never moves the stock and shows no quantity to pay | `SiteEntryService.accept`, unchanged |
+| AR6 | **Nobody types on site** (T390, D364). The photo of the paper, one picture, « Envoyer ». Number, supplier and note wait together under « Écrire (facultatif) », closed, on the phone and on the web. The office reads the number on the photo, which stays beside the fields, and writes it once; what the site wrote is proposed | phone `write_field.dart`; `field-entry-dialog`, `field-decision` (`N° du bon`) |
+| AR7 | One order awaited is proposed **with « Une autre, ou je ne sais pas » beside it**: a truck of another supplier is never sent under it by habit | phone `arrival_fields.dart` |
 
 ## Not done
 - A request « Il me faut » that became an order shows its progress in « Mes envois » (`besoin.md` BE-9); the truck is linked to the order, not to the request.

@@ -100,6 +100,7 @@ import { LoadingComponent } from '@app/shared/ui/loading.component';
     .chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: var(--hy-text-s); font-weight: 700; background: var(--s); color: var(--c); }
     .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--hy-4); align-items: start; }
     .card { background: var(--hy-surface); border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); padding: 18px; }
+    @media (min-width: 901px) { .two > .card:first-child { position: sticky; top: var(--hy-4); } } /* the photo stays beside the fields that are read on it */
     app-entry-media { margin-bottom: var(--hy-3); }
     audio { width: 100%; }
     dl { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } dt { color: var(--hy-ink-2); font-size: var(--hy-text-s); } dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }

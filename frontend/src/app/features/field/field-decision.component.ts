@@ -56,6 +56,8 @@ const NEW_STORE = 'new';
                 <p-select inputId="fd-p" [options]="o.parties" optionLabel="label" optionValue="id" [ngModel]="party()" (ngModelChange)="party.set($event)"
                           placeholder="Choisir un fournisseur" [filter]="true" [showClear]="true" appendTo="body" styleClass="w-100" /></div>
             }
+            <div class="f wide"><label for="fd-ref">N° du bon <small>(écrit une seule fois, ici : lisez-le sur la photo)</small></label>
+              <input pInputText id="fd-ref" maxlength="100" [ngModel]="reference()" (ngModelChange)="reference.set($event)" /></div>
           </div>
           <h3>Articles reçus</h3>
           @if (hint(); as h) { <p class="hint"><i class="pi pi-truck" aria-hidden="true"></i> {{ h }}</p> }
@@ -193,6 +195,8 @@ export class FieldDecisionComponent {
   order = signal('');
   location = signal<string | null>(null);
   party = signal<string | null>(null);
+  /** T390: nobody types it on site; what was written there is proposed. */
+  reference = signal('');
   lines = signal<DraftLine[]>([]);
   pot = signal<string | null>(null);
   nature = signal<string | null>(null);
@@ -241,7 +245,7 @@ export class FieldDecisionComponent {
         const lines = receivedLines(this.lines());
         if (!lines || !this.location()) return null;
         const order = this.options()?.orders.find(o => o.id === this.order());
-        return { reception: { locationId: this.location() === NEW_STORE ? null : this.location(), bcId: order?.id ?? null, partyId: order ? order.partyId : this.party(), reference: this.entry().paperRef, lines, ...(this.above() ? { above: true } : {}) } };
+        return { reception: { locationId: this.location() === NEW_STORE ? null : this.location(), bcId: order?.id ?? null, partyId: order ? order.partyId : this.party(), reference: this.reference().trim() || null, lines, ...(this.above() ? { above: true } : {}) } };
       }
       case 'CASH':
         if (!this.pot() || !this.nature() || !this.amount() || !this.date() || this.far(this.date()) || (this.differs() && !this.difference().trim())) return null;
@@ -276,6 +280,7 @@ export class FieldDecisionComponent {
         const o = { ...found, locations: found.locations.map(l => ({ ...l, id: l.id ?? NEW_STORE })) };
         this.options.set(o);
         this.where.set(null);
+        this.reference.set(e.paperRef ?? '');
         this.party.set(o.suggestedPartyId);
         // The only order still open for the supplier written on the paper is proposed; the person sees it and can change it.
         const open = o.suggestedPartyId ? o.orders.filter(x => x.partyId === o.suggestedPartyId && x.lines.some(l => l.left > 0)) : [];

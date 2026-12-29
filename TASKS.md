@@ -7,7 +7,7 @@ Update this file **in the same branch** as the work. Newest handoff note first.
 **Current phase (29/12/2026): the chain from the photo to the money, then the site mode, then three people.**
 **The order of work is `docs/product/ROAD-12.md`** (owner, 29/12/2026): thirty steps, a stop after step 8 and the test by three people after step 16. ROAD-9 to ROAD-11 keep the detail of their tasks, no longer their order; ROAD.md to ROAD-7.md are history.
 **Next**: once PR 346 and hydra_v0 PR 12 and 13 are merged, the first `todo` of `docs/product/ROAD-13.md`, which holds the rest of ROAD-12. Then the site mode (part B), the test (T231), the real data protected (O6, O9 to O12) and one real month beside the Excel (T12, T232). No new module.
-Next free on 29/12/2026: task **T406**, decision **D365**, migration **V223** (V219 to V222 are on branch `feature/site-mode`).
+Next free on 29/12/2026: task **T406**, decision **D365**, migration **V223**.
 
 ## Road (what we build, and when; the detail is in each task)
 
@@ -309,14 +309,14 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T365 | A correction keeps its article and « Fait par » (`docs/product/ROAD-12.md`, step 6) | claude | done | `fix/site-and-subcontractor` | — |
 | T366 | The attachement in « Mes actions », printed with its metres, seen by who approves the payment (`docs/product/ROAD-12.md`, step 7) | claude | done | `fix/site-and-subcontractor` | — |
 | T367 | The chain played by a robot (`docs/product/ROAD-12.md`, step 8) | claude | done | `fix/site-and-subcontractor` | — |
-| T368 | A test version on a real phone (`docs/product/ROAD-12.md`, step 9) | claude | review | hydra_v0 `feature/test-version` (PR 12) | T367 |
-| T369 | Earth, rock and sand said by stretch, in metres (`docs/modules/line/metre-tranchee.md` step 3) (`docs/product/ROAD-12.md`, step 10) | claude | review | `feature/site-mode` (PR 346) and hydra_v0 `feature/site-mode` (PR 13) | — |
-| T370 | « Travail » on one page (`docs/product/ROAD-12.md`, step 11) | claude | review | hydra_v0 `feature/site-mode` (PR 13) | — |
-| T371 | « Matériel », one button with three pictures (`docs/product/ROAD-12.md`, step 12) | claude | review | `feature/site-mode` (PR 346) and hydra_v0 `feature/site-mode` (PR 13) | — |
-| T372 | « C'est arrivé » (`docs/product/ROAD-12.md`, step 13) | claude | review | `feature/site-mode` (PR 346) and hydra_v0 `feature/site-mode` (PR 13) | — |
-| T373 | Several photos in a row, then the voice (`docs/product/ROAD-12.md`, step 14) | claude | review | hydra_v0 `feature/site-mode` (PR 13) | — |
-| T374 | « Fin de journée » (`docs/product/ROAD-12.md`, step 15) | claude | review | `feature/site-mode` (PR 346) and hydra_v0 `feature/site-mode` (PR 13) | — |
-| T375 | The first minute of each role (`docs/product/ROAD-12.md`, step 16) | claude | review | `feature/site-mode` (PR 346) and hydra_v0 `feature/site-mode` (PR 13) | — |
+| T368 | A test version on a real phone (`docs/product/ROAD-12.md`, step 9) | claude | done | hydra_v0 `feature/test-version` (PR 12) | T367 |
+| T369 | Earth, rock and sand said by stretch, in metres (`docs/modules/line/metre-tranchee.md` step 3) (`docs/product/ROAD-12.md`, step 10) | claude | done | `feature/site-mode` (PR 346) and hydra_v0 `feature/site-mode` (PR 13) | — |
+| T370 | « Travail » on one page (`docs/product/ROAD-12.md`, step 11) | claude | done | hydra_v0 `feature/site-mode` (PR 13) | — |
+| T371 | « Matériel », one button with three pictures (`docs/product/ROAD-12.md`, step 12) | claude | done | `feature/site-mode` (PR 346) and hydra_v0 `feature/site-mode` (PR 13) | — |
+| T372 | « C'est arrivé » (`docs/product/ROAD-12.md`, step 13) | claude | done | `feature/site-mode` (PR 346) and hydra_v0 `feature/site-mode` (PR 13) | — |
+| T373 | Several photos in a row, then the voice (`docs/product/ROAD-12.md`, step 14) | claude | done | hydra_v0 `feature/site-mode` (PR 13) | — |
+| T374 | « Fin de journée » (`docs/product/ROAD-12.md`, step 15) | claude | done | `feature/site-mode` (PR 346) and hydra_v0 `feature/site-mode` (PR 13) | — |
+| T375 | The first minute of each role (`docs/product/ROAD-12.md`, step 16) | claude | done | `feature/site-mode` (PR 346) and hydra_v0 `feature/site-mode` (PR 13) | — |
 | T376 | Report of the day (`docs/product/ROAD-12.md`, step 17) | — | todo | — | T375 |
 | T377 | The report of the week and of the month (`rapport-du-mois.md`) in the order of columns of the company (`docs/product/ROAD-12.md`, step 18) | — | todo | — | — |
 | T378 | Trench quantities (`docs/product/ROAD-12.md`, step 19) | — | todo | — | — |
@@ -331,17 +331,17 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T387 | Five filters (`docs/product/ROAD-12.md`, step 28) | — | todo | — | T231 |
 | T388 | The profile (`docs/product/ROAD-12.md`, step 29) | — | todo | — | T231 |
 | T389 | Video of 30 s, only for « Problème » and an essai, on Wi-Fi (`docs/product/ROAD-12.md`, step 30) | — | todo | — | T231 |
-| T390 | No field to type on site, writing is optional (`docs/product/ROAD-13.md`, step 1) | — | todo | — | — |
-| T391 | « Il manque », « Abîmé »: a voice, and somebody answers (`docs/product/ROAD-13.md`, step 2) | — | todo | — | — |
-| T392 | The proof of a photo (`docs/product/ROAD-13.md`, step 3) | — | todo | — | — |
-| T393 | The big work first (`docs/product/ROAD-13.md`, step 4) | — | todo | — | — |
-| T394 | Steps by kind of work (`docs/product/ROAD-13.md`, step 5) | — | todo | — | — |
-| T395 | A work without a plan (`docs/product/ROAD-13.md`, step 6) | — | todo | — | — |
-| T396 | See the photo, take it again (`docs/product/ROAD-13.md`, step 7) | — | todo | — | — |
+| T390 | No field to type on site, writing is optional (`docs/product/ROAD-13.md`, step 1) | claude | doing | `feature/photo-and-voice` in both repositories | — |
+| T391 | « Il manque », « Abîmé »: a voice, and somebody answers (`docs/product/ROAD-13.md`, step 2) | claude | doing | `feature/photo-and-voice` in both repositories | — |
+| T392 | The proof of a photo (`docs/product/ROAD-13.md`, step 3) | claude | doing | `feature/photo-and-voice` in both repositories | — |
+| T393 | The big work first (`docs/product/ROAD-13.md`, step 4) | claude | doing | `feature/photo-and-voice` in both repositories | — |
+| T394 | Steps by kind of work (`docs/product/ROAD-13.md`, step 5) | claude | doing | `feature/photo-and-voice` in both repositories | — |
+| T395 | A work without a plan (`docs/product/ROAD-13.md`, step 6) | claude | doing | `feature/photo-and-voice` in both repositories | — |
+| T396 | See the photo, take it again (`docs/product/ROAD-13.md`, step 7) | claude | doing | `feature/photo-and-voice` in both repositories | — |
 | T397 | What the real phone found (`docs/product/ROAD-13.md`, step 8) | — | todo | — | — |
-| T398 | « Le rocher commence ici », « finit ici » (`docs/product/ROAD-13.md`, step 9) | — | todo | — | — |
-| T399 | Rock on the map and on the profile (`docs/product/ROAD-13.md`, step 10) | — | todo | — | — |
-| T400 | The proof of the rock before the pipe hides it (`docs/product/ROAD-13.md`, step 11) | — | todo | — | — |
+| T398 | « Le rocher commence ici », « finit ici » (`docs/product/ROAD-13.md`, step 9) | claude | doing | `feature/rock` in both repositories | — |
+| T399 | Rock on the map and on the profile (`docs/product/ROAD-13.md`, step 10) | claude | doing | `feature/rock` in both repositories | — |
+| T400 | The proof of the rock before the pipe hides it (`docs/product/ROAD-13.md`, step 11) | claude | doing | `feature/rock` in both repositories | — |
 | T401 | The price of the rock (`docs/product/ROAD-13.md`, step 17) | — | todo | — | — |
 | T402 | What the rock cost (`docs/product/ROAD-13.md`, step 18) | — | todo | — | — |
 | T403 | The ground we met (`docs/product/ROAD-13.md`, step 19) | — | todo | — | — |
