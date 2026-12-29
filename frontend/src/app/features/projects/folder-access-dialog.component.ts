@@ -54,7 +54,7 @@ export class FolderAccessDialogComponent implements OnChanges {
   readonly rolePerms = signal<Record<string, boolean[]>>({});
 
   readonly permIcons = ['pi pi-eye', 'pi pi-upload', 'pi pi-download', 'pi pi-check', 'pi pi-trash'];
-  readonly permLabels = ['Lecture', 'Téléverser', 'Télécharger', 'Approuver', 'Supprimer'];
+  readonly permLabels = ['Lecture', 'Ajouter', 'Télécharger', 'Approuver', 'Supprimer'];
 
   ngOnChanges(changes: SimpleChanges): void {
     const ch = changes['visible'] as SimpleChange | undefined;

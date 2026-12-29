@@ -1,11 +1,10 @@
-import { Component, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { DialogModule } from 'primeng/dialog';
 import { SelectModule } from 'primeng/select';
 import { TagModule } from 'primeng/tag';
 import { ChipModule } from 'primeng/chip';
-import { FileUpload, FileUploadModule } from 'primeng/fileupload';
 import { ProgressBarModule } from 'primeng/progressbar';
 import { MessageService } from 'primeng/api';
 import { AuthService } from '@app/core/auth.service';
@@ -21,6 +20,7 @@ import { EmptyStateComponent } from '@app/shared/empty-state.component';
 import { LoadErrorComponent } from '@app/shared/load-error.component';
 import { serverMessage } from '@app/core/services/bank.service';
 import { AskService } from '@app/shared/ui/ask.service';
+import { FileInputComponent } from '@app/shared/forms/file-input.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { DocumentFileActionsComponent } from '@app/shared/document-file-actions.component'; // PHASE-B-DOC-ACTIONS
 import { LoadingComponent } from '@app/shared/ui/loading.component';
@@ -28,7 +28,7 @@ import { LoadingComponent } from '@app/shared/ui/loading.component';
 @Component({
     selector: 'app-document-detail',
     imports: [LoadingComponent, ButtonComponent, HistoryComponent, FormsModule, DialogModule, SelectModule, TagModule, ChipModule,
-        FileUploadModule, ProgressBarModule, EmptyStateComponent, LoadErrorComponent,
+        FileInputComponent, ProgressBarModule, EmptyStateComponent, LoadErrorComponent,
         DocumentFileActionsComponent // PHASE-B-DOC-ACTIONS
     ],
     templateUrl: './document-detail.component.html',
@@ -55,7 +55,8 @@ export class DocumentDetailComponent implements OnInit {
   revNote = '';
   uploadProgress = signal(0);
   uploading = signal(false);
-  @ViewChild('revFileUpload') revFileUpload?: FileUpload;
+  /** Kept after a refusal: it can leave again (T307). */
+  readonly revFile = signal<File | null>(null);
 
   docId: string | null = null;
   canUpload = computed(() => this.auth.can(PERM.DOCUMENT_UPLOAD));
@@ -161,11 +162,11 @@ export class DocumentDetailComponent implements OnInit {
   }
   canPreview(r: Revision): boolean { return isPreviewable(r.mimeType); }
 
-  openRev(): void { this.revLabel = ''; this.revNote = ''; this.showRevDialog = true; }
+  openRev(): void { this.revLabel = ''; this.revNote = ''; this.revFile.set(null); this.showRevDialog = true; }
 
-  onRevFile(event: { files: File[] }): void {
-    const file = event?.files?.[0];
-    if (!file || !this.docId) { return; }
+  sendRev(): void {
+    const file = this.revFile();
+    if (!file || !this.docId || this.uploading()) { return; }
     this.uploading.set(true);
     this.uploadProgress.set(0);
     const form = new FormData();
@@ -178,16 +179,14 @@ export class DocumentDetailComponent implements OnInit {
         if (ev.type === 'progress') { this.uploadProgress.set(ev.percent); }
         else if (ev.type === 'done') {
           this.uploadProgress.set(100);
-          this.msgs.add({ severity: 'success', summary: 'Révision téléversée', detail: ev.result.revLabel });
+          this.msgs.add({ severity: 'success', summary: 'Révision ajoutée', detail: ev.result.revLabel });
           this.uploading.set(false);
-          this.revFileUpload?.clear();
           this.showRevDialog = false;
           this.load();
         }
       },
       error: err => {
         this.uploading.set(false);
-        this.revFileUpload?.clear();
         this.msgs.add({ severity: 'error', summary: 'Erreur', detail: err.error?.message ?? 'Révision impossible' });
       }
     });

@@ -56,7 +56,7 @@ Asked by the owner on 29/12/2026, coded without waiting. **These ten come before
 | C2-3 | T306 | Delete a chantier only when it is empty; a closed chantier refuses new work, money still due is paid and received; the gérant opens it again | Each writing path is checked | done | `docs/modules/project/REVUE-2026-12-27.md` point 7 |
 | C2-4 | T308 | A stopped account leaves the chantier, its work keeps its name; phone and « Fonction » of a new person are kept | Nothing typed is lost | done | same, point 9 |
 | C2-5 | T346 | Each setting shown does what it says; the morning e-mail is proposed in « Mise en route » | A new company answers once | done | `ROAD-10.md` step 20 |
-| C2-6 | T307 | Add a document: the file first, title and type proposed, French messages | The file is never lost after an error | todo | `REVUE-2026-12-27.md` point 8 |
+| C2-6 | T307 | Add a document: the file first, title and type proposed, French messages | The file is never lost after an error | done | `REVUE-2026-12-27.md` point 8 |
 | C2-7 | T309, T332 | A document is renamed, its type and state changed, approved, found with Ctrl K; an approval waits for a file being uploaded | Inside the rights of the person | todo | same, point 10 |
 | C2-8 | T344 | One list of problem kinds, with « Fuite », for tickets, map, voices and phone | The company edits it; old tickets and an old phone keep their word | todo | `ROAD-10.md` step 16 |
 | C2-9 | T345 | The journal shows before and after in words | Never a code, an id or a secret | todo | `ROAD-10.md` step 17 |

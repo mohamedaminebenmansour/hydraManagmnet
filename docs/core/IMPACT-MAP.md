@@ -24,13 +24,13 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `cash_batch` | V88 | cash | field |  |
 | `cash_batch_document` | V88 | cash | — |  |
 | `cash_batch_line` | V88 | cash | field |  |
-| `cash_count` | V71 | cash | field, process, start |  |
+| `cash_count` | V71 | cash | field, process, project, start |  |
 | `cash_forecast_item` | V86 | cash, config | — |  |
 | `cash_gap` | V71 | cash | field, opening, period, process |  |
-| `cash_movement` | V20 | cash, config | check, cost, dossier, field, find, home, machine, market, mobile, need, opening, period, process, purchase, subcontract, withholding |  |
+| `cash_movement` | V20 | cash, config | check, cost, dossier, field, find, home, machine, market, mobile, need, opening, period, process, project, purchase, subcontract, withholding |  |
 | `cash_movement_document` | V20 | cash | dossier |  |
 | `cash_operation_key` | V80 | cash | — |  |
-| `cash_pot` | V20 | cash, config | field, home, mobile, need, opening, period, process, project, purchase, start, timeline, trial |  |
+| `cash_pot` | V20 | cash, config, project | field, home, mobile, need, opening, period, process, purchase, start, timeline, trial | ⚠ |
 | `change_log` | V61 | — | dossier, history, timeline |  |
 | `check_decision` | V95 | check | — |  |
 | `check_month` | V98 | check | — |  |

@@ -15,7 +15,7 @@
       </nav>
     </div>
     @if (canUpload()) {
-      <hydra-button label="Téléverser un document" icon="upload" kind="main" [busy]="uploading()" (press)="openUpload()" />
+      <hydra-button label="Ajouter des documents" icon="upload" kind="main" (press)="add()?.show()" />
     }
   </div>
 
@@ -46,69 +46,6 @@
   }
 }
 
-<!-- Upload document (create + first revision) -->
-<p-dialog [(visible)]="showUploadDialog" [modal]="true" [style]="{ width: '560px' }"
-          header="Téléverser un document" [draggable]="false">
-  <div class="dlg-form">
-    <div class="field">
-      <label for="upload-folder">Dossier *</label>
-      <p-select inputId="upload-folder" [options]="folderOptions()" [(ngModel)]="uploadFolderId"
-                  optionLabel="label" optionValue="id" placeholder="Choisir un dossier"
-                  styleClass="w100" [disabled]="uploading()" appendTo="body">
-        <ng-template let-opt pTemplate="item">
-          <span [class.tree-sub]="opt.depth === 1">
-            @if (opt.depth === 1) { <span aria-hidden="true">↳ </span> }{{ opt.label }}
-          </span>
-        </ng-template>
-      </p-select>
-    </div>
-    <div class="two">
-      <div class="field">
-        <label>Titre *</label>
-        <input pInputText class="inp" placeholder="Titre du document" [(ngModel)]="uploadTitle" [disabled]="uploading()" />
-      </div>
-      <div class="field">
-        <label>Type *</label>
-        <p-select [options]="docTypeOpts" [(ngModel)]="uploadDocType" optionLabel="label"
-                    optionValue="value" placeholder="Choisir un type" styleClass="w100" [disabled]="uploading()" />
-      </div>
-    </div>
-    <div class="two">
-      <div class="field">
-        <label>Révision (optionnel)</label>
-        <input pInputText class="inp" placeholder="auto : Rev.0, Rev.A…" [(ngModel)]="uploadRevision" [disabled]="uploading()" />
-      </div>
-      <div class="field">
-        <label>Ticket (optionnel)</label>
-        <p-select [options]="ticketOptions()" [(ngModel)]="uploadTicketId" optionLabel="title"
-                    optionValue="id" placeholder="Aucun ticket" styleClass="w100" [disabled]="uploading()"
-                    [showClear]="true" />
-      </div>
-    </div>
-    <div class="field">
-      <label>Tags (optionnel)</label>
-      <p-multiselect [options]="tagOptions()" [(ngModel)]="uploadTags" placeholder="Sélectionner des tags"
-                     styleClass="w100" [disabled]="uploading()" />
-    </div>
-    <div class="field">
-      <label>Description (optionnel)</label>
-      <textarea pTextarea rows="2" [(ngModel)]="uploadDescription" [disabled]="uploading()"></textarea>
-    </div>
-    <div class="field">
-      <label>Fichier *</label>
-      <p-fileUpload #fileUpload mode="advanced" customUpload="true" [auto]="false" [multiple]="false"
-                    accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.rtf,.png,.jpg,.jpeg,.gif,.webp,.heic,.heif,.dwg,.dxf,.ifc,.zip,.txt,.csv,.msg,.eml"
-                    [maxFileSize]="52428800" chooseLabel="Choisir un fichier"
-                    uploadLabel="Téleverser" cancelLabel="Annuler"
-                    (uploadHandler)="onUploadFile($event)"
-                    [showUploadButton]="!uploading()" [showCancelButton]="!uploading()"></p-fileUpload>
-      @if (uploading()) {
-        <p-progressBar [value]="uploadProgress()" [showValue]="true"></p-progressBar>
-      }
-      <small class="hint">PDF, Word, Excel, PowerPoint, photos (y compris HEIC), plans (DWG/DXF/IFC), ZIP, e-mails (.msg/.eml) — 50 Mo max.</small>
-    </div>
-  </div>
-  <ng-template pTemplate="footer">
-    <hydra-button label="Fermer" kind="quiet" [disabled]="uploading()" (press)="showUploadDialog = false" />
-  </ng-template>
-</p-dialog>
+@if (projectId && folderId) {
+  <app-document-add [projectId]="projectId" [folderId]="folderId" [folders]="allFolders()" (added)="loadDocuments(); loadFolders()" />
+}
