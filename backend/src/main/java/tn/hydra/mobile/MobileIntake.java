@@ -42,8 +42,12 @@ public class MobileIntake {
     private final MoneyRequestService money;
     private final VoicePhone voices;
     private final PhoneWork places;
+    private final MobileNeeds needs;
+    private final MobileEvening evening;
 
-    public MobileIntake(SiteEntryIntake entries, MobileProblems problems, MobileTeam team, MoneyRequestService money, VoicePhone voices, PhoneWork places) {
+    public MobileIntake(SiteEntryIntake entries, MobileProblems problems, MobileTeam team, MoneyRequestService money, VoicePhone voices, PhoneWork places, MobileNeeds needs, MobileEvening evening) {
+        this.evening = evening;
+        this.needs = needs;
         this.places = places;
         this.entries = entries;
         this.problems = problems;
@@ -88,6 +92,8 @@ public class MobileIntake {
         }
         if ("MESSAGE".equals(e.kind())) return voices.receive(auth, message(e), from);        // who may speak: VoiceIntake, the same as in the web page
         require(auth, "PAPER".equals(e.kind()) ? "PERM_PAPER_SEND" : "PERM_FIELD_CREATE");
+        if ("NEED".equals(e.kind())) return needs.receive(auth, e, from.files());
+        if ("DAY".equals(e.kind())) return evening.close(auth, e, from);
         if ("TEAM".equals(e.kind())) return team.receive(auth, e, from);
         if ("MONEY".equals(e.kind())) return money.ask(auth, new MoneyRequestService.Ask(e.id(), e.boxId(), e.amount(), e.note(), e.projectId(), from.phoneId(), e.capturedAt()));
         NewEntry said = new NewEntry(e.id(), e.projectId(), e.kind(), e.capturedAt(), null, e.note(), e.partyName(), e.paperRef(),
@@ -107,9 +113,9 @@ public class MobileIntake {
         if (files < 0 || files > MAX_FILES) throw new BadRequestException("TOO_MANY_PHOTOS", MAX_FILES + " fichiers au maximum par saisie.");
         Position p = e.position();
         boolean good = p != null && p.lat() != null && p.lng() != null && Math.abs(p.lat().doubleValue()) <= 90 && Math.abs(p.lng().doubleValue()) <= 180;
-        if (!good) return new FromPhone(phone, gap, null, null, null, null, false, files, e.paperKind());
+        if (!good) return new FromPhone(phone, gap, null, null, null, null, false, files, e.paperKind(), e.orderId(), e.arrived());
         boolean measured = p.accuracyM() != null && p.accuracyM().signum() >= 0 && p.accuracyM().doubleValue() < 1_000_000;
-        return new FromPhone(phone, gap, p.lat(), p.lng(), measured ? p.accuracyM() : null, p.at(), Boolean.TRUE.equals(p.mocked()), files, e.paperKind());
+        return new FromPhone(phone, gap, p.lat(), p.lng(), measured ? p.accuracyM() : null, p.at(), Boolean.TRUE.equals(p.mocked()), files, e.paperKind(), e.orderId(), e.arrived());
     }
 
     private static void require(Authentication auth, String right) {

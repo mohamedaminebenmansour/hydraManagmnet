@@ -150,7 +150,7 @@ Earth is proposed by default. If rock is forgotten the subcontractor loses money
 |---|---|---|---|---|---|
 | 1 | Keep the levels when points are pasted, check `TN − FE = depth` | small | low; today they disappear without a word | — | **before the test** |
 | 2 | Same metres counted once between day sheet and « Mesurer » | medium | touches what is billed | — | **before the test** |
-| 3 | Rock and sand said by stretch, in metres | medium | phone and server together | 2 | after |
+| 3 | Rock and sand said by stretch, in metres (T369, `../place/lignes.md` LI16) | medium | phone and server together | 2 | **done** |
 | 4 | Phone proposes « jusqu'ici » by itself | medium | bad place accepted by habit | GPS test on a real line | after |
 | 5 | Settings and calculation, formula visible | medium | wrong width = wrong everywhere | 1, answers of §10 | after |
 | 6 | Profile drawing with the stretch of the day | small | none | 1 | after |

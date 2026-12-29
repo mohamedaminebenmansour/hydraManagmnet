@@ -1,5 +1,6 @@
 package tn.hydra.place;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import tn.hydra.guard.CompanyLists;
@@ -35,8 +36,10 @@ public class Lines {
     /** SQ6: a piece left behind. since: the day when both sides of it were said. why: what the person who jumped wrote. */
     public record Hole(BigDecimal from, BigDecimal to, BigDecimal metres, LocalDate since, String why) {}
 
-    /** seen, today, pending, accepted: metres along the line, the same metres counted once. next: where the work starts again, the end of the piece where the last thing was said. */
-    public record Step(String label, Nature nature, BigDecimal seen, BigDecimal today, BigDecimal pending, BigDecimal accepted, BigDecimal next, List<Part> parts, List<Hole> holes) {}
+    /** seen, today, pending, accepted: metres along the line, the same metres counted once. next: where the work starts again, the end of the piece where the last thing was said.
+     * asksGround: here the site says earth or rock, and sand (T369). ground: what it said, in metres; null = nothing yet. */
+    public record Step(String label, Nature nature, BigDecimal seen, BigDecimal today, BigDecimal pending, BigDecimal accepted, BigDecimal next, List<Part> parts, List<Hole> holes,
+                       boolean asksGround, @JsonInclude(JsonInclude.Include.NON_NULL) Grounds.Said ground) {}
 
     public record Line(UUID id, String name, BigDecimal from, BigDecimal to, List<Point> points, List<Step> steps, boolean started, int version) {}
 
@@ -44,8 +47,10 @@ public class Lines {
 
     private final JdbcTemplate jdbc;
     private final CompanyLists lists;
+    private final Grounds grounds;
 
-    public Lines(JdbcTemplate jdbc, CompanyLists lists) {
+    public Lines(JdbcTemplate jdbc, CompanyLists lists, Grounds grounds) {
+        this.grounds = grounds;
         this.jdbc = jdbc;
         this.lists = lists;
     }
@@ -76,6 +81,7 @@ public class Lines {
                         day(rs.getTimestamp(6)), rs.getString(7), null, false, false, false, null)), org, site));
         Map<UUID, List<Row>> said = rows.stream().collect(Collectors.groupingBy(Row::line));
         Map<String, Nature> usual = natures(org);
+        Map<UUID, Map<String, Grounds.Said>> ground = grounds.of(org, site);
         LocalDate today = PlaceAccess.today();
         return jdbc.query("select id, name, version from lin_line where org_id = ? and project_id = ? and archived_at is null and (?::uuid is null or id = ?) order by name", (rs, i) -> {
             UUID id = rs.getObject(1, UUID.class);
@@ -84,7 +90,7 @@ public class Lines {
             Set<String> labels = new LinkedHashSet<>(usual.keySet());
             mine.forEach(r -> labels.add(r.step()));                                        // a step taken off the list keeps its past
             BigDecimal from = its.isEmpty() ? BigDecimal.ZERO : LineMath.round(its.getFirst().pk()), to = its.isEmpty() ? BigDecimal.ZERO : LineMath.round(its.getLast().pk());
-            return new Line(id, rs.getString(2), from, to, its, labels.stream().map(l -> step(l, usual.getOrDefault(l, Nature.WORK), from, mine.stream().filter(r -> r.step().equals(l)).map(Row::part).toList(), today)).toList(), !mine.isEmpty(), rs.getInt(3));
+            return new Line(id, rs.getString(2), from, to, its, labels.stream().map(l -> step(l, usual.getOrDefault(l, Nature.WORK), from, mine.stream().filter(r -> r.step().equals(l)).map(Row::part).toList(), today, ground.getOrDefault(id, Map.of()).get(l))).toList(), !mine.isEmpty(), rs.getInt(3));
         }, org, site, only, only);
     }
 
@@ -94,13 +100,14 @@ public class Lines {
              where m.org_id = ? and (k.id is null or hydra_entry_stretch(k.id) = m.entry_id) and (e.status <> 'REFUSED' or exists (select 1 from site_entry c where c.corrects_id = e.id and c.status <> 'REFUSED')) and not hydra_entry_cancelled(e.id)
             """;
 
-    private static Step step(String label, Nature nature, BigDecimal start, List<Part> parts, LocalDate today) {
+    private static Step step(String label, Nature nature, BigDecimal start, List<Part> parts, LocalDate today, Grounds.Said ground) {
         List<Span> before = spans(parts, p -> p.state().equals("SEEN") && p.day().isBefore(today)), now = spans(parts, p -> p.state().equals("SEEN") && !p.day().isBefore(today));
         List<Span> all = new ArrayList<>(before);
         all.addAll(now);
         BigDecimal next = parts.stream().filter(p -> p.state().equals("SEEN")).reduce((a, b) -> b).map(p -> LineMath.round(LineMath.union(all).stream().filter(s -> s.to() >= p.to().doubleValue()).findFirst().orElseThrow().to())).orElse(start);
         return new Step(label, nature, LineMath.round(LineMath.length(all)), LineMath.round(LineMath.added(before, now)), LineMath.round(LineMath.length(spans(parts, p -> p.state().equals("PENDING")))),
-                LineMath.round(LineMath.length(spans(parts, p -> p.state().equals("ACCEPTED")))), next, parts, holes(parts));
+                LineMath.round(LineMath.length(spans(parts, p -> p.state().equals("ACCEPTED")))), next, parts, holes(parts),
+                Grounds.asked(label, nature), ground);
     }
 
     /** Measured metres fill a hole too. */

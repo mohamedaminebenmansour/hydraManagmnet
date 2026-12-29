@@ -9,7 +9,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | Table | Créée | Écrite par | Lue par | Risque |
 |---|---|---|---|---|
 | `answer_voice` | V142 | answer, voice | field, mobile, need, takeout, ticket, trial | ⚠ |
-| `app_user` | V1 | auth, config, user | audit, cash, check, controle, dossier, event, field, guard, history, letter, machine, market, mobile, need, notice, opening, period, place, process, project, proof, purchase, quality, role, security, start, stock, subcontract, takeout, tax, ticket, timeline, trial, voice | ⚠ |
+| `app_user` | V1 | auth, config, user | audit, cash, check, controle, dossier, event, field, guard, history, home, letter, machine, market, mobile, need, notice, opening, period, place, process, project, proof, purchase, quality, role, security, start, stock, subcontract, takeout, tax, ticket, timeline, trial, voice | ⚠ |
 | `article_test_need` | V119 | quality | — |  |
 | `bank_check` | V209 | cash | — |  |
 | `bank_import_profile` | V67 | cash | — |  |
@@ -88,6 +88,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `let_letter` | V123 | letter | dossier, find, market |  |
 | `let_model` | V123 | letter | — |  |
 | `let_setting` | V123 | letter | — |  |
+| `lin_ground` | V219 | place | — |  |
 | `lin_line` | V191 | place | config, field, ticket |  |
 | `lin_measure` | V191 | field | place |  |
 | `lin_point` | V191 | place | field |  |
@@ -176,12 +177,13 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `second_step_setting` | V133 | auth | — |  |
 | `site_condition` | V127 | field | — |  |
 | `site_day` | V126 | field | article, machine, mobile, place, subcontract, trial |  |
+| `site_day_close` | V222 | mobile | place |  |
 | `site_day_condition` | V127 | field | — |  |
 | `site_day_line` | V126 | field | article, machine, mobile, place, subcontract |  |
 | `site_day_phone` | V138 | mobile | — |  |
 | `site_day_worker` | V182 | field | — |  |
-| `site_entry` | V76 | field | article, cash, dossier, mobile, notice, period, place, process, project, proof, subcontract, trial |  |
-| `site_media` | V76 | field | cash, dossier, mobile, place, proof |  |
+| `site_entry` | V76 | field | article, cash, dossier, home, mobile, notice, period, place, process, project, proof, subcontract, trial |  |
+| `site_media` | V76 | field | cash, dossier, home, mobile, place, proof |  |
 | `site_meeting` | V185 | field | — |  |
 | `site_meeting_decision` | V185 | field | — |  |
 | `site_message` | V166 | voice | dossier, notice, period, place, process, subcontract, timeline, trial |  |
@@ -190,9 +192,9 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `site_message_phone` | V169 | voice | mobile, notice |  |
 | `site_problem` | V137 | mobile | ticket |  |
 | `site_problem_media` | V137 | mobile | — |  |
-| `site_request` | V153 | need | dossier, field, notice, process, project, subcontract, timeline, trial, voice |  |
+| `site_request` | V153 | need | dossier, field, mobile, notice, process, project, subcontract, timeline, trial, voice |  |
 | `site_request_act` | V153 | need | dossier, notice, subcontract, trial |  |
-| `site_request_photo` | V153 | need | dossier |  |
+| `site_request_photo` | V153 | need | dossier, mobile |  |
 | `site_resource` | V126 | field, machine | article, config, mobile, need, place, subcontract, timeline | ⚠ |
 | `site_resource_rate` | V126 | field | — |  |
 | `site_team` | V151 | field | config, mobile, timeline |  |
@@ -210,12 +212,12 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `spring_session` | V60 | security | — |  |
 | `spring_session_attributes` | V60 | — | — | orpheline |
 | `starting_check` | V130 | opening | — |  |
-| `stock_exit` | V129 | stock | article, place |  |
-| `stock_exit_line` | V129 | stock | article, need, place |  |
+| `stock_exit` | V129 | stock | article, mobile, place |  |
+| `stock_exit_line` | V129 | stock | article, mobile, need, place |  |
 | `stock_exit_photo` | V129 | stock | — |  |
-| `stock_item` | V30 | stock | article, config, field, find, imports, letter, machine, market, need, place, purchase, subcontract, timeline |  |
+| `stock_item` | V30 | stock | article, config, field, find, imports, letter, machine, market, mobile, need, place, purchase, subcontract, timeline |  |
 | `stock_location` | V30 | stock | field, need, place, purchase, subcontract |  |
-| `stock_move` | V30 | — | article, machine, need, place, purchase, stock, subcontract |  |
+| `stock_move` | V30 | — | article, machine, mobile, need, place, purchase, stock, subcontract |  |
 | `stock_move_document` | V31 | stock | — |  |
 | `sub_advance_word` | V158 | subcontract | — |  |
 | `sub_amendment` | V89 | subcontract | — |  |

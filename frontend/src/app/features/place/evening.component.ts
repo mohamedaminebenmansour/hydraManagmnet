@@ -14,7 +14,7 @@ import { otherTeamSay } from '../field/crew/crew-words';
 import { addDays, longDay, todayInTunis } from '../field/site-day-words';
 import { EveningMapComponent } from './evening-map.component';
 import { Evening, EveningSite, PlaceApi } from './place.api';
-import { alertLine, count, eveningSay, eveningText, newsSay, peopleSay, siteText, waitSay, workSay } from './place-words';
+import { alertLine, closedSay, count, eveningSay, eveningText, newsSay, peopleSay, siteText, waitSay, workSay } from './place-words';
 
 /** T249, T257, T258 « Ce soir » (docs/modules/place/ce-soir.md): the report of the day that nobody writes. What must be seen comes first; a chantier that said nothing is said. */
 @Component({
@@ -38,6 +38,7 @@ import { alertLine, count, eveningSay, eveningText, newsSay, peopleSay, siteText
             <section class="card" [class.silent]="!s.news" [attr.aria-label]="s.name">
               <header><h2><bdi>{{ s.name }}</bdi></h2>
                 @if (quiet(s); as q) { <span class="quiet"><hydra-icon name="waiting" /> {{ q }}</span> } @else if (people(s)) { <span class="who"><hydra-icon name="team" /> {{ people(s) }}</span> }</header>
+              @if (closed(s); as c) { <p class="closed"><hydra-icon name="ok" /> {{ c }}</p> }
               @if (s.alerts.length) {
                 <ul class="alerts">@for (a of alerts(s); track $index) { <li [class.bad]="a.bad"><a [routerLink]="a.link"><hydra-icon [name]="a.icon" /><span><b><bdi>{{ a.title }}</bdi></b>, {{ a.say }}</span></a></li> }
                   @if (s.more) { <li class="more">{{ more(s.more) }}</li> }</ul>
@@ -85,6 +86,7 @@ export class EveningComponent {
   protected readonly people = peopleSay;
   protected readonly team = otherTeamSay;
   protected readonly work = workSay;
+  protected readonly closed = closedSay;
   protected readonly wait = waitSay;
   protected readonly alerts = (s: EveningSite) => s.alerts.map(alertLine);
   protected readonly quiet = (s: EveningSite) => newsSay(s, this.day());

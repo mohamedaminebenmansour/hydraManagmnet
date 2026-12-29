@@ -19,6 +19,8 @@
 | BE-12 | Money is the request that exists (T130), asked for a box the person holds. It is read in the same list, never written twice | `SiteRequestAsk` |
 | BE-13 | Who reads one request: who asked, who decides or decided, who serves this chantier, the gérant. Not the subcontractor | `hydra_sees_request` |
 | BE-14 | The size of the company (T163) also writes who decides of a request; each level can be changed in the same place | `CompanySize.requests` |
+| BE-15 | « Il me faut » of the phone (T371, V220) writes this same request, by the same door. The photos and the voice come after it, one by one; sent twice = one. Said without network it is never lost for a detail: a material taken off the list is kept in words, a day already gone becomes today. Its progress is in « Mes envois », with the line of « Besoins » | `mobile/MobileNeeds`, `SiteRequestFiles` |
+| BE-16 | « J'ai pris » is a request already taken (`taken`): nobody decides, the storekeeper has it at once and writes the exit (« Écrire la sortie »). The stock moves only then, so it is never wrong because of a phone. It cannot be sent or ordered; it can be refused with a reason | `SiteRequestCircuit.taken`, `SiteRequestServe.gone` |
 
 ## Short plan (as built)
 - Data: V153 (`site_request`, `site_request_photo`, `site_request_act`, a view, three functions, HYDRA's circuit « Demande du chantier »).
@@ -30,6 +32,6 @@
 
 ## Not done
 - Since T178 a request for a subcontractor says until which day we may bring it (`docs/modules/subcontract/horloge-du-materiel.md`).
-- The phone app does not send it yet: the page `/besoins` works in the browser of the phone, with a network. Offline needs the app.
+- The phone sends it since T371, without network too.
 - « Il doit l'apporter lui-même » is said thing by thing since T165 (`docs/modules/subcontract/qui-apporte-quoi.md`).
 - Two things = two requests. Saturdays, Sundays and holidays count in the delays.

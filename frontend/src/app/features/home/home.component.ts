@@ -13,6 +13,7 @@ import { PageComponent } from '@app/shared/ui/page.component';
 import { homeTiles } from './home-acts';
 import { Home, HomeApi, HomeMoney } from './home.api';
 import { lineView } from './home-lines';
+import { FirstMinuteComponent } from './first-minute.component';
 import { HomeMoneyComponent } from './money-card.component';
 import { HomeShortcutsComponent } from './shortcuts.component';
 import { HomeTicketsComponent } from './tickets-card.component';
@@ -34,7 +35,7 @@ const FIRST = 5;
  */
 @Component({
   selector: 'app-home',
-  imports: [ButtonComponent, DecisionsComponent, OrderLookComponent, EmptyComponent, ErrorComponent, ListRowComponent, LoadingComponent, PageComponent, HomeMoneyComponent, HomeShortcutsComponent, HomeTicketsComponent,
+  imports: [ButtonComponent, DecisionsComponent, FirstMinuteComponent, OrderLookComponent, EmptyComponent, ErrorComponent, ListRowComponent, LoadingComponent, PageComponent, HomeMoneyComponent, HomeShortcutsComponent, HomeTicketsComponent,
     HomeWatchComponent, HomeYesterdayComponent, EveningCardComponent, ReachedCardComponent, WeekTodayComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -42,6 +43,7 @@ const FIRST = 5;
       @if (home()?.start; as s) {
         <div class="card start"><hydra-list-row icon="start" title="Mise en route" [detail]="s.done + ' sur ' + s.total + ' : ce qui manque pour bien démarrer.'" link="/mise-en-route" /></div>
       }
+      @if (first) { @defer (on immediate) { <app-first-minute class="reached" /> } }
       @if (acts.tiles.length) { <app-home-shortcuts [tiles]="acts.tiles" [rest]="acts.rest" /> }
       @if (says) { @defer (on immediate) { <app-reached-card class="reached" /> } }
       <div class="cols">
@@ -119,6 +121,8 @@ export class HomeComponent {
   /** T253: who writes on site and reads its days; the gérant has « Ce soir » instead. */
   protected readonly says = this.seesDays && this.auth.can(PERM.FIELD_CREATE) && !this.auth.me()?.isOwner;
   protected readonly seesSites = computed(() => this.auth.me()?.isOwner || (!!this.home()?.sites && this.auth.can(PERM.FIELD_CHECK) && this.auth.can(PERM.SITE_DAY_READ)));
+  /** T375: who decides on the work of the chantiers; the server says if something real waits. */
+  protected readonly first = this.auth.me()?.isOwner || (this.seesDays && this.auth.can(PERM.FIELD_CHECK));
   protected readonly loading = signal(true);
   protected readonly error = signal(false);
   protected readonly all = signal(false);

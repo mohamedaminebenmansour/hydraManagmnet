@@ -1,0 +1,25 @@
+{
+  "sentAt": "2026-12-29T09:12:00Z",
+  "entries": [
+    {
+      "id": "00000000-0000-4000-8000-000000000051",
+      "projectId": "00000000-0000-4000-8000-0000000000a1",
+      "kind": "RECEPTION",
+      "capturedAt": "2026-12-29T09:02:00Z",
+      "orderId": "00000000-0000-4000-8000-0000000000e1",
+      "arrived": "ALL",
+      "files": 1,
+      "position": null
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000052",
+      "projectId": "00000000-0000-4000-8000-0000000000a1",
+      "kind": "RECEPTION",
+      "capturedAt": "2026-12-29T09:05:00Z",
+      "arrived": "DAMAGED",
+      "note": "Deux tuyaux d'essai",
+      "files": 0,
+      "position": null
+    }
+  ]
+}

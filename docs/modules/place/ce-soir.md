@@ -13,6 +13,7 @@ Who gains: the gérant, who asks for the news of the day every evening by phone.
 | **CS7** Nothing leaves alone | « Copier pour WhatsApp » copies a text; the person pastes it where they want. HYDRA sends nothing |
 | **CS9** Ours and his apart | « Nous : 4 personnes, 32 h », then one line for each subcontractor; « prévu, personne vu » follows `docs/modules/subcontract/sur-le-chantier.md` SC5 (T353) |
 | **CS8** The control tower | « Voir la carte »: one sign for each chantier (T275, `carte.md` CA8) |
+| **CS10** Closed by the site | « Journée fermée par … à … », said on the phone (T374, `docs/modules/field/fin-de-journee.md`). A day that nobody closed says nothing |
 
 The clock of late material of a subcontractor is another page, already built: `docs/modules/subcontract/horloge-du-materiel.md`.
 **Click budget**: read, 1 touch from « Accueil »; send, 2.

@@ -15,6 +15,7 @@ import tn.hydra.user.AppUser;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -24,8 +25,8 @@ import java.util.UUID;
 @Service
 public class PhoneWork {
 
-    /** On a line: lineId, step, fromPk and toPk. On a structure: pieceId and step (STEEL, FORM, POUR, DONE). pictured: a photo comes with the entry. why: the reason, when the phone asked one. */
-    public record Place(UUID lineId, UUID pieceId, String step, BigDecimal fromPk, BigDecimal toPk, Boolean pictured, String why) {}
+    /** On a line: lineId, step, fromPk and toPk. On a structure: pieceId and step (STEEL, FORM, POUR, DONE). pictured: a photo comes with the entry. why: the reason, when the phone asked one. grounds (T369): earth, rock and sand of this stretch; null = an app of before, or nothing said. */
+    public record Place(UUID lineId, UUID pieceId, String step, BigDecimal fromPk, BigDecimal toPk, Boolean pictured, String why, List<Grounds.Ground> grounds) {}
 
     static final String UNSAID = "Dit au téléphone, sans raison";
 
@@ -63,7 +64,7 @@ public class PhoneWork {
         boolean placed = from.lat() != null && !from.mocked();
         if (p.lineId() != null) {
             if (e.correctsId() != null && work.said(me, e.correctsId())) work.cancel(me, e.correctsId());
-            work.seen(auth, me, p.lineId(), new LineWork.Seen(e.id(), p.step(), p.fromPk(), p.toPk(), day, photo, placed ? from.lat() : null, placed ? from.lng() : null, placed ? from.accuracyM() : null, true, p.why()), null, UNSAID);
+            work.seen(auth, me, p.lineId(), new LineWork.Seen(e.id(), p.step(), p.fromPk(), p.toPk(), day, photo, placed ? from.lat() : null, placed ? from.lng() : null, placed ? from.accuracyM() : null, true, p.why(), p.grounds()), null, UNSAID);
         } else {
             if (e.correctsId() != null && pieces.said(me, e.correctsId())) pieces.cancel(me, e.correctsId());
             if (!pieces.already(me, p.pieceId(), p.step())) pieces.finish(auth, me, p.pieceId(), new Pieces.Finish(e.id(), p.step(), day, p.why(), photo), null, UNSAID);
@@ -74,7 +75,8 @@ public class PhoneWork {
     private String onLine(AppUser me, UUID site, Place p) {
         Lines.Line line = lines.of(me, site, p.lineId()).stream().findFirst().orElseThrow(() -> new ResourceNotFoundException("LINE_NOT_FOUND", "Cette ligne n'existe plus."));
         if (p.toPk() == null) throw new BadRequestException("LINE_WHERE", "Dites jusqu'où le travail est arrivé.");
-        return line.name() + " — " + p.step() + (p.fromPk() == null ? " jusqu'à " + Lines.place(line.points(), p.toPk().doubleValue()) : " " + Lines.stretch(line.points(), p.fromPk().doubleValue(), p.toPk().doubleValue()));
+        String ground = line.steps().stream().anyMatch(s -> s.asksGround() && s.label().equals(p.step())) ? Grounds.words(p.grounds()) : null;
+        return line.name() + " — " + p.step() + (p.fromPk() == null ? " jusqu'à " + Lines.place(line.points(), p.toPk().doubleValue()) : " " + Lines.stretch(line.points(), p.fromPk().doubleValue(), p.toPk().doubleValue())) + (ground == null ? "" : " (" + ground + ")");
     }
 
     private String onPiece(AppUser me, UUID site, Place p) { return pieces.name(me, site, p.pieceId()) + " : " + Pieces.word(p.step()); }

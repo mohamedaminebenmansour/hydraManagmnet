@@ -64,7 +64,10 @@ export interface SiteEntryPage { items: SiteEntry[]; total: number; page: number
 export interface SiteMedia { id: string; imported: boolean; mimeType: string; url: string }
 /** T25: the relevé that holds this bon de caisse (id set), or the box whose relevé would take it (id null). */
 export interface EntryBatch { id: string | null; number: string | null; status: 'DRAFT' | 'VALIDATED' | 'CANCELLED' | null; potId: string; potName: string }
-export interface SiteEntryDetail { entry: SiteEntry; media: SiteMedia[]; batch?: EntryBatch | null; canCancel?: boolean; checker?: WorkChecker | null }
+export interface SiteEntryDetail { entry: SiteEntry; media: SiteMedia[]; batch?: EntryBatch | null; canCancel?: boolean; checker?: WorkChecker | null; arrival?: Arrival | null }
+/** T372: what the site said of a truck, and the order it recognised. A proposal: the office writes what is received. */
+export interface Arrival { said: 'ALL' | 'MISSING' | 'DAMAGED' | null; orderId: string | null; order: string | null }
+export const ARRIVED: Record<'ALL' | 'MISSING' | 'DAMAGED', string> = { ALL: 'Tout est là', MISSING: 'Il manque quelque chose', DAMAGED: 'Quelque chose est abîmé' };
 /** T315: the one person who checks the work of the chantier. named: chosen by the company, else by HYDRA. me: it is the reader. */
 export interface WorkChecker { id: string; name: string; named: boolean; me: boolean }
 export interface Choice { id: string; label: string }
@@ -171,6 +174,8 @@ const WARNINGS: Record<string, string> = {
   CLOCK: 'Heure du téléphone à vérifier',
   NO_POSITION: 'Sans position',
   MOCKED: 'Position simulée',
+  MISSING: ARRIVED.MISSING,
+  DAMAGED: ARRIVED.DAMAGED,
 };
 
 export function warningLabel(code: string): string {
@@ -205,11 +210,20 @@ export function overMarket(a: EntryArticle | undefined, quantity: number | null)
 
 export interface DraftLine { bcLineId: string | null; itemId: string | null; uom: string | null; quantity: number | null; left: number | null; item?: string }
 
-/** The lines of the order still to receive. The quantity stays empty: it is read on the paper, never guessed from the order. */
-export function linesOf(order: EntryOrder | undefined): DraftLine[] {
+/** The lines of the order still to receive. The quantity stays empty: it is read on the paper, never guessed from the order.
+ *  all (T372): the site counted and said « tout est là », so what was still to come is proposed. */
+export function linesOf(order: EntryOrder | undefined, all = false): DraftLine[] {
   const open = order?.lines.filter(l => l.left > 0) ?? [];
-  return open.length ? open.map(l => ({ bcLineId: l.id, itemId: l.itemId, uom: l.uom, quantity: null, left: l.left, item: l.item }))
+  return open.length ? open.map(l => ({ bcLineId: l.id, itemId: l.itemId, uom: l.uom, quantity: all ? l.left : null, left: l.left, item: l.item }))
     : [{ bcLineId: null, itemId: null, uom: null, quantity: null, left: null }];
+}
+
+/** T372: what the site said, above the quantities of the office. Empty when it said nothing. */
+export function arrivalHint(a: Arrival | null | undefined, order: string): string {
+  if (!a?.said) return a?.orderId && a.orderId !== order ? `Le chantier a reconnu la commande ${a.order}.` : '';
+  const said = `Le chantier dit : « ${ARRIVED[a.said]} ».`;
+  if (a.said === 'ALL') return a.orderId === order ? `${said} Les quantités attendues sont proposées : comparez avec le bon.` : said;
+  return `${said} Écrivez seulement ce que vous gardez : ce qui manque reste attendu sur la commande.`;
 }
 
 /** T316: what is above the order, in words; empty when nothing is. */

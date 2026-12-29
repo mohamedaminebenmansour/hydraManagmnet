@@ -1,0 +1,48 @@
+{
+  "sentAt": "2026-12-29T09:30:00Z",
+  "entries": [
+    {
+      "id": "00000000-0000-4000-8000-000000000041",
+      "projectId": "00000000-0000-4000-8000-0000000000a1",
+      "kind": "NEED",
+      "capturedAt": "2026-12-29T09:11:00Z",
+      "files": 0,
+      "quantity": 100,
+      "uom": "ML",
+      "need": {
+        "kind": "MATERIAL",
+        "itemId": "00000000-0000-4000-8000-0000000000f1",
+        "words": "Tuyau d'essai"
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000042",
+      "projectId": "00000000-0000-4000-8000-0000000000a1",
+      "kind": "NEED",
+      "capturedAt": "2026-12-29T09:12:00Z",
+      "files": 0,
+      "quantity": 12,
+      "uom": "ML",
+      "need": {
+        "kind": "MATERIAL",
+        "itemId": "00000000-0000-4000-8000-0000000000f1",
+        "words": "Tuyau d'essai",
+        "taken": true
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000043",
+      "projectId": "00000000-0000-4000-8000-0000000000a1",
+      "kind": "NEED",
+      "capturedAt": "2026-12-29T09:13:00Z",
+      "files": 0,
+      "quantity": 2,
+      "note": "Pour le radier",
+      "need": {
+        "kind": "PEOPLE",
+        "words": "Maçon",
+        "urgent": true
+      }
+    }
+  ]
+}

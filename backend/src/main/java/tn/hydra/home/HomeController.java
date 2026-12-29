@@ -10,8 +10,10 @@ import org.springframework.web.bind.annotation.RestController;
 public class HomeController {
 
     private final HomeQuery query;
+    private final HomeFirst first;
 
-    public HomeController(HomeQuery query) {
+    public HomeController(HomeQuery query, HomeFirst first) {
+        this.first = first;
         this.query = query;
     }
 
@@ -20,4 +22,9 @@ public class HomeController {
     public HomeQuery.Home home(Authentication auth) {
         return query.read(auth);
     }
+
+    /** T375: the first minute of who decides on the chantiers; empty for everybody else, and once it is done. */
+    @PreAuthorize("isAuthenticated()")
+    @GetMapping("/api/home/first")
+    public HomeFirst.First first(Authentication auth) { return first.read(auth); }
 }

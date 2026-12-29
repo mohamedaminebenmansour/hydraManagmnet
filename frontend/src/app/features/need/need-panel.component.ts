@@ -37,7 +37,7 @@ import { LoadingComponent } from '@app/shared/ui/loading.component';
       @if (failed()) { <hydra-error [text]="failed()" (retry)="load()" /> }
       @else if (row(); as r) {
         <div class="all">
-          <p class="where"><hydra-status [tone]="look(r).tone" [label]="look(r).label" />@if (r.urgent) { <hydra-status tone="bad" label="Urgent" /> }<strong>{{ r.where }}</strong></p>
+          <p class="where"><hydra-status [tone]="look(r).tone" [label]="look(r).label" />@if (r.urgent) { <hydra-status tone="bad" label="Urgent" /> }@if (r.taken) { <hydra-status tone="wait" label="Déjà pris" /> }<strong>{{ r.where }}</strong></p>
           <p class="hint">{{ r.projectName }} · demandé par {{ r.askedBy }} le {{ day(r.askedAt) }}@if (r.neededOn) { · pour le {{ date(r.neededOn) }} }@if (r.forWhom) { · pour {{ r.forWhom }} }</p>
           @if (r.clock; as c) { <p class="clock" [class.bad]="c.tone === 'bad'"><hydra-icon name="late" /> {{ c.text }}</p> }
           @if (d(); as d) {
@@ -64,7 +64,7 @@ import { LoadingComponent } from '@app/shared/ui/loading.component';
                   <hydra-reason-button inputId="need-no" icon="refused" label="Refuser" ask="Pourquoi ? La personne sur le chantier lira cette raison." [busy]="busy()" (confirmed)="run('Demande refusée', api.decide(v, false, $event))" /></div></section>
             }
             @if (d.may.give || d.may.order || d.may.plan || d.may.say) {
-              <section class="todo"><h3>{{ r.stage ? 'La livraison est arrivée ?' : 'Servir la demande' }}</h3>
+              <section class="todo"><h3>{{ r.stage ? 'La livraison est arrivée ?' : r.taken ? 'Écrire la sortie' : 'Servir la demande' }}</h3>
                 @if (needsItem()) {
                   <hydra-field label="Quel matériel est-ce ?" for="need-item" help="La demande est écrite en mots : choisissez la ligne du dépôt.">
                     <hydra-pick inputId="need-item" [options]="items()" [chosen]="item()?.label ?? ''" placeholder="Choisir" (picked)="item.set($event)" /></hydra-field>
@@ -76,8 +76,8 @@ import { LoadingComponent } from '@app/shared/ui/loading.component';
                     <hydra-field label="Combien ?" for="need-give"><input id="need-give" class="hy-input" inputmode="decimal" [value]="quantity()" (input)="quantity.set($any($event.target).value)" /></hydra-field>
                   </div>
                   <div class="acts">
-                    <hydra-button [kind]="far() ? 'plain' : 'main'" icon="stock" label="Donner" [busy]="busy()" [disabled]="!store()" why="Choisissez le dépôt." (press)="give('give', 'Sortie du dépôt enregistrée')" />
-                    @if (far()) { <hydra-button kind="main" icon="delivery" label="Envoyer au dépôt du chantier" [busy]="busy()" (press)="give('move', 'Envoi vers le chantier enregistré')" /> }
+                    <hydra-button [kind]="far() && !r.taken ? 'plain' : 'main'" icon="stock" [label]="r.taken ? 'Écrire la sortie' : 'Donner'" [busy]="busy()" [disabled]="!store()" why="Choisissez le dépôt." (press)="give('give', 'Sortie du dépôt enregistrée')" />
+                    @if (far() && !r.taken) { <hydra-button kind="main" icon="delivery" label="Envoyer au dépôt du chantier" [busy]="busy()" (press)="give('move', 'Envoi vers le chantier enregistré')" /> }
                     @if (d.may.toBuy) { <hydra-button icon="buy" label="Pas au dépôt : à commander" [busy]="busy()" (press)="run('L\\'acheteur a la demande', api.act(r.id, 'to-buy'))" /> }
                   </div>
                 }

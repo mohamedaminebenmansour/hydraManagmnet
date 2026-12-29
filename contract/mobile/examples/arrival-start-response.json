@@ -1,0 +1,22 @@
+{
+  "sites": [
+    {
+      "id": "00000000-0000-4000-8000-0000000000a1",
+      "awaited": [
+        {
+          "id": "00000000-0000-4000-8000-0000000000e1",
+          "label": "BC-1",
+          "supplier": "Fournisseur Exemple",
+          "expected": "2026-12-29",
+          "lines": [
+            {
+              "item": "Tuyau d'essai",
+              "left": 60,
+              "unit": "ML"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -162,16 +162,19 @@ public final class TestCompany {
     }
 
     /** T148: an entry of the site with one photo, as the page « Saisies de terrain » sends it. */
-    public HttpResponse<String> postEntry(String session, String entry, byte[] photo) {
+    public HttpResponse<String> postEntry(String session, String entry, byte[] photo) { return postPart(session, "/api/field-entries", "entry", entry, "files", photo); }
+
+    /** A page that sends its answers in one part and, when there is one, a photo in another. */
+    public HttpResponse<String> postPart(String session, String path, String part, String json, String filePart, byte[] photo) {
         String edge = "edge" + UUID.randomUUID();
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        bytes.writeBytes(("--" + edge + "\r\nContent-Disposition: form-data; name=\"entry\"; filename=\"entry.json\"\r\nContent-Type: application/json\r\n\r\n" + entry).getBytes(StandardCharsets.UTF_8));
+        bytes.writeBytes(("--" + edge + "\r\nContent-Disposition: form-data; name=\"" + part + "\"; filename=\"entry.json\"\r\nContent-Type: application/json\r\n\r\n" + json).getBytes(StandardCharsets.UTF_8));
         if (photo != null) {
-            bytes.writeBytes(("\r\n--" + edge + "\r\nContent-Disposition: form-data; name=\"files\"; filename=\"papier.jpg\"\r\nContent-Type: image/jpeg\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+            bytes.writeBytes(("\r\n--" + edge + "\r\nContent-Disposition: form-data; name=\"" + filePart + "\"; filename=\"papier.jpg\"\r\nContent-Type: image/jpeg\r\n\r\n").getBytes(StandardCharsets.UTF_8));
             bytes.writeBytes(photo);
         }
         bytes.writeBytes(("\r\n--" + edge + "--\r\n").getBytes(StandardCharsets.UTF_8));
-        return send(session, "POST", "/api/field-entries", "multipart/form-data; boundary=" + edge, HttpRequest.BodyPublishers.ofByteArray(bytes.toByteArray()));
+        return send(session, "POST", path, "multipart/form-data; boundary=" + edge, HttpRequest.BodyPublishers.ofByteArray(bytes.toByteArray()));
     }
 
     /** Any file sent as « file ». */

@@ -1,6 +1,6 @@
 import { EveningSite, LinePoint, Piece, Structure, WorkLine } from './place.api';
 import { fit, project, scale, tilesFor, unproject } from './mercator';
-import { levelsSay, pointsText, alertLine, eveningSay, eveningText, newsSay, nextStep, nothingNew, pkSay, placeSay, reached, readSpot, ring, siteText, span, stepSay, structureSay, ticks, waitSay, workSay } from './place-words';
+import { closedSay, levelsSay, pointsText, alertLine, eveningSay, eveningText, newsSay, nextStep, nothingNew, pkSay, placeSay, reached, readSpot, ring, siteText, span, stepSay, structureSay, ticks, waitSay, workSay } from './place-words';
 
 const site = (over: Partial<EveningSite> = {}): EveningSite => ({ projectId: 'p', name: 'PRJ-A', news: true, lastNews: '2026-12-27T15:00:00Z', sheet: true, people: 6, hours: 48, works: [], photos: 0, deliveries: [], voices: null, alerts: [], more: 0, waiting: [], ...over });
 const point = (label: string, pk: number): LinePoint => ({ label, pk, lat: null, lng: null });
@@ -12,6 +12,13 @@ describe('« Ce soir » in words', () => {
   it('says « environ » for what was seen, never for what was measured', () => {
     expect(workSay({ what: 'Pose, T1', quantity: 60, unit: 'm', exact: false })).toBe('Pose, T1 : environ 60 m');
     expect(workSay({ what: 'Pose', quantity: 58.5, unit: 'ML', exact: true })).toBe('Pose : 58,5 ML');
+  });
+
+  it('says who closed the day, on the page and in the text (T374)', () => {
+    const s = site({ closed: { by: 'MO-A', at: '2026-12-29T16:42:00Z' } });
+    expect(closedSay(s)).toBe('Journée fermée par MO-A à 17:42');
+    expect(siteText(s, '2026-12-29')).toContain('Journée fermée par MO-A à 17:42.');
+    expect(closedSay(site())).toBe('');
   });
 
   it('says the silence, and since when', () => {

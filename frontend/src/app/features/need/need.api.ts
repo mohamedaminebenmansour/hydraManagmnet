@@ -20,6 +20,8 @@ export interface NeedRow {
   forWhom: string | null; state: NeedState; stage?: NeedStage | null; where: string; since: string | null; late: boolean; explain: boolean; amount: number | null;
   /** T178: made for a subcontractor, until when we may bring it by his contract. */
   clock?: { text: string; tone: 'ok' | 'wait' | 'bad' | 'off'; due: string | null } | null;
+  /** T371: said on the phone, already taken from the store; its exit is still to write. */
+  taken?: boolean;
 }
 export interface NeedPage { items: NeedRow[]; total: number; page: number; size: number; open: number; late: number }
 export interface NeedAct { kind: 'EXIT' | 'TRANSFER' | 'ORDER' | 'DAY' | 'WORD'; quantity: number | null; text: string | null; day: string | null; orderId: string | null; by: string; at: string; live: boolean }

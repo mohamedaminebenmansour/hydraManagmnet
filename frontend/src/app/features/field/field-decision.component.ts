@@ -22,7 +22,7 @@ import { serverMessage } from '@app/core/services/bank.service';
 import { SiteEntryService } from '@app/core/services/site-entry.service';
 import { NATURE_OPTIONS } from '@app/core/models/cash.model';
 import { localDay } from '@app/core/models/payable.model';
-import {
+import { Arrival, arrivalHint,
   AcceptBody, DraftLine, EntryOptions, SiteEntry, SiteEntryDetail, aboveOrder, linesOf, overMarket, receivedLines,
 } from '@app/core/models/site-entry.model';
 import { LoadingComponent } from '@app/shared/ui/loading.component';
@@ -58,6 +58,7 @@ const NEW_STORE = 'new';
             }
           </div>
           <h3>Articles reçus</h3>
+          @if (hint(); as h) { <p class="hint"><i class="pi pi-truck" aria-hidden="true"></i> {{ h }}</p> }
           @for (l of lines(); track $index; let i = $index) {
             <div class="line">
               <div class="f item">
@@ -155,6 +156,7 @@ const NEW_STORE = 'new';
     .fixed { padding: 10px 0; font-weight: 700; }
     .warn { margin: var(--hy-3) 0 0; padding: 10px var(--hy-3); border-radius: var(--hy-r-s); background: var(--hy-wait-soft); color: var(--hy-wait); }
     .place { display: flex; gap: var(--hy-2); margin: var(--hy-3) 0 0; font-weight: 600; } .place-ask { margin-top: var(--hy-3); }
+    .hint { margin: 0 0 var(--hy-3); padding: var(--hy-3); border-radius: var(--hy-r-s); background: var(--hy-info-soft); }
     .becomes { margin: var(--hy-4) 0; color: var(--hy-ink-2); }
     .actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: var(--hy-3); }
     @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
@@ -166,6 +168,8 @@ export class FieldDecisionComponent {
   private destroyRef = inject(DestroyRef);
 
   entry = input.required<SiteEntry>();
+  /** T372: what the site said of the truck. */
+  arrival = input<Arrival | null>(null);
   decided = output<SiteEntryDetail>();
   /** T148: the kind of the paper changed. */
   moved = output<void>();
@@ -219,6 +223,8 @@ export class FieldDecisionComponent {
   protected readonly yes = computed(() => this.form() === 'PAPER' ? 'Classer' : this.above() ? 'C\'est bien compté, accepter' : 'Accepter');
   /** T316: a delivery above the order is written; the label of the button says it was counted. */
   protected readonly above = computed(() => this.form() === 'RECEPTION' ? aboveOrder(this.lines()) : '');
+  /** T372: the words of the site, and what they change here. */
+  protected readonly hint = computed(() => arrivalHint(this.arrival(), this.order()));
   /** A small excess; the control of the company says the large one. */
   /** T360: what of this stretch is already counted for the article chosen; the metres that are left. */
   protected readonly where = signal<StretchBody | null | undefined>(null);
@@ -273,7 +279,8 @@ export class FieldDecisionComponent {
         this.party.set(o.suggestedPartyId);
         // The only order still open for the supplier written on the paper is proposed; the person sees it and can change it.
         const open = o.suggestedPartyId ? o.orders.filter(x => x.partyId === o.suggestedPartyId && x.lines.some(l => l.left > 0)) : [];
-        this.setOrder(open.length === 1 ? open[0].id : '');
+        const named = o.orders.find(x => x.id === this.arrival()?.orderId);   // T372: the order recognised on site comes first
+        this.setOrder(named?.id ?? (open.length === 1 ? open[0].id : ''));
         this.location.set(o.locations.length === 1 || o.locations[0]?.id === NEW_STORE ? o.locations[0].id : null);   // the store this delivery will make is chosen too
         this.pot.set(o.pots.length === 1 ? o.pots[0].id : null);
         this.amount.set(e.amount);
@@ -289,7 +296,7 @@ export class FieldDecisionComponent {
 
   setOrder(id: string): void {
     this.order.set(id);
-    this.lines.set(linesOf(this.options()?.orders.find(o => o.id === id)));
+    this.lines.set(linesOf(this.options()?.orders.find(o => o.id === id), !!id && id === this.arrival()?.orderId && this.arrival()?.said === 'ALL'));
   }
 
   setArticle(key: string | null): void {

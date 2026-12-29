@@ -1,4 +1,4 @@
-# Lines: « Jusqu'où ? » and « Mesurer » (T252, T253, T254, T360, T361, D331, D332, D363)
+# Lines: « Jusqu'où ? » and « Mesurer » (T252, T253, T254, T360, T361, T369, D331, D332, D363)
 
 | Rule | |
 |---|---|
@@ -17,6 +17,7 @@
 | **LI12** The levels are kept (T361) | Ground (TN), « fil d'eau », depth, diameter in millimetres, optional, one by one. The titles say which column is which; without titles the order is name, distance, latitude, longitude, TN, fil d'eau, depth, diameter. A column that is not kept is named before « Enregistrer » |
 | **LI13** The plan agrees with itself | `TN − fil d'eau = profondeur`, within 2 cm, else the point is refused with both numbers. A pipe above the ground is said, not refused (a crossing). A depth is never calculated in place of the plan |
 | **LI14** Nothing is lost when the line changes | « Modifier la ligne » shows the levels again. Points pasted without any level keep those already known; an empty column with its title takes them off. The levels of a line in use may be corrected, its distances not (LI7) |
+| **LI16** Earth, rock and sand by stretch (T369) | Asked only where the ground is opened (a step whose name starts with tranchée, fouille, terrassement, déblai). « Terre », « Rocher » or « Les deux », then five pieces: press those in rock. « Sable mis »: with « Les deux », where the rock is. Rows of `lin_ground` hang on `lin_seen`: the line, the step and the person are never written a second time, and what is taken back there no longer counts. Between earth and rock the last word wins; the same metres count once. **Not said is not earth**: « 40 m sans terre ni rocher dit ». An unknown word or a piece outside of the stretch is left out, never refused. **Metres only**: no m³ before T378, and like all that is « environ » it pays nothing |
 
 **Click budget**: « Jusqu'où ? » from « Accueil »: 4 touches (the line of « Accueil », « Où je suis » or a photo, « Enregistrer »; one more to change the step).
 **Not asked yet**: if « fil d'eau » is the inside or the outside bottom of the pipe, and if the diameter is the outside one. No volume is calculated from the levels before T378 (`../line/metre-tranchee.md` §2); it is asked there, once for each line.

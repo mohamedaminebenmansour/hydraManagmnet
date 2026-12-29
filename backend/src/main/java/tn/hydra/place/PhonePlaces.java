@@ -1,5 +1,6 @@
 package tn.hydra.place;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
@@ -32,8 +33,8 @@ public class PhonePlaces {
 
     public record Line(UUID id, String name, BigDecimal from, BigDecimal to, List<Point> points, List<Step> steps) {}
 
-    /** next: where the work starts again. done: the metres said or measured, the same metres once. holes: left behind. */
-    public record Step(String label, Nature nature, BigDecimal next, List<Stretch> done, List<Stretch> holes) {}
+    /** next: where the work starts again. done: the metres said or measured, the same metres once. holes: left behind. asksGround (T369): true where the phone asks earth or rock, and sand; absent elsewhere. */
+    public record Step(String label, Nature nature, BigDecimal next, List<Stretch> done, List<Stretch> holes, @JsonInclude(JsonInclude.Include.NON_NULL) Boolean asksGround) {}
 
     public record Stretch(BigDecimal from, BigDecimal to) {}
 
@@ -104,7 +105,7 @@ public class PhonePlaces {
 
     private static Line line(Lines.Line l) {
         return new Line(l.id(), l.name(), l.from(), l.to(), l.points(), l.steps().stream().map(s -> new Step(s.label(), s.nature(), s.next(),
-                LineMath.union(Lines.spans(s.parts(), p -> true)).stream().map(PhonePlaces::stretch).toList(), s.holes().stream().map(h -> new Stretch(h.from(), h.to())).toList())).toList());
+                LineMath.union(Lines.spans(s.parts(), p -> true)).stream().map(PhonePlaces::stretch).toList(), s.holes().stream().map(h -> new Stretch(h.from(), h.to())).toList(), s.asksGround() ? true : null)).toList());
     }
 
     private static Stretch stretch(Span s) { return new Stretch(LineMath.round(s.from()), LineMath.round(s.to())); }

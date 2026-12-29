@@ -1,5 +1,6 @@
 package tn.hydra.mobile;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
@@ -38,12 +39,14 @@ public class MobileMine {
      * files: the ids already received. result: what the office kept (« 38 ML »). article: null while the entry waits, the phone knows the name of articleId.
      * step: of the transfer of a MONEY (DRAFT, IN_TRANSIT, POSTED, VOID). reasonCode: a reason that the phone says in its language, reasonNote what was
      * added to it; reason: both in French, for an older app. reasonVoice: the office spoke, GET /api/mobile/answers/{id}/voice (T141); reasonVoiceErased: it spoke, and the delay of the company deleted the sound (T197).
+     * NEED (T371): stateLabel is the line of « Besoins », step DECIDE, SERVE, ORDER_VISA, ORDERED or DONE; taken true for « J'ai pris ».
      * message: MESSAGE only (T183), what the office did with it; partyName: who said it when it was shared.
      */
     public record Item(UUID id, String kind, UUID projectId, String state, String stateLabel, Instant capturedAt, Instant decidedAt,
                        String decidedBy, String reason, String result, String note, String partyName, String paperRef, BigDecimal quantity,
                        String uom, BigDecimal amount, UUID articleId, String article, UUID correctsId, List<UUID> files,
-                       String step, String reasonCode, String reasonNote, boolean reasonVoice, boolean reasonVoiceErased, VoiceMine.Said message) {}
+                       String step, String reasonCode, String reasonNote, boolean reasonVoice, boolean reasonVoiceErased, VoiceMine.Said message,
+                       @JsonInclude(JsonInclude.Include.NON_NULL) Boolean taken) {}
 
     public record Mine(List<Item> items) {}
 
@@ -52,8 +55,12 @@ public class MobileMine {
     private final AnswerVoice voices;
     private final VoiceMine messages;
     private final TicketVoices map;
+    private final MobileNeeds needs;
+    private final MobileEvening evening;
 
-    public MobileMine(JdbcTemplate jdbc, AppUserRepository users, AnswerVoice voices, VoiceMine messages, TicketVoices map) {
+    public MobileMine(JdbcTemplate jdbc, AppUserRepository users, AnswerVoice voices, VoiceMine messages, TicketVoices map, MobileNeeds needs, MobileEvening evening) {
+        this.evening = evening;
+        this.needs = needs;
         this.map = map;
         this.messages = messages;
         this.voices = voices;
@@ -101,7 +108,9 @@ public class MobileMine {
                 """, (rs, i) -> item(rs), me.getOrgId(), me.getId(), DAYS, me.getOrgId(), me.getId(), DAYS,
                 me.getOrgId(), me.getId(), DAYS, me.getOrgId(), me.getId(), DAYS, MAX));
         messages.read(me, DAYS, MAX).forEach(m -> items.add(new Item(m.id(), "MESSAGE", m.projectId(), m.state(), null, m.saidAt(), m.endedAt(), m.endedBy(), m.said().closed(), null, m.note(), m.speaker(),
-                null, null, null, null, null, null, null, m.files(), null, null, null, false, false, m.said())));
+                null, null, null, null, null, null, null, m.files(), null, null, null, false, false, m.said(), null)));
+        items.addAll(needs.mine(me));
+        items.addAll(evening.mine(me, DAYS));
         return new Mine(items);
     }
 
@@ -124,7 +133,7 @@ public class MobileMine {
                 rs.getString("reason"), rs.getString("result"), rs.getString("note"), rs.getString("party_name"), rs.getString("paper_ref"),
                 rs.getBigDecimal("quantity"), rs.getString("uom"), rs.getBigDecimal("amount"), rs.getObject("article_id", UUID.class),
                 rs.getString("article"), rs.getObject("corrects_id", UUID.class), files == null ? List.of() : List.of((UUID[]) files.getArray()),
-                rs.getString("step"), rs.getString("refuse_code"), RefuseReason.note(rs.getString("refuse_code"), rs.getString("reason")), rs.getBoolean("refuse_voice"), rs.getBoolean("voice_erased"), null);
+                rs.getString("step"), rs.getString("refuse_code"), RefuseReason.note(rs.getString("refuse_code"), rs.getString("reason")), rs.getBoolean("refuse_voice"), rs.getBoolean("voice_erased"), null, null);
     }
 
     private static Instant at(ResultSet rs, String column) throws SQLException {
