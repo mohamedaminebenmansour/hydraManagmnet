@@ -17,11 +17,13 @@ import java.util.UUID;
 public class UserController {
 
     private final UserService service;
+    private final NewPerson newPerson;
 
     private final DepartureService departures;
     private final Editions editions;
 
-    public UserController(UserService service, DepartureService departures, Editions editions) {
+    public UserController(UserService service, DepartureService departures, Editions editions, NewPerson newPerson) {
+        this.newPerson = newPerson;
         this.editions = editions;
         this.departures = departures;
         this.service = service;
@@ -84,7 +86,7 @@ public class UserController {
     @PostMapping
     @PreAuthorize("hasAuthority('PERM_USER_CREATE')")
     public UserService.UserResponse create(@RequestBody CreateUserRequest body, Authentication auth) {
-        return service.createUser(auth, body.fullName(), body.email(),
+        return newPerson.create(auth, body.fullName(), body.email(),
                 body.password(), body.roleCodes(), body.overrideReason(),
                 Boolean.TRUE.equals(body.sendInvitation()), body.phone(), body.jobTitle());
     }
