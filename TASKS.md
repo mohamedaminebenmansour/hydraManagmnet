@@ -337,7 +337,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T393 | The big work first (`docs/product/ROAD-13.md`, step 4) | claude | review | feature/photo-and-voice | — |
 | T394 | Steps by kind of work (`docs/product/ROAD-13.md`, step 5) | claude | review | feature/photo-and-voice | — |
 | T395 | A work without a plan (`docs/product/ROAD-13.md`, step 6) | claude | review | feature/photo-and-voice | — |
-| T396 | See the photo, take it again (`docs/product/ROAD-13.md`, step 7) | claude | doing | `feature/photo-and-voice` in both repositories | — |
+| T396 | See the photo, take it again (`docs/product/ROAD-13.md`, step 7) | claude | review | feature/photo-and-voice | — |
 | T397 | What the real phone found (`docs/product/ROAD-13.md`, step 8) | — | todo | — | — |
 | T398 | « Le rocher commence ici », « finit ici » (`docs/product/ROAD-13.md`, step 9) | claude | doing | `feature/rock` in both repositories | — |
 | T399 | Rock on the map and on the profile (`docs/product/ROAD-13.md`, step 10) | claude | doing | `feature/rock` in both repositories | — |

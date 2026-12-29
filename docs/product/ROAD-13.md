@@ -36,7 +36,7 @@ Same words as ROAD-12: **O** office (`hydraManagmnet`), **P** phone (`hydra_v0`)
 | 4 | T393 | P+O, M | **The big work first**: « Conduite », « Réservoir », « Station », « Autre ouvrage ». Shown only when the chantier has several; the one of yesterday or the nearest is proposed, one touch changes it | Same number of touches as today when there is one work; one more to change | review |
 | 5 | T394 | O+P, M | **Steps by kind of work**, a list of the company for each kind, each with its own picture. A pipe keeps its four steps, a reservoir its pieces | A pipe step is never shown on a reservoir; an older phone still sends | review |
 | 6 | T395 | O+P, S | A work **without a plan**: photo, step, voice. The office gives it its place later | Nothing is blocked because the office has not drawn | review |
-| 7 | T396 | P, S | **See the photo**: press to enlarge, « Reprendre ». A photo that cannot be read is said at once, not at the office. The screenshots use a real picture | No grey square on the test phone | doing |
+| 7 | T396 | P, S | **See the photo**: press to enlarge, « Reprendre ». A photo that cannot be read is said at once, not at the office. The screenshots use a real picture | No grey square on the test phone | review |
 | 8 | T397 | P, M | **What the real phone found**: the twelve things of `hydra_v0/docs/TEST-VERSION.md`, each fault with a test | The twelve pass, or are written here | todo |
 
 ### Part 2 — the rock, from where to where (`feature/rock`)

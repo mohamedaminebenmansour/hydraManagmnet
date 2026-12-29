@@ -11,6 +11,7 @@ A photo is worth something when everybody knows where it comes from. A photo of 
 | PP3 | **Nothing is refused.** « Sans position », « Position simulée, à vérifier », « Heure du téléphone à vérifier » (more than ten minutes) are said, and the entry comes in | `PhotoProof.words`, `MobileIntake.from` |
 | PP4 | « Il me faut » and « J'ai pris » keep the position too, like the other entries | `site_request.lat` … `clock_gap_seconds` (V224), `MobileNeeds` |
 | PP5 | The same words on the page of the entry, on the map and in the story of a line, in the day, in the month printed in PDF, on the request, on the signalement, and on the phone under the photo and in « Mes envois » (without the hour of the server) | `proof` of each answer; phone `photo_proof.dart` |
+| PP7 | A photo that no screen can read is refused by the phone at once, « Cette photo ne se lit pas. Reprenez-la. » (T396). A photo pressed opens large with its proof; « Reprendre » exists only before it is sent | phone `isWholePhoto`, `seePhoto` |
 | PP6 | The application has no button to choose a photo of the gallery. On the web « Choisir » stays, and the file is marked | phone rule, guard « gallery » |
 
 A photo of a request received before V224 has no hour of the server: it is not invented.
