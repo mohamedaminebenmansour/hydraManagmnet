@@ -21,7 +21,7 @@ import { PanelComponent } from '@app/shared/ui/panel.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (site().status === 'CLOTURE') {
-      <hydra-alert title="Chantier clôturé" text="Il ne reçoit plus de travaux, de commandes, de documents ni de personnes. L'argent encore dû se paie et s'encaisse.">
+      <hydra-alert title="Chantier clôturé" text="Il ne reçoit plus de travaux, de commandes, de plans, de photos ni de personnes. L'argent encore dû se paie et s'encaisse.">
         @if (manages()) { <hydra-button label="Rouvrir le chantier" icon="open" [busy]="busy()" (press)="reopen()" /> }
         @else { <span>Le gérant peut le rouvrir.</span> }
       </hydra-alert>
@@ -31,7 +31,7 @@ import { PanelComponent } from '@app/shared/ui/panel.component';
       @else if (end(); as e) {
         <section>
           <h3>Clôturer</h3>
-          <p>Le chantier reste visible avec tout son passé. Il ne reçoit plus de travaux, de commandes, de documents ni de personnes. L'argent encore dû se paie et s'encaisse.</p>
+          <p>Le chantier reste visible avec tout son passé. Il ne reçoit plus de travaux, de commandes, de plans, de photos ni de personnes. L'argent encore dû se paie et s'encaisse.</p>
           @if (e.open.length) { <hydra-alert tone="wait" title="Pas encore terminé" [text]="e.open.join(', ') + '.'" /> }
           <hydra-button label="Clôturer le chantier" kind="main" icon="private" [busy]="busy()" (press)="close(e)" />
         </section>

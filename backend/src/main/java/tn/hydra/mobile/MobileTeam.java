@@ -11,6 +11,7 @@ import tn.hydra.field.SiteDayService;
 import tn.hydra.field.SiteDayService.NewLine;
 import tn.hydra.field.SiteEntryIntake.FromPhone;
 import tn.hydra.field.SiteEntryQuery;
+import tn.hydra.history.ChangeContext;
 import tn.hydra.mobile.MobileEntry.Entry;
 import tn.hydra.user.AppUser;
 
@@ -34,11 +35,13 @@ public class MobileTeam {
     private static final ZoneId TUNIS = ZoneId.of("Africa/Tunis");
 
     private final JdbcTemplate jdbc;
+    private final ChangeContext context;
     private final SiteEntryQuery entries;
     private final SiteDayQuery days;
     private final SiteDayService service;
 
-    public MobileTeam(JdbcTemplate jdbc, SiteEntryQuery entries, SiteDayQuery days, SiteDayService service) {
+    public MobileTeam(JdbcTemplate jdbc, SiteEntryQuery entries, SiteDayQuery days, SiteDayService service, ChangeContext context) {
+        this.context = context;
         this.jdbc = jdbc;
         this.entries = entries;
         this.days = days;
@@ -49,6 +52,7 @@ public class MobileTeam {
     @Transactional
     public boolean receive(Authentication auth, Entry e, FromPhone from) {
         AppUser me = entries.me(auth);
+        context.notedAt(e.capturedAt());
         if (e.projectId() == null) throw new BadRequestException("PROJECT_REQUIRED", "Choisissez un chantier.");
         jdbc.query("select pg_advisory_xact_lock(hashtextextended(?, 0))", rs -> null, "site_day:" + e.projectId());
         List<UUID> before = jdbc.queryForList("select author_id from site_day_phone where id = ?", UUID.class, e.id());

@@ -24,7 +24,7 @@ class VoiceAccess {
     AppUser me(Authentication auth) { return users.findByEmail(auth.getName()).orElseThrow(); }
 
     /** A running chantier where this person writes or listens. Two values: the user, twice. */
-    static final String SENDS = "p.kind = 'CHANTIER' and p.status = 'ACTIF' and (hydra_has_permission(?, 'FIELD_CREATE') and hydra_sees_project(p.id, ?, 'FIELD_CREATE') or hydra_listens(p.id, ?))";
+    static final String SENDS = "p.kind = 'CHANTIER' and hydra_site_runs(p.status, p.closed_at) and (hydra_has_permission(?, 'FIELD_CREATE') and hydra_sees_project(p.id, ?, 'FIELD_CREATE') or hydra_listens(p.id, ?))";
 
     void requireSends(AppUser me, UUID project) {
         if (project == null || !yes("select exists (select 1 from project p where p.id = ? and p.org_id = ? and " + SENDS + ")", project, me.getOrgId(), me.getId(), me.getId(), me.getId())) {

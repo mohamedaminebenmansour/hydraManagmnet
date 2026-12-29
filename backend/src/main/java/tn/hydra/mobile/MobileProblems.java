@@ -10,6 +10,7 @@ import tn.hydra.document.domain.DocType;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.field.SiteEntryFiles;
 import tn.hydra.field.SiteEntryIntake.FromPhone;
+import tn.hydra.history.ChangeContext;
 import tn.hydra.mobile.MobileEntry.Entry;
 import tn.hydra.place.PhoneWork;
 import tn.hydra.ticket.ProblemKinds;
@@ -33,13 +34,15 @@ public class MobileProblems {
     private static final String GONE = "(L'endroit choisi au téléphone n'existe plus.)";
 
     private final JdbcTemplate jdbc;
+    private final ChangeContext context;
     private final AppUserRepository users;
     private final TicketService tickets;
     private final SiteEntryFiles store;
     private final PhoneWork places;
     private final ProblemKinds kinds;
 
-    public MobileProblems(JdbcTemplate jdbc, AppUserRepository users, TicketService tickets, SiteEntryFiles store, PhoneWork places, ProblemKinds kinds) {
+    public MobileProblems(JdbcTemplate jdbc, AppUserRepository users, TicketService tickets, SiteEntryFiles store, PhoneWork places, ProblemKinds kinds, ChangeContext context) {
+        this.context = context;
         this.kinds = kinds;
         this.places = places;
         this.jdbc = jdbc;
@@ -52,6 +55,7 @@ public class MobileProblems {
     @Transactional
     public boolean receive(Authentication auth, Entry e, FromPhone from) {
         AppUser me = me(auth);
+        context.notedAt(e.capturedAt());
         jdbc.query("select pg_advisory_xact_lock(hashtextextended(?, 0))", rs -> null, "site_problem:" + e.id());
         List<UUID> before = jdbc.queryForList("select author_id from site_problem where id = ?", UUID.class, e.id());
         if (!before.isEmpty()) {

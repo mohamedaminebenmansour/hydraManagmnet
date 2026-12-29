@@ -108,6 +108,16 @@ class SiteEndTest {
         ok(co.postFile(gerant, site("/folders/" + finance + "/documents/upload"), "Facture 1", "FACTURE"));
     }
 
+    /** FC3: letters and deliveries go on after the closing, so their papers do too. */
+    @Test
+    void thePapersOfWhatGoesOn_areKept() {
+        UUID letters = folder("01_ADMIN.COURRIER", "Courrier"), slips = folder("05_ACHAT.BL", "Bons de livraison"), photos = folder("03_EXEC.PHOTOS", "Photos");
+        ok(co.post(gerant, site("/close"), "{}"));
+        ok(co.postFile(gerant, site("/folders/" + letters + "/documents/upload"), "Lettre 1", "AUTRE"));
+        ok(co.postFile(gerant, site("/folders/" + slips + "/documents/upload"), "BL 1", "AUTRE"));
+        refused(co.postFile(gerant, site("/folders/" + photos + "/documents/upload"), "Photo 1", "PHOTO"), 409, "SITE_CLOSED");
+    }
+
     @Test
     void moneyStillDue_isPaidAndReceived() {
         ok(co.post(gerant, site("/close"), "{}"));

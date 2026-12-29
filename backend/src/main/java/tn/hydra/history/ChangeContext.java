@@ -4,6 +4,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import java.time.Instant;
+
 /**
  * F3 (TRA-01): tells the database history (change_log, V61) where the changes of the current
  * transaction come from and why. Settings are transaction-local ({@code set_config(…, true)}):
@@ -27,6 +29,11 @@ public class ChangeContext {
     /** Free text kept with every change of the current transaction (e.g. a cancellation reason). */
     public void reason(String reason) {
         set("app.reason", reason == null ? "" : reason);
+    }
+
+    /** The fact was noted at this hour, on a phone without network: a chantier closed since still takes it (T306, FC4). */
+    public void notedAt(Instant at) {
+        set("hydra.noted_at", at == null ? "" : at.toString());
     }
 
     private void set(String key, String value) {
