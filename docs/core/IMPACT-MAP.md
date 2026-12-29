@@ -9,7 +9,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | Table | Créée | Écrite par | Lue par | Risque |
 |---|---|---|---|---|
 | `answer_voice` | V142 | answer, voice | field, mobile, need, takeout, ticket, trial | ⚠ |
-| `app_user` | V1 | auth, config, user | audit, cash, check, controle, dossier, event, field, guard, history, letter, machine, market, mobile, need, notice, opening, period, place, process, project, proof, purchase, quality, role, security, start, stock, subcontract, takeout, tax, ticket, timeline, trial, voice | ⚠ |
+| `app_user` | V1 | auth, config, user | audit, cash, check, controle, dossier, event, field, guard, history, home, letter, machine, market, mobile, need, notice, opening, period, place, process, project, proof, purchase, quality, role, security, start, stock, subcontract, takeout, tax, ticket, timeline, trial, voice | ⚠ |
 | `article_test_need` | V119 | quality | — |  |
 | `bank_check` | V209 | cash | — |  |
 | `bank_import_profile` | V67 | cash | — |  |
@@ -182,8 +182,8 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `site_day_line` | V126 | field | article, machine, mobile, place, subcontract |  |
 | `site_day_phone` | V138 | mobile | — |  |
 | `site_day_worker` | V182 | field | — |  |
-| `site_entry` | V76 | field | article, cash, dossier, mobile, notice, period, place, process, project, proof, subcontract, trial |  |
-| `site_media` | V76 | field | cash, dossier, mobile, place, proof |  |
+| `site_entry` | V76 | field | article, cash, dossier, home, mobile, notice, period, place, process, project, proof, subcontract, trial |  |
+| `site_media` | V76 | field | cash, dossier, home, mobile, place, proof |  |
 | `site_meeting` | V185 | field | — |  |
 | `site_meeting_decision` | V185 | field | — |  |
 | `site_message` | V166 | voice | dossier, notice, period, place, process, subcontract, timeline, trial |  |

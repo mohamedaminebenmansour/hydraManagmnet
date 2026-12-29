@@ -53,7 +53,7 @@ Size: S small, M medium, L large. Place: **O** office (`hydraManagmnet`), **P** 
 | 13 | T372 | O+P, M | « C'est arrivé »: the orders awaited here are proposed; « Tout est là », « Il manque », « Abîmé »; photo of the BL | The office opens the right order with its photo; a truck is never stopped | server and web done, phone in its own pull request |
 | 14 | T373 | P, S | **Several photos in a row**, then the voice; the photo taken before at this place shown in a corner; « Vu par … » and the result on each sending | Three photos and a voice in 6 touches | todo |
 | 15 | T374 | O+P, M | **« Fin de journée »**: HYDRA shows what it received today (people, machines, metres, deliveries, problems) and what is missing; one button « C'est ça » | The day is closed in 2 touches when nothing is missing | server and web done, phone in its own pull request |
-| 16 | T375 | O+P, S | **The first minute of each role**: one sentence, one button, one real result; no tour, no film. Site, conducteur, gérant | Each one does something useful within one minute, seen by the owner | todo |
+| 16 | T375 | O+P, S | **The first minute of each role**: one sentence, one button, one real result; no tour, no film. Site, conducteur, gérant | Each one does something useful within one minute, seen by the owner | web done (conducteur, gérant), site in the phone pull request |
 
 ### Part C — the papers prepare themselves (`feature/papers-by-themselves`)
 | Step | Task | Place, size | What | Finished when | Status |
