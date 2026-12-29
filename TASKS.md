@@ -4,10 +4,10 @@ Shared by the owner, Claude account1, Claude account2, GitHub Copilot and GLM.
 How to use it: `AGENTS.md` §1. Status: `todo`, `doing`, `done`, `blocked`.
 Update this file **in the same branch** as the work. Newest handoff note first.
 
-**Current phase (27/12/2026): repair, then one real month.** Five reviews on one day say the same: stop adding.
-**The order of work is `docs/product/ROAD-11.md`** (owner, 28/12/2026): thirty steps in order, the test by three people after step 22. ROAD-9 and ROAD-10 keep the detail of their tasks, no longer their order; ROAD.md to ROAD-7.md are history.
-**Next**: the first `todo` of ROAD-11, part C2 (ten repairs, 29/12/2026), without waiting; parts A, B, C are done. Then the test, the real data protected (O6, O9 to O12) and one real month beside the Excel (T12, T232). No new module before.
-Next free on 29/12/2026: task **T360**, decision **D362**, migration **V215**.
+**Current phase (29/12/2026): the chain from the photo to the money, then the site mode, then three people.**
+**The order of work is `docs/product/ROAD-12.md`** (owner, 29/12/2026): thirty steps, a stop after step 8 and the test by three people after step 16. ROAD-9 to ROAD-11 keep the detail of their tasks, no longer their order; ROAD.md to ROAD-7.md are history.
+**Next**: the first `todo` of ROAD-12, part A, without waiting. Then the site mode (part B), the test (T231), the real data protected (O6, O9 to O12) and one real month beside the Excel (T12, T232). No new module.
+Next free on 29/12/2026: task **T390**, decision **D363**, migration **V216** (V215 is in pull request 343).
 
 ## Road (what we build, and when; the detail is in each task)
 
@@ -122,7 +122,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T177 | **Road step 30.** Facts of a subcontract beside its signed paper: start, days, late, notice, days to pay (page 4 §3) | claude | done | `feature/contract-facts` | T175 |
 | T178 | **Road step 31.** Clock of material: message → days of notice → who waits for whom (page 4 §6) | claude | done | `feature/material-clock` | T176, T177 |
 | T179 | **Road step 33.** Contract models in French and Arabic, filled from HYDRA, kept word for word (`docs/modules/subcontract/modele-de-contrat.md`) | claude | done | `feature/contract-models` | T191 |
-| T180 | **Road step 36.** Personal link of a subcontractor: speak, see the answer | — | todo | — | T176, three who want it |
+| T180 | **Road step 36.** Personal link of a subcontractor: speak, see the answer. Replaced by T381 to T384 (ROAD-12, part D) | — | todo | — | T176, three who want it |
 | T181 | Trial of speech reading outside HYDRA (page 3 §5) | — | blocked: D160, consent | — | T176 |
 | T182 | **Road step 21.** One full day played with the voice on `main`, every fault corrected (`docs/product/ROAD-2.md`) | claude | done | `feature/voice-full-day` | T176 |
 | T183 | **Road step 22.** « Dire » and the WhatsApp share in the phone app, without network (server and `hydra_v0`) (`docs/product/ROAD-2.md`) | claude | done | `feature/say-offline` | T182, one Android phone |
@@ -301,6 +301,36 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T357 | One way to wait (`docs/product/ROAD-11.md`, step 21) | claude account2 | done | `feature/road-11-c` |  |
 | T358 | **Money of a subcontractor from the box of a chantier, when no chantier was said**: one answer in the preview, the contract, what is left to pay and the cost (`docs/product/ROAD-11.md`, C2-1) | claude account2 | done | `fix/road-11-e` | T295 |
 | T359 | **No grey button without its word; the robot plays the imports and the forms of a contract, a market and an order** (`docs/product/ROAD-11.md`, C2-10) | claude account2 | done | `feature/road-11-f` | T356, T340 |
+| T360 | The same metres count once (`docs/product/ROAD-12.md`, step 1) | — | todo | — | — |
+| T361 | The levels are kept (`docs/product/ROAD-12.md`, step 2) | — | todo | — | — |
+| T362 | Finance joins the PDF of an invoice, the office role imports the bordereau (`docs/product/ROAD-12.md`, step 3) | — | todo | — | — |
+| T363 | The conducteur closes a problem or gives it to somebody (`docs/product/ROAD-12.md`, step 4) | — | todo | — | — |
+| T364 | « Reprendre l'équipe » works also when our own people have names (`docs/product/ROAD-12.md`, step 5) | — | todo | — | — |
+| T365 | A correction keeps its article and « Fait par » (`docs/product/ROAD-12.md`, step 6) | — | todo | — | — |
+| T366 | The attachement in « Mes actions », printed with its metres, seen by who approves the payment (`docs/product/ROAD-12.md`, step 7) | — | todo | — | — |
+| T367 | The chain played by a robot (`docs/product/ROAD-12.md`, step 8) | — | todo | — | — |
+| T368 | A test version on a real phone (`docs/product/ROAD-12.md`, step 9) | — | todo | — | T367 |
+| T369 | Earth, rock and sand said by stretch, in metres (`docs/modules/line/metre-tranchee.md` step 3) (`docs/product/ROAD-12.md`, step 10) | — | todo | — | — |
+| T370 | « Travail » on one page (`docs/product/ROAD-12.md`, step 11) | — | todo | — | — |
+| T371 | « Matériel », one button with three pictures (`docs/product/ROAD-12.md`, step 12) | — | todo | — | — |
+| T372 | « C'est arrivé » (`docs/product/ROAD-12.md`, step 13) | — | todo | — | — |
+| T373 | Several photos in a row, then the voice (`docs/product/ROAD-12.md`, step 14) | — | todo | — | — |
+| T374 | « Fin de journée » (`docs/product/ROAD-12.md`, step 15) | — | todo | — | — |
+| T375 | The first minute of each role (`docs/product/ROAD-12.md`, step 16) | — | todo | — | — |
+| T376 | Report of the day (`docs/product/ROAD-12.md`, step 17) | — | todo | — | T375 |
+| T377 | The report of the week and of the month (`rapport-du-mois.md`) in the order of columns of the company (`docs/product/ROAD-12.md`, step 18) | — | todo | — | — |
+| T378 | Trench quantities (`docs/product/ROAD-12.md`, step 19) | — | todo | — | — |
+| T379 | One page to accept or correct a stretch (`docs/product/ROAD-12.md`, step 20) | — | todo | — | — |
+| T380 | The drafts of the month (`docs/product/ROAD-12.md`, step 21) | — | todo | — | — |
+| T381 | Account of a subcontractor (`docs/product/ROAD-12.md`, step 22) | — | todo | — | T231 |
+| T382 | « Gestion » for the conducteur and the gérant (`docs/product/ROAD-12.md`, step 23) | — | todo | — | T231 |
+| T383 | « Mon travail, mon argent » for the subcontractor (`docs/product/ROAD-12.md`, step 24) | — | todo | — | T231 |
+| T384 | He proposes his people by trade, his machines, his problems (`docs/product/ROAD-12.md`, step 25) | — | todo | — | T231 |
+| T385 | Three warnings at most, each with its reason (`docs/product/ROAD-12.md`, step 26) | — | todo | — | T231 |
+| T386 | The photo keeps the line of its entry (`docs/product/ROAD-12.md`, step 27) | — | todo | — | T231 |
+| T387 | Five filters (`docs/product/ROAD-12.md`, step 28) | — | todo | — | T231 |
+| T388 | The profile (`docs/product/ROAD-12.md`, step 29) | — | todo | — | T231 |
+| T389 | Video of 30 s, only for « Problème » and an essai, on Wi-Fi (`docs/product/ROAD-12.md`, step 30) | — | todo | — | T231 |
 | T42 | **Road step 34.** What is missing: before the work of a subcontractor (G0), before the month closes (G7) | claude | done | `feature/what-is-missing-before` | T200 |
 | T66 | **New « Prévision »**: picture of the 13 weeks, minimum and lowest week, a line tried in another week by drag or buttons, nothing stored (`docs/modules/cash/prevision-13-semaines.md` PV11, D186). No migration | claude | done (PR #176) | `claude/project-thread-b5p9kp` | T31, T45 |
 | T67 | **Design study, step 1**: menu that can be narrowed, « Bon de caisse » button on site, right main button for finance, header number (`docs/product/design-study-2026-12/README.md`). Front only. Left: the five pages of the site manager | account2 | done (PR #191) | `feature/design-step-1` | T56, T58, T60 |
