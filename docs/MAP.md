@@ -274,6 +274,7 @@ V207 cancel_a_quantity (T292: `site_entry.cancels`, a new entry of zero; view `s
 V212 settings_tell_the_truth (T346: mark `MORNING` of `company_start_mark`; back `notice/MorningOffer`, `PUT /api/company-start/morning`; `Control.WITHOUT_AMOUNT`; tests `ControlAmountTest`, `CompanyStartTest`, `LetterTest`)
 V214 journal_before_after (T345: index of `change_log` by moment; back `timeline/JournalChanges`; test `JournalChangesTest`)
 V213 one_list_of_problem_kinds (T344: `company_list_item.code`, `ticket.category_word`; back `ticket/ProblemKinds`; test `ProblemKindsTest`)
+V215 closed_site_late_facts (T306: functions `hydra_site_takes`, `hydra_site_takes_paper`, `hydra_site_runs`; `ChangeContext.notedAt`; tests `MobileEntriesTest`, `SiteEndTest`)
 R11 T352, T353 a subcontractor on the chantier (no migration: `subcontract/ContractSite`, `/api/subcontracts/{id}/site`, `field/OtherTeams`; document `docs/modules/subcontract/sur-le-chantier.md`; tests `ContractSiteTest`, `OtherTeamsTest`)
 R11 T354, T355 his people and the machines from the phone (no migration: `mobile/MobileStart`, `MobileTeam`; `docs/modules/terrain-mobile.md`; examples `contract/mobile/examples/team-*.json`; test `MobileOtherTeamsTest`; app: hydra_v0 `feature/subcontractor-team`)
 R5 T239 file of the works for the client (D324, no migration: `market/ClientFile`, `/api/markets/{id}/client-file`; document `docs/modules/market/dossier-client.md`; test `ClientFileTest`)
