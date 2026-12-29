@@ -42,7 +42,7 @@ const key = (id: string | null) => id ?? 'advance';
           @if (problem()) { <p class="bad" role="alert"><hydra-icon name="refused" /> {{ problem() }}</p> }
         </div>
       }
-      <hydra-button foot kind="main" icon="ok" label="Enregistrer ce choix" [busy]="busy()" [disabled]="!!problem() || !total()" (press)="save(false)" />
+      <hydra-button foot kind="main" icon="ok" label="Enregistrer ce choix" [busy]="busy()" [disabled]="!!problem() || !total()" [why]="problem() ? 'Corrigez la ligne en rouge.' : 'Écrivez un montant sur un décompte.'" (press)="save(false)" />
       @if (canMark()) { <hydra-button foot icon="approve" label="C'est la retenue de garantie" [busy]="busy()" (press)="mark(true)" /> }
       @if (chosen()) { <hydra-button foot kind="quiet" icon="redo" label="Revenir au calcul automatique" [busy]="busy()" (press)="save(true)" /> }
     </hydra-panel>

@@ -49,7 +49,7 @@ const EMPTY: CauseRequest = { label: '', claimable: true, weather: false, byClie
           <label class="tick"><input type="checkbox" [checked]="cause().weather" (change)="set({ weather: !cause().weather })" /> Cause météo : la preuve demande un chiffre</label>
           <label class="tick"><input type="checkbox" [checked]="cause().byClient" (change)="set({ byClient: !cause().byClient })" /> Causé par le client : une indemnité peut aussi être demandée</label>
           @if (editing()) { <label class="tick"><input type="checkbox" [checked]="cause().active" (change)="set({ active: !cause().active })" /> Proposée dans la liste</label> }
-          <div class="acts"><hydra-button icon="ok" [label]="editing() ? 'Enregistrer la cause' : 'Ajouter la cause'" [disabled]="cause().label.trim().length < 2" [busy]="busy()" (press)="saveCause()" />
+          <div class="acts"><hydra-button icon="ok" [label]="editing() ? 'Enregistrer la cause' : 'Ajouter la cause'" [disabled]="cause().label.trim().length < 2" why="Écrivez le nom de la cause." [busy]="busy()" (press)="saveCause()" />
             @if (editing()) { <hydra-button label="Annuler" (press)="pick(null)" /> }</div>
         </section>
       </div>

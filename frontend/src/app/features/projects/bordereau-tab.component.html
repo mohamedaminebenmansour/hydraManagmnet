@@ -17,12 +17,12 @@
     }
     @if (canWrite()) {
       <div class="bt-actions">
-        <hydra-button label="Nouvelle version (avenant)" icon="add" [disabled]="!versions().length" (press)="openNewVersion()" />
+        <hydra-button label="Nouvelle version (avenant)" icon="add" [disabled]="!versions().length" why="Importez une première version." (press)="openNewVersion()" />
         <hydra-button label="Importer Excel" icon="upload" [busy]="importLoading()" (press)="fileInput.click()" />
         @if (isDraft()) {
           <hydra-button label="Activer cette version" icon="ok" kind="main" (press)="openActivate()" />
         }
-        <hydra-button label="Comparer" icon="transfer" kind="quiet" [disabled]="versions().length < 2" (press)="openCompare()" />
+        <hydra-button label="Comparer" icon="transfer" kind="quiet" [disabled]="versions().length < 2" why="Il faut deux versions." (press)="openCompare()" />
       </div>
     }
   </div>

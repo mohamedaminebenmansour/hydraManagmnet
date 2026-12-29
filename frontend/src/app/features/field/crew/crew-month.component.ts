@@ -32,8 +32,8 @@ import { LoadingComponent } from '@app/shared/ui/loading.component';
     <hydra-page title="Pointage" sub="Qui était là, jour par jour. Lu dans les fiches du jour : rien à recopier.">
       <ng-container ngProjectAs="[action]">
         <hydra-button icon="team" label="Nos gens" (press)="names.set(true)" />
-        <hydra-button icon="document" label="Imprimer" [disabled]="empty()" (press)="print()" />
-        <hydra-button icon="export" label="Exporter Excel" [busy]="exporting()" [disabled]="empty()" (press)="excel()" />
+        <hydra-button icon="document" label="Imprimer" [disabled]="empty()" why="Personne de pointé ce mois-ci." (press)="print()" />
+        <hydra-button icon="export" label="Exporter Excel" [busy]="exporting()" [disabled]="empty()" why="Personne de pointé ce mois-ci." (press)="excel()" />
       </ng-container>
       <div class="view"><hydra-choice label="Voir le mois" [options]="views" [value]="view()" (valueChange)="go({ vue: $event || null, page: null, q: null })" /></div>
       <div class="pick">

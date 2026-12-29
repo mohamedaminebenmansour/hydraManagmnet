@@ -28,7 +28,7 @@ export function matrixCsv(roles: RoleRow[]): string {
     <hydra-page title="Qui peut faire quoi" sub="Chaque droit, rôle par rôle. Un rôle se change sur sa page.">
       <div action class="acts">
         <hydra-button kind="quiet" icon="back" label="Rôles" link="/roles" />
-        <hydra-button icon="export" label="Exporter" [disabled]="!roles()?.length" (press)="save()" />
+        <hydra-button icon="export" label="Exporter" [disabled]="!roles()?.length" why="Les rôles arrivent." (press)="save()" />
       </div>
       @if (failed()) { <hydra-error text="Impossible de lire les rôles." (retry)="load()" /> }
       @else if (roles(); as all) {

@@ -20,7 +20,7 @@ import { ExtraApi, ExtraSettings } from './extra.api';
         <label class="check"><input #p type="checkbox" [checked]="photo()" (change)="photo.set(p.checked); dirty.set(true)" /> <span>Une photo est obligatoire<small>Sans elle, le chef de chantier ne peut pas enregistrer.</small></span></label>
         <hydra-button link="/entreprise" [params]="{ onglet: 'controles' }" icon="settings" label="Causes : Entreprise, « Contrôles »" />
       </div>
-      <hydra-button foot kind="main" icon="ok" label="Enregistrer" [disabled]="!ok()" [busy]="busy()" (press)="save()" />
+      <hydra-button foot kind="main" icon="ok" label="Enregistrer" [disabled]="!ok()" why="Écrivez un nombre de jours, 365 au plus." [busy]="busy()" (press)="save()" />
     </hydra-panel>
   `,
   styles: `

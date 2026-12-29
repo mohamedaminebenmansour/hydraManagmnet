@@ -154,7 +154,7 @@
   </div>
   <ng-template pTemplate="footer">
     <hydra-button label="Annuler" kind="quiet" (press)="duplicateVisible.set(false)" />
-    <hydra-button label="Dupliquer" icon="copy" kind="main" [disabled]="!duplicateLabel().trim()" (press)="submitDuplicate()" />
+    <hydra-button label="Dupliquer" icon="copy" kind="main" [disabled]="!duplicateLabel().trim()" why="Écrivez le nom du nouveau rôle." (press)="submitDuplicate()" />
   </ng-template>
 </p-dialog>
 

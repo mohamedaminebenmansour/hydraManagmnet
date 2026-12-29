@@ -165,6 +165,6 @@
   }
   <ng-template pTemplate="footer">
     <hydra-button label="Annuler" kind="quiet" (press)="showDeleteDialog = false" />
-    <hydra-button label="Supprimer" icon="remove" kind="danger" [disabled]="!deleteTarget || !canDelete(deleteTarget)" (press)="doDelete()" />
+    <hydra-button label="Supprimer" icon="remove" kind="danger" [disabled]="!deleteTarget || !canDelete(deleteTarget)" why="Cet ouvrage reste toujours dans le chantier." (press)="doDelete()" />
   </ng-template>
 </p-dialog>

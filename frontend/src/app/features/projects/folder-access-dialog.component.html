@@ -153,6 +153,6 @@
 
   <ng-template pTemplate="footer">
     <hydra-button label="Annuler" kind="quiet" [disabled]="loading()" (press)="visible = false" />
-    <hydra-button label="Enregistrer les accès" icon="save" kind="main" [disabled]="loading() || accessError()" (press)="save()" />
+    <hydra-button label="Enregistrer les accès" icon="save" kind="main" [disabled]="loading() || accessError()" [why]="accessError() ? 'Fermez et ouvrez de nouveau : les accès ne sont pas lus.' : ''" (press)="save()" />
   </ng-template>
 </p-dialog>

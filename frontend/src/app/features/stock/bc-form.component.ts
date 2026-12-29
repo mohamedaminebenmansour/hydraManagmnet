@@ -74,7 +74,7 @@ import { OrderLinesComponent } from './order/order-lines.component';
             @if (noPrice()) { <p><hydra-icon name="info" /> <span>Il manque un prix : le total n'est pas connu et la facture ne pourra pas être comparée sur le prix.</span></p> }
             @if (!supplier()) { <p><hydra-icon name="info" /> <span>Sans fournisseur, les prix ne sont pas comparés et le seuil de visa ne compte pas ce bon.</span></p> }
           </div>
-          <hydra-button kind="main" icon="ok" label="Enregistrer le brouillon" [busy]="busy()" [disabled]="!ready()" (press)="submit()" />
+          <hydra-button kind="main" icon="ok" label="Enregistrer le brouillon" [busy]="busy()" [disabled]="!ready()" why="La commande arrive." (press)="submit()" />
         </aside>
       </form>
       <app-item-create #create (chosen)="table().take(for(), $event); touched.set(true)" />

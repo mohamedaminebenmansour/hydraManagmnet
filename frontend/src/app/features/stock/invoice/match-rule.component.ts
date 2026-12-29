@@ -47,7 +47,7 @@ const MODES: { value: MatchMode; label: string; text: string }[] = [
           </div>
         }
       }
-      <hydra-button foot kind="main" icon="ok" label="Enregistrer la règle" [busy]="busy()" [disabled]="!ready()" (press)="save()" />
+      <hydra-button foot kind="main" icon="ok" label="Enregistrer la règle" [busy]="busy()" [disabled]="!ready()" why="La règle arrive." (press)="save()" />
     </hydra-panel>
   `,
   styles: `

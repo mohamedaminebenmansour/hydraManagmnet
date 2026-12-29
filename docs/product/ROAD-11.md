@@ -60,7 +60,7 @@ Asked by the owner on 29/12/2026, coded without waiting. **These ten come before
 | C2-7 | T309, T332 | A document is renamed, its type and state changed, approved, found with Ctrl K; an approval waits for a file being uploaded | Inside the rights of the person | done | same, point 10 |
 | C2-8 | T344 | One list of problem kinds, with « Fuite », for tickets, map, voices and phone | The company edits it; old tickets and an old phone keep their word | done | `ROAD-10.md` step 16 |
 | C2-9 | T345 | The journal shows before and after in words | Never a code, an id or a secret | done | `ROAD-10.md` step 17 |
-| C2-10 | T359 | The grey buttons left say why (guard `grey` to 0); the robot plays the Excel imports and the forms of a contract, a market and an order | Its faults are repaired, or written in `TASKS.md` | todo | `docs/core/SCREEN-TESTS.md` |
+| C2-10 | T359 | The grey buttons left say why (guard `grey` to 0); the robot plays the Excel imports and the forms of a contract, a market and an order | Its faults are repaired, or written in `TASKS.md` | done | `docs/core/SCREEN-TESTS.md` |
 
 ### Part D — real people (nothing starts alone)
 | Step | Task | What | Waits for | Status |

@@ -57,7 +57,7 @@ import { nothingNew, num, placeSay, qty } from './place-words';
           @if (!picked()?.entryId) { <hydra-photos label="Photo" hint="Elle montre ce qui sera bientôt sous la terre." [max]="1" [(files)]="files" /> }
         </div>
       }
-      <hydra-button foot kind="main" icon="ok" label="Enregistrer" [busy]="busy()" [disabled]="!(length()! > 0) || asksWhy()" (press)="save()" />
+      <hydra-button foot kind="main" icon="ok" label="Enregistrer" [busy]="busy()" [disabled]="!(length()! > 0) || asksWhy()" [why]="length()! > 0 ? 'Écrivez pourquoi.' : 'Choisissez un morceau de la ligne.'" (press)="save()" />
     </hydra-panel>
   `,
   styles: `

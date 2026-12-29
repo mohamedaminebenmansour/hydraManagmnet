@@ -29,7 +29,7 @@ import { ClaimApi, ClaimRules, Rate } from './claim.api';
           <hydra-field label="À partir du" for="cr-from"><hydra-date-input inputId="cr-from" [value]="from()" (valueChange)="from.set($event)" /></hydra-field>
           <hydra-field label="Taux par an (%)" for="cr-rate" [error]="rate() && !rateOk() ? 'Un nombre comme 7,99.' : ''"><input #r id="cr-rate" class="hy-input num" inputmode="decimal" [value]="rate()" (input)="rate.set(r.value)" /></hydra-field>
         </div>
-        <hydra-button icon="add" label="Ajouter ce taux" [disabled]="!from() || !rateOk()" [busy]="busy()" (press)="run(api.addRate(from(), rateValue()!), 'Taux ajouté')" />
+        <hydra-button icon="add" label="Ajouter ce taux" [disabled]="!from() || !rateOk()" why="Écrivez le taux et sa date." [busy]="busy()" (press)="run(api.addRate(from(), rateValue()!), 'Taux ajouté')" />
 
         <h3>Limites</h3>
         <div class="two">
@@ -41,7 +41,7 @@ import { ClaimApi, ClaimRules, Rate } from './claim.api';
             <option value="365" [selected]="year() === 365">365 jours</option><option value="360" [selected]="year() === 360">360 jours</option></select></hydra-field>
         </div>
         @if (bad()) { <p class="bad" role="alert">Vérifiez les nombres.</p> }
-        <hydra-button kind="main" icon="ok" label="Enregistrer les limites" [disabled]="bad()" [busy]="busy()" (press)="save()" />
+        <hydra-button kind="main" icon="ok" label="Enregistrer les limites" [disabled]="bad()" why="Écrivez un nombre dans chaque case." [busy]="busy()" (press)="save()" />
       </div>
     </hydra-panel>
   `,

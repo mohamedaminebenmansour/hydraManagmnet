@@ -52,7 +52,7 @@ const empty = (): NeedDraft => ({ itemId: null, name: '', unit: '', quantity: nu
         <hydra-button icon="add" label="Ajouter un article" (press)="add()" />
         @if (errors().lines) { <p class="bad" role="alert"><hydra-icon name="late" /> {{ errors().lines }}</p> }
         @if (refused()) { <p class="bad" role="alert"><hydra-icon name="refused" /> {{ refused() }}</p> }
-        <hydra-button kind="main" icon="approve" label="Enregistrer le besoin" [busy]="busy()" [disabled]="!!id && !old()" (press)="save()" />
+        <hydra-button kind="main" icon="approve" label="Enregistrer le besoin" [busy]="busy()" [disabled]="!!id && !old()" why="Le besoin arrive." (press)="save()" />
       </form>
       <app-item-create #create (chosen)="set(for(), { itemId: $event.id, name: $event.name, unit: $event.uom })" />
     </hydra-page>

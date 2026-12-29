@@ -101,8 +101,8 @@ const SIZE = 10;
             }
           </ul>
           @if (k.total > (at() + 1) * size || at()) {
-            <div class="line"><hydra-button label="Plus récents" [disabled]="!at()" (press)="turn(-1)" /><span>{{ at() * size + 1 }} à {{ min(k.total, (at() + 1) * size) }} sur {{ k.total }}</span>
-              <hydra-button label="Plus anciens" [disabled]="k.total <= (at() + 1) * size" (press)="turn(1)" /></div>
+            <div class="line"><hydra-button label="Plus récents" [disabled]="!at()" why="Vous voyez les plus récents." (press)="turn(-1)" /><span>{{ at() * size + 1 }} à {{ min(k.total, (at() + 1) * size) }} sur {{ k.total }}</span>
+              <hydra-button label="Plus anciens" [disabled]="k.total <= (at() + 1) * size" why="Vous voyez les plus anciens." (press)="turn(1)" /></div>
           }
         }
       </section>

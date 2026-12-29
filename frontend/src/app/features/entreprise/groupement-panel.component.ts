@@ -238,6 +238,17 @@ export class GroupementPanelComponent {
 
   // ── Save validation ─────────────────────────────────────────────────────
 
+  /** The first thing that is missing, in the order of the page. */
+  saveWhy(): string {
+    if (!this.nom.trim()) return 'Écrivez le nom.';
+    if (this.type !== 'CONJOINT' && this.type !== 'SOLIDAIRE') return 'Choisissez conjoint ou solidaire.';
+    const rows = this.members();
+    if (rows.length < 2) return 'Il faut au moins deux sociétés.';
+    if (rows.some(m => !m.isSelf && !m.raisonSociale.trim())) return 'Écrivez le nom de chaque société.';
+    if (rows.some(m => this.parseHundredths(m.partPct) == null)) return 'Écrivez la part de chaque société.';
+    return rows.filter(m => m.role === 'MANDATAIRE').length !== 1 ? 'Choisissez un seul mandataire.' : this.totalHundredths() !== 10000 ? 'Les parts doivent faire 100 %.' : '';
+  }
+
   canSave(): boolean {
     if (!this.nom.trim()) return false;
     if (this.type !== 'CONJOINT' && this.type !== 'SOLIDAIRE') return false;

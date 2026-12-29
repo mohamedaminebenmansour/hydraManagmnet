@@ -1,7 +1,6 @@
 /** T188, road step 27: the wrong person, in the real application. `node e2e/stories/27-wrong-person.mjs` */
 import { createRequire } from 'node:module';
-import { deflateRawSync } from 'node:zlib';
-import { Person, Table, URL_, company, done, id, must, sql, today } from './lib.mjs';
+import { Person, Table, URL_, cell, company, done, excel, id, must, sql, today, xlsx } from './lib.mjs';
 
 const t = new Table('27-la-mauvaise-personne');
 const co = company(), other = company('SOC-Z Concurrent');
@@ -10,39 +9,6 @@ for (const k of ['gerant', 'chefProjet', 'chefChantier', 'finance', 'achat', 'ma
 const { gerant, chefProjet, chefChantier, finance, achat, magasin, bureau, autreChantier } = P;
 const stranger = await Person.signIn(other.people.gerant);
 const count = q => sql(`select count(*) from ${q}`);
-
-/** An .xlsx made by hand: one sheet, these rows as XML. A true zip, so that the server opens it as it opens the file of a person. */
-function excel(rows) {
-  const part = (name, text) => {
-    const data = Buffer.from(text), body = deflateRawSync(data, { level: 9 }), n = Buffer.from(name);
-    return { n, data, body, crc: crc(data) };
-  };
-  const head = '<?xml version="1.0" encoding="UTF-8"?>';
-  const parts = [
-    part('[Content_Types].xml', head + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>'),
-    part('_rels/.rels', head + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'),
-    part('xl/workbook.xml', head + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Liste" sheetId="1" r:id="rId1"/></sheets></workbook>'),
-    part('xl/_rels/workbook.xml.rels', head + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>'),
-    part('xl/worksheets/sheet1.xml', head + `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${rows}</sheetData></worksheet>`),
-  ];
-  const out = [], central = [];
-  let at = 0;
-  for (const p of parts) {
-    const f = Buffer.alloc(26);
-    f.writeUInt16LE(20, 0); f.writeUInt16LE(8, 4); f.writeUInt32LE(p.crc, 10); f.writeUInt32LE(p.body.length, 14); f.writeUInt32LE(p.data.length, 18); f.writeUInt16LE(p.n.length, 22);
-    out.push(Buffer.from('PK\x03\x04', 'latin1'), f, p.n, p.body);
-    const tail = Buffer.alloc(12);
-    tail.writeUInt32LE(at, 8);
-    central.push(Buffer.from('PK\x01\x02', 'latin1'), Buffer.from([20, 0]), f, tail.subarray(0, 12), p.n);
-    at += 30 + p.n.length + p.body.length;
-  }
-  const c = Buffer.concat(central), end = Buffer.alloc(18);
-  end.writeUInt16LE(parts.length, 4); end.writeUInt16LE(parts.length, 6); end.writeUInt32LE(c.length, 8); end.writeUInt32LE(at, 12);
-  return Buffer.concat([...out, c, Buffer.from('PK\x05\x06', 'latin1'), end]);
-}
-function crc(b) { let c = ~0; for (const x of b) { c ^= x; for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xEDB88320 & -(c & 1)); } return ~c >>> 0; }
-const cell = (ref, v) => `<c r="${ref}" t="inlineStr"><is><t>${v}</t></is></c>`;
-const xlsx = (name, buffer) => ({ name, mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer });
 
 // ── Good work: the doors that must open ────────────────────────────────────────────────────────
 let r = await chefProjet.post(`/api/projects/${co.siteA}/bordereau/versions`, { label: 'Version 1' });

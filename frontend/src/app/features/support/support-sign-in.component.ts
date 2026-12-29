@@ -20,7 +20,7 @@ import { ErrorComponent } from '@app/shared/ui/error.component';
         @if (error()) { <hydra-error [text]="error()" [canRetry]="false" /> }
         <hydra-field label="Quel code vous a-t-il donné ?" for="s-code"><input #c id="s-code" class="hy-input" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7QM-2FXD-9TRA" (input)="code.set(c.value)" /></hydra-field>
         <hydra-field label="Votre nom" for="s-name" help="Le gérant le verra."><input #n id="s-name" class="hy-input" autocomplete="name" maxlength="80" (input)="name.set(n.value)" /></hydra-field>
-        <hydra-button kind="main" type="submit" icon="signIn" label="Entrer" [busy]="busy()" [disabled]="code().trim().length < 12 || name().trim().length < 2" />
+        <hydra-button kind="main" type="submit" icon="signIn" label="Entrer" [busy]="busy()" [disabled]="code().trim().length < 12 || name().trim().length < 2" [why]="code().trim().length < 12 ? 'Écrivez le code en entier.' : 'Écrivez votre nom.'" />
       </form>
     </main>
   `,

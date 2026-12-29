@@ -26,7 +26,7 @@ import { Stretch, WhereComponent } from './where.component';
           <hydra-button icon="add" label="Ajouter une chose" (press)="needs.set([...needs(), '']); touched.set(true)" /></div>
         <hydra-field label="Note" for="sf-note" [optional]="true"><input #o id="sf-note" class="hy-input" maxlength="300" placeholder="Ex. : passer un vendredi, moins de voitures" [value]="note()" (input)="note.set(o.value); touched.set(true)" /></hydra-field>
       </div>
-      <div foot class="acts"><hydra-button kind="main" icon="ok" label="Enregistrer" [busy]="busy()" [disabled]="!kind() || !where() && !piece() || !filled()" (press)="save()" />
+      <div foot class="acts"><hydra-button kind="main" icon="ok" label="Enregistrer" [busy]="busy()" [disabled]="!kind() || !where() && !piece() || !filled()" [why]="!kind() ? 'Choisissez la sorte.' : !where() && !piece() ? 'Choisissez un endroit.' : 'Écrivez au moins une chose à préparer.'" (press)="save()" />
         @if (of()) { <hydra-button kind="quiet" icon="remove" label="Retirer cet endroit" [busy]="busy()" (press)="remove()" /> }</div>
     </hydra-panel>
   `,

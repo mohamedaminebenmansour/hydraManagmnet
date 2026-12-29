@@ -30,7 +30,7 @@ import { num, qty } from './place-words';
           <hydra-field label="Note" for="lm-note" [optional]="true"><input #n id="lm-note" class="hy-input" maxlength="300" placeholder="Mesuré avec qui, comment" [value]="note()" (input)="note.set(n.value)" /></hydra-field>
         </div>
       }
-      <hydra-button foot kind="main" icon="send" label="Envoyer à vérifier" [busy]="busy()" [disabled]="!ready()" (press)="save()" />
+      <hydra-button foot kind="main" icon="send" label="Envoyer à vérifier" [busy]="busy()" [disabled]="!ready()" why="Choisissez le morceau et la ligne du bordereau, puis écrivez la quantité." (press)="save()" />
     </hydra-panel>
   `,
   styles: `

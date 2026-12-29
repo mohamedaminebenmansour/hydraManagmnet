@@ -71,7 +71,7 @@ import { figureLines, qtyText, readNumber, typedQty } from './market-words';
         </hydra-field>
       </div>
       <hydra-button foot kind="main" icon="ok" label="Enregistrer le brouillon" [busy]="busy()" (press)="save(false)" />
-      @if (canIssue()) { <hydra-button foot icon="send" label="Enregistrer et émettre" [busy]="busy()" [disabled]="!mayIssue()" (press)="save(true)" /> }
+      @if (canIssue()) { <hydra-button foot icon="send" label="Enregistrer et émettre" [busy]="busy()" [disabled]="!mayIssue()" why="Répondez aux points de contrôle au-dessus." (press)="save(true)" /> }
       @if (draft()) { <hydra-button foot kind="quiet" icon="remove" label="Abandonner le brouillon" [busy]="busy()" (press)="abandon()" /> }
     </hydra-panel>
   `,

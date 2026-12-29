@@ -95,7 +95,7 @@
 
       @if (error()) { <p #alert class="bad" role="alert"><hydra-icon name="refused" /> {{ error() }}</p> }
       <div class="save">
-        <hydra-button kind="main" icon="ok" [label]="sending() ? 'Envoi… ' + progress() + ' %' : 'Enregistrer'" [busy]="sending()" [disabled]="!canWrite()" (press)="save()" />
+        <hydra-button kind="main" icon="ok" [label]="sending() ? 'Envoi… ' + progress() + ' %' : 'Enregistrer'" [busy]="sending()" [disabled]="!canWrite()" why="Demandez au gérant le droit de signaler." (press)="save()" />
         <hydra-button label="Annuler" (press)="cancel()" />
       </div>
     }

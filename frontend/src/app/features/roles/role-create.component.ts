@@ -25,7 +25,7 @@ import { RoleScope, SCOPE_CHOICES, SCOPE_HELP } from './role-scope';
         <p>Vous cochez ensuite ses droits.</p>
       </form>
       <hydra-button foot kind="quiet" label="Annuler" (press)="open.set(false)" />
-      <hydra-button foot kind="main" icon="add" label="Créer le rôle" [busy]="busy()" [disabled]="!name().trim()" (press)="create()" />
+      <hydra-button foot kind="main" icon="add" label="Créer le rôle" [busy]="busy()" [disabled]="!name().trim()" why="Écrivez le nom du rôle." (press)="create()" />
     </hydra-panel>
   `,
   styles: `

@@ -57,7 +57,7 @@ const AT = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'short', timeStyle: 'sh
     <hydra-panel title="Pour le support" [(open)]="copying">
       <p class="hint">Les chiffres et les noms connus de HYDRA sont retirés. <strong>Relisez avant de copier</strong> : un nom mal écrit peut rester. HYDRA n'envoie rien.</p>
       <textarea class="hy-input" rows="16" aria-label="Texte pour le support" [value]="text()" (input)="text.set($any($event.target).value)"></textarea>
-      <hydra-button foot kind="main" icon="document" label="Copier" [disabled]="!text()" (press)="copy()" />
+      <hydra-button foot kind="main" icon="document" label="Copier" [disabled]="!text()" why="Rien à copier." (press)="copy()" />
     </hydra-panel>
   `,
   styles: `

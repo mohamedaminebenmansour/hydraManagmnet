@@ -110,12 +110,12 @@ const PARTS: Record<VoicePart['way'], string> = { IN: 'Dit', ASK: 'Question', AN
                   <label for="voice-problem">En quelques mots <small>(facultatif)</small></label>
                   <input id="voice-problem" class="hy-input" maxlength="200" [value]="title()" (input)="title.set($any($event.target).value)" />
                   <label class="box"><input type="checkbox" [checked]="blocking()" (change)="blocking.set($any($event.target).checked)" /> Le chantier est arrêté</label>
-                  <div class="acts"><hydra-button kind="main" icon="ok" label="Créer le problème" [disabled]="!category()" [busy]="busy()" (press)="makeProblem()" /><hydra-button kind="quiet" label="Annuler" (press)="doing.set('')" /></div></section>
+                  <div class="acts"><hydra-button kind="main" icon="ok" label="Créer le problème" [disabled]="!category()" why="Choisissez la sorte de problème." [busy]="busy()" (press)="makeProblem()" /><hydra-button kind="quiet" label="Annuler" (press)="doing.set('')" /></div></section>
               }
               @case ('known') {
                 <section class="todo"><h3>Quelle demande, quel problème ?</h3>
                   <hydra-pick inputId="voice-known" [options]="known()" [chosen]="same()?.label ?? ''" placeholder="Chercher sur ce chantier" emptyText="Rien d'ouvert sur ce chantier." (picked)="same.set($event)" />
-                  <div class="acts"><hydra-button kind="main" icon="ok" label="C'est celui-ci" [disabled]="!same()" [busy]="busy()" (press)="join()" /><hydra-button kind="quiet" label="Annuler" (press)="doing.set('')" /></div></section>
+                  <div class="acts"><hydra-button kind="main" icon="ok" label="C'est celui-ci" [disabled]="!same()" why="Choisissez une ligne." [busy]="busy()" (press)="join()" /><hydra-button kind="quiet" label="Annuler" (press)="doing.set('')" /></div></section>
               }
               @case ('answer') { <app-voice-say ask="Votre réponse" label="Répondre" [whatsapp]="byWhatsApp()" [busy]="busy()" (said)="say('answer', $event)" (left)="doing.set('')" /> }
               @case ('ask') { <app-voice-say ask="Votre question" label="Poser la question" [whatsapp]="byWhatsApp()" [busy]="busy()" (said)="say('ask', $event)" (left)="doing.set('')" /> }
@@ -125,7 +125,7 @@ const PARTS: Record<VoicePart['way'], string> = { IN: 'Dit', ASK: 'Question', AN
                   <select id="voice-give" class="hy-input" (change)="toPerson.set($any($event.target).value)"><option value="">Choisir…</option>@for (p of help()?.people ?? []; track p.id) { <option [value]="p.id" [selected]="p.id === toPerson()">{{ p.name }}</option> }</select>
                   <label for="voice-word">Un mot <small>(facultatif, {{ d.row.sender }} peut le lire)</small></label>
                   <input id="voice-word" class="hy-input" maxlength="300" [value]="word()" (input)="word.set($any($event.target).value)" />
-                  <div class="acts"><hydra-button kind="main" icon="ok" label="Confier" [disabled]="!toPerson()" [busy]="busy()" (press)="run('Message confié', api.give(d.row.id, toPerson(), word().trim()))" /><hydra-button kind="quiet" label="Annuler" (press)="doing.set('')" /></div></section>
+                  <div class="acts"><hydra-button kind="main" icon="ok" label="Confier" [disabled]="!toPerson()" why="Choisissez une personne." [busy]="busy()" (press)="run('Message confié', api.give(d.row.id, toPerson(), word().trim()))" /><hydra-button kind="quiet" label="Annuler" (press)="doing.set('')" /></div></section>
               }
               @case ('correct') {
                 <section class="todo"><h3>Corriger</h3>
@@ -152,8 +152,8 @@ const PARTS: Record<VoicePart['way'], string> = { IN: 'Dit', ASK: 'Question', AN
         </div>
       } @else { <hydra-loading shape="small" /> }
       @if (d() && (left().length || before().length)) {
-        <div foot><div class="foot"><hydra-button icon="back" label="Précédent" [disabled]="!before().length" (press)="previous()" />
-          <hydra-button icon="open" [label]="left().length ? 'Suivant (' + left().length + ')' : 'Suivant'" [disabled]="!left().length" (press)="next()" /></div></div>
+        <div foot><div class="foot"><hydra-button icon="back" label="Précédent" [disabled]="!before().length" why="Aucun message avant." (press)="previous()" />
+          <hydra-button icon="open" [label]="left().length ? 'Suivant (' + left().length + ')' : 'Suivant'" [disabled]="!left().length" why="Aucun message après." (press)="next()" /></div></div>
       }
     </hydra-panel>
     <app-need-ask [through]="through" (sent)="after()">

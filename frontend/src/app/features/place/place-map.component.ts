@@ -72,7 +72,7 @@ import { StoryComponent } from './story.component';
         <hydra-field label="Pour qui" for="pm-who" help="Seulement les personnes qui voient ce chantier."><select #w id="pm-who" class="hy-input" (change)="who.set(w.value)"><option value="">Le bureau choisira</option>@for (r of page().readers ?? []; track r.id) { <option [value]="r.id" [selected]="r.id === who()">{{ r.name }}</option> }</select></hydra-field>
         <label class="check"><input #u type="checkbox" [checked]="urgent()" (change)="urgent.set(u.checked)" /> C'est urgent</label>
       </div>
-      <hydra-button foot kind="main" icon="send" label="Envoyer" [busy]="busy()" [disabled]="speaking() || (voice() ? !!words().trim() && words().trim().length < 3 : words().trim().length < 3)" (press)="send()" />
+      <hydra-button foot kind="main" icon="send" label="Envoyer" [busy]="busy()" [disabled]="speaking() || (voice() ? !!words().trim() && words().trim().length < 3 : words().trim().length < 3)" [why]="speaking() ? 'Arrêtez le micro pour envoyer.' : 'Dites ou écrivez votre message.'" (press)="send()" />
     </hydra-panel>
   `,
   styles: `

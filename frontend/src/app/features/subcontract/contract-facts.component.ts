@@ -61,7 +61,7 @@ type Mode = { is: 'COPY' } | { is: 'CORRECT'; line: FactLine } | { is: 'AMEND' }
           @for (r of rows(); track r.kind; let i = $index) { <app-fact-row [row]="r" (rowChange)="change(i, $event)" /> }
           @if (m.is === 'CORRECT') { <hydra-field label="Pourquoi corriger ?" for="cf-why"><input #w id="cf-why" class="hy-input" maxlength="300" placeholder="Mal lu, page 4" [value]="why()" (input)="why.set(w.value)" /></hydra-field> }
           <div class="acts">
-            <hydra-button kind="main" icon="ok" [label]="m.is === 'AMEND' ? 'Enregistrer l\\'avenant' : 'Enregistrer'" [busy]="busy()" [disabled]="!ready()" (press)="save()" />
+            <hydra-button kind="main" icon="ok" [label]="m.is === 'AMEND' ? 'Enregistrer l\\'avenant' : 'Enregistrer'" [busy]="busy()" [disabled]="!ready()" [why]="factsWhy()" (press)="save()" />
             <hydra-button kind="quiet" label="Annuler" (press)="mode.set(null); top()" />
           </div>
         </section>
@@ -145,6 +145,10 @@ export class ContractFactsComponent {
   protected readonly waiting = computed(() => (this.page()?.facts ?? []).filter(l => l.waits));
   protected readonly blank = computed(() => (this.page()?.facts ?? []).filter(l => !l.now).length);
   protected readonly shown = computed(() => (this.page()?.facts ?? []).filter(l => this.all() || l.now || l.coming));
+  protected readonly factsWhy = computed(() => {
+    if (!this.touched().size) return 'Changez une réponse pour enregistrer.';
+    return this.mode()?.is === 'CORRECT' ? 'Écrivez pourquoi vous corrigez.' : 'Écrivez l\'objet et la date de signature de l\'avenant.';
+  });
   protected readonly ready = computed(() => {
     const m = this.mode();
     return !!this.touched().size && (m?.is !== 'CORRECT' || this.why().trim().length >= 3) && (m?.is !== 'AMEND' || !!this.signedOn() && this.object().trim().length >= 2);

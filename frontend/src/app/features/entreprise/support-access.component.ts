@@ -58,7 +58,7 @@ const HOURS = [2, 4, 8, 24];
           }
           <hydra-field label="Pourquoi" for="su-why"><input #w id="su-why" class="hy-input" maxlength="300" placeholder="Une facture ne passe pas" [value]="why()" (input)="why.set(w.value)" /></hydra-field>
           @if (error()) { <hydra-error [text]="error()" [canRetry]="false" /> }
-          <div class="acts"><hydra-button kind="main" icon="ok" [label]="'Ouvrir jusqu\\'à ' + ends()" [busy]="busy()" [disabled]="!ready()" (press)="open()" /></div>
+          <div class="acts"><hydra-button kind="main" icon="ok" [label]="'Ouvrir jusqu\\'à ' + ends()" [busy]="busy()" [disabled]="!ready()" why="Écrivez pourquoi et choisissez ce que le support voit." (press)="open()" /></div>
         </section>
       }
       @if (p.past.length) {

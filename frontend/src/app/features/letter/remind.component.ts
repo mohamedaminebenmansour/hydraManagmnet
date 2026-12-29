@@ -53,7 +53,7 @@ const WAYS: { how: Channel; label: string }[] = [
             } @else {
               <h3>Comment est-elle partie ?</h3>
               <hydra-field label="Envoyée le" for="rm-on" help="Aujourd'hui, si vous ne changez rien."><hydra-date-input inputId="rm-on" [value]="on()" (valueChange)="on.set($event)" /></hydra-field>
-              <div class="ways">@for (y of ways; track y.how) { <hydra-button icon="ok" [label]="y.label" [disabled]="!on()" [busy]="busy()" (press)="sent(m, y.how)" /> }</div>
+              <div class="ways">@for (y of ways; track y.how) { <hydra-button icon="ok" [label]="y.label" [disabled]="!on()" why="Choisissez le jour." [busy]="busy()" (press)="sent(m, y.how)" /> }</div>
               <hydra-button kind="quiet" icon="remove" label="Cette lettre est fausse" (press)="cancelling.set(true)" />
             }
           } @else {
@@ -69,7 +69,7 @@ const WAYS: { how: Channel; label: string }[] = [
             @if (empty()) { <p class="late" role="alert"><hydra-icon name="late" /> Il reste {{ empty() === 1 ? 'un vide' : empty() + ' vides' }} entre [ ]. Remplissez-{{ empty() === 1 ? 'le' : 'les' }} d'abord.</p> }
           }
         </div>
-        @if (!made()) { <div foot><hydra-button kind="main" icon="document" label="Faire la lettre" [disabled]="!!empty() || !subject().trim() || !body().trim()" [busy]="busy()" (press)="write(p)" /></div> }
+        @if (!made()) { <div foot><hydra-button kind="main" icon="document" label="Faire la lettre" [disabled]="!!empty() || !subject().trim() || !body().trim()" [why]="empty() ? 'Remplissez les mots « à compléter ».' : 'Écrivez un objet et un texte.'" [busy]="busy()" (press)="write(p)" /></div> }
       </hydra-panel>
     }
   `,
