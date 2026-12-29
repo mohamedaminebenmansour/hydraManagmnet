@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 import tn.hydra.auth.phone.PhoneService;
+import tn.hydra.field.Arrivals;
 import tn.hydra.field.SiteEntryQuery;
 import tn.hydra.field.WorkPictures;
 import tn.hydra.notice.push.PushService;
@@ -35,12 +36,14 @@ public class MobileStart {
     /** news: when the phone may say « le bureau a répondu » by itself, null = the company wants none (T184). things (T371): the materials of the company, always there, so that the app knows that this server reads NEED. machines (T355): the names of the machines of the company; always there, so that the app knows that this server reads machines. trades: the names, as an app of before T140 reads them; tradeLooks: the same trades with a picture and their name in Arabic and English. */
     public record Start(UUID personId, String personName, List<String> rights, List<Site> sites, List<String> trades, List<Look> tradeLooks, List<Kind> problems, PhoneService.Setting setting, PushService.SiteHours news, List<String> machines, List<MobileNeeds.Thing> things) {}
 
-    /** usual (T371): the materials asked or taken here most often, ids of things.
+    /** awaited (T372): the orders that still have something to come here, never a price.
+     *  usual (T371): the materials asked or taken here most often, ids of things.
      *  speakers: who may have said a voice of WhatsApp shared from this phone (T183).
      *  companies, machines (T354, T355): the subcontractors of the chantier, the machines of its last sheet.
      *  team: the people of the last sheet of the day, « comme hier »; for who leads a team, the last sheet of this team. */
     public record Site(UUID id, String name, List<Article> articles, List<Last> team, List<Speaker> speakers, @JsonInclude(JsonInclude.Include.NON_EMPTY) List<Company> companies,
-                       @JsonInclude(JsonInclude.Include.NON_EMPTY) List<LastMachine> machines, @JsonInclude(JsonInclude.Include.NON_EMPTY) List<UUID> usual) {}
+                       @JsonInclude(JsonInclude.Include.NON_EMPTY) List<LastMachine> machines, @JsonInclude(JsonInclude.Include.NON_EMPTY) List<UUID> usual,
+                       @JsonInclude(JsonInclude.Include.NON_EMPTY) List<Arrivals.Awaited> awaited) {}
 
     /** T354 (sur-le-chantier.md SC6): a subcontractor of this chantier, by his contract: the trades and the machines he already had. Never an amount. */
     public record Company(UUID contractId, String company, List<String> trades, List<String> machines) {}
@@ -81,8 +84,10 @@ public class MobileStart {
         private final PushService notices;
         private final ProblemKinds kinds;
         private final MobileNeeds needs;
+        private final Arrivals arrivals;
 
-        Reader(JdbcTemplate jdbc, SiteEntryQuery entries, PhoneService phones, VoiceQuery voices, PushService notices, ProblemKinds kinds, MobileNeeds needs) {
+        Reader(JdbcTemplate jdbc, SiteEntryQuery entries, PhoneService phones, VoiceQuery voices, PushService notices, ProblemKinds kinds, MobileNeeds needs, Arrivals arrivals) {
+            this.arrivals = arrivals;
             this.needs = needs;
             this.kinds = kinds;
             this.jdbc = jdbc;
@@ -103,10 +108,11 @@ public class MobileStart {
             Map<UUID, List<LastMachine>> machines = lastMachines(me);
             boolean asks = rights.contains("FIELD_CREATE");
             Map<UUID, List<UUID>> usual = asks ? needs.usual(me) : Map.of();
+            Map<UUID, List<Arrivals.Awaited>> awaited = asks ? arrivals.awaited(me) : Map.of();
             List<VoiceQuery.Sender> speakers = voices.start(auth).senders();
             List<Site> sites = (rights.contains("FIELD_CREATE") ? entries.carriers(me) : entries.paperSites(me)).stream().map(p -> new Site(p.id(), p.label(), articles.getOrDefault(p.id(), List.of()),
                     team.getOrDefault(p.id(), List.of()), speakers.stream().filter(s -> s.projects().contains(p.id()) || p.id().equals(s.projectId())).map(Reader::speaker).toList(),
-                    companies.getOrDefault(p.id(), List.of()), machines.getOrDefault(p.id(), List.of()), usual.getOrDefault(p.id(), List.of()))).toList();
+                    companies.getOrDefault(p.id(), List.of()), machines.getOrDefault(p.id(), List.of()), usual.getOrDefault(p.id(), List.of()), awaited.getOrDefault(p.id(), List.of()))).toList();
             List<Look> trades = jdbc.query("select name, picture, name_ar, name_en from site_resource where org_id = ? and kind = 'PEOPLE' and archived_at is null order by name", (rs, i) -> {
                 WorkPictures.Trade rule = WorkPictures.trade(rs.getString(1));
                 return new Look(rs.getString(1), or(rs.getString(2), rule.picture()), or(rs.getString(3), rule.ar()), or(rs.getString(4), rule.en()));

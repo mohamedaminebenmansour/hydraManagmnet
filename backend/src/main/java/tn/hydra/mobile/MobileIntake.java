@@ -110,9 +110,9 @@ public class MobileIntake {
         if (files < 0 || files > MAX_FILES) throw new BadRequestException("TOO_MANY_PHOTOS", MAX_FILES + " fichiers au maximum par saisie.");
         Position p = e.position();
         boolean good = p != null && p.lat() != null && p.lng() != null && Math.abs(p.lat().doubleValue()) <= 90 && Math.abs(p.lng().doubleValue()) <= 180;
-        if (!good) return new FromPhone(phone, gap, null, null, null, null, false, files, e.paperKind());
+        if (!good) return new FromPhone(phone, gap, null, null, null, null, false, files, e.paperKind(), e.orderId(), e.arrived());
         boolean measured = p.accuracyM() != null && p.accuracyM().signum() >= 0 && p.accuracyM().doubleValue() < 1_000_000;
-        return new FromPhone(phone, gap, p.lat(), p.lng(), measured ? p.accuracyM() : null, p.at(), Boolean.TRUE.equals(p.mocked()), files, e.paperKind());
+        return new FromPhone(phone, gap, p.lat(), p.lng(), measured ? p.accuracyM() : null, p.at(), Boolean.TRUE.equals(p.mocked()), files, e.paperKind(), e.orderId(), e.arrived());
     }
 
     private static void require(Authentication auth, String right) {

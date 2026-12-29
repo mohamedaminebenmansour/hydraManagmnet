@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { SiteEntryService } from '@app/core/services/site-entry.service';
-import { PAPERS, SiteEntry, SiteEntryDetail, entryLook, stateOf, kindOf, resultOf, warningLabel } from '@app/core/models/site-entry.model';
+import { ARRIVED, Arrival, PAPERS, SiteEntry, SiteEntryDetail, entryLook, stateOf, kindOf, resultOf, warningLabel } from '@app/core/models/site-entry.model';
 import { HistoryComponent } from '@app/shared/history/history.component';
 import { EntryMediaComponent } from '@app/shared/entry-media.component';
 import { AuthService } from '@app/core/auth.service';
@@ -58,7 +58,7 @@ import { LoadingComponent } from '@app/shared/ui/loading.component';
             }
             <h2>Vérifier</h2>
             @if (d.checker && !d.checker.me) { <p class="tip">C'est {{ d.checker.name }} qui vérifie les travaux de ce chantier. Vous pouvez aussi le faire.</p> }
-            <app-field-decision [entry]="e" (decided)="data.set($event)" (moved)="again()" />
+            <app-field-decision [entry]="e" [arrival]="d.arrival ?? null" (decided)="data.set($event)" (moved)="again()" />
           } @else if (e.status === 'PENDING') {
             <h2>En attente</h2>
             <p>@if (e.kind === 'PAPER') { Le papier est arrivé. Cette page vous dira ce qu'il est devenu. } @else { Cette saisie attend {{ d.checker ? 'la vérification de ' + d.checker.name : e.mine ? 'une autre personne : on ne vérifie pas sa propre saisie' : 'la vérification du bureau' }}. Elle ne change encore rien. }</p>
@@ -135,7 +135,7 @@ export class FieldDetailComponent {
     return r && { ...r, link: this.auth.can(right) ? r.link : null };
   });
   correctable = computed(() => { const e = this.data()?.entry; return !!e && (e.status === 'REFUSED' || e.kind === 'WORK'); });
-  facts = computed(() => { const e = this.data()?.entry; return e ? factsOf(e) : []; });
+  facts = computed(() => { const e = this.data()?.entry; return e ? factsOf(e, this.data()?.arrival) : []; });
 
   constructor() {
     inject(ActivatedRoute).paramMap.pipe(takeUntilDestroyed()).subscribe(p => {
@@ -196,9 +196,11 @@ function when(iso: string | null): string {
 }
 
 /** Only what was written: an empty field is not shown. */
-export function factsOf(e: SiteEntry): { label: string; value: string }[] {
+export function factsOf(e: SiteEntry, arrival?: Arrival | null): { label: string; value: string }[] {
   const rows: [string, string | null][] = [
     ['Sur le chantier le', when(e.capturedAt)],
+    ['Dit sur le chantier', arrival?.said ? ARRIVED[arrival.said] : null],
+    ['Commande reconnue', arrival?.order ?? null],
     ['Reçue au bureau le', when(e.receivedAt)],
     ['Saisie par', e.authorName],
     ['Envoyée par', e.reportedBy],

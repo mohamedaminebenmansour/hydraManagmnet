@@ -36,9 +36,16 @@ public class SiteEntryIntake {
     private static final long MAX_BYTES = 5L * 1024 * 1024;
     private static final int MAX_FILES = 5;
 
-    /** What only the phone knows. files: how many photos and voices follow. clockGap: seconds, phone minus server. */
+    /** What only the phone knows. files: how many photos and voices follow. clockGap: seconds, phone minus server. orderId, arrived (T372): RECEPTION, what the site said of the truck. */
     public record FromPhone(UUID phoneId, Integer clockGap, BigDecimal lat, BigDecimal lng, BigDecimal accuracyM, Instant positionAt,
-                            boolean mocked, int files, String paperKind) {}
+                            boolean mocked, int files, String paperKind, UUID orderId, String arrived) {
+
+        public FromPhone(UUID phoneId, Integer clockGap, BigDecimal lat, BigDecimal lng, BigDecimal accuracyM, Instant positionAt, boolean mocked, int files, String paperKind) {
+            this(phoneId, clockGap, lat, lng, accuracyM, positionAt, mocked, files, paperKind, null, null);
+        }
+
+        FromPhone said(UUID order, String word) { return new FromPhone(phoneId, clockGap, lat, lng, accuracyM, positionAt, mocked, files, paperKind, order, word); }
+    }
 
     private static final FromPhone OFFICE = new FromPhone(null, null, null, null, null, null, false, 0, null);
 
@@ -46,8 +53,10 @@ public class SiteEntryIntake {
     private final SiteEntryQuery query;
     private final SiteEntryFiles store;
     private final EventLogService audit;
+    private final Arrivals arrivals;
 
-    public SiteEntryIntake(JdbcTemplate jdbc, SiteEntryQuery query, SiteEntryFiles store, EventLogService audit) {
+    public SiteEntryIntake(JdbcTemplate jdbc, SiteEntryQuery query, SiteEntryFiles store, EventLogService audit, Arrivals arrivals) {
+        this.arrivals = arrivals;
         this.jdbc = jdbc;
         this.query = query;
         this.store = store;
@@ -81,13 +90,15 @@ public class SiteEntryIntake {
     }
 
     /** False: the same id was sent before. */
-    private boolean add(AppUser me, UUID id, NewEntry e, FromPhone from, int files) {
+    private boolean add(AppUser me, UUID id, NewEntry e, FromPhone phone, int files) {
         if (e == null || e.projectId() == null) throw new BadRequestException("PROJECT_REQUIRED", "Choisissez un chantier.");
         if (e.kind() == null || !KINDS.contains(e.kind())) {
             throw new BadRequestException("ENTRY_KIND", "Choisissez ce qui s'est passé sur le chantier.");
         }
+        boolean truck = "RECEPTION".equals(e.kind());
+        FromPhone from = phone.said(truck ? arrivals.known(me, e.projectId(), phone.orderId()) : null, truck ? Arrivals.word(phone.arrived()) : null);
         if (files == 0 && "PAPER".equals(e.kind())) throw new BadRequestException("PAPER_PHOTO", "Ajoutez la photo du papier.");
-        if (files == 0 && blank(e.note()) == null && e.quantity() == null && e.amount() == null) {
+        if (files == 0 && blank(e.note()) == null && e.quantity() == null && e.amount() == null && from.arrived() == null) {
             throw new BadRequestException("ENTRY_EMPTY", "Ajoutez une photo, une quantité, un montant ou une note.");
         }
         if (sentBefore(me, id)) return false;
@@ -99,13 +110,15 @@ public class SiteEntryIntake {
         int added = jdbc.update("""
                 insert into site_entry (id, org_id, project_id, kind, source, author_id, reported_by, captured_at, note, party_name,
                                         paper_ref, quantity, uom, amount, corrects_id, asked_article_id, paper_kind, files_expected,
-                                        phone_id, clock_gap_seconds, lat, lng, accuracy_m, position_at, position_mocked)
-                values (?, ?, ?, ?, ?, ?, ?, least(?, now()), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) on conflict (id) do nothing
+                                        phone_id, clock_gap_seconds, lat, lng, accuracy_m, position_at, position_mocked,
+                                        asked_order_id, arrived)
+                values (?, ?, ?, ?, ?, ?, ?, least(?, now()), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) on conflict (id) do nothing
                 """, id, me.getOrgId(), e.projectId(), e.kind(), from.phoneId() == null ? "web" : "mobile", me.getId(), blank(e.reportedBy()),
                 Timestamp.from(captured), blank(e.note()), blank(e.partyName()), blank(e.paperRef()), positive(e.quantity()), blank(e.uom()),
                 positive(e.amount()), e.correctsId(), article(e), paper(e, from), from.files(),
                 from.phoneId(), from.clockGap(), from.lat(), from.lng(), from.accuracyM(),
-                from.positionAt() == null ? null : Timestamp.from(from.positionAt()), from.mocked());
+                from.positionAt() == null ? null : Timestamp.from(from.positionAt()), from.mocked(),
+                from.orderId(), from.arrived());
         if (added == 0) requireMine(me, id);   // two sendings of the same entry at the same moment, or the id of somebody else
         return added == 1;
     }

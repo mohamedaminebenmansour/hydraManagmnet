@@ -1,5 +1,6 @@
 package tn.hydra.field;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.security.access.AccessDeniedException;
@@ -45,7 +46,7 @@ public class SiteEntryQuery {
     /** T56. status: also TO_FIX (refused, not sent again) and ACCEPTED_MONTH (accepted this month). source: also mine (what I wrote). */
     public record Filter(UUID projectId, String status, String kind, String source, String q) {}
 
-    /** warnings: NO_PHOTO, FILES_COMING, PHOTO_REUSED, LATE, CLOCK, NO_POSITION, MOCKED. resultStatus: state of the receipt or payment. */
+    /** warnings: NO_PHOTO, FILES_COMING, PHOTO_REUSED, LATE, CLOCK, NO_POSITION, MOCKED, MISSING, DAMAGED (T372). resultStatus: state of the receipt or payment. */
     public record EntryRow(UUID id, UUID projectId, String projectName, String kind, String source, String status, String authorName,
                            String reportedBy, Instant capturedAt, Instant receivedAt, String note, String partyName, String paperRef,
                            BigDecimal quantity, String uom, BigDecimal amount, long photos, List<String> warnings, boolean canCheck,
@@ -61,8 +62,8 @@ public class SiteEntryQuery {
     /** T25 (CB11): the relevé de caisse of a « bon de caisse » (id null: none yet, potId = the box whose relevé takes it). */
     public record Batch(UUID id, String number, String status, UUID potId, String potName) {}
 
-    /** canCancel (T292): « Annuler cette quantité » is for this person, and still possible. */
-    public record Detail(EntryRow entry, List<Media> media, Batch batch, boolean canCancel, Checker checker) {}
+    /** arrival (T372): what the site said of the truck. canCancel (T292): « Annuler cette quantité » is for this person, and still possible. */
+    public record Detail(EntryRow entry, List<Media> media, Batch batch, boolean canCancel, Checker checker, @JsonInclude(JsonInclude.Include.NON_NULL) Arrivals.Arrival arrival) {}
 
     /** T315: who checks the work of the chantier today. named: chosen by the company, else by HYDRA. me: it is the reader. */
     public record Checker(UUID id, String name, boolean named, boolean me) {}
@@ -101,8 +102,10 @@ public class SiteEntryQuery {
     private final FileStorage storage;
     private final SitePlaces stores;
     private final WorkStretches stretches;
+    private final Arrivals arrivals;
 
-    public SiteEntryQuery(JdbcTemplate jdbc, AppUserRepository users, FileStorage storage, SitePlaces stores, WorkStretches stretches) {
+    public SiteEntryQuery(JdbcTemplate jdbc, AppUserRepository users, FileStorage storage, SitePlaces stores, WorkStretches stretches, Arrivals arrivals) {
+        this.arrivals = arrivals;
         this.stretches = stretches;
         this.stores = stores;
         this.jdbc = jdbc;
@@ -144,7 +147,8 @@ public class SiteEntryQuery {
                 select m.id, m.imported, r.mime_type from site_media m join document_revision r on r.document_id = m.document_id
                  where m.entry_id = ? and m.org_id = ? order by m.created_at, m.id
                 """, (rs, i) -> new Media(rs.getObject(1, UUID.class), rs.getBoolean(2), rs.getString(3),
-                "/api/field-entries/" + id + "/media/" + rs.getObject(1, UUID.class)), id, me.getOrgId()), "CASH".equals(entry.kind()) ? batch(me, id) : null, cancellable(me, entry), "WORK".equals(entry.kind()) && "PENDING".equals(entry.status()) ? checker(me, entry.projectId(), id) : null);
+                "/api/field-entries/" + id + "/media/" + rs.getObject(1, UUID.class)), id, me.getOrgId()), "CASH".equals(entry.kind()) ? batch(me, id) : null, cancellable(me, entry), "WORK".equals(entry.kind()) && "PENDING".equals(entry.status()) ? checker(me, entry.projectId(), id) : null,
+                "RECEPTION".equals(entry.kind()) ? arrivals.of(me, id) : null);
     }
 
     /** Null: nobody of the company may check the work of this chantier today. */
@@ -322,7 +326,8 @@ public class SiteEntryQuery {
                      case when not e.cancels and e.received_at - e.captured_at > interval '7 days' then 'LATE' end,
                      case when abs(e.clock_gap_seconds) > 600 then 'CLOCK' end,
                      case when e.source = 'mobile' and e.lat is null then 'NO_POSITION' end,
-                     case when e.position_mocked then 'MOCKED' end], null) as warnings
+                     case when e.position_mocked then 'MOCKED' end,
+                     case e.arrived when 'MISSING' then 'MISSING' when 'DAMAGED' then 'DAMAGED' end], null) as warnings
             """;
 
     private List<EntryRow> read(AppUser me, String tail, List<Object> args) {

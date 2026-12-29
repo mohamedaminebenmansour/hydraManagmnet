@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
-import { EntryOrder, SiteEntry, entryLook, linesOf, overMarket, receivedLines, resultOf, stateOf } from '@app/core/models/site-entry.model';
+import { arrivalHint, EntryOrder, SiteEntry, entryLook, linesOf, overMarket, receivedLines, resultOf, stateOf } from '@app/core/models/site-entry.model';
 import { actionLink } from '@app/core/services/my-actions.service';
 import { checkLink } from '../periods/month-review.component';
 import { AuthService } from '@app/core/auth.service';
@@ -30,6 +30,15 @@ describe('« Saisies de terrain » (V1.8)', () => {
     expect(receivedLines([{ ...lines[0], quantity: 60 }])).toEqual([{ bcLineId: 'l1', itemId: 'i1', quantity: 60, uom: 'ML' }]);
     expect(receivedLines([{ ...lines[0], quantity: 0 }])).toBeNull();
     expect(receivedLines(linesOf(undefined))).toBeNull();
+  });
+
+  it('« tout est là » proposes what was awaited, « il manque » and « abîmé » leave the count to the office (T372)', () => {
+    expect(linesOf(order, true).map(l => l.quantity)).toEqual([60]);
+    expect(arrivalHint({ said: 'ALL', orderId: 'o1', order: 'BC-1' }, 'o1')).toContain('sont proposées');
+    expect(arrivalHint({ said: 'DAMAGED', orderId: null, order: null }, '')).toContain('« Quelque chose est abîmé ». Écrivez seulement ce que vous gardez');
+    expect(arrivalHint({ said: null, orderId: 'o1', order: 'BC-1' }, '')).toBe('Le chantier a reconnu la commande BC-1.');
+    expect(arrivalHint(null, 'o1')).toBe('');
+    expect(factsOf(entry({ kind: 'RECEPTION' }), { said: 'MISSING', orderId: 'o1', order: 'BC-1' })).toContain({ label: 'Dit sur le chantier', value: 'Il manque quelque chose' });
   });
 
   it('says when the quantity passes the market', () => {
@@ -77,6 +86,17 @@ describe('« Saisies de terrain » (V1.8)', () => {
     expect(f.nativeElement.querySelector('a.main').getAttribute('href')).toBe('/stock/factures/new?paper=e1');
     f.componentInstance.join('f1');
     expect(http.expectOne('/api/field-entries/e1/accept').request.body).toEqual({ paper: { factureId: 'f1' } });
+  });
+
+  it('the order recognised on site comes before the guess of HYDRA (T372)', () => {
+    const two = [{ ...order, id: 'o9', label: 'BC-9', partyId: 's9' }, order];
+    const { f } = decide({ kind: 'RECEPTION', paperKind: null }, { suggestedPartyId: 's9', orders: two, locations: [{ id: 'd1', label: 'Dépôt' }] });
+    expect(f.componentInstance.order()).withContext('nothing said: the supplier').toBe('o9');
+    f.componentRef.setInput('arrival', { said: 'ALL', orderId: 'o1', order: 'BC-1' });
+    f.componentInstance.setOrder('o1');
+    expect(f.componentInstance.body()?.reception?.lines.map(l => l.quantity)).toEqual([60]);
+    f.componentInstance.setOrder('o9');
+    expect(f.componentInstance.body()).withContext('another order: the office counts').toBeNull();
   });
 
   it('a new chantier has no store: the one this delivery makes is chosen (T200)', () => {
