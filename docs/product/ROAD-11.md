@@ -1,6 +1,7 @@
 # ROAD-11 — true money, his people seen, then a real month (28/12/2026)
 
-> **The order of work from today.** It replaces the order of ROAD-10, whose steps 1 to 10 are merged; its steps 11 to 20 are here, with the same task numbers.
+> **The order of work is now `ROAD-12.md` (owner, 29/12/2026).** Parts A, B, C and C2 are merged; steps 23, 24 and 28 to 30 stay and are placed there. This page keeps the detail and the decisions.
+> It replaced the order of ROAD-10, whose steps 1 to 10 are merged; its steps 11 to 20 are here, with the same task numbers.
 > Asked by the owner on 28/12/2026: thirty steps by priority, coded by another account without waiting between them.
 
 ## 1. The decision

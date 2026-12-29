@@ -393,7 +393,8 @@ Tests: `backend/src/test/java/tn/hydra/<package>/`. Test DB: `hydra_test` on
 - `core/MONEY-PLAN.md` — **money plan** (T173, approved D267): five books, one door for papers, one list of what is due, the part of each role; model `core/maquette/plan-argent.html`
 - `docs/product/ROAD.md`: the twenty steps to real use (T153, D269): order, two lanes, what finished means, how any AI continues.
 - `docs/product/ROAD-2.md`: the review by every expert and steps 21 to 40, from « built » to « used » (T196); its §8 is the prompt for an account.
-- **`docs/product/ROAD-11.md`: the order of work since 28/12/2026** (thirty steps, T231 after step 22; what is missing for the people of a subcontractor; ideas for later). `ROAD-10.md`: detail of its steps 11 to 20, now inside it.
+- **`docs/product/ROAD-12.md`: the order of work since 29/12/2026** (from the photo to the money: thirty steps, two stops, the two modes of the phone).
+- **`docs/product/ROAD-11.md`: the order of work on 28/12/2026** (thirty steps, T231 after step 22; what is missing for the people of a subcontractor; ideas for later). `ROAD-10.md`: detail of its steps 11 to 20, now inside it.
 - `docs/product/ROAD-9.md`: detail of its tasks, their decisions and the gate (repair, then one real month): waves, lanes, gate, D348 to D350. From five reviews: `docs/product/SECOND-OPINION-2026-12-27.md`, `docs/product/REVIEW-DAILY-WORK-2026-12-27.md`, `docs/product/ERP-COMPARISON-2026-12-27.md`, `docs/modules/project/REVUE-2026-12-27.md`; tests `DocumentOfTheChantierTest`, `OneTruckOnceTest`, `PaymentStaysAPaymentTest`.
 - `docs/product/voice-and-contracts-2026-12/README.md`: what the real papers teach on the voice, the material and the contracts (T175, study, not approved): « À écouter », facts of a contract, clock of material, models.
 - `docs/modules/subcontract/argent-du-sous-traitant.md`: all the money of a subcontractor, workers, machines, requests that climb, company sizes, the law (T161, study).
@@ -429,6 +430,8 @@ Tests: `backend/src/test/java/tn/hydra/<package>/`. Test DB: `hydra_test` on
 - `product/roles/` — one file per role (README = index): problems, services, home screen, clicks, time gained, modules needed
 - `product/MODULE-SPEC-TEMPLATE.md` — spec every new module fills before code (`docs/modules/<module>/spec.md`)
 - `modules/line/` — « Tracés », **specification only** (T84): the place of the work, and how phone, article, attachement, décompte and forecast work together
+- `modules/line/metre-tranchee.md` — trench quantities from the plan and the profile (**proposal**): formulas, settings, limits of the GPS, steps
+- `modules/place/carte-memoire.md` — the map that remembers (**proposal**): node, story, filters, rights, touches, steps
 - `modules/stock/suivi-materiel.md` — where the material is and who answers for it: deliveries to subcontractors, loans, returns (T143 built, the rest is a plan); `suivi-ecrans.md` screens and shared pieces needed; `suivi-scenarios.md` 26 scenarios and the law
 - `product/planning-2026-12-22/` — planning of 22/12/2026 (README = start; 13 = ideas of the first conversation): opinion on the founder review with data per role, steps to one real site, hosting in Tunisia (D185), comparison with construction software and drag-and-drop rules, ideas from videos and courses, spec of « Qui bloque quoi » (T60), review role by role with the ten best and ten worst ideas (7), the owner's vision reviewed (8), roadmap base → money → map with gates and who does what (9), how the parts work together and the corrected order (10), what a real site file teaches and the plan from today to the map (11). Proposals, not a work order **State of 23/12/2026, evening, for every account: document 12**
 
