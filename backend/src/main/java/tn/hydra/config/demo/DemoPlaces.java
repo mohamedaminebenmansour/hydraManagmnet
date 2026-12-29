@@ -8,6 +8,7 @@ import tn.hydra.config.demo.DemoScenario.DemoContext;
 import tn.hydra.field.SiteEntryFiles;
 import tn.hydra.field.SiteEntryIntake;
 import tn.hydra.field.SiteEntryService.NewEntry;
+import tn.hydra.place.Grounds;
 import tn.hydra.place.LineWork;
 import tn.hydra.place.PieceModel;
 import tn.hydra.place.Pieces;
@@ -37,6 +38,9 @@ import static tn.hydra.config.demo.DemoActs.n;
 @Component
 @Profile("demo")
 class DemoPlaces {
+
+    /** Said with the trench, never typed: earth, except one passage in rock where sand was put (T369). */
+    private static final List<Grounds.Ground> GROUND = List.of(new Grounds.Ground("EARTH", n("0"), n("660")), new Grounds.Ground("ROCK", n("240"), n("300")), new Grounds.Ground("SAND", n("240"), n("300")));
 
     private static final String CHIEF = DemoTerrainScenario.CHIEF, BOSS = DemoScenarioRunner.GERANT_EMAIL;
     /** An invented alignment near no real work: a point every 60 m, going north-east. */
@@ -75,7 +79,7 @@ class DemoPlaces {
         });
         String[][] seen = {{"Tranchée", "2", "0", "540"}, {"Tranchée", "0", "540", "660"}, {"Pose", "1", "0", "420"}, {"Pose", "0", "420", "510"}, {"Essai", "1", "0", "240"}, {"Remblai", "1", "0", "180"}};
         for (String[] s : seen) {
-            as(ctx, CHIEF, a -> lines.seen(a, people.me(a), line, new LineWork.Seen(UUID.randomUUID(), s[0], n(s[2]), n(s[3]), ctx.today().minusDays(Long.parseLong(s[1])), null, null, null, null, true, null), photo(s[0])));
+            as(ctx, CHIEF, a -> lines.seen(a, people.me(a), line, new LineWork.Seen(UUID.randomUUID(), s[0], n(s[2]), n(s[3]), ctx.today().minusDays(Long.parseLong(s[1])), null, null, null, null, true, null, GROUND), photo(s[0])));
         }
         as(ctx, CHIEF, a -> lines.measure(a, people.me(a), line, new LineWork.Measure(UUID.randomUUID(), "Pose", n("0"), n("240"), article, n("238.5"), "Mesuré au ruban, avec le chef d'équipe")));
         for (int[] p : new int[][] {{2, 9}, {5, 4}, {8, 1}, {8, 0}}) taken(ctx, p[0], p[1]);

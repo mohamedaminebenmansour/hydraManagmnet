@@ -88,6 +88,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `let_letter` | V123 | letter | dossier, find, market |  |
 | `let_model` | V123 | letter | — |  |
 | `let_setting` | V123 | letter | — |  |
+| `lin_ground` | V219 | place | — |  |
 | `lin_line` | V191 | place | config, field, ticket |  |
 | `lin_measure` | V191 | field | place |  |
 | `lin_point` | V191 | place | field |  |

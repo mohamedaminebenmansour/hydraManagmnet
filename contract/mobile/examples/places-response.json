@@ -40,7 +40,8 @@
                   "to": 60
                 }
               ],
-              "holes": []
+              "holes": [],
+              "asksGround": true
             },
             {
               "label": "Pose",

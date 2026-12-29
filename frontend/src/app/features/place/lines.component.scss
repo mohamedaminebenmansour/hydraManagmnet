@@ -23,6 +23,7 @@ h2 small { display: block; }
 .special { border: solid var(--hy-ink); border-width: 0 2px; box-sizing: border-box; min-width: 5px; }
 .strip .special { z-index: 2; }
 .strip:focus-visible { outline: 3px solid var(--hy-focus); outline-offset: 1px; }
+.ground { display: block; color: var(--hy-ink); font-weight: 600; }
 .gap { display: block; color: var(--hy-wait); font-weight: 600; }
 .tip { margin: 0 0 var(--hy-3); color: var(--hy-ink-2); font-size: var(--hy-text-s); }
 .marks { position: relative; height: 18px; font-size: var(--hy-text-s); color: var(--hy-ink-2); }

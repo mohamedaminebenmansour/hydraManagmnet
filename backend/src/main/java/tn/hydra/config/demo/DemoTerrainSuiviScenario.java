@@ -56,7 +56,7 @@ public class DemoTerrainSuiviScenario implements DemoScenario {
         if (found.isEmpty()) return;
         UUID line = found.getFirst();
         Instant now = Instant.now();
-        as(ctx, CHIEF, a -> lines.seen(a, people.me(a), line, new LineWork.Seen(UUID.randomUUID(), "Tranchée", n(720), n(780), ctx.today(), null, null, null, null, true, "Traversée à préparer"), null));
+        as(ctx, CHIEF, a -> lines.seen(a, people.me(a), line, new LineWork.Seen(UUID.randomUUID(), "Tranchée", n(720), n(780), ctx.today(), null, null, null, null, true, "Traversée à préparer", null), null));
         for (Past p : PAST) {
             UUID id = UUID.randomUUID();
             Instant when = now.minus(Duration.ofDays(p.daysAgo()));

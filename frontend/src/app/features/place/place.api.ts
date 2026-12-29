@@ -2,6 +2,7 @@ import { OtherTeam } from '../field/crew/crew.api';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import type { Ground, GroundSaid } from './ground-words';
 
 /** « Ce soir » and « Avancement », /api/places (docs/modules/place/README.md). Metres, pieces and days; never an amount. */
 export interface Choice { id: string; name: string }
@@ -12,7 +13,7 @@ export interface Part { id: string; state: PartState; from: number; to: number; 
 /** A piece left behind, between two parts said. */
 export interface Hole { from: number; to: number; metres: number; since: string; why: string | null }
 export type StepNature = 'WORK' | 'PROOF' | 'COVER';
-export interface LineStep { label: string; nature?: StepNature; holes?: Hole[]; seen: number; today: number; pending: number; accepted: number; next: number; parts: Part[] }
+export interface LineStep { label: string; nature?: StepNature; holes?: Hole[]; seen: number; today: number; pending: number; accepted: number; next: number; parts: Part[]; asksGround?: boolean; ground?: GroundSaid }
 export interface WorkLine { id: string; name: string; from: number; to: number; points: LinePoint[]; steps: LineStep[]; started: boolean; version: number }
 
 /** What follows from « done from here to there », before « Enregistrer ». */
@@ -67,7 +68,7 @@ export interface PlacePage {
 }
 export interface PointsRead { points: LinePoint[]; problems: string[]; notes: string[]; calculated: boolean }
 export interface Near { entryId: string | null; at: string; photo: string | null; note: string | null; pk: number; away: number; accuracy: number | null; words: string }
-export interface Seen { id: string; step: string; fromPk: number | null; toPk: number; day?: string; entryId: string | null; lat: number | null; lng: number | null; accuracyM: number | null; withBefore?: boolean; why?: string | null }
+export interface Seen { id: string; step: string; fromPk: number | null; toPk: number; day?: string; entryId: string | null; lat: number | null; lng: number | null; accuracyM: number | null; withBefore?: boolean; why?: string | null; grounds?: Ground[] }
 export interface Measure { id: string; step: string; fromPk: number; toPk: number; articleId: string; quantity: number; note: string | null }
 export interface ModelAsk { shape: Shape; length: number | null; width: number | null; height: number | null; wall: number | null; slab: number | null; roof: number | null; walls: number | null; lifts: number | null; steel: number | null }
 

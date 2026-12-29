@@ -11,7 +11,8 @@ import { IconComponent } from '@app/shared/ui/icon.component';
 import { LineFormComponent } from './line-form.component';
 import { LineMeasureComponent } from './line-measure.component';
 import { LineSeenComponent } from './line-seen.component';
-import { Hole, Part, PlaceApi, PlacePage, Special, WorkLine } from './place.api';
+import { groundSay } from './ground-words';
+import { Hole, LineStep, Part, PlaceApi, PlacePage, Special, WorkLine } from './place.api';
 import { ProblemFormComponent } from './problem-form.component';
 import { holeSay } from './problem-words';
 import { SpecialFormComponent } from './special-form.component';
@@ -44,7 +45,7 @@ import { placeSay, span, stepSay, ticks } from './place-words';
               <button type="button" class="strip" [attr.aria-label]="s.label + ' : ' + say(s, l) + '. Voir l\\'histoire'" (click)="touch(l, $event)">@for (p of s.parts; track p.id) { <i [class]="p.state.toLowerCase()" [style.left.%]="at(l, p).left" [style.width.%]="at(l, p).width"></i> }
                 @for (h of s.holes; track h.from) { <i class="hole" [style.left.%]="at(l, h).left" [style.width.%]="at(l, h).width"></i> }
                 @for (d of specials(l); track d.id) { <i class="special" [style.left.%]="at(l, d).left" [style.width.%]="at(l, d).width"></i> }</button>
-              <small>{{ say(s, l) }}@for (h of s.holes; track h.from) { <b class="gap">{{ hole(l, h) }}</b> }</small></div>
+              <small>{{ say(s, l) }}@if (s.ground) { <span class="ground">{{ ground(s, l) }}</span> }@for (h of s.holes; track h.from) { <b class="gap">{{ hole(l, h) }}</b> }</small></div>
           }
           <div class="step ruler" aria-hidden="true"><b></b><div class="marks">@for (t of marks(l); track t.label) { <span [style.left.%]="t.left">{{ t.label }}</span> }</div></div>
         </div>
@@ -89,6 +90,7 @@ export class LinesComponent {
   protected readonly story = viewChild.required(StoryComponent);
   protected readonly busy = signal('');
   protected readonly say = stepSay;
+  protected readonly ground = (s: LineStep, l: WorkLine) => groundSay(s.ground, s.seen, l.points);
   protected readonly day = dateText;
   protected readonly at = (l: WorkLine, p: { from: number | null; to: number | null }) => span(l, p.from ?? l.from, p.to ?? l.to);
   protected readonly hole = (l: WorkLine, h: Hole) => `Trou : ${holeSay(l.points, h)}${h.why ? ` (${h.why})` : ''}`;

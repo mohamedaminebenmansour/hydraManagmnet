@@ -34,8 +34,9 @@ public class LineWork {
     /** id is made by the sender: sent twice = one line. version null = new. text: the points pasted; null = only the name changes. */
     public record Write(UUID id, UUID projectId, String name, String text, Integer version) {}
 
-    /** fromPk null: where this step stopped last time. entryId: the photo of an entry already sent. lat, lng: where the person stands. withBefore: write also the work that must have been done before (SQ3). why: of a jump, or of a cover without test (SQ5, SQ7). */
-    public record Seen(UUID id, String step, BigDecimal fromPk, BigDecimal toPk, LocalDate day, UUID entryId, BigDecimal lat, BigDecimal lng, BigDecimal accuracyM, Boolean withBefore, String why) {}
+    /** fromPk null: where this step stopped last time. entryId: the photo of an entry already sent. lat, lng: where the person stands. withBefore: write also the work that must have been done before (SQ3). why: of a jump, or of a cover without test (SQ5, SQ7). grounds: earth, rock and sand of this stretch, only where the ground is opened (T369). */
+    public record Seen(UUID id, String step, BigDecimal fromPk, BigDecimal toPk, LocalDate day, UUID entryId, BigDecimal lat, BigDecimal lng, BigDecimal accuracyM, Boolean withBefore, String why,
+                       List<Grounds.Ground> grounds) {}
 
     public record Measure(UUID id, String step, BigDecimal fromPk, BigDecimal toPk, UUID articleId, BigDecimal quantity, String note) {}
 
@@ -54,8 +55,10 @@ public class LineWork {
     private final SiteEntryIntake entries;
     private final WorkStretches stretches;
     private final EventLogService audit;
+    private final Grounds grounds;
 
-    public LineWork(JdbcTemplate jdbc, PlaceAccess access, Lines lines, PlacePhotos photos, SiteEntryIntake entries, WorkStretches stretches, EventLogService audit) {
+    public LineWork(JdbcTemplate jdbc, PlaceAccess access, Lines lines, PlacePhotos photos, SiteEntryIntake entries, WorkStretches stretches, EventLogService audit, Grounds grounds) {
+        this.grounds = grounds;
         this.stretches = stretches;
         this.jdbc = jdbc;
         this.access = access;
@@ -161,6 +164,7 @@ public class LineWork {
                 insert into lin_seen (id, org_id, project_id, line_id, step, from_pk, to_pk, seen_on, document_id, entry_id, lat, lng, accuracy_m, created_by, why) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, s.id(), me.getOrgId(), h.project(), line, step.label(), LineMath.round(span.from()), LineMath.round(span.to()), Date.valueOf(day), document, s.entryId(), placed ? s.lat() : null, placed ? s.lng() : null,
                 placed && s.accuracyM() != null && s.accuracyM().signum() >= 0 && s.accuracyM().doubleValue() < 1_000_000 ? s.accuracyM() : null, me.getId(), why);
+        if (step.asksGround()) grounds.keep(me.getOrgId(), s.id(), span, s.grounds());
         if (Boolean.TRUE.equals(s.withBefore())) deduce(me, h.project(), whole, step, span, s.id(), day);
         audit.log("LINE_SEEN", "lin_seen", s.id(), "{}");
         return LineMath.round(LineMath.added(step.parts().stream().filter(p -> p.state().equals("SEEN")).map(p -> new Span(p.from().doubleValue(), p.to().doubleValue())).toList(), List.of(span)));

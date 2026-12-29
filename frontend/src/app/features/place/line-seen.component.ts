@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, catchError, debounceTime, of, switchMap } from 'rxjs';
@@ -10,6 +10,7 @@ import { ArabicComponent } from '@app/shared/ui/arabic.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
+import { GroundChoiceComponent } from './ground-choice.component';
 import { Near, Look, PlaceApi, WorkLine } from './place.api';
 import { beforeSay, coverSay, holeSay } from './problem-words';
 import { nothingNew, num, placeSay, qty } from './place-words';
@@ -17,7 +18,7 @@ import { nothingNew, num, placeSay, qty } from './place-words';
 /** T253 « Jusqu'où ? »: the step, the place, done. The photo of the day or the phone proposes the place; the person says yes. It starts where this step stopped last time. */
 @Component({
   selector: 'app-line-seen',
-  imports: [ArabicComponent, ButtonComponent, DatePipe, FieldComponent, IconComponent, PanelComponent, PhotosComponent],
+  imports: [ArabicComponent, ButtonComponent, DatePipe, FieldComponent, GroundChoiceComponent, IconComponent, PanelComponent, PhotosComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-panel title="Jusqu'où ?" [(open)]="open" [dirty]="to() !== null">
@@ -35,6 +36,7 @@ import { nothingNew, num, placeSay, qty } from './place-words';
           }
           <hydra-button icon="here" label="Où je suis" [busy]="looking()" (press)="here()" />
           @if (length() !== null) { <p class="say" [class.bad]="length()! <= 0" role="status">{{ length()! > 0 ? 'Environ ' + metres(length()!) + ' m de ' + step().toLowerCase() + ', de ' + place(start()) + ' à ' + place(to()!) : nothingNew(from() !== null) }}</p> }
+          @if (asksGround() && length()! > 0) { <app-ground-choice [from]="start()" [to]="to()!" [points]="l.points" /> }
           @if (look(); as k) {
             @if (k.before.length) { <label class="told"><input #b type="checkbox" [checked]="withBefore()" (change)="withBefore.set(b.checked)" /><span><b>Dire fait aussi ce qui vient avant</b><small>{{ before(k) }}</small></span></label> }
             @if (k.hole; as h) {
@@ -91,6 +93,9 @@ export class LineSeenComponent {
   /** Why a piece is left behind: the list of the company. */
   readonly jumps = input<string[]>([]);
   readonly saved = output<void>();
+  /** T369: earth, rock and sand, where the ground is opened. */
+  protected readonly ground = viewChild(GroundChoiceComponent);
+  protected readonly asksGround = computed(() => !!this.line()?.steps.find(s => s.label === this.step())?.asksGround);
   protected readonly open = signal(false);
   protected readonly line = signal<WorkLine | null>(null);
   protected readonly step = signal('');
@@ -176,7 +181,7 @@ export class LineSeenComponent {
     if (this.busy()) return;
     const p = this.picked(), me = p && !p.entryId ? this.stands : null;
     this.busy.set(true);
-    this.api.seen(this.line()!.id, { id: this.id, step: this.step(), fromPk: this.from(), toPk: this.to()!, entryId: p?.entryId ?? null, lat: me ? round(me.latitude) : null, lng: me ? round(me.longitude) : null, accuracyM: me ? Math.round(me.accuracy) : null, withBefore: this.withBefore(), why: this.why().trim() || null },
+    this.api.seen(this.line()!.id, { id: this.id, step: this.step(), fromPk: this.from(), toPk: this.to()!, entryId: p?.entryId ?? null, lat: me ? round(me.latitude) : null, lng: me ? round(me.longitude) : null, accuracyM: me ? Math.round(me.accuracy) : null, withBefore: this.withBefore(), why: this.why().trim() || null, ...(this.ground() ? { grounds: this.ground()!.said() } : {}) },
       p?.entryId ? null : this.files()[0] ?? null).pipe(takeUntilDestroyed(this.gone)).subscribe({
       next: r => { this.busy.set(false); this.open.set(false); this.msgs.add({ severity: 'success', summary: r.added >= 1 ? `C'est noté : environ ${this.metres(r.added)} m de plus` : 'C\'est noté. Ces mètres étaient déjà dits.' }); this.saved.emit(); },
       error: err => { this.busy.set(false); this.msgs.add({ severity: 'error', summary: serverMessage(err, 'Rien n\'est enregistré. Réessayez.') }); },

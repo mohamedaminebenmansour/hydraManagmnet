@@ -1,0 +1,47 @@
+{
+  "sentAt": "2026-12-27T16:30:00Z",
+  "entries": [
+    {
+      "id": "00000000-0000-4000-8000-000000000035",
+      "projectId": "00000000-0000-4000-8000-0000000000a1",
+      "kind": "WORK",
+      "capturedAt": "2026-12-27T15:50:00Z",
+      "files": 0,
+      "position": {
+        "lat": 36.801,
+        "lng": 10.18,
+        "accuracyM": 8,
+        "at": "2026-12-27T15:09:50Z",
+        "mocked": false
+      },
+      "place": {
+        "lineId": "00000000-0000-4000-8000-0000000000d1",
+        "step": "Tranchée",
+        "fromPk": 0,
+        "toPk": 100,
+        "grounds": [
+          {
+            "kind": "EARTH",
+            "from": 0,
+            "to": 40
+          },
+          {
+            "kind": "ROCK",
+            "from": 40,
+            "to": 60
+          },
+          {
+            "kind": "EARTH",
+            "from": 60,
+            "to": 100
+          },
+          {
+            "kind": "SAND",
+            "from": 40,
+            "to": 60
+          }
+        ]
+      }
+    }
+  ]
+}

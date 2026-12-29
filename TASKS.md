@@ -7,7 +7,7 @@ Update this file **in the same branch** as the work. Newest handoff note first.
 **Current phase (29/12/2026): the chain from the photo to the money, then the site mode, then three people.**
 **The order of work is `docs/product/ROAD-12.md`** (owner, 29/12/2026): thirty steps, a stop after step 8 and the test by three people after step 16. ROAD-9 to ROAD-11 keep the detail of their tasks, no longer their order; ROAD.md to ROAD-7.md are history.
 **Next**: the first `todo` of ROAD-12, part A, without waiting. Then the site mode (part B), the test (T231), the real data protected (O6, O9 to O12) and one real month beside the Excel (T12, T232). No new module.
-Next free on 29/12/2026: task **T390**, decision **D364**, migration **V219** (V216, V217 and V218 are on branch `fix/site-and-subcontractor`).
+Next free on 29/12/2026: task **T390**, decision **D364**, migration **V220** (V219 is on branch `feature/site-mode`).
 
 ## Road (what we build, and when; the detail is in each task)
 
@@ -309,14 +309,14 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T365 | A correction keeps its article and « Fait par » (`docs/product/ROAD-12.md`, step 6) | claude | done | `fix/site-and-subcontractor` | — |
 | T366 | The attachement in « Mes actions », printed with its metres, seen by who approves the payment (`docs/product/ROAD-12.md`, step 7) | claude | done | `fix/site-and-subcontractor` | — |
 | T367 | The chain played by a robot (`docs/product/ROAD-12.md`, step 8) | claude | done | `fix/site-and-subcontractor` | — |
-| T368 | A test version on a real phone (`docs/product/ROAD-12.md`, step 9) | — | todo | — | T367 |
-| T369 | Earth, rock and sand said by stretch, in metres (`docs/modules/line/metre-tranchee.md` step 3) (`docs/product/ROAD-12.md`, step 10) | — | todo | — | — |
-| T370 | « Travail » on one page (`docs/product/ROAD-12.md`, step 11) | — | todo | — | — |
-| T371 | « Matériel », one button with three pictures (`docs/product/ROAD-12.md`, step 12) | — | todo | — | — |
-| T372 | « C'est arrivé » (`docs/product/ROAD-12.md`, step 13) | — | todo | — | — |
-| T373 | Several photos in a row, then the voice (`docs/product/ROAD-12.md`, step 14) | — | todo | — | — |
-| T374 | « Fin de journée » (`docs/product/ROAD-12.md`, step 15) | — | todo | — | — |
-| T375 | The first minute of each role (`docs/product/ROAD-12.md`, step 16) | — | todo | — | — |
+| T368 | A test version on a real phone (`docs/product/ROAD-12.md`, step 9) | claude | review | hydra_v0 `feature/test-version` | T367 |
+| T369 | Earth, rock and sand said by stretch, in metres (`docs/modules/line/metre-tranchee.md` step 3) (`docs/product/ROAD-12.md`, step 10) | claude | doing | `feature/site-mode` | — |
+| T370 | « Travail » on one page (`docs/product/ROAD-12.md`, step 11) | claude | doing | `feature/site-mode` | — |
+| T371 | « Matériel », one button with three pictures (`docs/product/ROAD-12.md`, step 12) | claude | doing | `feature/site-mode` | — |
+| T372 | « C'est arrivé » (`docs/product/ROAD-12.md`, step 13) | claude | doing | `feature/site-mode` | — |
+| T373 | Several photos in a row, then the voice (`docs/product/ROAD-12.md`, step 14) | claude | doing | `feature/site-mode` | — |
+| T374 | « Fin de journée » (`docs/product/ROAD-12.md`, step 15) | claude | doing | `feature/site-mode` | — |
+| T375 | The first minute of each role (`docs/product/ROAD-12.md`, step 16) | claude | doing | `feature/site-mode` | — |
 | T376 | Report of the day (`docs/product/ROAD-12.md`, step 17) | — | todo | — | T375 |
 | T377 | The report of the week and of the month (`rapport-du-mois.md`) in the order of columns of the company (`docs/product/ROAD-12.md`, step 18) | — | todo | — | — |
 | T378 | Trench quantities (`docs/product/ROAD-12.md`, step 19) | — | todo | — | — |
