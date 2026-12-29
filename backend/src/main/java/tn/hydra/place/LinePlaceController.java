@@ -1,17 +1,22 @@
 package tn.hydra.place;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+
+import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
 import java.util.UUID;
@@ -28,8 +33,10 @@ public class LinePlaceController {
     private final SpecialPlaces specials;
     private final FreeWorks free;
     private final Rocks rocks;
+    private final RockPieces rockPieces;
 
-    public LinePlaceController(PlaceAccess access, LineWork work, PlaceStory story, SpecialPlaces specials, FreeWorks free, Rocks rocks) {
+    public LinePlaceController(PlaceAccess access, LineWork work, PlaceStory story, SpecialPlaces specials, FreeWorks free, Rocks rocks, RockPieces rockPieces) {
+        this.rockPieces = rockPieces;
         this.free = free;
         this.rocks = rocks;
         this.access = access;
@@ -75,6 +82,18 @@ public class LinePlaceController {
     @PreAuthorize("hasAnyAuthority('PERM_FIELD_CREATE', 'PERM_FIELD_CHECK')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void removeRock(@PathVariable UUID id, Authentication auth) { rocks.cancel(access.me(auth), id); }
+
+    /** T399: the office measured the rock, between two places of the plan. */
+    @PostMapping("/rocks/measures")
+    @PreAuthorize("hasAuthority('PERM_FIELD_CHECK')")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void measureRock(@RequestBody RockPieces.Measure body, Authentication auth) { rockPieces.measure(access.me(auth), body); }
+
+    /** T399: what the agent of the client answered; paper: the photo of the page that he signed. */
+    @PostMapping(value = "/rocks/answers", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAuthority('PERM_FIELD_CHECK')")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void answerRock(@RequestPart("answer") RockPieces.Answer body, @RequestPart(value = "paper", required = false) MultipartFile paper, Authentication auth) { rockPieces.answer(auth, access.me(auth), body, paper); }
 
     public record Ready(boolean ready) {}
 

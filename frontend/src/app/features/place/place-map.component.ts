@@ -11,13 +11,14 @@ import { EmptyComponent } from '@app/shared/ui/empty.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
 import { StatusComponent } from '@app/shared/ui/status.component';
 import { VoiceRecorderComponent } from '@app/shared/voice-recorder.component';
-import { LAYERS, Layer, counts, firstLayers, furthest, keepLayers, markersOf, tracksOf } from './map-layers';
+import { LAYERS, Layer, counts, firstLayers, furthest, keepLayers, markersOf, rockTracks, tracksOf } from './map-layers';
 import { Place, alongLine } from './mercator';
 import { SiteMapComponent } from './site-map.component';
-import { PlaceApi, PlacePage, Special, Spot } from './place.api';
+import { PlaceApi, PlacePage, RockPiece, Special, Spot } from './place.api';
 import { count, readSpot, ticketTone } from './place-words';
 import { heardSay } from './problem-words';
 import { ProblemFormComponent } from './problem-form.component';
+import { ROCK, rockStory, rockTotals } from './rock-words';
 import { SpecialFormComponent } from './special-form.component';
 import { StoryComponent } from './story.component';
 
@@ -39,12 +40,15 @@ import { StoryComponent } from './story.component';
       }
       <app-site-map [markers]="markers()" [tracks]="tracks()" [start]="start()" [background]="page().setting.background" [chosen]="chosen()" [aiming]="aiming()" [aimed]="spot()" (pick)="pick($event)" (touched)="aim($event)" (several)="together.set($event)" (ground)="touch($event)" />
       @if (list().length) { <section class="card" aria-label="Au même endroit"><h2>Au même endroit</h2><ul>@for (m of list(); track m.id) { <li><button type="button" (click)="together.set([]); pick(m.id)">{{ m.say }}</button></li> }</ul></section> }
-      <p class="key"><span><i class="new"></i> photo récente (2 jours)</span><span><i class="week"></i> de la semaine</span><span><i class="old"></i> plus ancienne</span><span><i class="bad"></i> problème</span><span><i class="info"></i> message</span><span><i class="wait"></i> à préparer</span>@if (drawn()) { <span><i class="hole"></i> trou laissé</span><span>Touchez la ligne : son histoire s'ouvre.</span> }</p>
+      <p class="key"><span><i class="new"></i> photo récente (2 jours)</span><span><i class="week"></i> de la semaine</span><span><i class="old"></i> plus ancienne</span><span><i class="bad"></i> problème</span><span><i class="info"></i> message</span><span><i class="wait"></i> à préparer</span>@if (drawn()) { <span><i class="hole"></i> trou laissé</span><span>Touchez la ligne : son histoire s'ouvre.</span> }
+        @if (open().includes('rock')) { @for (t of rockKey(); track t.state) { <span><i [class]="t.look"></i> rocher {{ t.label.toLowerCase() }} {{ t.metres }} m</span> } }</p>
       @if (photo(); as p) { <section class="card shown" aria-label="Photo choisie"><a [href]="p.url" target="_blank" rel="noopener"><img [src]="p.url" [alt]="p.title || 'Photo du chantier'" /></a>
         <div><b>{{ p.title || 'Photo du chantier' }}</b><small>{{ p.who }}</small><small>{{ p.proof }}</small><hydra-button icon="document" label="Ouvrir la saisie" [link]="'/terrain/' + p.entryId" /></div></section> }
       @if (message(); as m) { <section class="card shown" aria-label="Message choisi">@if (m.photo; as url) { <a [href]="url" target="_blank" rel="noopener"><img [src]="url" [alt]="'Photo : ' + m.title" /></a> }<div class="said"><b><bdi>{{ m.title }}</bdi></b><small>{{ m.at | date: 'dd/MM/yyyy, HH:mm' }}{{ m.forWhom ? ', pour ' + m.forWhom : '' }}</small>
         @if (m.voice; as v) { <app-ticket-voice [ticketId]="m.ticketId" [erased]="v.erased" /><small>{{ heardBy(v) }}</small> }
         <hydra-button icon="open" label="Ouvrir" [link]="'/tickets/' + m.ticketId" /></div></section> }
+      @if (rock(); as r) { <section class="card shown" aria-label="Rocher choisi">@if (r.photos[0]; as x) { <a [href]="x.url" target="_blank" rel="noopener"><img [src]="x.url" alt="Photo du rocher" /></a> }<div><b>Rocher, {{ r.metres }} m</b><hydra-status [tone]="state(r).tone" [label]="state(r).label" /><small><bdi>{{ r.line }}</bdi>, {{ r.where }}</small>@for (s of rockTold(r); track s) { <small>{{ s }}</small> }
+        <hydra-button icon="open" label="Tout le rocher" link="/avancement" [params]="{ chantier: page().projectId!, vue: 'rocher' }" /></div></section> }
       @if (special(); as s) { <section class="card shown" aria-label="Endroit choisi"><div><b>{{ s.kind }}</b><small>{{ s.where }} · {{ s.ready }} sur {{ s.needs.length }} prêt</small><hydra-button icon="history" label="Son histoire" (press)="history(s)" /></div></section> }
     } @else { <hydra-empty icon="map" [text]="page().mayPlan ? 'Dites où est le chantier : la carte s\\'ouvre au bon endroit.' : 'Pas encore de position. Les photos prises avec l\\'application du téléphone apparaissent ici.'" /> }
     @if (!page().position && page().proposed && page().mayPlan) { <p class="tip">La carte s'ouvre sur la dernière photo. <hydra-button icon="ok" label="C'est bien le chantier" [busy]="busy()" (press)="place(page().proposed!)" /></p> }
@@ -75,6 +79,7 @@ import { StoryComponent } from './story.component';
       <hydra-button foot kind="main" icon="send" label="Envoyer" [busy]="busy()" [disabled]="speaking() || (voice() ? !!words().trim() && words().trim().length < 3 : words().trim().length < 3)" [why]="speaking() ? 'Arrêtez le micro pour envoyer.' : 'Dites ou écrivez votre message.'" (press)="send()" />
     </hydra-panel>
   `,
+  styleUrls: ['./rock.scss'],
   styles: `
     :host { display: grid; gap: var(--hy-3); grid-template-columns: minmax(0, 1fr); }
     .bar, .key, .tip { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hy-2) var(--hy-3); }
@@ -135,14 +140,22 @@ export class PlaceMapComponent {
   protected readonly form = viewChild.required(ProblemFormComponent);
   protected readonly plan = viewChild.required(SpecialFormComponent);
   protected readonly story = viewChild.required(StoryComponent);
-  protected readonly layers = computed(() => { const n = counts(this.page()); return LAYERS.map(l => ({ ...l, n: n[l.key] })).filter(l => l.n); });
+  protected readonly layers = computed(() => { const n = counts(this.page()); return LAYERS.map(l => ({ ...l, n: n[l.key] ?? 0 })).filter(l => l.n); });
   protected readonly steps = computed(() => [...new Set(this.page().lines.flatMap(l => l.steps.map(s => s.label)))]);
   protected readonly drawn = computed(() => this.page().lines.some(l => tracksOf(l, '').length));
+  protected readonly rock = computed(() => (this.page().rockPieces ?? []).find(r => r.id === this.chosen()));
+  protected readonly rockKey = computed(() => rockTotals(this.page()));
+  protected readonly rockTold = rockStory;
+  protected readonly state = (r: RockPiece) => ROCK[r.state];
   protected readonly special = computed(() => this.page().specials.find(s => s.id === this.chosen()));
   /** What is solved is in « Problèmes »: under the map, only what still waits. */
   protected readonly spots = computed(() => (this.page().spots ?? []).filter(m => m.open || m.ticketId === this.chosen()));
   protected readonly list = computed(() => this.markers().filter(m => this.together().includes(m.id)));
-  protected readonly tracks = computed(() => this.open().includes('work') ? this.page().lines.flatMap(l => tracksOf(l, this.step())) : []);
+  /** The line stays drawn under the rock, even when the progress is closed. */
+  protected readonly tracks = computed(() => {
+    const work = this.open().includes('work'), rock = this.open().includes('rock') ? rockTracks(this.page()) : [];
+    return [...(work ? this.page().lines.flatMap(l => tracksOf(l, this.step())) : rock.length ? this.page().lines.flatMap(l => tracksOf(l, '').slice(0, 1)) : []), ...rock];
+  });
   protected readonly markers = computed(() => markersOf(this.page(), this.open(), this.days()));
 
   protected flip(l: Layer): void { this.open.update(o => o.includes(l) ? o.filter(x => x !== l) : [...o, l]); keepLayers(this.open()); }

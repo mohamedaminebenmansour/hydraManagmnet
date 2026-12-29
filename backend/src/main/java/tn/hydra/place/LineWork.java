@@ -202,6 +202,7 @@ public class LineWork {
         Mine m = jdbc.query("select project_id, created_by = ? from lin_seen where id = ? and org_id = ? and cancelled_at is null and hydra_sees_project(project_id, ?, 'SITE_DAY_READ')",
                 (rs, i) -> new Mine(rs.getObject(1, UUID.class), rs.getBoolean(2)), me.getId(), id, me.getOrgId(), me.getId()).stream().findFirst().orElseThrow(LineWork::gone);
         if (!m.mine() && !access.may(me, m.project(), PlaceAccess.PLAN)) throw new AccessDeniedException("Taken back by who said it, or by who checks the chantier");
+        if (!jdbc.queryForList("select 1 from lin_ground where seen_id = ? and org_id = ? and accepted", id, me.getOrgId()).isEmpty()) throw RockPieces.signed();
         takeBack(me, id);
     }
 

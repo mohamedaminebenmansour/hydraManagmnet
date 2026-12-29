@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, inject, input, output, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { serverMessage } from '@app/core/services/bank.service';
 import { dateText } from '@app/shared/forms/date-text';
@@ -12,9 +13,10 @@ import { LineFormComponent } from './line-form.component';
 import { LineMeasureComponent } from './line-measure.component';
 import { LineSeenComponent } from './line-seen.component';
 import { groundSay } from './ground-words';
-import { Hole, LineStep, Part, PlaceApi, PlacePage, Special, WorkLine } from './place.api';
+import { Hole, LineStep, Part, PlaceApi, PlacePage, RockPiece, Special, WorkLine } from './place.api';
 import { ProblemFormComponent } from './problem-form.component';
 import { holeSay } from './problem-words';
+import { ROCK, rockTotals } from './rock-words';
 import { SpecialFormComponent } from './special-form.component';
 import { SpecialsComponent } from './specials.component';
 import { StoryComponent } from './story.component';
@@ -24,7 +26,7 @@ import { placeSay, span, stepSay, ticks } from './place-words';
 /** T252, T253, T254 (docs/modules/place/lignes.md): each line drawn straight, one strip for each step. Light = seen, « environ »; full = measured. */
 @Component({
   selector: 'app-lines',
-  imports: [ArabicComponent, ButtonComponent, EmptyComponent, IconComponent, LineFormComponent, LineMeasureComponent, LineSeenComponent, ProblemFormComponent, SpecialFormComponent, SpecialsComponent, StoryComponent],
+  imports: [ArabicComponent, ButtonComponent, EmptyComponent, IconComponent, LineFormComponent, LineMeasureComponent, LineSeenComponent, ProblemFormComponent, RouterLink, SpecialFormComponent, SpecialsComponent, StoryComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (page().lines.length) {
@@ -46,6 +48,9 @@ import { placeSay, span, stepSay, ticks } from './place-words';
                 @for (h of s.holes; track h.from) { <i class="hole" [style.left.%]="at(l, h).left" [style.width.%]="at(l, h).width"></i> }
                 @for (d of specials(l); track d.id) { <i class="special" [style.left.%]="at(l, d).left" [style.width.%]="at(l, d).width"></i> }</button>
               <small>{{ say(s, l) }}@if (s.ground) { <span class="ground">{{ ground(s, l) }}</span> }@for (h of s.holes; track h.from) { <b class="gap">{{ hole(l, h) }}</b> }</small></div>
+          }
+          @if (rocks(l).length) {
+            <div class="step"><b>Rocher<hydra-ar of="Rocher" /></b><a class="strip" routerLink="/avancement" [queryParams]="{ vue: 'rocher' }" queryParamsHandling="merge" [attr.aria-label]="'Rocher : ' + rockSay(l) + '. Voir la liste'">@for (r of rocks(l); track r.id) { <i [class]="look(r)" [style.left.%]="at(l, r).left" [style.width.%]="at(l, r).width" [title]="r.where"></i> }</a><small class="key">@for (t of rockKey(l); track t.state) { <span><i [class]="t.look"></i> {{ t.label }} {{ t.metres }} m</span> }</small></div>
           }
           <div class="step ruler" aria-hidden="true"><b></b><div class="marks">@for (t of marks(l); track t.label) { <span [style.left.%]="t.left">{{ t.label }}</span> }</div></div>
         </div>
@@ -71,7 +76,7 @@ import { placeSay, span, stepSay, ticks } from './place-words';
     <app-special-form [page]="page()" (saved)="changed.emit()" />
     <app-place-story (problem)="problem().show($event)" (special)="special().show($event)" />
   `,
-  styleUrl: './lines.component.scss',
+  styleUrls: ['./lines.component.scss', './rock.scss'],
 })
 export class LinesComponent {
   private readonly api = inject(PlaceApi);
@@ -95,6 +100,11 @@ export class LinesComponent {
   protected readonly at = (l: WorkLine, p: { from: number | null; to: number | null }) => span(l, p.from ?? l.from, p.to ?? l.to);
   protected readonly hole = (l: WorkLine, h: Hole) => `Trou : ${holeSay(l.points, h)}${h.why ? ` (${h.why})` : ''}`;
   protected readonly specials = (l: WorkLine): Special[] => this.page().specials.filter(s => s.lineId === l.id);
+  /** T399: where the rock is, along the line; the same pieces as the list and the map. */
+  protected readonly rocks = (l: WorkLine): RockPiece[] => (this.page().rockPieces ?? []).filter(r => r.lineId === l.id);
+  protected readonly rockKey = (l: WorkLine) => rockTotals({ rockPieces: this.rocks(l) });
+  protected readonly rockSay = (l: WorkLine) => this.rockKey(l).map(t => `${t.label.toLowerCase()} ${t.metres} m`).join(', ');
+  protected readonly look = (r: RockPiece) => ROCK[r.state].look;
   protected readonly marks = (l: WorkLine) => ticks(l, 9);
   protected readonly place = (l: WorkLine, pk: number) => placeSay(l.points, pk);
   protected readonly said = (l: WorkLine) => l.steps.flatMap(s => s.parts.map(part => ({ step: s.label, part }))).sort((a, b) => b.part.day.localeCompare(a.part.day));

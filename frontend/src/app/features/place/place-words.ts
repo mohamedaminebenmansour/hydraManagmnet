@@ -42,6 +42,7 @@ const ALERTS: Record<AlertKind, { icon: IconName; link: string; say: (a: Evening
   DELIVERY: { icon: 'delivery', link: '/stock/commandes', say: a => a.days ? `livraison en retard de ${days(a.days)}` : 'livraison attendue' },
   HOLE: { icon: 'line', link: '/avancement', say: a => a.days ? `depuis ${days(a.days)}` : 'depuis aujourd\'hui' },
   SPECIAL: { icon: 'start', link: '/avancement', say: a => a.late ? 'le travail y est' : a.days == null ? 'le travail approche' : a.days ? `le travail arrive dans environ ${days(a.days)}` : 'le travail arrive aujourd\'hui' },
+  ROCK: { icon: 'line', link: '/avancement', say: a => a.days ? `depuis ${days(a.days)}` : 'depuis aujourd\'hui' },
   REQUEST: { icon: 'todo', link: '/besoins', say: a => a.days ? `attend depuis ${days(a.days)}` : 'attend' },
 };
 export interface AlertLine { icon: IconName; title: string; say: string; link: string; bad: boolean }

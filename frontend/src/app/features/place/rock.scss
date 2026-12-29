@@ -1,0 +1,7 @@
+/* T399: the state of a rock, by a colour and by a pattern: dots, dashes, dash and dot, full. The same as on the map (site-map.component.ts). The black edge says « rock ». */
+.rock-said, .rock-measured, .rock-refused, .rock-accepted { box-sizing: border-box; border: solid var(--hy-ink); border-width: 2px 0; background-color: var(--hy-surface); }
+.rock-said { background-image: repeating-linear-gradient(90deg, var(--hy-ink-2) 0 4px, transparent 4px 10px); }
+.rock-measured { background-image: repeating-linear-gradient(90deg, var(--hy-wait) 0 16px, transparent 16px 22px); }
+.rock-refused { background-image: repeating-linear-gradient(90deg, var(--hy-bad) 0 12px, transparent 12px 16px, var(--hy-bad) 16px 19px, transparent 19px 23px); }
+.rock-accepted { background-color: var(--hy-ok); }
+.key .rock-said, .key .rock-measured, .key .rock-refused, .key .rock-accepted { display: inline-block; flex: none; width: 34px; height: 14px; border-radius: 0; }

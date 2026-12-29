@@ -43,7 +43,7 @@ Same words as ROAD-12: **O** office (`hydraManagmnet`), **P** phone (`hydra_v0`)
 | Step | Task | Place, size | What | Finished when | Status |
 |---|---|---|---|---|---|
 | 9 | T398 | O+P, M | **« Le rocher commence ici » · « Le rocher finit ici »**: one touch and one photo each, at two moments. It may finish another day. The place is the mark of the line; the person can say « entre P4 et P5, à 12 m » | Two touches and two photos; a rock left open is shown the next morning; nothing is assumed between | review |
-| 10 | T399 | O, M | **Rock on the map and on the profile**: colour **and** pattern, beginning, end, metres, photos, who said it. Four states: dit, mesuré, accepté, refusé | The metres of the map equal those of the list | doing |
+| 10 | T399 | O, M | **Rock on the map and on the profile**: colour **and** pattern, beginning, end, metres, photos, who said it. Four states: dit, mesuré, accepté, refusé | The metres of the map equal those of the list | review |
 | 11 | T400 | O, M | **The proof before the pipe hides it**: the list of the rock of the week, printed, signed by the client's agent. « Pose » or « Remblai » over a rock not measured asks a reason | The office sees what is not signed before it is covered; the site is never stopped | doing |
 
 ### Part 3 — the papers prepare themselves (`feature/papers-by-themselves`), from ROAD-12

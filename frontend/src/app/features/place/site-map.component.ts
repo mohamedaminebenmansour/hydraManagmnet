@@ -5,7 +5,9 @@ import { IconName } from '@app/shared/ui/icons';
 import { CLOSEST, FARTHEST, Place, fit, group, metresOf, project, scale, scaleSay, tilesFor, unproject } from './mercator';
 
 export interface Marker extends Place { id: string; icon: IconName; say: string; look: 'new' | 'week' | 'old' | 'bad' | 'info' | 'ok' | 'wait' | 'site' }
-export interface Track { id: string; points: Place[]; look: 'plan' | 'seen' | 'done' | 'hole' }
+/** T399: the rock is told by its black edge; its state by a colour and by a pattern: dots, dashes, dash and dot, full. */
+export type RockLook = 'rock' | 'rock-under' | 'rock-said' | 'rock-measured' | 'rock-refused' | 'rock-accepted';
+export interface Track { id: string; points: Place[]; look: 'plan' | 'seen' | 'done' | 'hole' | RockLook }
 
 /** A group has the colour of what must be seen first. */
 const WORST: Marker['look'][] = ['bad', 'wait', 'info', 'new', 'week', 'old', 'ok', 'site'];
@@ -48,6 +50,9 @@ const WORST: Marker['look'][] = ['bad', 'wait', 'info', 'new', 'week', 'old', 'o
     .seen { stroke: var(--hy-brand); stroke-width: 7; }
     .done { stroke: var(--hy-ok); stroke-width: 7; }
     .hole { stroke: var(--hy-wait); stroke-width: 7; stroke-dasharray: 1 11; }
+    .rock { stroke: var(--hy-ink); stroke-width: 15; stroke-linecap: butt; } .rock-under { stroke: var(--hy-surface); stroke-width: 10; stroke-linecap: butt; }
+    .rock-said, .rock-measured, .rock-refused, .rock-accepted { stroke-width: 10; stroke-linecap: butt; }
+    .rock-said { stroke: var(--hy-ink-2); stroke-dasharray: 4 6; } .rock-measured { stroke: var(--hy-wait); stroke-dasharray: 16 6; } .rock-refused { stroke: var(--hy-bad); stroke-dasharray: 12 4 3 4; } .rock-accepted { stroke: var(--hy-ok); }
     .pin { position: absolute; display: grid; place-items: center; width: 34px; height: 34px; margin: -17px 0 0 -17px; padding: 0; border: 2px solid var(--hy-surface); border-radius: 50%; background: var(--hy-brand); color: var(--hy-on-brand);
       box-shadow: var(--hy-shadow); cursor: pointer; font-size: var(--hy-text); }
     .aim .pin { pointer-events: none; }
