@@ -9,6 +9,7 @@ import tn.hydra.audit.EventLogService;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.need.SiteRequestAsk;
+import tn.hydra.ticket.ProblemKinds;
 import tn.hydra.ticket.TicketService;
 import tn.hydra.ticket.TicketType;
 import tn.hydra.user.AppUser;
@@ -49,8 +50,10 @@ public class VoiceDesk {
     private final SiteRequestAsk needs;
     private final TicketService tickets;
     private final EventLogService audit;
+    private final ProblemKinds kinds;
 
-    public VoiceDesk(JdbcTemplate jdbc, VoiceAccess access, VoiceParts parts, VoiceIntake intake, SiteRequestAsk needs, TicketService tickets, EventLogService audit) {
+    public VoiceDesk(JdbcTemplate jdbc, VoiceAccess access, VoiceParts parts, VoiceIntake intake, SiteRequestAsk needs, TicketService tickets, EventLogService audit, ProblemKinds kinds) {
+        this.kinds = kinds;
         this.jdbc = jdbc;
         this.access = access;
         this.parts = parts;
@@ -110,8 +113,9 @@ public class VoiceDesk {
         if (p == null || p.id() == null) throw new BadRequestException("ENTRY_ID_REQUIRED", "Le problème n'a pas d'identifiant.");
         if (linked(id, p.id())) return;
         work(me, m);
-        String kind = p.category() == null ? null : TicketType.PROBLEME.categoryLabel(p.category());
-        if (kind == null) throw new BadRequestException("PROBLEM_KIND", "Choisissez le type de problème.");
+        ProblemKinds.Kind known = kinds.of(me.getOrgId(), p.category());
+        if (known == null) throw new BadRequestException("PROBLEM_KIND", "Choisissez le type de problème.");
+        String kind = known.label();
         String said = VoiceParts.words(p.title(), 200);
         tickets.create(auth, p.id(), said == null ? kind : kind + " : " + said, null, m.projectId(), null, Boolean.TRUE.equals(p.blocking()) || "DANGER".equals(m.kind()) ? "HIGH" : "MEDIUM",
                 null, null, null, TicketType.PROBLEME.name(), p.category(), null, null, null, null, false);

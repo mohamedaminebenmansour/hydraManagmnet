@@ -12,6 +12,7 @@ import tn.hydra.field.SiteEntryFiles;
 import tn.hydra.field.SiteEntryIntake.FromPhone;
 import tn.hydra.mobile.MobileEntry.Entry;
 import tn.hydra.place.PhoneWork;
+import tn.hydra.ticket.ProblemKinds;
 import tn.hydra.ticket.TicketProblems;
 import tn.hydra.ticket.TicketService;
 import tn.hydra.ticket.TicketType;
@@ -36,8 +37,10 @@ public class MobileProblems {
     private final TicketService tickets;
     private final SiteEntryFiles store;
     private final PhoneWork places;
+    private final ProblemKinds kinds;
 
-    public MobileProblems(JdbcTemplate jdbc, AppUserRepository users, TicketService tickets, SiteEntryFiles store, PhoneWork places) {
+    public MobileProblems(JdbcTemplate jdbc, AppUserRepository users, TicketService tickets, SiteEntryFiles store, PhoneWork places, ProblemKinds kinds) {
+        this.kinds = kinds;
         this.places = places;
         this.jdbc = jdbc;
         this.users = users;
@@ -56,8 +59,9 @@ public class MobileProblems {
             return false;
         }
         if (e.projectId() == null) throw new BadRequestException("PROJECT_REQUIRED", "Choisissez un chantier.");
-        String kind = TicketType.PROBLEME.categoryLabel(e.category());
-        if (kind == null) throw new BadRequestException("PROBLEM_KIND", "Choisissez le type de problème.");
+        ProblemKinds.Kind known = kinds.of(me.getOrgId(), e.category());
+        if (known == null) throw new BadRequestException("PROBLEM_KIND", "Choisissez le type de problème.");
+        String kind = known.label();
         String note = e.note() == null || e.note().isBlank() ? null : e.note().trim();
         TicketProblems.At at = e.place() == null ? null : places.where(me, e.projectId(), e.place());
         String title = note == null ? kind : kind + " : " + note.lines().findFirst().orElse("");

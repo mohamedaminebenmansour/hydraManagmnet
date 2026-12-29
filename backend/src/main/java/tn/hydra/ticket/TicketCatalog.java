@@ -18,10 +18,10 @@ final class TicketCatalog {
 
     private TicketCatalog() {}
 
-    static List<TicketService.CatalogType> all() {
+    static List<TicketService.CatalogType> all(Map<String, String> problems) {
         return Arrays.stream(TicketType.values()).map(t -> {
             List<Map<String, String>> categories = new ArrayList<>();
-            t.categories().forEach((code, label) -> categories.add(entry(code, label)));
+            (t == TicketType.PROBLEME ? problems : t.categories()).forEach((code, label) -> categories.add(entry(code, label)));
             return new TicketService.CatalogType(t.name(), t.label(), t.icon(), t.colour(), t.defaultDays(), t.requiresAfterPhoto(),
                     categories, statusesFor(t), !NO_LONGER_OFFERED.contains(t));
         }).toList();

@@ -20,7 +20,7 @@ const LISTS: { key: ListKind; label: string; help: string; add: string }[] = [
   { key: 'WEEK_CAUSE', label: 'Causes d\'un travail pas fait', help: 'Demandées dans « La semaine » quand un travail promis n\'est pas fait, ou en partie.', add: 'Ajouter une cause' },
   { key: 'LINE_STEP', label: 'Étapes d\'une ligne', help: 'Dans l\'ordre du travail. Dire une étape faite dit aussi les travaux d\'avant, jamais les essais. Une étape arrêtée garde ce qui est déjà noté.', add: 'Ajouter une étape' },
   { key: 'JUMP_REASON', label: 'Raisons de sauter un morceau', help: 'Proposées quand le chantier laisse un trou dans une ligne et continue plus loin.', add: 'Ajouter une raison' },
-  { key: 'PROBLEM_KIND', label: 'Sortes de problème', help: 'Choisies quand le chantier signale un problème. Elles servent à compter ce qui revient.', add: 'Ajouter une sorte' },
+  { key: 'PROBLEM_KIND', label: 'Sortes de problème', help: 'La même liste partout : signalements, carte, messages vocaux et téléphone. Un ancien signalement garde son mot. Elles servent à compter ce qui revient.', add: 'Ajouter une sorte' },
   { key: 'SPECIAL_KIND', label: 'Endroits difficiles d\'une ligne', help: 'À droite, ce qu\'il faut préparer avant d\'y arriver, séparé par des virgules. HYDRA le propose, vous corrigez sur chaque ligne.', add: 'Ajouter un endroit' },
   { key: 'BRAND_REASON', label: 'Raisons d\'une marque imposée', help: 'Demandées quand la marque fait partie d\'un article : un autre fournisseur ne peut pas la remplacer.', add: 'Ajouter une raison' },
 ];
