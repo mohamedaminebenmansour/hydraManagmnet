@@ -45,8 +45,10 @@ const SIZE = 10;
                 <span class="what"><strong>{{ c.label }}</strong><small>{{ c.help }}</small></span>
                 <label>Que fait HYDRA
                   <select #m class="hy-input" (change)="save(c, { mode: $any(m.value) })">@for (o of choices(c); track o.value) { <option [value]="o.value" [selected]="o.value === c.mode">{{ o.label }}</option> }</select></label>
-                <label>À partir de (TND)
-                  <input #f class="hy-input num" inputmode="decimal" [value]="text(c.fromAmount)" [disabled]="c.mode === 'OFF'" (change)="save(c, { fromAmount: number(f.value) })" /></label>
+                @if (c.hasAmount !== false) {
+                  <label>À partir de (TND)
+                    <input #f class="hy-input num" inputmode="decimal" [value]="text(c.fromAmount)" [disabled]="c.mode === 'OFF'" (change)="save(c, { fromAmount: number(f.value) })" /></label>
+                }
                 @if (c.limitLabel) {
                   <label>{{ c.limitLabel }} ({{ c.limitUnit }})
                     <input #l class="hy-input num" inputmode="decimal" [value]="text(c.limit ?? 0)" [disabled]="c.mode === 'OFF'" (change)="save(c, { limit: number(l.value) })" /></label>

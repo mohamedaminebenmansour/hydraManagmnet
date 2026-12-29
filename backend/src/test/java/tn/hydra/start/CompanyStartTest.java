@@ -69,6 +69,19 @@ class CompanyStartTest extends WebCompany {
         assertThat(JsonPath.<Boolean>read(ok(get(finance, "/api/auth/me")), "$.simpleMenu")).isTrue();
     }
 
+    /** ME-10 (T346): the morning e-mail is asked once, and « Oui » really turns it on. */
+    @Test
+    void theMorningEmail_isProposed_andAnsweredOnce() {
+        assertThat(JsonPath.<String>read(read(), "$.morning")).isEqualTo("ASK");
+        assertThat(JsonPath.<String>read(ok(mark("MORNING", "Pas maintenant")), "$.morning")).isEqualTo("OFF");
+        assertThat(JsonPath.<Boolean>read(ok(get(gerant, "/api/notices/settings")), "$.dailyOn")).isFalse();
+        assertThat(JsonPath.<String>read(ok(put(gerant, PATH + "/morning", "{}")), "$.morning")).isEqualTo("ON");
+        String settings = ok(get(gerant, "/api/notices/settings"));
+        assertThat(JsonPath.<Boolean>read(settings, "$.dailyOn")).isTrue();
+        assertThat(JsonPath.<String>read(settings, "$.dailyAt")).startsWith("07:00");
+        assertThat(put(signIn(user("FINANCE", false)), PATH + "/morning", "{}").statusCode()).isEqualTo(403);
+    }
+
     /** ME-4: exact to the millime, once, also when two people press, and it can be taken back. */
     @Test
     void theBalanceBeforeTheFirstStatement_entersOnce_andIsNoIncome() {

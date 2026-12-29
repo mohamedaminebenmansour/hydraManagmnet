@@ -7,7 +7,7 @@ Update this file **in the same branch** as the work. Newest handoff note first.
 **Current phase (27/12/2026): repair, then one real month.** Five reviews on one day say the same: stop adding.
 **The order of work is `docs/product/ROAD-11.md`** (owner, 28/12/2026): thirty steps in order, the test by three people after step 22. ROAD-9 and ROAD-10 keep the detail of their tasks, no longer their order; ROAD.md to ROAD-7.md are history.
 **Next**: the first `todo` of ROAD-11, part C2 (ten repairs, 29/12/2026), without waiting; parts A, B, C are done. Then the test, the real data protected (O6, O9 to O12) and one real month beside the Excel (T12, T232). No new module before.
-Next free on 29/12/2026: task **T360**, decision **D362**, migration **V212**.
+Next free on 29/12/2026: task **T360**, decision **D362**, migration **V213**.
 
 ## Road (what we build, and when; the detail is in each task)
 
@@ -287,7 +287,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T343 | « Voir » opens the order (`docs/product/ROAD-10.md`, step 15) | claude account2 | done | `feature/road-11-c` |  |
 | T344 | One list of problem kinds, with « Fuite » (`docs/product/ROAD-10.md`, step 16) | claude account2 | todo | `feature/road-11-f` |  |
 | T345 | The journal shows before and after (`docs/product/ROAD-10.md`, step 17) | claude account2 | todo | `feature/road-11-f` |  |
-| T346 | Settings tell the truth; morning e-mail proposed in « Mise en route » (`docs/product/ROAD-10.md`, step 20) | claude account2 | todo | `fix/road-11-e` |  |
+| T346 | Settings tell the truth; morning e-mail proposed in « Mise en route » (`docs/product/ROAD-10.md`, step 20) | claude account2 | done | `fix/road-11-e` |  |
 | T347 | **Who names the approver, one circuit per payment, one approval per payment** (D351, V196, `docs/modules/process/README.md` §3) | claude account2 | done (PR #331) | `fix/approval-rules-one-place` |  |
 | T348 | **A payment and an order follow their real amount, chantier and box** (D354, V200, `docs/modules/purchase/README.md` §3, `docs/modules/tresorerie.md`, `docs/modules/cash/compte-courant.md` CC7) | claude account2 | done (PR #334) | `fix/payment-order-approval-rules` | T347 |
 | T349 | **One date of acceptance, works billed after it, reserves asked in time, age of a sample** (D355, V202, `docs/modules/market/fin-de-chantier.md` FC8, `delai-et-arrets.md` RO1, `essais-chantier.md` EC9) | claude account2 | done (PR #335) | `fix/market-dates-and-proofs` | T348 |  |

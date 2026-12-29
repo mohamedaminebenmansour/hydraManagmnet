@@ -46,7 +46,8 @@ public class LetterPdf {
     private static final Words FR = new Words("le ", "À l'attention de", "PROJET, sans numéro : à ne pas envoyer", "N° ", "Votre référence : ", "Projet : ", "Objet : ", "Cadre réservé au destinataire\nCachet, signature et date de réception :");
     private static final Words AR = new Words("في ", "إلى عناية", "مشروع رسالة بدون عدد: لا ترسل", "عدد ", "مرجعكم: ", "المشروع: ", "الموضوع: ", "خاص بالمرسل إليه\nالختم والإمضاء وتاريخ الوصول:");
 
-    record Company(String name, String taxId, String address, String city, byte[] logo) {}
+    /** legal: what « Entreprise » promises on the papers beside the name: form and capital, RNE, telephone, e-mail, web site (T346). */
+    record Company(String name, String taxId, String address, String city, byte[] logo, String legal) {}
 
     private static final Color GREY = new Color(0x64, 0x74, 0x8B);
     private static final Color LINE = new Color(0xCB, 0xD5, 0xE1);
@@ -73,9 +74,11 @@ public class LetterPdf {
 
     private Company company(UUID org) {
         return jdbc.query("""
-                select coalesce(c.raison_sociale, o.name), c.matricule_fiscal, nullif(concat_ws(', ', c.adresse, c.ville), ''), c.ville, c.logo_key
+                select coalesce(c.raison_sociale, o.name), c.matricule_fiscal, nullif(concat_ws(', ', c.adresse, c.ville), ''), c.ville, c.logo_key,
+                       nullif(concat_ws(' · ', nullif(concat_ws(' ', c.forme_juridique, 'au capital de ' || replace(trim(to_char(c.capital, '999G999G999G999')), ',', ' ') || ' TND'), ''),
+                                        'RNE ' || nullif(trim(c.rne), ''), 'Tél. ' || nullif(trim(c.telephone), ''), nullif(trim(c.email), ''), nullif(trim(c.site_web), '')), '')
                   from organization o left join company_profile c on c.org_id = o.id where o.id = ?
-                """, (rs, n) -> new Company(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4), logo(rs.getString(5))), org).getFirst();
+                """, (rs, n) -> new Company(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4), logo(rs.getString(5)), rs.getString(6)), org).getFirst();
     }
 
     private byte[] logo(String key) {
@@ -107,6 +110,7 @@ public class LetterPdf {
         who.addCell(cell(ar, c.name(), bold(12), Element.ALIGN_LEFT));
         if (c.address() != null) who.addCell(cell(ar, c.address(), small(), Element.ALIGN_LEFT));
         if (c.taxId() != null) who.addCell(cell(ar, (ar ? "المعرف الجبائي: " : "MF : ") + c.taxId(), small(), Element.ALIGN_LEFT));
+        if (c.legal() != null) who.addCell(cell(ar, c.legal(), small(), Element.ALIGN_LEFT));
         left.addElement(who);
         head.addCell(left);
         head.addCell(cell(ar, (c.city() == null ? w.dated().substring(0, 1).toUpperCase(java.util.Locale.ROOT) + w.dated().substring(1) : c.city() + (ar ? "، " : ", ") + w.dated()) + LetterWords.day(l.datedOn()), regular(10), Element.ALIGN_RIGHT));

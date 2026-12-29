@@ -25,7 +25,7 @@ public class ControlRules {
 
     /** One line of the settings screen. */
     public record Setting(Control code, Control.Group group, String label, String help, Control.Mode mode, BigDecimal fromAmount, String limitLabel, String limitUnit,
-                          BigDecimal limit, boolean changed, boolean warnOnly) {}
+                          BigDecimal limit, boolean changed, boolean warnOnly, boolean hasAmount) {}
 
     /** CT4: somebody went on although a check had something to say. */
     public record Pass(UUID id, Control code, String label, String message, String reason, String by, OffsetDateTime at, String project) {}
@@ -72,7 +72,7 @@ public class ControlRules {
         return Arrays.stream(Control.values()).map(c -> {
             Rule r = rules.get(c);
             boolean changed = r.mode() != c.mode || r.fromAmount().compareTo(c.fromAmount) != 0 || (c.limit != null && r.limit().compareTo(c.limit) != 0);
-            return new Setting(c, c.group, c.label, c.help, r.mode(), r.fromAmount(), c.limitLabel, c.limitUnit, r.limit(), changed, c.warnOnly());
+            return new Setting(c, c.group, c.label, c.help, r.mode(), r.fromAmount(), c.limitLabel, c.limitUnit, r.limit(), changed, c.warnOnly(), !Control.WITHOUT_AMOUNT.contains(c));
         }).toList();
     }
 

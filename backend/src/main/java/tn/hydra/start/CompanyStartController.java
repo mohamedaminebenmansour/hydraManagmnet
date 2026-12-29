@@ -39,6 +39,10 @@ public class CompanyStartController {
     @PreAuthorize("hasAuthority('PERM_ORG_SETTINGS') and hasAuthority('PERM_PROCESS_ADMIN')")
     public CompanyStartService.Page size(@RequestBody SizeRequest body, Authentication auth) { return service.choose(auth, body.size()); }
 
+    /** T346: the morning e-mail, on for the company. */
+    @PutMapping("/morning")
+    public CompanyStartService.Page morning(Authentication auth) { return service.morning(auth); }
+
     @PutMapping("/marks/{item}")
     public CompanyStartService.Page mark(@PathVariable String item, @RequestBody MarkRequest body, Authentication auth) { return service.mark(auth, item, body.reason()); }
 

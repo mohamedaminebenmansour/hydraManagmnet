@@ -8,7 +8,7 @@
 A person who does not open HYDRA in the morning does not know that a payment waits. One e-mail says it: what waits for this person, how many, how many late. Nobody types anything more.
 
 ## 2. Rules
-- **MM1 — Off until the gérant turns it on**, in « Entreprise », « E-mails et notifications ». Without an e-mail service on the server (`HYDRA_MAIL_HOST`, `HYDRA_MAIL_FROM`), nothing leaves, and the page says so.
+- **MM1 — Off until the gérant turns it on**, proposed in « Mise en route » (T346, ME-10), and in « Entreprise », « E-mails et notifications ». Without an e-mail service on the server (`HYDRA_MAIL_HOST`, `HYDRA_MAIL_FROM`), nothing leaves, and the page says so.
 - **MM2 — Never twice.** One line per person and day in `notice_sent`, written **before** the e-mail leaves. Two servers, a restart or a crash cannot send a second one.
 - **MM3 — Nothing waits, no e-mail.** Read once, at the hour: what arrives later waits for the next morning.
 - **MM4 — The same lines and numbers as « À faire »**, read by `HomeQuery` with the rights of this person. The words are those of the home page (`NoticeWordsTest` compares the two files).

@@ -14,6 +14,7 @@
 | ME-7 | The home page shows « Mise en route : n sur 6 » to who may change the settings, until the six lines are answered or the person puts it away | `HomeQuery`, mark `PAGE` |
 | ME-9 | The menu starts simple (T207, D312): in a place with more than five pages, the pages of the first weeks are the tabs and the others wait under « Plus ». No page, address or right changes, « Ctrl K » finds all. « Montrer toutes les pages », at the end of this page, opens the whole menu for the company, and it goes back | `core/modules/simple-menu.ts`, mark `MENU_ALL`, `simpleMenu` of `/api/auth/me` |
 | ME-8 | The page reads and links. Each act stays in the page and the rules of its module | `start-words.ts` |
+| ME-10 | The e-mail of the morning is proposed once (T346): « Oui, chaque matin » turns it on for the company at 07:00, « Pas maintenant » is kept too. Afterwards one line says « envoyé » or « pas envoyé » with the link to the settings. It is not a seventh line: « n sur 6 » does not wait for it | `notice/MorningOffer`, mark `MORNING` (V212) |
 
 | | Petite | Moyenne | Structurée |
 |---|---|---|---|

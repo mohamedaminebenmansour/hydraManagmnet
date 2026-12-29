@@ -20,6 +20,8 @@ class LetterTest extends ServerTest {
 
     private final LocalDate today = LetterWords.today();
     private final int year = today.getYear();
+    @org.springframework.beans.factory.annotation.Autowired private LetterPdf pdf;
+    @org.springframework.beans.factory.annotation.Autowired private tn.hydra.user.AppUserRepository users;
     private UUID site;
     private String owner, market;
 
@@ -33,6 +35,19 @@ class LetterTest extends ServerTest {
         owner = signIn(gerant);
         market = "/api/markets/" + at(post(owner, "/api/markets", "{\"projectId\":\"" + site + "\",\"partyId\":\"" + client + "\",\"reference\":\"M-1\",\"vatRate\":19,\"retentionRate\":10,"
                 + "\"retentionBase\":\"TTC\",\"rsRate\":1.5,\"vatWithholdingRate\":25,\"advanceAmount\":0,\"advanceRecoveryRate\":10}"), "$.id");
+    }
+
+    /** T346: « Entreprise » promises these mentions on the papers: they are on the letter. */
+    @Test
+    void theHeadOfTheLetter_carriesTheIdentityOfTheCompany() throws Exception {
+        jdbc.update("update company_profile set forme_juridique = 'SARL', capital = 100000, rne = 'RNE-1', telephone = '00000000', email = 'bureau@soc-a.test' where org_id = ?", org);
+        if (jdbc.queryForObject("select count(*) from company_profile where org_id = ?", Integer.class, org) == 0)
+            jdbc.update("insert into company_profile (org_id, raison_sociale, forme_juridique, capital, rne, telephone, email) values (?, 'SOC-A', 'SARL', 100000, 'RNE-1', '00000000', 'bureau@soc-a.test')", org);
+        String id = UUID.randomUUID().toString();
+        ok(create(owner, id, "OUT", today, null, "Texte", null, null, null));
+        tn.hydra.user.AppUser me = users.findById(jdbc.queryForObject("select created_by from let_letter where id = ?::uuid", UUID.class, id)).orElseThrow();
+        String text = new org.openpdf.text.pdf.parser.PdfTextExtractor(new org.openpdf.text.pdf.PdfReader(pdf.of(me, UUID.fromString(id)))).getTextFromPage(1).replaceAll("\\s+", " ");
+        assertThat(text).contains("SARL au capital de 100 000 TND", "RNE RNE-1", "Tél. 00000000", "bureau@soc-a.test");
     }
 
     /** Written, numbered, stamped, answered; the stop it asks for follows by itself. */

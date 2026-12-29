@@ -12,7 +12,7 @@ export const SETTINGS: SettingsGroup[] = [
   { label: 'Mon entreprise', icon: 'site', items: [
     { key: 'identite', label: 'Identité', says: 'Nom, matricule fiscal, RNE, capital' },
     { key: 'adresse', label: 'Adresse et contact', says: 'Adresse, téléphone, e-mail' },
-    { key: 'banque', label: 'Banque', says: 'Le RIB imprimé sur vos factures' },
+    { key: 'banque', label: 'Banque', says: 'Votre RIB, demandé avant de facturer un client' },
     { key: 'logo', label: 'Logo', says: 'L\'image de vos papiers' },
     { key: 'groupements', label: 'Groupements', says: 'Les marchés faits avec d\'autres entreprises' }] },
   { label: 'Argent et validations', icon: 'money', items: [

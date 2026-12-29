@@ -45,6 +45,16 @@ describe('« Mise en route » (T157)', () => {
     expect(text()).toContain('Ajouter le compte bancaire');
   });
 
+  it('the e-mail of the morning is proposed, and one press turns it on (T346)', () => {
+    open({ ...PAGE, morning: 'ASK' });
+    expect(text()).toContain("Envoyer l'e-mail du matin ?");
+    press('Oui, chaque matin');
+    http.expectOne(r => r.method === 'PUT' && r.url === '/api/company-start/morning').flush({ ...PAGE, morning: 'ON' });
+    f.detectChanges();
+    expect(text()).not.toContain("Envoyer l'e-mail du matin ?");
+    expect(text()).toContain('E-mail du matin : envoyé.');
+  });
+
   it('one size: what it writes is read before the press', () => {
     open();
     (f.nativeElement.querySelectorAll('input[type=radio]')[1] as HTMLElement).click(); f.detectChanges();

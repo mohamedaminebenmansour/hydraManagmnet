@@ -1,6 +1,6 @@
 import { Component, input } from '@angular/core';
 import { moneyCell } from '@app/shared/list/grid.component';
-import { formatMf, formatRib, normalizeMf, normalizeRib, validateMf } from '@app/shared/tunisian-ids';
+import { formatMf, normalizeMf, validateMf } from '@app/shared/tunisian-ids';
 
 /** « Entreprise »: what the papers will show, while the person types. It reads the form, not what is saved, so it is checked again at each letter. */
 @Component({
@@ -50,14 +50,7 @@ import { formatMf, formatRib, normalizeMf, normalizeRib, validateMf } from '@app
           {{ edit().telephone || '—' }}
         </div>
         @if (edit().email) { <div class="preview-email">{{ edit().email }}</div> }
-      </div>
-      <div class="preview-rib" [class.missing]="!edit().rib"
-           [attr.title]="!edit().rib ? 'Champ obligatoire sur les documents' : null">
-        @if (rib()) {
-          RIB : {{ rib() }} @if (edit().banque) { — {{ edit().banque }} }
-        } @else {
-          RIB : {{ edit().rib || '—' }}
-        }
+        @if (edit().siteWeb) { <div>{{ edit().siteWeb }}</div> }
       </div>
     </div>
   `,
@@ -72,12 +65,11 @@ import { formatMf, formatRib, normalizeMf, normalizeRib, validateMf } from '@app
     .preview-forme .capital-line { font-style: normal; }
     .preview-adresse, .preview-ville { font-size: var(--hy-text-s); color: var(--hy-ink-2); }
     .preview-right { text-align: right; font-size: var(--hy-text-s); color: var(--hy-ink-2); display: flex; flex-direction: column; gap: 2px; }
-    .preview-rib { grid-column: 1 / -1; font-size: var(--hy-text-s); color: var(--hy-ink-2); border-top: 1px solid var(--hy-line); padding-top: 8px; }
     .missing { color: var(--hy-wait); }
     @media (max-width: 640px) {
       .preview-card { grid-template-columns: minmax(0, 1fr); }
       .preview-right { text-align: left; }
-      .preview-right, .preview-rib { overflow-wrap: anywhere; }
+      .preview-right { overflow-wrap: anywhere; }
     }
   `,
 })
@@ -89,11 +81,6 @@ export class CompanyPreviewComponent {
   protected mf(): string | null {
     const e = this.edit();
     return !e.matriculeFiscal || e.pays !== 'TN' || validateMf(e.matriculeFiscal) ? null : formatMf(normalizeMf(e.matriculeFiscal));
-  }
-
-  protected rib(): string | null {
-    const v = normalizeRib(this.edit().rib ?? '');
-    return v.length === 20 ? formatRib(v) : null;
   }
 
   protected formatCapital(capital: string): string {

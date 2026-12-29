@@ -868,6 +868,7 @@ PUT /api/claims/settings = OWNER
 PUT /api/claims/{id} = CHEF_PROJET CONDUCTEUR FINANCE METREUR OWNER
 PUT /api/company = OWNER
 PUT /api/company-start/marks/{item} = OWNER
+PUT /api/company-start/morning = OWNER
 PUT /api/company-start/size = OWNER
 PUT /api/company/groupements/{id} = OWNER
 PUT /api/contract-models/settings = CHEF_PROJET OWNER

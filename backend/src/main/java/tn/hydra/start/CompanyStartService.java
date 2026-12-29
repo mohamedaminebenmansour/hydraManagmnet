@@ -13,6 +13,7 @@ import tn.hydra.guard.Control;
 import tn.hydra.guard.ControlRules;
 import tn.hydra.process.chain.CompanySize;
 import tn.hydra.process.chain.SizeCircuits;
+import tn.hydra.notice.MorningOffer;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 
@@ -41,12 +42,15 @@ public class CompanyStartService {
                        List<PayCircuits.Row> pay, List<String> reasons) {}
 
     /** chosen: the size in place. kept: controls set by hand, that a press does not change. replaced: what a press writes again although somebody changed it. */
-    public record Page(List<Line> lines, int done, String chosen, List<Size> sizes, List<String> kept, List<String> replaced, Mark rates, boolean onHome, boolean simpleMenu) {}
+    public record Page(List<Line> lines, int done, String chosen, List<Size> sizes, List<String> kept, List<String> replaced, Mark rates, boolean onHome, boolean simpleMenu, Morning morning) {}
+
+    /** T346 (ME-10): the morning e-mail. ASK: nobody answered yet. */
+    public enum Morning { ASK, ON, OFF }
 
     /** For the home page. */
     public record Progress(int done, int total) {}
 
-    private static final Set<String> SAID = Set.of("RATES", "PAGE", "MENU_ALL");
+    private static final Set<String> SAID = Set.of("RATES", "PAGE", "MENU_ALL", "MORNING");
 
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
@@ -55,8 +59,10 @@ public class CompanyStartService {
     private final PayCircuits payments;
     private final ControlRules controls;
     private final EventLogService audit;
+    private final MorningOffer mornings;
 
-    public CompanyStartService(JdbcTemplate jdbc, AppUserRepository users, CompanyStartQuery query, SizeCircuits orders, PayCircuits payments, ControlRules controls, EventLogService audit) {
+    public CompanyStartService(JdbcTemplate jdbc, AppUserRepository users, CompanyStartQuery query, SizeCircuits orders, PayCircuits payments, ControlRules controls, EventLogService audit, MorningOffer mornings) {
+        this.mornings = mornings;
         this.jdbc = jdbc;
         this.users = users;
         this.query = query;
@@ -76,7 +82,19 @@ public class CompanyStartService {
         List<Size> sizes = Arrays.stream(SizePlan.values()).map(p -> new Size(p.size.name(), p.size.label, p.size.help, query.holders(org, p), p.size.levels, p.size.requests,
                 rows(p), p.reasons.stream().map(c -> label(me, c)).toList())).toList();
         return new Page(lines, done(lines), now == null ? null : now.size.name(), sizes, byHand(me, now).stream().map(ControlRules.Setting::label).toList(), replaced(auth, now), marks.get("RATES"),
-                !marks.containsKey("PAGE"), !marks.containsKey("MENU_ALL"));
+                !marks.containsKey("PAGE"), !marks.containsKey("MENU_ALL"), morning(org, marks));
+    }
+
+    private Morning morning(UUID org, Map<String, Mark> marks) {
+        Boolean on = mornings.on(org);
+        return Boolean.TRUE.equals(on) ? Morning.ON : on != null || marks.containsKey("MORNING") ? Morning.OFF : Morning.ASK;
+    }
+
+    /** One press turns the morning e-mail on for the company; « Pas maintenant » is the mark MORNING. */
+    @Transactional
+    public Page morning(Authentication auth) {
+        mornings.turnOn(me(auth));
+        return page(auth);
     }
 
     /** null: finished, or put away by a person. */
@@ -107,7 +125,7 @@ public class CompanyStartService {
         return page(auth);
     }
 
-    /** RATES: read again with the accountant, and how. PAGE: no longer on the home page. MENU_ALL: every page is a tab (D312). A line: why there is nothing to do. */
+    /** MORNING: not now, asked once. RATES: read again with the accountant, and how. PAGE: no longer on the home page. MENU_ALL: every page is a tab (D312). A line: why there is nothing to do. */
     @Transactional
     public Page mark(Authentication auth, String item, String reason) {
         AppUser me = me(auth);

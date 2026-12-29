@@ -11,7 +11,7 @@ export interface StartNeed { code: NeedCode; names: string[]; target: string | n
 export interface StartMark { reason: string; by: string; on: string }
 export interface CompanyStartLine { code: StartLineCode; state: 'TODO' | 'DONE' | 'SKIPPED'; needs: StartNeed[]; ready: number; maySkip: boolean; mark: StartMark | null }
 export interface StartSize { code: SizeCode; label: string; help: string; roles: { code: string; label: string; people: string[] }[]; orders: Level[]; requests: Level[]; pay: CircuitRow[]; reasons: string[] }
-export interface StartPage { lines: CompanyStartLine[]; done: number; chosen: SizeCode | null; sizes: StartSize[]; kept: string[]; replaced: string[]; rates: StartMark | null; onHome: boolean; simpleMenu: boolean }
+export interface StartPage { lines: CompanyStartLine[]; done: number; chosen: SizeCode | null; sizes: StartSize[]; kept: string[]; replaced: string[]; rates: StartMark | null; onHome: boolean; simpleMenu: boolean; morning?: 'ASK' | 'ON' | 'OFF' }
 
 /** T157: the server reads the state of each line from the records; the screen has the words and the links. */
 @Injectable({ providedIn: 'root' })
@@ -22,6 +22,8 @@ export class StartApi {
   page(): Observable<StartPage> { return this.http.get<StartPage>(this.url); }
   size(size: SizeCode): Observable<StartPage> { return this.http.put<StartPage>(`${this.url}/size`, { size }); }
   mark(item: string, reason: string): Observable<StartPage> { return this.http.put<StartPage>(`${this.url}/marks/${item}`, { reason }); }
+  /** T346: the morning e-mail on, for the company. */
+  morning(): Observable<StartPage> { return this.http.put<StartPage>(`${this.url}/morning`, {}); }
   /** The balance before the first statement of this account enters HYDRA, once. */
   opening(potId: string): Observable<unknown> { return this.http.post(`/api/bank/accounts/${potId}/opening`, {}); }
   unmark(item: string): Observable<StartPage> { return this.http.delete<StartPage>(`${this.url}/marks/${item}`); }
