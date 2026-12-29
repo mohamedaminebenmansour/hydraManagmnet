@@ -250,7 +250,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T306 | **Delete an empty chantier, really close a finished one** (`docs/modules/project/REVUE-2026-12-27.md` §3.7) | claude account2 | done | `fix/road-11-e` |  |
 | T307 | **Adding a document in one step.** File first, title and type filled, French messages, the file is never lost (`docs/modules/project/REVUE-2026-12-27.md` §3.8) | claude account2 | done | `feature/road-11-f` |  |
 | T308 | **A person who left can be removed; phone and « Fonction » are kept** (`docs/modules/project/REVUE-2026-12-27.md` §3.9) | claude account2 | done | `fix/road-11-e` |  |
-| T309 | **A document can be renamed, approved and found** (Ctrl K, link to the register, delete that says what it does) (`docs/modules/project/REVUE-2026-12-27.md` §3.10) | claude account2 | todo | `feature/road-11-f` | T302 |
+| T309 | **A document can be renamed, approved and found** (Ctrl K, link to the register, delete that says what it does) (`docs/modules/project/REVUE-2026-12-27.md` §3.10) | claude account2 | done | `feature/road-11-f` | T302 |
 | T310 | **The company manages its folders.** Add, rename, hide; no codes on screen. After three people tried it (`docs/modules/project/REVUE-2026-12-27.md` §4) | — | todo | — | T231 |
 | T311 | **Remove the services nobody uses.** Check the phone app first (`docs/modules/project/REVUE-2026-12-27.md` §5) | — | todo | — |  |
 | T312 | **One decimal box for every quantity** (`docs/product/ROAD-9.md`) | claude (session « Screens ») | done | `fix/screens-quantities-words` |  |
@@ -273,7 +273,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T329 | Invoice shared by two sites or issued for another company (`docs/product/ROAD-9.md`) | — | todo | — | accountant |
 | T330 | **A document follows its chantier** (`docs/product/ROAD-9.md`) | claude account2 | done | `fix/documents-of-the-chantier` |  |
 | T331 | Small gaps of the real workflow (`docs/product/ROAD-9.md`) | — | todo | — | T12 |
-| T332 | Approving a document waits for a file being uploaded on it: `DocumentService.update` takes `DocumentRepository.lock` (`docs/product/ROAD-9.md`) | claude account2 | todo | `feature/road-11-f` | T302 |
+| T332 | Approving a document waits for a file being uploaded on it: `DocumentService.update` takes `DocumentRepository.lock` (`docs/product/ROAD-9.md`) | claude account2 | done | `feature/road-11-f` | T302 |
 | T333 | **A number typed with a comma is never ten times too big**: value of the contract, sizes of an ouvrage, pieces of a cash count, days between two counts | claude account2 | done | `fix/contract-amount` |  |
 | T334 | **Nobody who left.** A new step never goes to a closed account; a person who is there comes first (`docs/product/ROAD-10.md`, step 1) | claude | done | `fix/road-10-a` |  |
 | T335 | **True words on a site request**: « Commande à valider », « Commandé », « Livré »; « Terminée » only when it is (`docs/product/ROAD-10.md`, step 2) | claude | done | `fix/road-10-a` |  |

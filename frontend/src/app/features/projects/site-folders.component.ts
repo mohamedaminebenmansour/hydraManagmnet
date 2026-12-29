@@ -22,6 +22,7 @@ import { LoadingComponent } from '@app/shared/ui/loading.component';
   template: `
     @if (failed()) { <hydra-error text="Impossible de lire les dossiers du chantier." (retry)="load()" /> }
     @else if (folders(); as all) {
+      <p class="all"><hydra-button label="Tous les documents" icon="document" kind="quiet" [link]="'/projects/' + siteId() + '/register'" /></p>
       <div class="card">
         @for (f of main(); track f.id) {
           <div class="line">
@@ -36,6 +37,7 @@ import { LoadingComponent } from '@app/shared/ui/loading.component';
     }
   `,
   styles: `
+    .all { display: flex; justify-content: flex-end; margin: 0 0 var(--hy-2); }
     .card { border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); background: var(--hy-surface); overflow: hidden; }
     .line { display: flex; flex-wrap: wrap; align-items: center; border-bottom: 1px solid var(--hy-line); }
     .line:last-child { border-bottom: 0; }

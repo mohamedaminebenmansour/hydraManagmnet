@@ -4,9 +4,9 @@ Who gains: the office and finance. « Which payment is cheque 7788? » took the 
 
 | Rule | |
 |---|---|
-| **CP1** | Two letters at least. Found: payments, invoices, orders, deliveries, letters, contracts, client markets, suppliers and other parties, articles of the catalogue; and the pages and chantiers as before |
+| **CP1** | Two letters at least. Found: payments, invoices, orders, deliveries, letters, contracts, client markets, suppliers and other parties, articles of the catalogue, documents (title or reference, T309); and the pages and chantiers as before |
 | **CP2** | By number, number of cheque or voucher, reference, name (without accents for a party), or **the exact amount**: « 1 234,500 » finds the payment and the invoice |
-| **CP3** | **Each kind asks the right and the chantiers of its own list.** What a page refuses is never named here, not even « one result hidden » |
+| **CP3** | **Each kind asks the right and the chantiers of its own list.** What a page refuses is never named here, not even « one result hidden ». A document asks the rights of its folder |
 | **CP4** | Four of each kind, the newest first. More letters are quicker than a long list |
 | **CP5** | No amount in the result: a phone is read over a shoulder |
 | **CP6** | When the server does not answer, the pages are still found and the box says it |

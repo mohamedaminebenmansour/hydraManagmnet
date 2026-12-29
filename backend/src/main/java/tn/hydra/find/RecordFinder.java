@@ -4,12 +4,15 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tn.hydra.security.FolderAccessService;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -72,7 +75,10 @@ public class RecordFinder {
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
 
-    public RecordFinder(JdbcTemplate jdbc, AppUserRepository users) {
+    private final FolderAccessService folders;
+
+    public RecordFinder(JdbcTemplate jdbc, AppUserRepository users, FolderAccessService folders) {
+        this.folders = folders;
         this.jdbc = jdbc;
         this.users = users;
     }
@@ -88,7 +94,22 @@ public class RecordFinder {
             List<Object> args = new ArrayList<>();
             out.addAll(jdbc.query(placed(k.sql() + " limit " + EACH, me, q, args), (rs, n) -> new Hit(k.name(), rs.getString(2), rs.getString(3), k.path() + rs.getObject(1, UUID.class)), args.toArray()));
         }
+        if (auth.getAuthorities().stream().anyMatch(a -> "PERM_DOCUMENT_READ".equals(a.getAuthority()))) out.addAll(documents(me, contains(q)));
         return out;
+    }
+
+    /** T309: a paper is found by its title or its reference, in the folders this person opens. Each folder asks its own rights, so the list is read until four are allowed. */
+    private List<Hit> documents(AppUser me, String q) {
+        record Paper(UUID id, UUID folder, Hit hit) {}
+        Map<UUID, Boolean> opens = new HashMap<>();
+        return jdbc.query("""
+                select d.id, d.title, concat_ws(', ', d.reference, p.name, f.name), d.folder_id
+                  from document d join doc_folder f on f.id = d.folder_id join project p on p.id = f.project_id
+                 where d.org_id = ? and d.deleted_at is null and (d.title ilike ? or d.reference ilike ?) and hydra_sees_project(p.id, ?, 'DOCUMENT_READ')
+                 order by d.created_at desc, d.id limit 500
+                """, (rs, n) -> new Paper(rs.getObject(1, UUID.class), rs.getObject(4, UUID.class), new Hit("Document", rs.getString(2), rs.getString(3), "/documents/" + rs.getObject(1, UUID.class))),
+                me.getOrgId(), q, q, me.getId()).stream()
+                .filter(x -> opens.computeIfAbsent(x.folder(), f -> folders.mayOpen(me.getId(), f, FolderAccessService.FolderAction.READ))).limit(EACH).map(Paper::hit).toList();
     }
 
     /** « % » and « _ » typed by a person are letters, not signs of the search. */

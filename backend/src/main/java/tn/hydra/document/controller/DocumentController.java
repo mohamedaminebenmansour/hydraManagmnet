@@ -146,6 +146,13 @@ public class DocumentController {
         return documents.update(auth, id, body);
     }
 
+    /** T309: what this person may do on it. */
+    @GetMapping("/api/documents/{id}/rights")
+    @PreAuthorize("hasAuthority('PERM_DOCUMENT_READ')")
+    public DocumentService.Rights rights(@PathVariable UUID id, Authentication auth) {
+        return documents.rights(auth, id);
+    }
+
     @DeleteMapping("/api/documents/{id}")
     @PreAuthorize("hasAuthority('PERM_DOCUMENT_DELETE')")
     public ResponseEntity<Void> delete(@PathVariable UUID id, Authentication auth) {

@@ -55,10 +55,10 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `data_takeout` | V180 | takeout | — |  |
 | `dated_paper` | V188 | letter | — |  |
 | `delivery_surplus` | V205 | purchase | — |  |
-| `doc_folder` | V8 | cash, config, document, project, stock | market, purchase, security, takeout, timeline | ⚠ |
+| `doc_folder` | V8 | cash, config, document, project, stock | find, market, purchase, security, takeout, timeline | ⚠ |
 | `doc_folder_template` | V8 | — | config, document, project, security |  |
 | `doc_number_series` | V65 | letter | — |  |
-| `document` | V10 | config | cash, document, dossier, letter, market, process, project, purchase, security, stock, takeout, ticket, user |  |
+| `document` | V10 | config | cash, document, dossier, find, letter, market, process, project, purchase, security, stock, takeout, ticket, user |  |
 | `document_revision` | V10 | — | cash, document, dossier, field, letter, market, place, process, project, proof, takeout, ticket |  |
 | `document_tag` | V10 | — | — | orpheline |
 | `domain_event` | V47 | event | — |  |

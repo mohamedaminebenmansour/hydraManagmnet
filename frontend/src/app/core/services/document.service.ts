@@ -10,6 +10,8 @@ import {
   mapRevision
 } from '@app/core/models/document.model';
 
+export interface DocumentRights { change: boolean; approve: boolean; archive: boolean }
+
 /** Progress or completion of a multipart upload. */
 export type UploadEvent<T> =
   | { type: 'progress'; percent: number }
@@ -123,10 +125,13 @@ export class DocumentService {
   /** PUT /api/documents/{id} — partial metadata update. */
   update(id: string, body: {
     title?: string; description?: string; docType?: string;
-    status?: string; tagNames?: string[]; ticketId?: string | null;
+    status?: string; tagNames?: string[]; ticketId?: string | null; seenRev?: string | null;
   }): Observable<Document> {
     return this.http.put<any>(`/api/documents/${id}`, body).pipe(map(mapDocument));
   }
+
+  /** T309: what this person may do on it. */
+  rights(id: string): Observable<DocumentRights> { return this.http.get<DocumentRights>(`/api/documents/${id}/rights`); }
 
   /** POST /api/documents/{id}/link-ticket — link (or null → unlink). */
   linkTicket(id: string, ticketId: string | null): Observable<Document> {
