@@ -65,6 +65,7 @@ public class SiteEndService {
         List<String> stops = query.stops(id);
         if (!stops.isEmpty()) throw full(s, String.join(", ", stops));
         try {
+            query.dropUnusedBox(id);
             jdbc.update("delete from project where id = ?", id);
         } catch (DataIntegrityViolationException e) {   // a table written meanwhile, or one that nobody told SiteEndQuery about
             throw full(s, "des données enregistrées");

@@ -41,9 +41,14 @@ public class SiteEndQuery {
 
     private static Map.Entry<String, String[]> w(String table, String one, String several) { return Map.entry(table, new String[]{one, several}); }
 
+    /** HYDRA makes the box of a chantier alone, the first time somebody opens a page of money: nobody holds it, nothing moved in it. */
+    private static final String UNUSED_BOX = """
+            type = 'PROJECT' and holder_id is null and float_amount is null and count_every_days is null
+            and not exists (select 1 from cash_movement m where cash_pot.id in (m.from_pot_id, m.to_pot_id)) and not exists (select 1 from cash_count c where c.pot_id = cash_pot.id)""";
+
     /** What the creation writes alone (folders, COMMUN, store, team) is not work. The rest is. */
     private static final String STOPS = WRITTEN.keySet().stream().sorted()
-            .map(t -> "select '" + t + "' as what, count(*) as n from " + t + " where " + ("bank_line".equals(t) ? "proposed_project_id" : "project_id") + " = p.id")
+            .map(t -> "select '" + t + "' as what, count(*) as n from " + t + " where " + ("bank_line".equals(t) ? "proposed_project_id" : "project_id") + " = p.id" + ("cash_pot".equals(t) ? " and not (" + UNUSED_BOX + ")" : ""))
             .collect(Collectors.joining(" union all ", "select x.what, x.n from (select ?::uuid as id) p cross join lateral (", """
                      union all select 'document', count(*) from document d join doc_folder f on f.id = d.folder_id where f.project_id = p.id
                      union all select 'ouvrage', count(*) from ouvrage where project_id = p.id and type <> 'COMMUN'
@@ -62,6 +67,9 @@ public class SiteEndQuery {
     List<String> stops(UUID project) {
         return jdbc.query(STOPS, (rs, i) -> said(WRITTEN.getOrDefault(rs.getString(1), MORE.get(rs.getString(1))), rs.getLong(2)), project);
     }
+
+    /** The box that HYDRA made alone leaves with the chantier. */
+    void dropUnusedBox(UUID project) { jdbc.update("delete from cash_pot where project_id = ? and " + UNUSED_BOX, project); }
 
     /** What stays unfinished, said before closing. It does not stop the closing. */
     List<String> open(UUID project) {

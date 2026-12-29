@@ -48,6 +48,19 @@ class SiteEndTest {
         assertThat(co.text("select details::text from event_log where entity_id = ? and action = 'PROJECT_DELETED'", twin)).contains("PRJ-B");
     }
 
+    /** Seen in the real application: opening the page of the chantier makes its box, and the chantier could never be deleted again. */
+    @Test
+    void theBoxThatHydraMakesAlone_doesNotStopTheDeletion_aBoxThatSomebodyHoldsDoes() {
+        UUID twin = UUID.fromString(JsonPath.read(ok(co.post(gerant, "/api/projects", "{\"name\":\"PRJ-B\"}")), "$.id"));
+        UUID box = co.id("insert into cash_pot (org_id, type, project_id, name) values (?, 'PROJECT', ?, 'Caisse PRJ-B') returning id", co.org, twin);
+        jdbc.update("update cash_pot set holder_id = ? where id = ?", co.gerant, box);
+        assertThat(stops(twin)).containsExactly("1 caisse");
+        jdbc.update("update cash_pot set holder_id = null where id = ?", box);
+        assertThat(stops(twin)).isEmpty();
+        assertThat(co.delete(gerant, "/api/projects/" + twin).statusCode()).isEqualTo(204);
+        assertThat(jdbc.queryForObject("select count(*) from cash_pot where id = ?", Long.class, box)).isZero();
+    }
+
     @Test
     void aChantierWithWork_isNotDeleted_andSaysWhatStopsIt() {
         order("DRAFT");

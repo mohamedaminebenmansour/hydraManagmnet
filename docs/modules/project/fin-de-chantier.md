@@ -10,7 +10,7 @@
 | FC3 | **The money still due goes on**: payments, receipts, invoices, bills of an existing market, deliveries of an order already given, withdrawals of the retention, letters. The papers of the folder « Finance » (code `06…`) are accepted. The pages of the money offer the closed chantiers, « PRJ-A (clôturé) » (`moneyCarriers`); the other lists do not. |
 | FC4 | **A fact noted before the closing is kept**: a site entry noted at 10:00 on a phone without network and sent after a closing at 11:00 goes in (`captured_at` before `project.closed_at`). |
 | FC5 | **Open again**: `PROJECT_MANAGE` (the gérant by default), from the page of the chantier. The old way (`PUT /api/projects/{id}` with `ACTIF`) follows the same rule. |
-| FC6 | **Delete only when nothing is written**: `PROJECT_MANAGE`, with a confirmation. HYDRA says what stops it (« 2 commandes, 1 document »). What the creation writes alone (folders, team, store, COMMUN) does not count. `PROJECT_DELETED` stays in the journal with the name. |
+| FC6 | **Delete only when nothing is written**: `PROJECT_MANAGE`, with a confirmation. HYDRA says what stops it (« 2 commandes, 1 document »). What the creation writes alone (folders, team, store, COMMUN) does not count, nor the box that HYDRA makes when somebody opens the money, while nobody holds it and nothing moved in it. `PROJECT_DELETED` stays in the journal with the name. |
 
 **A new table with `project_id`**: add its words to `SiteEndQuery.WRITTEN` (a test refuses otherwise), and ask « is it new work? »: if yes, add the trigger `site_open` in its migration: `create trigger site_open after insert on my_table for each row execute function hydra_site_open()`.
 
