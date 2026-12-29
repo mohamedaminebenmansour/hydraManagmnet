@@ -190,6 +190,25 @@ describe('« Saisies de terrain » (V1.8)', () => {
     expect(c.body()?.work?.stretch).toBeUndefined();
   });
 
+  it('a quantity corrected keeps its article and « Fait par », and asks again for another article (T365)', () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), MessageService] });
+    const http = TestBed.inject(HttpTestingController);
+    const open = (corrected: object | null) => {
+      const f = TestBed.createComponent(FieldDecisionComponent);
+      f.componentRef.setInput('entry', entry({ kind: 'WORK', amount: null, quantity: 95, uom: 'ML', correctsId: 'e0', askedArticleKey: corrected ? 'a1' : null }));
+      f.detectChanges();
+      http.expectOne('/api/field-entries/e1/options').flush({ parties: [], suggestedPartyId: null, locations: [], orders: [], items: [], pots: [],
+        contracts: [{ id: 'c1', label: 'ST-1', articles: ['a1', 'a2'] }], articles: [{ key: 'a1', label: 'Pose', lot: 'LOT 1', unit: 'ML', market: 300, done: 0 }, { key: 'a2', label: 'Sable', lot: 'LOT 1', unit: 'ML', market: 300, done: 0 }], corrected });
+      return f.componentInstance;
+    };
+    const his = open({ articleKey: 'a1', contractId: 'c1' });
+    expect(his.body()?.work).toEqual(jasmine.objectContaining({ articleKey: 'a1', quantity: 95, contractId: 'c1' }));
+    his.setArticle('a2');
+    expect(his.body()).withContext('another work: who did it is asked').toBeNull();
+    expect(open({ articleKey: 'a1', contractId: null }).team()).withContext('our own team').toBe('');
+    expect(open(null).article()).toBeNull();
+  });
+
   it('a zero too many: « Accepter » waits for a reason, and sends it (D249)', async () => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), MessageService] });
     const f = TestBed.createComponent(FieldDecisionComponent), http = TestBed.inject(HttpTestingController);

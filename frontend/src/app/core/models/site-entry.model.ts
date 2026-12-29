@@ -87,6 +87,8 @@ export interface EntryOptions {
   /** T360: where this work is and what is already counted there; else the lines to say it. */
   place?: { words: string; metres: number; held: { articleKey: string; metres: number; by: string }[] } | null;
   lines?: StretchLine[];
+  /** T365: what was decided on the quantity that this one corrects. No article: outside the bordereau; no contract: our own team. */
+  corrected?: { articleKey: string | null; contractId: string | null } | null;
 }
 
 /** T148: who handed in the paper of an invoice. */

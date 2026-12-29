@@ -39,7 +39,7 @@ Size: S small, M medium, L large. Place: **O** office (`hydraManagmnet`), **P** 
 | 3 | T362 | O, S | Finance joins the PDF of an invoice; the office role imports the bordereau | A button that is shown works, tested by role | done, PR of part A: the right of the job files the paper; no folder opens wider |
 | 4 | T363 | O, S | The conducteur closes a problem or gives it to somebody; the photo of a problem is seen in its file and at its place | From the list to « réglé » in two presses | done, PR of part A: `problemes.md` PB10. The few words that say what worked stay required (PB5) |
 | 5 | T364 | O, S | « Reprendre l'équipe » works also when our own people have names; present with 0 hours on a rain day | The people of a subcontractor are never typed twice | done, PR of part A: V218, `pointage.md` PT-4b, FJ3 |
-| 6 | T365 | O, S | A correction keeps its article and « Fait par »; one figure for the advance still to take back | Page of the chantier = page of the contract | todo |
+| 6 | T365 | O, S | A correction keeps its article and « Fait par »; one figure for the advance still to take back | Page of the chantier = page of the contract | done, PR of part A: AV8. An article said in the correction wins over the one kept |
 | 7 | T366 | O, M | The attachement: waiting ones in « Mes actions », printed with its metres, the photos one press away; who approves the payment sees the metres. Never the price of the client on the paper of the subcontractor | Signed on paper without another file | todo |
 | 8 | T367 | O, M | **The chain played by a robot**: photo, check, attachement, payment, décompte, with a correction, a hole, a refund | The same quantity and the same amount on every page; it runs before each release | todo |
 

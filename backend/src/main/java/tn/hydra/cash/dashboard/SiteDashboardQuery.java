@@ -109,7 +109,7 @@ public class SiteDashboardQuery {
         return new Board(projectId, (String) p.get("name"), (String) p.get("client_name"), (String) p.get("status"), today,
                 sentence,
                 seesCost, seesMoney, market, committed, percent, cost,
-                all == null ? null : all.in(), all == null ? null : all.out(), all == null ? null : all.advanced(), all == null ? null : all.balance(),
+                all == null ? null : all.in(), all == null ? null : all.out(), all == null ? null : money.stillOut(me, projectId, today, all.advanced()), all == null ? null : all.balance(),
                 period.from(), period.beforeFrom(), period.beforeTo(), now == null ? null : now.in(), before == null ? null : before.in(),
                 now == null ? null : now.out(), before == null ? null : before.out(), months, alert, limit, account,
                 states.read(auth, me, projectId, today, account == null ? null : account.position(), seesMoney, alert));

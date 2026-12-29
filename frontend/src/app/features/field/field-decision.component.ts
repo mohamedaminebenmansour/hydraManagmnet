@@ -280,7 +280,8 @@ export class FieldDecisionComponent {
         this.date.set(localDay(new Date(e.capturedAt)));
         this.quantity.set(e.quantity);
         this.uom.set(e.uom ?? '');
-        this.setArticle(o.articles.length ? o.articles.find(a => a.key === e.askedArticleKey)?.key ?? null : '');
+        const kept = o.corrected, said = kept && !kept.articleKey && !e.askedArticleKey ? '' : o.articles.find(a => a.key === (e.askedArticleKey ?? kept?.articleKey))?.key;
+        this.setArticle(o.articles.length ? said ?? null : '');
       },
       error: () => this.failed.set(true),
     });
@@ -294,7 +295,8 @@ export class FieldDecisionComponent {
   setArticle(key: string | null): void {
     this.article.set(key);
     this.quantity.set(newPart(this.entry().quantity, this.options()?.place?.metres ?? 0, this.held()?.metres ?? 0));
-    this.team.set(null);
+    const kept = this.options()?.corrected;                                     // T365: the same work, so the same team, as long as it is offered
+    this.team.set(kept && (kept.articleKey ?? '') === key ? this.teams().find(t => t.id === (kept.contractId ?? ''))?.id ?? null : null);
   }
 
   setItem(i: number, itemId: string): void {

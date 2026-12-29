@@ -95,6 +95,22 @@ public class SiteMoney {
         return all;
     }
 
+    /**
+     * T365, AV8: what must still come back to one chantier. A subcontractor with a contract there repays by his works: his part is the figure of his contract
+     * (his advance still open, or what he has above his due), never the money given. advanced: the same chantier, everybody included.
+     */
+    public BigDecimal stillOut(AppUser me, UUID projectId, LocalDate to, BigDecimal advanced) {
+        FlowFilter.Lines l = new FlowFilter(null, to, null, projectId, null, null, null).lines(me);
+        BigDecimal given = jdbc.queryForObject("select coalesce(sum(case f.branch when 'OUT' then f.amount else -f.amount end), 0)" + l.sql()
+                + " and f.money_kind = 'ADVANCE' and exists (select 1 from sub_contract s where s.org_id = f.org_id and s.project_id = f.project_id and s.party_id = f.party_id and s.archived_at is null)",
+                BigDecimal.class, l.args());
+        BigDecimal open = jdbc.queryForObject("""
+                select coalesce(sum(greatest(-hydra_sub_left(s.id, null), 0) + coalesce((select v.open from hydra_sub_advance(s.id, null) v where v.number is null), 0)), 0)
+                  from sub_contract s where s.org_id = ? and s.project_id = ? and s.archived_at is null
+                """, BigDecimal.class, me.getOrgId(), projectId);
+        return advanced.subtract(given).add(open);
+    }
+
     private static Sums sums(ResultSet rs, int first) throws SQLException {
         return new Sums(rs.getBigDecimal(first), rs.getBigDecimal(first + 1), rs.getBigDecimal(first + 2));
     }
