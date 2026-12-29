@@ -7,7 +7,7 @@ import { IconName } from '@app/shared/ui/icons';
 export interface SettingsItem { key: string; label: string; says: string; who?: 'PAY' | 'OWNER' }
 export interface SettingsGroup { label: string; icon: IconName; items: SettingsItem[] }
 
-/** T220: fourteen settings in four groups. The keys are those of the address (« ?onglet= »): a link made before still opens its page. */
+/** T220: fifteen settings in four groups. The keys are those of the address (« ?onglet= »): a link made before still opens its page. */
 export const SETTINGS: SettingsGroup[] = [
   { label: 'Mon entreprise', icon: 'site', items: [
     { key: 'identite', label: 'Identité', says: 'Nom, matricule fiscal, RNE, capital' },
@@ -22,6 +22,7 @@ export const SETTINGS: SettingsGroup[] = [
     { key: 'controles', label: 'Contrôles', says: 'Ce que HYDRA vérifie, et ses listes' }] },
   { label: 'Messages et dossiers', icon: 'bell', items: [
     { key: 'emails', label: 'E-mails et notifications', says: 'Qui est prévenu, et de quoi' },
+    { key: 'livraisons', label: 'Livraisons', says: 'Qui répond quand il manque quelque chose' },
     { key: 'dossiers', label: 'Dossiers', says: 'Qui ouvre les dossiers d\'un nouveau chantier' }] },
   { label: 'Sécurité et données', icon: 'rights', items: [
     { key: 'connexion', label: 'Connexion', says: 'Le deuxième code, les appareils' },

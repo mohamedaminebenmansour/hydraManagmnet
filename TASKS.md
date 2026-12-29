@@ -7,7 +7,7 @@ Update this file **in the same branch** as the work. Newest handoff note first.
 **Current phase (29/12/2026): the chain from the photo to the money, then the site mode, then three people.**
 **The order of work is `docs/product/ROAD-12.md`** (owner, 29/12/2026): thirty steps, a stop after step 8 and the test by three people after step 16. ROAD-9 to ROAD-11 keep the detail of their tasks, no longer their order; ROAD.md to ROAD-7.md are history.
 **Next**: once PR 346 and hydra_v0 PR 12 and 13 are merged, the first `todo` of `docs/product/ROAD-13.md`, which holds the rest of ROAD-12. Then the site mode (part B), the test (T231), the real data protected (O6, O9 to O12) and one real month beside the Excel (T12, T232). No new module.
-Next free on 29/12/2026: task **T406**, decision **D365**, migration **V223**.
+Next free on 29/12/2026: task **T406**, decision **D365**, migration **V224**.
 
 ## Road (what we build, and when; the detail is in each task)
 
@@ -331,8 +331,8 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T387 | Five filters (`docs/product/ROAD-12.md`, step 28) | — | todo | — | T231 |
 | T388 | The profile (`docs/product/ROAD-12.md`, step 29) | — | todo | — | T231 |
 | T389 | Video of 30 s, only for « Problème » and an essai, on Wi-Fi (`docs/product/ROAD-12.md`, step 30) | — | todo | — | T231 |
-| T390 | No field to type on site, writing is optional (`docs/product/ROAD-13.md`, step 1) | claude | doing | `feature/photo-and-voice` in both repositories | — |
-| T391 | « Il manque », « Abîmé »: a voice, and somebody answers (`docs/product/ROAD-13.md`, step 2) | claude | doing | `feature/photo-and-voice` in both repositories | — |
+| T390 | No field to type on site, writing is optional (`docs/product/ROAD-13.md`, step 1) | claude | review | feature/photo-and-voice | — |
+| T391 | « Il manque », « Abîmé »: a voice, and somebody answers (`docs/product/ROAD-13.md`, step 2) | claude | review | feature/photo-and-voice | — |
 | T392 | The proof of a photo (`docs/product/ROAD-13.md`, step 3) | claude | doing | `feature/photo-and-voice` in both repositories | — |
 | T393 | The big work first (`docs/product/ROAD-13.md`, step 4) | claude | doing | `feature/photo-and-voice` in both repositories | — |
 | T394 | Steps by kind of work (`docs/product/ROAD-13.md`, step 5) | claude | doing | `feature/photo-and-voice` in both repositories | — |

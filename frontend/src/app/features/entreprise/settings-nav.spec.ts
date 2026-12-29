@@ -10,11 +10,11 @@ describe('Entreprise: four groups (T220)', () => {
   it('keeps every key of the address, each once', () => {
     const all = SETTINGS.flatMap(g => g.items.map(i => i.key));
     expect(SETTINGS.length).toBe(4);
-    expect(all.sort()).toEqual(['adresse', 'banque', 'commandes', 'connexion', 'controles', 'donnees', 'dossiers', 'emails', 'groupements', 'identite', 'logo', 'paiements', 'support', 'taux']);
+    expect(all.sort()).toEqual(['adresse', 'banque', 'commandes', 'connexion', 'controles', 'donnees', 'dossiers', 'emails', 'groupements', 'identite', 'livraisons', 'logo', 'paiements', 'support', 'taux']);
   });
 
   it('shows the acts of the gérant to the gérant alone, the circuits to who sets them', () => {
-    expect(keys(true, true).length).toBe(14);
+    expect(keys(true, true).length).toBe(15);
     expect(keys(false, false)).not.toContain('donnees');
     expect(keys(false, false)).not.toContain('paiements');
     expect(keys(true, false)).toContain('paiements');
@@ -28,7 +28,7 @@ describe('Entreprise: four groups (T220)', () => {
     f.componentRef.setInput('current', 'taux');
     f.detectChanges();
     const el = f.nativeElement as HTMLElement;
-    expect(el.querySelectorAll('a').length).toBe(14);
+    expect(el.querySelectorAll('a').length).toBe(15);
     expect(el.querySelector('[aria-current="page"]')!.textContent).toContain('Taux');
     expect(el.querySelector('[aria-current="page"]')!.getAttribute('href')).toBe('/entreprise?onglet=taux');
   });

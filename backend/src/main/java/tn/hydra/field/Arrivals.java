@@ -1,5 +1,6 @@
 package tn.hydra.field;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import tn.hydra.user.AppUser;
@@ -35,7 +36,10 @@ public class Arrivals {
     public record Line(String item, BigDecimal left, String unit) {}
 
     /** What the site said. order: its number and its supplier, null when the site named none. */
-    public record Arrival(String said, UUID orderId, String order) {}
+    public record Arrival(String said, UUID orderId, String order, @JsonInclude(JsonInclude.Include.NON_NULL) Problem problem) {}
+
+    /** T391: the signalement made from « il manque » or « abîmé ». has: who has it; told: who was told too. */
+    public record Problem(UUID id, boolean open, String has, String told, String answer) {}
 
     private final JdbcTemplate jdbc;
 
@@ -82,9 +86,12 @@ public class Arrivals {
     /** Null: the site said nothing of it, like the office and an application of before. */
     Arrival of(AppUser me, UUID entry) {
         return jdbc.query("""
-                select e.arrived, po.id, concat_ws(' — ', coalesce(po.number, po.reference, 'Commande'), t.name) from site_entry e
+                select e.arrived, po.id, concat_ws(' — ', coalesce(po.number, po.reference, 'Commande'), t.name), k.id, k.status not in ('RESOLVED', 'CLOSED', 'CANCELLED'), coalesce(h.full_name, h.email),
+                       (select string_agg(coalesce(u.full_name, u.email), ', ') from ticket_told x join app_user u on u.id = x.user_id where x.ticket_id = k.id), k.resolution_note
+                  from site_entry e left join delivery_problem d on d.entry_id = e.id left join ticket k on k.id = d.ticket_id left join app_user h on h.id = k.assigned_to
                   left join purchase_order po on po.id = e.asked_order_id left join party t on t.id = po.supplier_party_id
                  where e.id = ? and e.org_id = ? and (e.arrived is not null or e.asked_order_id is not null)
-                """, (rs, i) -> new Arrival(rs.getString(1), rs.getObject(2, UUID.class), rs.getObject(2) == null ? null : rs.getString(3)), entry, me.getOrgId()).stream().findFirst().orElse(null);
+                """, (rs, i) -> new Arrival(rs.getString(1), rs.getObject(2, UUID.class), rs.getObject(2) == null ? null : rs.getString(3),
+                rs.getObject(4) == null ? null : new Problem(rs.getObject(4, UUID.class), rs.getBoolean(5), rs.getString(6), rs.getString(7), rs.getString(8))), entry, me.getOrgId()).stream().findFirst().orElse(null);
     }
 }

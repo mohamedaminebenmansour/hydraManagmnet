@@ -11,6 +11,7 @@ import { PERM } from '@app/core/permissions';
 import { DossierLinkComponent } from '@app/shared/chain/dossier-link.component';
 import { HeldByComponent } from '@app/shared/proof/held-by.component';
 import { LoadErrorComponent } from '@app/shared/load-error.component';
+import { ArrivalProblemComponent } from './arrival-problem.component';
 import { FieldDecisionComponent } from './field-decision.component';
 import { FieldEntryDialogComponent } from './field-entry-dialog.component';
 import { serverMessage } from '@app/core/services/bank.service';
@@ -23,7 +24,7 @@ import { LoadingComponent } from '@app/shared/ui/loading.component';
 @Component({
     selector: 'app-field-detail',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [LoadingComponent, PageComponent, ButtonComponent, ReasonButtonComponent, EntryMediaComponent, HistoryComponent, RouterLink, LoadErrorComponent, FieldDecisionComponent, FieldEntryDialogComponent, DossierLinkComponent, HeldByComponent],
+    imports: [LoadingComponent, PageComponent, ButtonComponent, ReasonButtonComponent, ArrivalProblemComponent, EntryMediaComponent, HistoryComponent, RouterLink, LoadErrorComponent, FieldDecisionComponent, FieldEntryDialogComponent, DossierLinkComponent, HeldByComponent],
     template: `
         @if (data(); as d) {
       @let e = d.entry;
@@ -38,6 +39,7 @@ import { LoadingComponent } from '@app/shared/ui/loading.component';
       @if (e.warnings.length) {
         <p class="warn"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> À regarder : {{ words(e.warnings) }}</p>
       }
+      @if (d.arrival?.problem; as p) { <app-arrival-problem [problem]="p" /> }
       @if (e.kind === 'WORK' && !onlyPapers) { <app-held-by [entry]="e.id" [mark]="e" /> }
       <div class="two">
         <section class="card">

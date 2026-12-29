@@ -6,7 +6,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.exception.ResourceNotFoundException;
-import tn.hydra.field.SiteEntryFiles;
 import tn.hydra.history.ChangeContext;
 import tn.hydra.need.SiteRequestFiles;
 import tn.hydra.voice.VoicePhone;
@@ -20,13 +19,13 @@ import java.util.UUID;
 public class MobileFiles {
 
     private final JdbcTemplate jdbc;
-    private final SiteEntryFiles entries;
+    private final MobileArrivals entries;
     private final MobileProblems problems;
     private final VoicePhone voices;
     private final ChangeContext context;
     private final SiteRequestFiles needs;
 
-    public MobileFiles(JdbcTemplate jdbc, SiteEntryFiles entries, MobileProblems problems, VoicePhone voices, ChangeContext context, SiteRequestFiles needs) {
+    public MobileFiles(JdbcTemplate jdbc, MobileArrivals entries, MobileProblems problems, VoicePhone voices, ChangeContext context, SiteRequestFiles needs) {
         this.needs = needs;
         this.context = context;
         this.jdbc = jdbc;
@@ -59,7 +58,7 @@ public class MobileFiles {
         if ("MESSAGE".equals(to.get("target"))) return voices.receiveFile(auth, entryId, mediaId, f);
         f.requireM4a();
         if ("NEED".equals(to.get("target"))) return needs.receive(auth, entryId, mediaId, f.voice(), f);
-        return "ENTRY".equals(to.get("target")) ? entries.receive(auth, entryId, mediaId, f.voice(), f)
+        return "ENTRY".equals(to.get("target")) ? entries.receiveFile(auth, entryId, mediaId, f)
                 : problems.receiveFile(auth, entryId, mediaId, f.voice(), f);
     }
 }

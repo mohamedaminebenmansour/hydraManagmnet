@@ -44,8 +44,10 @@ public class MobileIntake {
     private final PhoneWork places;
     private final MobileNeeds needs;
     private final MobileEvening evening;
+    private final MobileArrivals arrivals;
 
-    public MobileIntake(SiteEntryIntake entries, MobileProblems problems, MobileTeam team, MoneyRequestService money, VoicePhone voices, PhoneWork places, MobileNeeds needs, MobileEvening evening) {
+    public MobileIntake(SiteEntryIntake entries, MobileProblems problems, MobileTeam team, MoneyRequestService money, VoicePhone voices, PhoneWork places, MobileNeeds needs, MobileEvening evening, MobileArrivals arrivals) {
+        this.arrivals = arrivals;
         this.evening = evening;
         this.needs = needs;
         this.places = places;
@@ -98,6 +100,7 @@ public class MobileIntake {
         if ("MONEY".equals(e.kind())) return money.ask(auth, new MoneyRequestService.Ask(e.id(), e.boxId(), e.amount(), e.note(), e.projectId(), from.phoneId(), e.capturedAt()));
         NewEntry said = new NewEntry(e.id(), e.projectId(), e.kind(), e.capturedAt(), null, e.note(), e.partyName(), e.paperRef(),
                 e.quantity(), e.uom(), e.amount(), e.correctsId(), e.articleId());
+        if ("RECEPTION".equals(e.kind())) return arrivals.receive(auth, said, from);
         return e.place() != null && "WORK".equals(e.kind()) && e.projectId() != null ? places.say(auth, said, from, e.place()) : entries.receive(auth, said, from);
     }
 

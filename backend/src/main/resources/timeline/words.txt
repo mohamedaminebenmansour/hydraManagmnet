@@ -1325,6 +1325,17 @@ mode = Ce que fait HYDRA | OFF:Rien, WARN:Prévient, REASON:Demande un motif, BL
 from_amount = À partir de | money
 limit_value = Limite | number
 
+[delivery_setting] Réponse aux livraisons
+answers = Répond en premier | ORDERER:La personne qui a commandé, STORE:Le magasinier du chantier
+tell_other = L'autre est prévenu aussi | bool
+
+[delivery_problem] Problème d'une livraison
+entry_id = Livraison | ref:site_entry
+ticket_id = Signalement | ref:ticket
+
+[ticket_told] Personne prévenue
+user_id = Personne | ref:app_user
+
 [folder_access_default] Accès à un dossier (title = folder_code)
 folder_code = Dossier | 01:Administratif, 02:Technique, 02_TECH.BORDEREAUX:Bordereaux et DQE, 03:Exécution, 04:Qualité et réception, 05:Achats, 06:Finance, 07:HSE, 08:Sous-traitants
 role_code = Rôle

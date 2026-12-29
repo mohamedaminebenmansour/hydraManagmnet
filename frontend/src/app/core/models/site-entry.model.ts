@@ -66,7 +66,9 @@ export interface SiteMedia { id: string; imported: boolean; mimeType: string; ur
 export interface EntryBatch { id: string | null; number: string | null; status: 'DRAFT' | 'VALIDATED' | 'CANCELLED' | null; potId: string; potName: string }
 export interface SiteEntryDetail { entry: SiteEntry; media: SiteMedia[]; batch?: EntryBatch | null; canCancel?: boolean; checker?: WorkChecker | null; arrival?: Arrival | null }
 /** T372: what the site said of a truck, and the order it recognised. A proposal: the office writes what is received. */
-export interface Arrival { said: 'ALL' | 'MISSING' | 'DAMAGED' | null; orderId: string | null; order: string | null }
+export interface Arrival { said: 'ALL' | 'MISSING' | 'DAMAGED' | null; orderId: string | null; order: string | null; problem?: ArrivalProblem }
+/** T391: the signalement made from « il manque » or « abîmé ». has: who answers; told: who knows too. */
+export interface ArrivalProblem { id: string; open: boolean; has: string | null; told: string | null; answer: string | null }
 export const ARRIVED: Record<'ALL' | 'MISSING' | 'DAMAGED', string> = { ALL: 'Tout est là', MISSING: 'Il manque quelque chose', DAMAGED: 'Quelque chose est abîmé' };
 /** T315: the one person who checks the work of the chantier. named: chosen by the company, else by HYDRA. me: it is the reader. */
 export interface WorkChecker { id: string; name: string; named: boolean; me: boolean }

@@ -233,7 +233,7 @@ public class TicketProblems {
             + "(select o.name || ' — ' || i.label from pce_piece i join pce_plan g on g.id = i.plan_id join ouvrage o on o.id = g.ouvrage_id where i.id = x.piece_id) as piece, "
             + "(select y.name from party y where y.id = x.party_id) as party, t.status, " + OPEN + " as open, t.priority = 'HIGH' as urgent, " + HAPPENED + " as happened, t.created_at, " + SOLVED + " as solved, t.resolution_note, x.lost_hours, "
             + COST + " as cost, (select coalesce(u.full_name, u.email) from app_user u where u.id = t.created_by) as who, (select coalesce(u.full_name, u.email) from app_user u where u.id = t.assigned_to) as for_whom, t.created_by = ? as mine, "
-            + "t.assigned_to is null as nobody, t.assigned_to = ? as for_me, (select count(*) from ticket_attachment a where a.ticket_id = t.id and a.phase not in ('VOICE', 'DELIVERABLE')) as photos, " + TicketPhotoService.FIRST + " as photo";
+            + "t.assigned_to is null as nobody, ? in (select t.assigned_to union all select z.user_id from ticket_told z where z.ticket_id = t.id) as for_me, (select count(*) from ticket_attachment a where a.ticket_id = t.id and a.phase not in ('VOICE', 'DELIVERABLE')) as photos, " + TicketPhotoService.FIRST + " as photo";
 
     private static final RowMapper<Problem> ROW = (rs, i) -> {
         Instant happened = rs.getTimestamp("happened").toInstant(), solved = rs.getTimestamp("solved") == null ? null : rs.getTimestamp("solved").toInstant();

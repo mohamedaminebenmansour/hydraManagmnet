@@ -54,6 +54,8 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `ctl_validation` | V55 | controle | — |  |
 | `data_takeout` | V180 | takeout | — |  |
 | `dated_paper` | V188 | letter | — |  |
+| `delivery_problem` | V223 | mobile | field |  |
+| `delivery_setting` | V223 | field | — |  |
 | `delivery_surplus` | V205 | purchase | — |  |
 | `doc_folder` | V8 | cash, config, document, project, stock | find, market, purchase, security, takeout, timeline | ⚠ |
 | `doc_folder_template` | V8 | — | config, document, project, security |  |
@@ -164,7 +166,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `project_process_template` | V18 | process | dossier |  |
 | `project_role_assignee` | V27 | process | — |  |
 | `project_start_skip` | V108 | project | — |  |
-| `purchase_order` | V32 | purchase | cash, config, cost, dossier, field, find, letter, need, notice, period, process, project, subcontract |  |
+| `purchase_order` | V32 | purchase | cash, config, cost, dossier, field, find, letter, mobile, need, notice, period, process, project, subcontract |  |
 | `purchase_order_line` | V32 | — | config, cost, field, letter, need, purchase, stock, subcontract |  |
 | `purchase_tax` | V114 | purchase | cash, withholding |  |
 | `purchase_tax_value` | V114 | purchase | — |  |
@@ -251,9 +253,10 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `tax_rate_use` | V109 | tax | — |  |
 | `ticket` | V1 | config, process, ticket | cash, field, market, mobile, notice, place, project, user, voice | ⚠ |
 | `ticket_attachment` | V49 | mobile, ticket | — | ⚠ |
-| `ticket_comment` | V50 | ticket | config, notice, process |  |
+| `ticket_comment` | V50 | ticket | config, mobile, notice, process |  |
 | `ticket_heard` | V194 | ticket | — |  |
 | `ticket_spot` | V190 | ticket | — |  |
+| `ticket_told` | V223 | mobile | field, process, ticket |  |
 | `toxic_pair_override` | V1 | user | — |  |
 | `trial_setting` | V175 | trial | — |  |
 | `trouble` | V175 | trial | — |  |

@@ -346,7 +346,7 @@ final class MyActionsSql {
                  where tq.org_id = me.org_id and tq.status not in ('CLOSED', 'CANCELLED', 'AS_BUILT')
                    and not exists (select 1 from process_instance ti where ti.subject_type = 'TICKET' and ti.subject_id = tq.id and ti.status = 'RUNNING')
                    and case when tq.status = 'RESOLVED' then me.sees_all or tq.created_by = me.id
-                            when tq.assigned_to is not null then me.sees_all or tq.assigned_to = me.id
+                            when tq.assigned_to is not null then me.sees_all or tq.assigned_to = me.id or exists (select 1 from ticket_told tt where tt.ticket_id = tq.id and tt.user_id = me.id)
                             else tq.type in ('PROBLEME', 'RESERVE', 'DEMANDE') and (me.sees_all or me.is_owner or hydra_has_permission(me.id, 'TICKET_ASSIGN') and coalesce(tq.project_id, me.org_id) in (
                                  select t.place from (select distinct o.project_id, coalesce(o.project_id, me.org_id) as place from ticket o where o.org_id = me.org_id and o.assigned_to is null offset 0) t
                                   where t.project_id is null or hydra_sees_project(t.project_id, me.id, 'TICKET_ASSIGN'))) end
