@@ -9,6 +9,7 @@ import { ErrorComponent } from '@app/shared/ui/error.component';
 import { LoadingComponent } from '@app/shared/ui/loading.component';
 import { PageComponent } from '@app/shared/ui/page.component';
 import { Tab, TabsComponent } from '@app/shared/ui/tabs.component';
+import { FreeWorksComponent } from './free-works.component';
 import { LinesComponent } from './lines.component';
 import { PiecesComponent } from './pieces.component';
 import { PlaceMapComponent } from './place-map.component';
@@ -22,7 +23,7 @@ type View = (typeof VIEWS)[number][0];
 /** T250 to T256 « Avancement » (docs/modules/place/README.md): where the work is, on a line, on a structure, on a map. Seen every day, exact only when a person measures. */
 @Component({
   selector: 'app-places',
-  imports: [ButtonComponent, EmptyComponent, ErrorComponent, FieldComponent, LinesComponent, LoadingComponent, PageComponent, PiecesComponent, PlaceMapComponent, PlaceSettingsComponent, ProblemsComponent, TabsComponent],
+  imports: [ButtonComponent, EmptyComponent, ErrorComponent, FieldComponent, FreeWorksComponent, LinesComponent, LoadingComponent, PageComponent, PiecesComponent, PlaceMapComponent, PlaceSettingsComponent, ProblemsComponent, TabsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page title="Avancement" sub="Où en est le travail. On le voit tous les jours ; on mesure quand il faut un papier.">
@@ -34,6 +35,7 @@ type View = (typeof VIEWS)[number][0];
           @if (p.sites.length > 1) { <hydra-field label="Chantier" for="pl-site"><select #s id="pl-site" class="hy-input" (change)="go(s.value)">@for (x of p.sites; track x.id) { <option [value]="x.id" [selected]="x.id === p.projectId">{{ x.name }}</option> }</select></hydra-field> }
           @else { <p class="site"><strong>{{ p.sites[0]?.name }}</strong></p> }
           <hydra-tabs label="Avancement" [tabs]="tabs()" [current]="view()" />
+          @if (p.waiting?.length) { <app-free-works [page]="p" (changed)="load()" /> }
           <div class="view">
             @switch (view()) {
               @case ('ouvrages') { <app-pieces [page]="p" (changed)="load()" /> }

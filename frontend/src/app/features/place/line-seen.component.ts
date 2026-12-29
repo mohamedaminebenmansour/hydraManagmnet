@@ -56,7 +56,7 @@ import { nothingNew, num, placeSay, qty } from './place-words';
             <hydra-field label="Depuis le point" for="ls-from"><select #f id="ls-from" class="hy-input" (change)="from.set(pkOf(f.value))">@for (x of l.points; track x.label) { <option [value]="x.label" [selected]="x.pk === start()">{{ x.label }}</option> }</select></hydra-field>
           } @else { <p>Depuis <b>{{ place(start()) }}</b>{{ from() === null ? ', où cette étape s\\'est arrêtée' : '' }}.</p> <hydra-button kind="quiet" icon="sign" label="Un autre endroit" (press)="moved.set(true)" /> }
           @if (gaps().length) { <div class="why">@for (h of gaps(); track h.from) { <hydra-button icon="line" [label]="'Remplir le trou : ' + holes(h)" (press)="fill(h)" /> }</div> }
-          @if (!picked()?.entryId) { <hydra-photos label="Photo" hint="Elle montre ce qui sera bientôt sous la terre." [max]="1" [(files)]="files" /> }
+          @if (!picked()?.entryId && !of()) { <hydra-photos label="Photo" hint="Elle montre ce qui sera bientôt sous la terre." [max]="1" [(files)]="files" /> }
         </div>
       }
       <hydra-button foot kind="main" icon="ok" label="Enregistrer" [busy]="busy()" [disabled]="!(length()! > 0) || asksWhy()" [why]="length()! > 0 ? 'Écrivez pourquoi.' : 'Choisissez un morceau de la ligne.'" (press)="save()" />
@@ -101,6 +101,7 @@ export class LineSeenComponent {
   protected readonly step = signal('');
   protected readonly near = signal<Near[]>([]);
   protected readonly picked = signal<Near | null>(null);
+  protected readonly of = signal<{ entryId: string; step: string; day: string } | null>(null);
   protected readonly toPoint = signal('');
   protected readonly more = signal('');
   protected readonly from = signal<number | null>(null);
@@ -134,19 +135,20 @@ export class LineSeenComponent {
     effect(() => { const l = this.line(), step = this.step(), from = this.start(), to = this.to(), open = this.open(); untracked(() => { this.look.set(null); this.why.set(''); this.asks.next(open && l && step && to !== null && to > from ? { line: l.id, step, from, to } : null); }); });
   }
 
-  /** The step used last on this line comes first: most evenings, nothing to choose. */
-  show(l: WorkLine): void {
+  /** The step used last on this line comes first: most evenings, nothing to choose. of (T395): a work already said on site, with its photo, that only needs its place. */
+  show(l: WorkLine, of: { entryId: string; step: string; day: string } | null = null): void {
     const last = l.steps.flatMap(s => s.parts.filter(p => p.state === 'SEEN').map(p => ({ s: s.label, d: p.day }))).sort((a, b) => a.d.localeCompare(b.d)).at(-1);
     this.id = crypto.randomUUID();
     this.stands = null;
+    this.of.set(of);
     this.line.set(l);
-    this.step.set(last?.s ?? l.steps[0]?.label ?? '');
+    this.step.set(l.steps.find(s => s.label === of?.step)?.label ?? last?.s ?? l.steps[0]?.label ?? '');
     this.near.set([]); this.picked.set(null); this.toPoint.set(''); this.more.set(''); this.from.set(null); this.moved.set(false); this.files.set([]); this.withBefore.set(true);
     this.open.set(true);
     if (l.points.some(p => p.lat !== null)) this.api.near(l.id).pipe(takeUntilDestroyed(this.gone)).subscribe({ next: n => { if (this.line() === l) this.near.update(x => [...x, ...n.filter((p, i) => n.findIndex(o => o.words === p.words) === i).slice(0, 2)]); }, error: () => undefined });
   }
 
-  protected other(id: string): void { const l = this.lines().find(x => x.id === id); if (l) this.show(l); }
+  protected other(id: string): void { const l = this.lines().find(x => x.id === id); if (l) this.show(l, this.of()); }
   protected pkOf(label: string): number | null { return this.line()?.points.find(p => p.label === label)?.pk ?? null; }
   protected place(pk: number): string { return placeSay(this.line()?.points ?? [], pk); }
   protected choose(step: string): void { this.step.set(step); this.from.set(null); this.moved.set(false); }
@@ -181,8 +183,8 @@ export class LineSeenComponent {
     if (this.busy()) return;
     const p = this.picked(), me = p && !p.entryId ? this.stands : null;
     this.busy.set(true);
-    this.api.seen(this.line()!.id, { id: this.id, step: this.step(), fromPk: this.from(), toPk: this.to()!, entryId: p?.entryId ?? null, lat: me ? round(me.latitude) : null, lng: me ? round(me.longitude) : null, accuracyM: me ? Math.round(me.accuracy) : null, withBefore: this.withBefore(), why: this.why().trim() || null, ...(this.ground() ? { grounds: this.ground()!.said() } : {}) },
-      p?.entryId ? null : this.files()[0] ?? null).pipe(takeUntilDestroyed(this.gone)).subscribe({
+    this.api.seen(this.line()!.id, { id: this.id, step: this.step(), ...(this.of() ? { day: this.of()!.day } : {}), fromPk: this.from(), toPk: this.to()!, entryId: this.of()?.entryId ?? p?.entryId ?? null, lat: me ? round(me.latitude) : null, lng: me ? round(me.longitude) : null, accuracyM: me ? Math.round(me.accuracy) : null, withBefore: this.withBefore(), why: this.why().trim() || null, ...(this.ground() ? { grounds: this.ground()!.said() } : {}) },
+      this.of() || p?.entryId ? null : this.files()[0] ?? null).pipe(takeUntilDestroyed(this.gone)).subscribe({
       next: r => { this.busy.set(false); this.open.set(false); this.msgs.add({ severity: 'success', summary: r.added >= 1 ? `C'est noté : environ ${this.metres(r.added)} m de plus` : 'C\'est noté. Ces mètres étaient déjà dits.' }); this.saved.emit(); },
       error: err => { this.busy.set(false); this.msgs.add({ severity: 'error', summary: serverMessage(err, 'Rien n\'est enregistré. Réessayez.') }); },
     });

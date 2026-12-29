@@ -33,10 +33,10 @@ public class SiteMap {
 
     public record Position(BigDecimal lat, BigDecimal lng) {}
 
-    /** proposed: the last photo with a position, when nobody said where the chantier is. tickets, readers null: this person does not see the « signalements ». stuck: how many problems are open on each piece. */
+    /** proposed: the last photo with a position, when nobody said where the chantier is. tickets, readers null: this person does not see the « signalements ». stuck: how many problems are open on each piece. waiting (T395): said on site without a plan, no place yet. works: those that nobody drew. */
     public record Page(List<PlaceAccess.Choice> sites, UUID projectId, Position position, Position proposed, List<Photo> photos, long unplaced, List<TicketPlaces.Spot> spots, List<TicketPlaces.Reader> readers,
                        List<Lines.Line> lines, List<String> steps, List<Pieces.Structure> structures, List<PlaceAccess.Choice> free, Setting setting, boolean mayPlan, boolean maySay, boolean mayMessage,
-                       List<SpecialPlaces.Special> specials, Words words, Map<UUID, Integer> stuck) {}
+                       List<SpecialPlaces.Special> specials, Words words, Map<UUID, Integer> stuck, List<FreeWorks.Waiting> waiting, List<FreeWorks.Work> works) {}
 
     public record Change(Boolean background, Integer stockDays, String coverRule, Integer holeDays, Integer warnDays, Integer warnMetres) {}
 
@@ -48,9 +48,11 @@ public class SiteMap {
     private final TicketProblems problems;
     private final SpecialPlaces specials;
     private final CompanyLists lists;
+    private final FreeWorks free;
     private final EventLogService audit;
 
-    public SiteMap(JdbcTemplate jdbc, PlaceAccess access, Lines lines, Pieces pieces, TicketPlaces tickets, TicketProblems problems, SpecialPlaces specials, CompanyLists lists, EventLogService audit) {
+    public SiteMap(JdbcTemplate jdbc, PlaceAccess access, Lines lines, Pieces pieces, TicketPlaces tickets, TicketProblems problems, SpecialPlaces specials, CompanyLists lists, EventLogService audit, FreeWorks free) {
+        this.free = free;
         this.jdbc = jdbc;
         this.access = access;
         this.lines = lines;
@@ -66,7 +68,7 @@ public class SiteMap {
     public Page page(AppUser me, UUID projectId) {
         List<PlaceAccess.Choice> sites = access.sites(me);
         UUID site = projectId != null ? access.site(me, projectId) : sites.isEmpty() ? null : sites.getFirst().id();
-        if (site == null) return new Page(sites, null, null, null, List.of(), 0, null, null, List.of(), List.of(), List.of(), List.of(), setting(me), false, false, false, List.of(), new Words(List.of(), List.of(), List.of(), List.of()), Map.of());
+        if (site == null) return new Page(sites, null, null, null, List.of(), 0, null, null, List.of(), List.of(), List.of(), List.of(), setting(me), false, false, false, List.of(), new Words(List.of(), List.of(), List.of(), List.of()), Map.of(), List.of(), List.of());
         boolean reads = access.may(me, site, "TICKET_READ"), plan = access.may(me, site, PlaceAccess.PLAN);
         Setting set = setting(me);
         List<Lines.Line> drawn = lines.of(me, site);
@@ -78,7 +80,7 @@ public class SiteMap {
         return new Page(sites, site, said, said == null && !photos.isEmpty() ? new Position(photos.getFirst().lat(), photos.getFirst().lng()) : null, photos, unplaced, reads ? tickets.of(me, site) : null,
                 reads ? tickets.readers(me, site) : null, drawn, lines.steps(me.getOrgId()), structures, plan ? pieces.free(me, site) : List.of(), set, plan,
                 access.may(me, site, PlaceAccess.SAY), reads && access.may(me, site, "TICKET_WRITE"), specials.of(me, site, drawn, structures, new SpecialPlaces.Limits(set.warnDays(), set.warnMetres())), words(me, site),
-                reads ? problems.stuck(me, site) : Map.of());
+                reads ? problems.stuck(me, site) : Map.of(), free.waiting(me, site), free.of(me, site));
     }
 
     private Words words(AppUser me, UUID site) {

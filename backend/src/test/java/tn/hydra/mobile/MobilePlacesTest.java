@@ -90,6 +90,7 @@ class MobilePlacesTest {
         ok(co.post(office, "/api/places/problems/" + old + "/solve", "{\"solution\":\"Brise-roche\",\"cost\":987}"));
         ok(co.post(office, "/api/places/messages", "{\"id\":\"" + said + "\",\"projectId\":\"" + co.site + "\",\"lat\":36.8,\"lng\":10.18,\"assignedToId\":\"" + chef + "\",\"problem\":false,\"urgent\":false,\"voice\":\"T2dnUzAwMDBzb3Vu\"}"));
         send(entry(UUID.randomUUID(), "WORK", "\"lineId\":\"" + line + "\",\"step\":\"Pose\",\"fromPk\":80,\"toPk\":100", ""));
+        co.id("insert into ouvrage (org_id, project_id, type, name) values (?, ?, 'STATION_POMPAGE', 'Station exemple') returning id", co.org, co.site);
         String places = places();
         assertThat(shape(places)).isEqualTo(shape(example("places-response")));
         assertThat(TestCompany.withoutMarks(places)).as("no amount on a phone").doesNotContain("987").doesNotContainIgnoringCase("cost").doesNotContain("amount");

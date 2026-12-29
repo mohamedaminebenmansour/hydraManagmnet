@@ -34,7 +34,7 @@ public class SiteEndQuery {
             w("crew_week_check", "semaine d'équipe vérifiée", "semaines d'équipe vérifiées"), w("site_week_task", "tâche de la semaine", "tâches de la semaine"),
             w("site_meeting", "réunion", "réunions"), w("site_meeting_decision", "décision de réunion", "décisions de réunion"),
             w("material_approval", "matériau à agréer", "matériaux à agréer"), w("dated_paper", "papier avec une date", "papiers avec une date"),
-            w("ticket_spot", "endroit d'un signalement", "endroits de signalements"), w("lin_line", "conduite", "conduites"), w("lin_seen", "point lu sur la carte", "points lus sur la carte"),
+            w("ticket_spot", "endroit d'un signalement", "endroits de signalements"), w("lin_line", "conduite", "conduites"), w("wrk_step", "travail dit sans plan", "travaux dits sans plan"), w("lin_seen", "point lu sur la carte", "points lus sur la carte"),
             w("lin_special", "point particulier", "points particuliers"), w("pce_plan", "plan de pièces", "plans de pièces"), w("plc_problem", "problème sur la carte", "problèmes sur la carte"),
             w("paper_proof", "preuve sur papier", "preuves sur papier"), w("bordereau_version", "bordereau", "bordereaux"), w("project_article", "article", "articles"),
             w("groupement", "groupement", "groupements"), w("site_day_close", "journée fermée", "journées fermées"));

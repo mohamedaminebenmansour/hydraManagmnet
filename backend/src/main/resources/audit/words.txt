@@ -482,6 +482,7 @@ A LINE_PLANNED = Ligne de travaux enregistrée
 A LINE_ARCHIVED = Ligne de travaux retirée
 A LINE_SEEN = Avancement dit sur une ligne
 A LINE_SEEN_CANCELLED = Avancement retiré
+A WORK_KEPT_WITHOUT_PLAN = Travail gardé sans plan
 A PIECES_PLANNED = Morceaux d'un ouvrage enregistrés
 A PIECE_STEP_DONE = Étape d'un morceau terminée
 A PIECE_STEP_CANCELLED = Étape d'un morceau retirée

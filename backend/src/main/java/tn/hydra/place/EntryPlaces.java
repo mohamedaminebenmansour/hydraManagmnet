@@ -17,7 +17,7 @@ import java.util.UUID;
 @Component
 public class EntryPlaces {
 
-    /** Metres of a line, or a piece. */
+    /** Metres of a line, a piece, or words only: a work without a plan. */
     public record Where(String words, UUID lineId, BigDecimal from, BigDecimal to, UUID pieceId) {}
 
     private record Row(UUID entry, UUID line, String name, BigDecimal from, BigDecimal to) {}
@@ -45,6 +45,8 @@ public class EntryPlaces {
         }
         jdbc.query("select s.entry_id, i.id, o.name || ' — ' || i.label from pce_step s join pce_piece i on i.id = s.piece_id join pce_plan g on g.id = i.plan_id join ouvrage o on o.id = g.ouvrage_id where s.org_id = ? and s.entry_id = any (?) and s.cancelled_at is null",
                 rs -> { out.putIfAbsent(rs.getObject(1, UUID.class), new Where(rs.getString(3), null, null, null, rs.getObject(2, UUID.class))); }, me.getOrgId(), ids);
+        jdbc.query("select w.entry_id, coalesce(o.name || ' — ', '') || w.step from wrk_step w left join ouvrage o on o.id = w.ouvrage_id where w.org_id = ? and w.entry_id = any (?)",
+                rs -> { out.putIfAbsent(rs.getObject(1, UUID.class), new Where(rs.getString(2), null, null, null, null)); }, me.getOrgId(), ids);
         return out;
     }
 
@@ -52,6 +54,7 @@ public class EntryPlaces {
     public Map<UUID, List<TicketProblems.Problem>> problems(AppUser me, Map<UUID, Where> places) {
         Map<UUID, List<TicketProblems.Problem>> onLine = new HashMap<>(), onPiece = new HashMap<>(), out = new HashMap<>();
         places.forEach((entry, w) -> {
+            if (w.pieceId() == null && w.lineId() == null) return;                    // said without a plan (T395)
             List<TicketProblems.Problem> found = w.pieceId() != null ? onPiece.computeIfAbsent(w.pieceId(), p -> problems.onPiece(me, p))
                     : onLine.computeIfAbsent(w.lineId(), l -> problems.on(me, l, BigDecimal.ZERO, new BigDecimal("99999999"))).stream().filter(t -> t.to().compareTo(w.from()) > 0 && t.from().compareTo(w.to()) < 0).toList();
             if (!found.isEmpty()) out.put(entry, found);

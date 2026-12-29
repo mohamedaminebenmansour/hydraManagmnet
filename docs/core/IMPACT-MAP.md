@@ -265,3 +265,4 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `voice_setting` | V166 | voice | need, trial |  |
 | `withholding_certificate` | V116 | market, withholding | timeline | ⚠ |
 | `withholding_settlement` | V116 | withholding | cash |  |
+| `wrk_step` | V226 | place | — |  |

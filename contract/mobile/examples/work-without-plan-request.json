@@ -1,0 +1,31 @@
+{
+  "sentAt": "2026-12-29T16:05:00Z",
+  "entries": [
+    {
+      "id": "00000000-0000-4000-8000-000000000051",
+      "projectId": "00000000-0000-4000-8000-0000000000a1",
+      "kind": "WORK",
+      "capturedAt": "2026-12-29T16:00:00Z",
+      "files": 2,
+      "place": {
+        "workKind": "STATION",
+        "ouvrageId": "00000000-0000-4000-8000-0000000000e5",
+        "step": "Pompes et équipement",
+        "pictured": true
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000052",
+      "projectId": "00000000-0000-4000-8000-0000000000a1",
+      "kind": "WORK",
+      "capturedAt": "2026-12-29T16:02:00Z",
+      "files": 1,
+      "note": "Clôture côté route",
+      "place": {
+        "workKind": "OTHER",
+        "step": "Montage",
+        "pictured": true
+      }
+    }
+  ]
+}

@@ -25,8 +25,9 @@ import java.util.UUID;
 @Service
 public class PhoneWork {
 
-    /** On a line: lineId, step, fromPk and toPk. On a structure: pieceId and step (STEEL, FORM, POUR, DONE). pictured: a photo comes with the entry. why: the reason, when the phone asked one. grounds (T369): earth, rock and sand of this stretch; null = an app of before, or nothing said. */
-    public record Place(UUID lineId, UUID pieceId, String step, BigDecimal fromPk, BigDecimal toPk, Boolean pictured, String why, List<Grounds.Ground> grounds) {}
+    /** On a line: lineId, step, fromPk and toPk. On a structure: pieceId and step (STEEL, FORM, POUR, DONE). pictured: a photo comes with the entry. why: the reason, when the phone asked one. grounds (T369): earth, rock and sand of this stretch; null = an app of before, or nothing said.
+     * Without a plan (T395): workKind (PIPE, TANK, STATION, OTHER) and step, with ouvrageId when the chantier knows this work. */
+    public record Place(UUID lineId, UUID pieceId, String step, BigDecimal fromPk, BigDecimal toPk, Boolean pictured, String why, List<Grounds.Ground> grounds, String workKind, UUID ouvrageId) {}
 
     static final String UNSAID = "Dit au téléphone, sans raison";
 
@@ -37,8 +38,10 @@ public class PhoneWork {
     private final Pieces pieces;
     private final SiteProblems problems;
     private final TicketProblems tickets;
+    private final FreeWorks free;
 
-    public PhoneWork(PlaceAccess access, SiteEntryIntake entries, Lines lines, LineWork work, Pieces pieces, SiteProblems problems, TicketProblems tickets) {
+    public PhoneWork(PlaceAccess access, SiteEntryIntake entries, Lines lines, LineWork work, Pieces pieces, SiteProblems problems, TicketProblems tickets, FreeWorks free) {
+        this.free = free;
         this.access = access;
         this.entries = entries;
         this.lines = lines;
@@ -52,9 +55,10 @@ public class PhoneWork {
     @Transactional
     public boolean say(Authentication auth, NewEntry e, FromPhone from, Place p) {
         AppUser me = access.me(auth);
-        if ((p.lineId() == null) == (p.pieceId() == null) || p.step() == null) throw new BadRequestException("LINE_WHERE", "Dites jusqu'où le travail est arrivé.");
-        access.require(me, e.projectId(), PlaceAccess.SAY);
-        String words = p.lineId() != null ? onLine(me, e.projectId(), p) : onPiece(me, e.projectId(), p);
+        boolean noPlan = p.lineId() == null && p.pieceId() == null && p.workKind() != null;
+        if (!noPlan && (p.lineId() == null) == (p.pieceId() == null) || p.step() == null) throw new BadRequestException("LINE_WHERE", "Dites jusqu'où le travail est arrivé.");
+        if (!noPlan) access.require(me, e.projectId(), PlaceAccess.SAY);                      // without a plan it is a photo with two words: who may send an entry may say it
+        String words = noPlan ? free.words(me, e.projectId(), p.workKind(), p.ouvrageId(), p.step()) : p.lineId() != null ? onLine(me, e.projectId(), p) : onPiece(me, e.projectId(), p);
         NewEntry said = new NewEntry(e.id(), e.projectId(), e.kind(), e.capturedAt(), e.reportedBy(), e.note() == null || e.note().isBlank() ? words : words + "\n" + e.note().trim(), e.partyName(), e.paperRef(),
                 e.quantity(), e.uom(), e.amount(), e.correctsId(), e.articleId());
         if (!entries.receive(auth, said, from)) return false;
@@ -62,11 +66,12 @@ public class PhoneWork {
         if (day.isAfter(today)) day = today;                                                   // a clock in front: the gap is written on the entry
         UUID photo = Boolean.TRUE.equals(p.pictured()) && from.files() > 0 ? e.id() : null;
         boolean placed = from.lat() != null && !from.mocked();
-        if (p.lineId() != null) {
-            if (e.correctsId() != null && work.said(me, e.correctsId())) work.cancel(me, e.correctsId());
+        if (e.correctsId() != null && work.said(me, e.correctsId())) work.cancel(me, e.correctsId());
+        if (e.correctsId() != null && pieces.said(me, e.correctsId())) pieces.cancel(me, e.correctsId());
+        if (noPlan) free.say(me, e.projectId(), e.id(), p.workKind(), p.ouvrageId(), p.step());
+        else if (p.lineId() != null) {
             work.seen(auth, me, p.lineId(), new LineWork.Seen(e.id(), p.step(), p.fromPk(), p.toPk(), day, photo, placed ? from.lat() : null, placed ? from.lng() : null, placed ? from.accuracyM() : null, true, p.why(), p.grounds()), null, UNSAID);
         } else {
-            if (e.correctsId() != null && pieces.said(me, e.correctsId())) pieces.cancel(me, e.correctsId());
             if (!pieces.already(me, p.pieceId(), p.step())) pieces.finish(auth, me, p.pieceId(), new Pieces.Finish(e.id(), p.step(), day, p.why(), photo), null, UNSAID);
         }
         return true;

@@ -26,8 +26,10 @@ public class LinePlaceController {
     private final LineWork work;
     private final PlaceStory story;
     private final SpecialPlaces specials;
+    private final FreeWorks free;
 
-    public LinePlaceController(PlaceAccess access, LineWork work, PlaceStory story, SpecialPlaces specials) {
+    public LinePlaceController(PlaceAccess access, LineWork work, PlaceStory story, SpecialPlaces specials, FreeWorks free) {
+        this.free = free;
         this.access = access;
         this.work = work;
         this.story = story;
@@ -59,6 +61,12 @@ public class LinePlaceController {
     @PreAuthorize("hasAuthority('PERM_FIELD_CHECK')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void remove(@PathVariable UUID id, Authentication auth) { specials.remove(access.me(auth), id); }
+
+    /** T395: a work said without a plan is good like this. */
+    @PutMapping("/waiting/{entryId}")
+    @PreAuthorize("hasAuthority('PERM_FIELD_CHECK')")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void keep(@PathVariable UUID entryId, @RequestBody(required = false) FreeWorks.Keep body, Authentication auth) { free.keep(access.me(auth), entryId, body); }
 
     public record Ready(boolean ready) {}
 

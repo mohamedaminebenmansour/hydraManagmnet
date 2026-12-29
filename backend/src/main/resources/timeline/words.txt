@@ -946,6 +946,14 @@ why = Pourquoi
 cancelled_by = Retiré par | ref:app_user
 cancelled_at = Retiré le | time
 
+[wrk_step] Travail dit sans plan (title = step)
+entry_id = -
+kind = Ouvrage | PIPE:Conduite, TANK:Réservoir, STATION:Station, OTHER:Autre ouvrage
+ouvrage_id = Quel ouvrage | ref:ouvrage
+step = Étape
+kept_by = Gardé sans plan par | ref:app_user
+kept_at = Gardé sans plan le | time
+
 [lin_special] Endroit difficile (title = kind)
 line_id = Ligne | ref:lin_line
 piece_id = Morceau | ref:pce_piece

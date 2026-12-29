@@ -941,6 +941,7 @@ PUT /api/places/pieces/{id}/specials = ACHAT CHEF_PROJET CONDUCTEUR FINANCE METR
 PUT /api/places/problems/{id}/person = ACHAT BUREAU CHEF_CHANTIER CHEF_PROJET CONDUCTEUR HSE INGENIEUR MAGASIN MECHANIC METREUR OWNER QA TEAM_LEAD
 PUT /api/places/settings = OWNER
 PUT /api/places/sites/{projectId}/position = ACHAT CHEF_PROJET CONDUCTEUR FINANCE METREUR OWNER
+PUT /api/places/waiting/{entryId} = ACHAT CHEF_PROJET CONDUCTEUR FINANCE METREUR OWNER
 PUT /api/price-requests/{id} = ACHAT CHEF_PROJET OWNER
 PUT /api/processes/templates/{id} = OWNER
 PUT /api/processes/templates/{id}/steps/reorder = OWNER

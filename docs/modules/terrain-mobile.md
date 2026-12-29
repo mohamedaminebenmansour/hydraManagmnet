@@ -47,6 +47,7 @@
 | SV22 | The answer to a delivery that is missing or damaged (T391): `items[].answer` of `GET /api/mobile/entries`: `state` (`OPEN`, `SOLVED`), `who`, `said`, `at`, each left out when unknown; absent = no problem, or a server of before | `mobile/MobileArrivals`, `docs/modules/field/arrivee.md` AR8 to AR12 |
 | SV23 | A `NEED` may carry `position`, as every other kind (T392); no position or a false one is accepted and marked | `mobile/MobileNeeds`, `docs/modules/field/preuve-photo.md` PP4 |
 | SV24 | `places` says the big work of each structure (T393): `structures[].kind` = TANK, STATION or OTHER; a line is always PIPE. `lines[].steps[].picture` names the drawing of a step (T394); without it the phone chooses by the nature | `place/WorkKind`, `guard/StepPictures`, `docs/modules/place/grands-ouvrages.md` |
+| SV25 | A work without a plan (T395): `place: {workKind: PIPE, TANK, STATION or OTHER, ouvrageId, step}` on a `WORK`, `ouvrageId` optional. `places` gives `sites[].works` and, for all, `bigWorks[].steps`; without `bigWorks` the phone offers nothing without a plan | `place/FreeWorks`, `docs/modules/place/grands-ouvrages.md` GO7 to GO10 |
 
 Settings of the company (« Entreprise », « Connexion », « Téléphones de chantier »): days signed in 30, voice 60 s, photos at once or on Wi-Fi, hour of the reminder 18 h.
 

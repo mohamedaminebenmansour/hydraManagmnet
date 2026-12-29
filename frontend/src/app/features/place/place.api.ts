@@ -45,6 +45,9 @@ export interface ProblemSolve { solution: string | null; solvedAt: string | null
 /** What the company wrote in its lists. */
 export interface PlaceWords { jumps: string[]; problems: string[]; specials: { label: string; words: string | null }[]; parties: Choice[] }
 
+export type BigWork = 'PIPE' | 'TANK' | 'STATION' | 'OTHER';
+export interface FreeWork { entryId: string; kind: BigWork; ouvrageId: string | null; name: string; step: string; at: string; who: string; photo: string | null; proof: string | null; note: string | null }
+
 export type PieceStep = 'STEEL' | 'FORM' | 'POUR' | 'DONE';
 export type PieceKind = 'BASE' | 'WALL' | 'ROOF' | 'OTHER';
 export type Shape = 'ROUND' | 'SQUARE' | 'FREE';
@@ -65,6 +68,9 @@ export interface PlacePage {
   specials: Special[]; words: PlaceWords;
   /** How many problems are open on each piece. */
   stuck?: Record<string, number>;
+  /** T395: said on site without a plan, no place yet; and the works that nobody drew. */
+  waiting?: FreeWork[];
+  works?: (Choice & { kind: BigWork })[];
 }
 export interface PointsRead { points: LinePoint[]; problems: string[]; notes: string[]; calculated: boolean }
 export interface Near { entryId: string | null; at: string; photo: string | null; note: string | null; pk: number; away: number; accuracy: number | null; words: string }
@@ -121,7 +127,9 @@ export class PlaceApi {
 
   model(ask: ModelAsk): Observable<PieceSize[]> { return this.http.post<PieceSize[]>(`${this.base}/pieces/model`, ask); }
   structure(body: { id: string; ouvrageId: string; shape: Shape; version: number | null; pieces: (PieceSize & { id: string })[] }): Observable<void> { return this.http.put<void>(`${this.base}/pieces`, body); }
-  finish(piece: string, body: { id: string; step: PieceStep; day?: string; why: string | null }, photo: File | null): Observable<void> { return this.http.post<void>(`${this.base}/pieces/${piece}/steps`, form('done', body, photo)); }
+  finish(piece: string, body: { id: string; step: PieceStep; day?: string; why: string | null; entryId?: string }, photo: File | null): Observable<void> { return this.http.post<void>(`${this.base}/pieces/${piece}/steps`, form('done', body, photo)); }
+  /** « C'est bon ainsi »: no plan will come for this work. */
+  keep(entryId: string, ouvrageId: string | null): Observable<void> { return this.http.put<void>(`${this.base}/waiting/${entryId}`, { ouvrageId }); }
   undo(id: string): Observable<void> { return this.http.delete<void>(`${this.base}/steps/${id}`); }
 
   /** The articles of the bordereau, as the sheet of the day offers them. */
