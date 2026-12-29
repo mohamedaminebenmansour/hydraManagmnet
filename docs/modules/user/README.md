@@ -26,6 +26,8 @@ Accounts, roles, permissions, login, passwords, absences.
 - A role whose rights change signs out the people who hold it (`RoleService`), except the person who changes it. A change of chantiers applies at once without that.
 - Incompatible roles are read by what they allow (`ToxicPairService.DUTY`), so a role made by the company counts too.
 
+- An account is stopped, never deleted. Who may change the team can still take a stopped person off a chantier (T308); the work they did keeps their name, because it points to the account. The « Téléphone » and « Fonction » typed for a new person are kept.
+
 ## 4. Which chantiers a role sees (T154, D271)
 - « Toute la société » or « Chantiers affectés » (`role.scope_type`). Always read through `hydra_sees_project`, never by hand.
 - New role: « Chantiers affectés ». Copy: same as its source. Asked wrongly: refused, never guessed (`role/RoleScope`).

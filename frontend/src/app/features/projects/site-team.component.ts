@@ -11,6 +11,7 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
 import { EmptyComponent } from '@app/shared/ui/empty.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
+import { StatusComponent } from '@app/shared/ui/status.component';
 import { SiteTeamsComponent } from '../field/site-teams.component';
 import { MemberPanelComponent, ROLE_ICONS } from './member-panel.component';
 import { SiteCheckerComponent } from './site-checker.component';
@@ -20,7 +21,7 @@ import { LoadingComponent } from '@app/shared/ui/loading.component';
 /** Tab « Équipe » of a chantier: who is responsible, the teams (T162), who sees it and with which role. The server refuses a change to who may not make it; here the buttons are absent. */
 @Component({
   selector: 'app-site-team',
-  imports: [LoadingComponent, ButtonComponent, EmptyComponent, ErrorComponent, IconComponent, MemberPanelComponent, SiteCheckerComponent, SitePlacesComponent, SiteTeamsComponent],
+  imports: [LoadingComponent, ButtonComponent, EmptyComponent, ErrorComponent, IconComponent, MemberPanelComponent, StatusComponent, SiteCheckerComponent, SitePlacesComponent, SiteTeamsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (members(); as all) { <app-site-places class="part" [siteId]="siteId()" [members]="all" [canManage]="places()" />
@@ -37,10 +38,10 @@ import { LoadingComponent } from '@app/shared/ui/loading.component';
         @for (m of all; track m.userId) {
           <li>
             <span class="ic"><hydra-icon [name]="icon(m)" /></span>
-            <span class="who"><strong>{{ m.fullName }}</strong><em>{{ label(m) }}</em></span>
+            <span class="who"><strong>{{ m.fullName }}</strong>@if (m.active === false) { <hydra-status tone="off" label="Compte arrêté" /> }<em>{{ label(m) }}</em></span>
             @if (canManage()) {
               <span class="do">
-                <hydra-button label="Modifier" icon="sign" kind="quiet" (press)="edit(m)" />
+                @if (m.active !== false) { <hydra-button label="Modifier" icon="sign" kind="quiet" (press)="edit(m)" /> }
                 <hydra-button label="Retirer" icon="remove" kind="quiet" (press)="remove(m)" />
               </span>
             }
@@ -100,7 +101,7 @@ export class SiteTeamComponent implements OnInit {
   protected edit(m: ProjectMember | null): void { this.target.set(m); this.open.set(true); }
 
   protected async remove(m: ProjectMember): Promise<void> {
-    if (!await this.asker.ask({ title: 'Retirer de l\'équipe', text: `${m.fullName} ne verra plus ce chantier par l'équipe.`, yes: 'Oui, retirer', danger: true })) return;
+    if (!await this.asker.ask({ title: 'Retirer de l\'équipe', text: m.active === false ? `Le compte de ${m.fullName} est arrêté. Son travail sur ce chantier garde son nom.` : `${m.fullName} ne verra plus ce chantier par l'équipe. Son travail garde son nom.`, yes: 'Oui, retirer', danger: true })) return;
     this.projects.removeMember(this.siteId(), m.userId).subscribe({
       next: () => { this.msgs.add({ severity: 'success', summary: 'Retiré de l\'équipe', detail: m.fullName }); this.load(); },
       error: (e: HttpErrorResponse) => this.msgs.add({ severity: 'error', summary: 'Rien n\'a changé', detail: e.error?.message ?? 'Retrait impossible' }),

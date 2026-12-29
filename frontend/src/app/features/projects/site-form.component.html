@@ -184,13 +184,6 @@
           }
         </div>
       }
-      @if (mode === 'edit') {
-        <div class="field">
-          <label>Statut</label>
-          <p-select [options]="statusOpts" [(ngModel)]="formStatus" optionLabel="label"
-                    optionValue="value" styleClass="w100" />
-        </div>
-      }
       <p class="wizard-note"><i class="pi pi-info-circle"></i> Vous pourrez ajouter d'autres membres depuis la fiche du chantier.</p>
     }
 

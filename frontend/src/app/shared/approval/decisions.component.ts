@@ -25,6 +25,7 @@ import { ACT, nameOf, said, sumText } from './decision-words';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <p class="said" role="status">@if (said(); as s) { <hydra-status tone="ok" [label]="s" /> }</p>
+    @for (t of gone(); track t) { <p role="alert"><hydra-status tone="wait" icon="info" [label]="t" /></p> }
     @if (error()) { <h2>À décider</h2> }
     @if (error()) { <hydra-error text="Impossible de charger ce qui attend votre décision." (retry)="load()" /> }
     @if (page(); as p) {
@@ -91,6 +92,12 @@ export class DecisionsComponent {
   protected readonly busy = signal<string | null>(null);
   protected readonly errors = signal<Record<string, string>>({});
   protected readonly said = signal('');
+  private readonly names = signal<Record<string, string>>({});
+  /** T314: somebody else decided first and the line left: its sentence is said above the list, never lost with it. */
+  protected readonly gone = computed(() => {
+    const there = this.page()?.items.map(d => d.stepInstanceId) ?? [];
+    return Object.entries(this.errors()).filter(([step]) => !there.includes(step)).map(([step, why]) => (this.names()[step] ? `${this.names()[step]} : ${why}` : why));
+  });
   /** What is mine, then what the gérant may do in the place of somebody else: never mixed (DL8). */
   protected readonly groups = computed(() => {
     const p = this.page(), items = p?.items ?? [], others = p?.others ?? 0;
@@ -163,6 +170,7 @@ export class DecisionsComponent {
   private start(what: string): void {
     this.busy.set(what);
     this.errors.set({});
+    this.names.set(Object.fromEntries((this.page()?.items ?? []).map(d => [d.stepInstanceId, nameOf(d)])));
     this.said.set('');
   }
 

@@ -89,14 +89,7 @@ public class MovementWriter {
         String invoiceRef  = blankToNull(req.invoiceRef());
         String moneyKind   = movementInput.validateMoneyKind(req.movementType(), req.moneyKind());
 
-        // Resolve project_id: from request, or from PROJECT pot (when from/to is project pot)
-        UUID resolvedProjectId = req.projectId();
-        if (resolvedProjectId == null) {
-            resolvedProjectId = movementInput.lookupProjectFromPot(req.fromPotId(), me.getOrgId());
-            if (resolvedProjectId == null) {
-                resolvedProjectId = movementInput.lookupProjectFromPot(req.toPotId(), me.getOrgId());
-            }
-        }
+        UUID resolvedProjectId = req.projectId() != null ? req.projectId() : projectOfBoxes(req.fromPotId(), req.toPotId(), me);
 
         cashAccess.requireCanWrite(auth, me, resolvedProjectId, "create-movement");
 
@@ -158,6 +151,12 @@ public class MovementWriter {
         return movementReads.getMovement(auth, id);
     }
 
+    /** T358: nobody said the chantier, the box says it. The account of a subcontractor and the cost read what is written here. */
+    private UUID projectOfBoxes(UUID from, UUID to, AppUser me) {
+        UUID project = movementInput.lookupProjectFromPot(from, me.getOrgId());
+        return project != null ? project : movementInput.lookupProjectFromPot(to, me.getOrgId());
+    }
+
     /** Update a DRAFT movement only. POSTED/VOID → BusinessRuleException. */
     @Transactional
     public MovementResponse updateMovement(Authentication auth, UUID id, UpdateMovementRequest req) {
@@ -193,7 +192,7 @@ public class MovementWriter {
         movementInput.validatePotInOrg(req.fromPotId(), me.getOrgId());
         movementInput.validatePotInOrg(req.toPotId(), me.getOrgId());
 
-        UUID resolvedProjectId = req.projectId() != null ? req.projectId() : projectId;
+        UUID resolvedProjectId = req.projectId() != null ? req.projectId() : projectId != null ? projectId : projectOfBoxes(req.fromPotId(), req.toPotId(), me);
         cashAccess.requireUse(me, "CASH_DRAFT", resolvedProjectId, req.fromPotId(), req.toPotId());
 
         // V26 enriched fields — only DRAFT accepts updates (already checked above).

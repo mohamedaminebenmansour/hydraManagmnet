@@ -76,7 +76,7 @@ public class ProjectService {
                                   Integer memberCount, String ouvrageSummary, Instant createdAt) {}
 
     /** kind: CHANTIER or SIEGE (V1.3: office costs; the screens choose whether to offer it). */
-    public record ProjectOption(UUID id, String name, String projectType, String kind) {}
+    public record ProjectOption(UUID id, String name, String projectType, String kind, boolean closed) {}
 
     /** documentCount = documents directly in this folder (not deleted); the UI adds sub-folders. */
     public record FolderResponse(UUID id, UUID projectId, UUID parentId,
@@ -84,7 +84,7 @@ public class ProjectService {
                                  Instant createdAt, int documentCount) {}
 
     public record MemberResponse(UUID userId, String fullName, String email,
-                                 String projectRole, boolean canUpload, Instant createdAt) {}
+                                 String projectRole, boolean canUpload, Instant createdAt, boolean active) {}
 
     public record CreateProjectRequest(String name, String code, String clientName,
                                        String location, String governorate,
@@ -117,7 +117,10 @@ public class ProjectService {
                 .stream().map(r -> toResponse(auth, r)).toList();
     }
 
-    public List<ProjectOption> projectOptions(Authentication auth) {
+    public List<ProjectOption> projectOptions(Authentication auth) { return projectOptions(auth, false); }
+
+    /** closed: with the closed chantiers, for the money still due on them (T306). */
+    public List<ProjectOption> projectOptions(Authentication auth, boolean closed) {
         AppUser me = users.findByEmail(auth.getName()).orElseThrow();
         if (Boolean.TRUE.equals(me.getIsOwner())) {
             // V1.3 (D143): a company created after V70 gets its « Siège », with its folders, on the gérant's first use.
@@ -126,23 +129,23 @@ public class ProjectService {
         }
         if (companyWide(auth, me)) {
             return jdbc.queryForList("""
-                    select p.id, p.name, p.project_type, p.kind from project p
-                    where p.org_id = ? and p.status = 'ACTIF'
-                    order by p.kind desc, p.name
-                    """, me.getOrgId()).stream()
+                    select p.id, p.name, p.project_type, p.kind, p.status = 'CLOTURE' as closed from project p
+                    where p.org_id = ? and (? or p.status = 'ACTIF')
+                    order by p.kind desc, p.status, p.name
+                    """, me.getOrgId(), closed).stream()
                     .map(r -> new ProjectOption((UUID) r.get("id"), (String) r.get("name"),
-                            (String) r.get("project_type"), (String) r.get("kind")))
+                            (String) r.get("project_type"), (String) r.get("kind"), Boolean.TRUE.equals(r.get("closed"))))
                     .toList();
         }
         return jdbc.queryForList("""
-                select p.id, p.name, p.project_type, p.kind from project p
-                where p.org_id = ? and p.status = 'ACTIF'
+                select p.id, p.name, p.project_type, p.kind, p.status = 'CLOTURE' as closed from project p
+                where p.org_id = ? and (? or p.status = 'ACTIF')
                   and exists (select 1 from project_member pm
                               where pm.project_id = p.id and pm.user_id = ?)
-                order by p.kind desc, p.name
-                """, me.getOrgId(), me.getId()).stream()
+                order by p.kind desc, p.status, p.name
+                """, me.getOrgId(), closed, me.getId()).stream()
                 .map(r -> new ProjectOption((UUID) r.get("id"), (String) r.get("name"),
-                        (String) r.get("project_type"), (String) r.get("kind")))
+                        (String) r.get("project_type"), (String) r.get("kind"), Boolean.TRUE.equals(r.get("closed"))))
                 .toList();
     }
 
@@ -259,6 +262,7 @@ public class ProjectService {
                 "select id from project where id = ? and org_id = ?", UUID.class, id, me.getOrgId());
         if (found.isEmpty())
             throw new BusinessRuleException("PROJECT_NOT_FOUND", "Projet introuvable");
+        SiteChecks.mayOpenAgain(jdbc, auth, id, body.status());
         SiteChecks.beforeUpdate(jdbc, me.getOrgId(), id, body, ClientPrices.seen(auth));
         jdbc.update("""
                 update project set
@@ -313,7 +317,7 @@ public class ProjectService {
         boolean all = Boolean.TRUE.equals(me.getIsOwner()) || auth.getAuthorities().stream().anyMatch(a -> WORKS_WITH_THE_TEAM.contains(a.getAuthority()));
         return jdbc.queryForList("""
                 select pm.user_id, u.full_name, u.email,
-                       pm.project_role, pm.can_upload, pm.created_at
+                       pm.project_role, pm.can_upload, pm.created_at, u.is_active
                 from project_member pm
                 join app_user u on u.id = pm.user_id
                 where pm.project_id = ? and (? or pm.user_id = ?)
@@ -416,7 +420,7 @@ public class ProjectService {
     public void removeMember(Authentication auth, UUID projectId, UUID userId) {
         AppUser me = users.findByEmail(auth.getName()).orElseThrow();
         requireManageable(auth, me, projectId);
-        AppUser target = activeUserInOrg(userId, me.getOrgId());
+        AppUser target = userInOrg(userId, me.getOrgId());   // T308: a stopped account too; its past work keeps its name
 
         List<Map<String, Object>> rows = jdbc.queryForList(
                 "select project_role from project_member where project_id = ? and user_id = ?",
@@ -426,7 +430,7 @@ public class ProjectService {
         String role = (String) rows.get(0).get("project_role");
         boolean isLeader = "ADMIN".equals(role) || "MANAGER".equals(role);
         // cannot remove the last ADMIN/MANAGER (also covers self-removal when sole leader)
-        if (isLeader && countLeaders(projectId) <= 1)
+        if (isLeader && !Boolean.FALSE.equals(target.getIsActive()) && countLeaders(projectId) <= 1)
             throw new BusinessRuleException("LAST_MANAGER",
                     "Impossible de supprimer le dernier chef de projet");
 
@@ -605,18 +609,25 @@ public class ProjectService {
 
     private int countLeaders(UUID projectId) {
         Integer n = jdbc.queryForObject("""
-                select count(*) from project_member
-                where project_id = ? and project_role in ('ADMIN','MANAGER')
+                select count(*) from project_member pm join app_user u on u.id = pm.user_id and u.is_active
+                where pm.project_id = ? and pm.project_role in ('ADMIN','MANAGER')
                 """, Integer.class, projectId);
         return n == null ? 0 : n;
     }
 
     private AppUser activeUserInOrg(UUID userId, UUID orgId) {
+        AppUser target = userInOrg(userId, orgId);
+        if (!Boolean.TRUE.equals(target.getIsActive()))
+            throw new BadRequestException("USER_STOPPED", "Le compte de " + target.getFullName() + " est arrêté : on peut seulement retirer cette personne de l'équipe.");
+        return target;
+    }
+
+    private AppUser userInOrg(UUID userId, UUID orgId) {
         if (userId == null)
             throw new BadRequestException("USER_NOT_FOUND", "Utilisateur introuvable");
         AppUser target = users.findById(userId)
                 .orElseThrow(() -> new BadRequestException("USER_NOT_FOUND", "Utilisateur introuvable"));
-        if (!orgId.equals(target.getOrgId()) || !Boolean.TRUE.equals(target.getIsActive()))
+        if (!orgId.equals(target.getOrgId()))
             throw new BadRequestException("USER_NOT_FOUND", "Utilisateur introuvable");
         return target;
     }
@@ -624,7 +635,7 @@ public class ProjectService {
     private MemberResponse memberRow(UUID projectId, UUID userId) {
         List<Map<String, Object>> rows = jdbc.queryForList("""
                 select pm.user_id, u.full_name, u.email,
-                       pm.project_role, pm.can_upload, pm.created_at
+                       pm.project_role, pm.can_upload, pm.created_at, u.is_active
                 from project_member pm
                 join app_user u on u.id = pm.user_id
                 where pm.project_id = ? and pm.user_id = ?
@@ -680,7 +691,7 @@ public class ProjectService {
                 (String) row.get("email"),
                 (String) row.get("project_role"),
                 Boolean.TRUE.equals(row.get("can_upload")),
-                toInstant(row.get("created_at")));
+                toInstant(row.get("created_at")), !Boolean.FALSE.equals(row.get("is_active")));
     }
 
     private static Instant toInstant(Object v) {

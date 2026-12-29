@@ -48,10 +48,6 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
             <label>Capital (TND)</label>
             <input pInputText type="text" inputmode="decimal" [(ngModel)]="edit().capital" />
           </div>
-          <div class="field">
-            <label>Assujetti à la TVA</label>
-            <label class="toggle"><input type="checkbox" [(ngModel)]="edit().assujettiTva" /> Assujetti</label>
-          </div>
         </div>
     }
 
@@ -117,7 +113,6 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
     .field input { font-size: var(--hy-text); }
     :host ::ng-deep .w100 { width: 100%; }
     .hint { font-size: var(--hy-text-s); color: var(--hy-ink-2); }
-    .toggle { display: flex; align-items: center; gap: var(--hy-2); font-size: var(--hy-text); }
     .field-error { color: var(--hy-bad); font-size: var(--hy-text-s); margin-top: 2px; display: block; }
     .rib-formated { display: block; font-family: monospace; font-size: var(--hy-text-s); color: var(--hy-ink-2); margin-top: var(--hy-1); }
     .rib-ok { display: inline-flex; align-items: center; gap: var(--hy-1); color: var(--hy-ok); font-size: var(--hy-text-s); margin-top: var(--hy-1); }

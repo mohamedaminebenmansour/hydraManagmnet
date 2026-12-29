@@ -47,6 +47,8 @@ export interface UserCreate {
   roleCodes: string[];
   overrideReason?: string;
   sendInvitation?: boolean;
+  phone?: string | null;
+  jobTitle?: string | null;
 }
 
 /** PUT /api/users/{id} */

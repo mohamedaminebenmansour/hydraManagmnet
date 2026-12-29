@@ -62,6 +62,8 @@ export const ACTION_TYPE_LABELS: Record<string, string> = {
   ORDER_TO_FIX: 'Commande refusée, à corriger',
   PROBLEM: 'Problème ou tâche',
   ROLE_TO_NAME: 'Personne à confirmer',
+  BILL_ISSUE: 'Décompte à émettre',
+  BILL_FILE: 'Décompte à déposer chez le client',
 };
 
 /** T164: a request of the chantier, to decide, to serve or to explain: always its own panel. */
@@ -86,6 +88,7 @@ export function actionLink(a: Pick<MyAction, 'subjectType' | 'stepInstanceId' | 
   if (a.subjectType === 'ORDER_TO_FIX') return ['/stock/commandes', a.subjectId ?? ''];
   if (a.subjectType === 'PROBLEM') return ['/tickets', a.subjectId ?? ''];                       // T289
   if (a.subjectType === 'ROLE_TO_NAME') return ['/projects', a.subjectId ?? ''];                  // D351
+  if (a.subjectType === 'BILL_ISSUE' || a.subjectType === 'BILL_FILE') return ['/marches', a.subjectId ?? ''];   // T314
   if (VOICES.includes(a.subjectType)) return ['/a-ecouter'];
   if (NEEDS.includes(a.subjectType)) return ['/besoins'];                                         // T164
   return a.subjectType === 'CASH_MOVEMENT'
@@ -104,6 +107,7 @@ export function actionQuery(a: Pick<MyAction, 'subjectType'> & { subjectId?: str
     case 'CASH_COUNT': return { compter: '1' };
     case 'CASH_SIGN': return { state: 'TO_SIGN' };
     case 'CASH_GAP': return { state: 'OPEN' };
+    case 'BILL_ISSUE': case 'BILL_FILE': return { onglet: 'decomptes' };
     case 'ROLE_TO_NAME': return { onglet: 'regles' };
     default: return {};
   }

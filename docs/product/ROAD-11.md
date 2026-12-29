@@ -46,14 +46,30 @@ Status here is the only place that says it for the whole road. One detail per ta
 | 21 | T357 | One way to wait: `hydra-loading` with three shapes, the hand-made circles replaced | No page with two behaviours | done | §4 |
 | 22 | T340 | A robot fills and saves every form of the menu | Its list of faults is empty, or written in `TASKS.md` | done | `ROAD-10.md` step 11 |
 
+### Part C2 — ten repairs before the three people (`fix/road-11-e`, then `feature/road-11-f` cut from it)
+Asked by the owner on 29/12/2026, coded without waiting. **These ten come before step 23.** They take the work of steps 25, 26 and 27 forward.
+
+| Step | Task | What | Finished when | Status | Detail |
+|---|---|---|---|---|---|
+| C2-1 | T358 | Money paid to, or given back by, a subcontractor from the box of a chantier when no chantier was said | The preview, the page of the contract, what is left to pay and the cost of the chantier say the same | done; the ordinary way was already right, only a draft moved to the box was wrong | `docs/modules/cash/argent-rendu.md` |
+| C2-2 | T314 | A décompte ready to issue or to hand in is on the home page and in « Mes actions »; a second decision shows the sentence of the server | Same number in both, for who may do it | done | `ROAD-9.md` |
+| C2-3 | T306 | Delete a chantier only when it is empty; a closed chantier refuses new work, money still due is paid and received; the gérant opens it again | Each writing path is checked | done | `docs/modules/project/REVUE-2026-12-27.md` point 7 |
+| C2-4 | T308 | A stopped account leaves the chantier, its work keeps its name; phone and « Fonction » of a new person are kept | Nothing typed is lost | done | same, point 9 |
+| C2-5 | T346 | Each setting shown does what it says; the morning e-mail is proposed in « Mise en route » | A new company answers once | done | `ROAD-10.md` step 20 |
+| C2-6 | T307 | Add a document: the file first, title and type proposed, French messages | The file is never lost after an error | todo | `REVUE-2026-12-27.md` point 8 |
+| C2-7 | T309, T332 | A document is renamed, its type and state changed, approved, found with Ctrl K; an approval waits for a file being uploaded | Inside the rights of the person | todo | same, point 10 |
+| C2-8 | T344 | One list of problem kinds, with « Fuite », for tickets, map, voices and phone | The company edits it; old tickets and an old phone keep their word | todo | `ROAD-10.md` step 16 |
+| C2-9 | T345 | The journal shows before and after in words | Never a code, an id or a secret | todo | `ROAD-10.md` step 17 |
+| C2-10 | T359 | The grey buttons left say why (guard `grey` to 0); the robot plays the Excel imports and the forms of a contract, a market and an order | Its faults are repaired, or written in `TASKS.md` | todo | `docs/core/SCREEN-TESTS.md` |
+
 ### Part D — real people (nothing starts alone)
 | Step | Task | What | Waits for | Status |
 |---|---|---|---|---|
 | 23 | T231 | Three people, five tasks each, without help | the owner finds them | todo |
 | 24 | T342 | What blocked them, nothing else; T322 (fewer choices) if they ask | step 23 | todo |
-| 25 | T344, T345 | One list of problem kinds, with « Fuite »; a journal that shows before and after | step 24 | todo |
-| 26 | T346 | Settings tell the truth; the morning e-mail proposed in « Mise en route » | step 24 | todo |
-| 27 | T306, T308 | Delete an empty chantier, really close a finished one; remove a person who left | step 24 | todo |
+| 25 | T344, T345 | One list of problem kinds, with « Fuite »; a journal that shows before and after | — | moved to part C2 |
+| 26 | T346 | Settings tell the truth; the morning e-mail proposed in « Mise en route » | — | moved to part C2 |
+| 27 | T306, T308 | Delete an empty chantier, really close a finished one; remove a person who left | — | moved to part C2 |
 | 28 | T326, T296 | Base of the taxes kept by the client; repayment of the advance after a correction | accountant | todo |
 | 29 | T327 | Chantier worked for a main contractor, first step of `docs/modules/market/titulaire.md` | owner, accountant | todo |
 | 30 | T232 | One real month beside the Excel, same totals to the millime | agreement, lawyer, private repository, server (O6, O9 to O12) | todo |

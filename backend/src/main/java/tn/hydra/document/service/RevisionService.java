@@ -69,6 +69,7 @@ public class RevisionService {
         folderAccess.assertAccess(me.getId(), doc.getFolder().getId(),
                 tn.hydra.security.FolderAccessService.FolderAction.UPLOAD);
         documentService.assertCanUpload(auth, me, doc.getFolder().getProject().getId());
+        documentService.assertTakesPapers(doc.getFolder().getId());
         if (file == null || file.isEmpty())
             throw new BadRequestException("FILE_REQUIRED", "Un fichier est requis");
         FileTypes.check(file.getOriginalFilename());

@@ -70,8 +70,8 @@ export class OwedToUsComponent {
       this.query.set(fromParams(p, ['state', 'kind', 'projectId']));
       this.load(this.query());
     });
-    inject(ProjectService).options().pipe(takeUntilDestroyed()).subscribe({
-      next: list => this.projects.set(list.map(p => ({ value: p.id, label: p.name }))),
+    inject(ProjectService).moneyCarriers().pipe(takeUntilDestroyed()).subscribe({
+      next: list => this.projects.set(list.filter(p => p.kind !== 'SIEGE').map(p => ({ value: p.id, label: p.name }))),
       error: () => this.projects.set([]),
     });
   }

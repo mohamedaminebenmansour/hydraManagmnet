@@ -55,6 +55,12 @@ final class MyActionsSql {
             , work_other as materialized (
               select t.project_id, t.person as author, hydra_work_turn(t.project_id, t.person) as person from (select f.project_id, f.person from work_turn f
                where exists (select 1 from site_entry w where w.project_id = f.project_id and w.author_id = f.person and w.status = 'PENDING' and w.kind = 'WORK') offset 0) t)
+            -- T314 (vie-du-decompte.md CB11): the bills of the client to issue, or to hand in; found once, then the right of each person
+            , bill_waits as materialized (
+              select d.id, d.market_id, k.project_id, d.number, d.net, d.status, k.reference, w.waits,
+                     case d.status when 'DRAFT' then d.created_at else coalesce((select max(s.created_at) from mkt_bill_step s where s.decompte_id = d.id and s.cancelled_at is null), d.issued_at) end as since
+                from mkt_decompte d join mkt_market k on k.id = d.market_id cross join lateral (select hydra_bill_waits(d.id) as waits offset 0) w
+               where d.org_id in (select org_id from me) and d.archived_at is null and not d.opening and k.archived_at is null and w.waits is not null)
             , mine as (
               select me.id as person_id, x.* from (
                 -- roles: read once per person, so the exact question (hydra_holds_role) is asked only for a role this person has
@@ -313,6 +319,16 @@ final class MyActionsSql {
                                  nau.full_name), null::numeric, 'TODO'
                   from project_role_assignee na join project nap on nap.id = na.project_id join app_user nau on nau.id = na.user_id
                  where nap.org_id = me.org_id and na.stopped_at is not null and me.is_owner
+                union all
+                -- T314: only who may do it: MARKET_ISSUE to issue, MARKET_WRITE or CASH_DRAFT to say that it is handed in (CB10)
+                select bw.id, null::uuid, bw.project_id, bj.name, case bw.waits when 'ISSUE' then 'BILL_ISSUE' else 'BILL_FILE' end, bw.market_id, 'Décompte du client',
+                       case bw.waits when 'ISSUE' then 'Décompte à émettre' when 'AGAIN' then 'Renvoyé par le client, à déposer de nouveau' else 'Décompte à déposer chez le client' end,
+                       'PENDING', null::text, bw.since, null::timestamptz, bw.since < now() - interval '7 days', 'Décompte n°' || bw.number || ' — ' || bw.reference, bw.net, 'TODO'
+                  from bill_waits bw join project bj on bj.id = bw.project_id
+                 where bj.org_id = me.org_id
+                   and (me.sees_all or me.is_owner or hydra_has_permission(me.id, 'MARKET_READ') and exists (
+                        select 1 from unnest(case bw.waits when 'ISSUE' then array['MARKET_ISSUE'] else array['MARKET_WRITE', 'CASH_DRAFT'] end) as may(perm)
+                         where hydra_has_permission(me.id, may.perm) and hydra_sees_project(bw.project_id, me.id, may.perm)))
                 union all
                 -- T289: a problem or a task waits for who has it; done, for who reported it; without anybody, for who may give it
                 select tq.id, null::uuid, tq.project_id, coalesce(tj.name, 'Bureau'), 'PROBLEM', tq.id, 'Problème',

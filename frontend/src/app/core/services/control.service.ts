@@ -12,6 +12,8 @@ export interface ControlSetting {
   limit: number | null; changed: boolean;
   /** T166: only « ne rien dire » and « prévenir » exist for it. */
   warnOnly?: boolean;
+  /** T346: false: it finds no amount in dinars, « À partir de » would do nothing. */
+  hasAmount?: boolean;
 }
 
 export type ListKind = 'TEST' | 'CLAUSE' | 'LOSS_CAUSE' | 'EXTRA_CAUSE' | 'BRAND_REASON' | 'WEEK_CAUSE' | 'LINE_STEP' | 'JUMP_REASON' | 'PROBLEM_KIND' | 'SPECIAL_KIND';

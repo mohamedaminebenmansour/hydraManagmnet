@@ -17,11 +17,13 @@ import java.util.UUID;
 public class UserController {
 
     private final UserService service;
+    private final NewPerson newPerson;
 
     private final DepartureService departures;
     private final Editions editions;
 
-    public UserController(UserService service, DepartureService departures, Editions editions) {
+    public UserController(UserService service, DepartureService departures, Editions editions, NewPerson newPerson) {
+        this.newPerson = newPerson;
         this.editions = editions;
         this.departures = departures;
         this.service = service;
@@ -29,7 +31,7 @@ public class UserController {
 
     public record CreateUserRequest(String fullName, String email, String password,
                                     List<String> roleCodes, String overrideReason,
-                                    Boolean sendInvitation) {}
+                                    Boolean sendInvitation, String phone, String jobTitle) {}
     public record ChangePasswordRequest(String oldPassword, String newPassword) {}
     public record ResetPasswordRequest(String newPassword) {}
     public record UpdateUserRequest(String fullName, String password) {}
@@ -84,9 +86,9 @@ public class UserController {
     @PostMapping
     @PreAuthorize("hasAuthority('PERM_USER_CREATE')")
     public UserService.UserResponse create(@RequestBody CreateUserRequest body, Authentication auth) {
-        return service.createUser(auth, body.fullName(), body.email(),
+        return newPerson.create(auth, body.fullName(), body.email(),
                 body.password(), body.roleCodes(), body.overrideReason(),
-                Boolean.TRUE.equals(body.sendInvitation()));
+                Boolean.TRUE.equals(body.sendInvitation()), body.phone(), body.jobTitle());
     }
 
     /** T37 A11: the company money this person still holds, before the account is closed. */

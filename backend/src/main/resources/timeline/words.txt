@@ -157,6 +157,7 @@ unit_price = Prix unitaire | money
 line_ht = Total HT | money
 
 [project] Chantier
+closed_at = -
 code = Code
 name = Nom
 status = Statut | ACTIF:En cours, CLOTURE:Clôturé
@@ -1305,7 +1306,7 @@ cancelled_by = Annulé par | ref:app_user
 cancelled_at = Annulé le | time
 
 [company_start_mark] Mise en route (title = item)
-item = Ligne | RATES:Taux relus avec le comptable, MONEY:Rien à reprendre pour l'argent, SITE:Pas de chantier à reprendre, CONTRACTS:Pas de contrat en cours, SUPPLIERS:Pas de fournisseur à reprendre, PAGE:Rangée de l'accueil, MENU_ALL:Voit toutes les pages
+item = Ligne | RATES:Taux relus avec le comptable, MONEY:Rien à reprendre pour l'argent, SITE:Pas de chantier à reprendre, CONTRACTS:Pas de contrat en cours, SUPPLIERS:Pas de fournisseur à reprendre, PAGE:Rangée de l'accueil, MENU_ALL:Voit toutes les pages, MORNING:E-mail du matin : pas maintenant
 reason = Texte
 
 [control_rule] Contrôle (title = code)

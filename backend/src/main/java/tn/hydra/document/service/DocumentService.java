@@ -188,6 +188,7 @@ public class DocumentService {
                                           DocType docType, String revision, UUID ticketId,
                                           List<String> tagNames, String description, byte[] bytes,
                                           String originalName, DocStatus status) {
+        assertTakesPapers(folder.getId()); // before the file is stored
         String revLabel = (revision == null || revision.isBlank()) ? "Rev.0" : FilenameBuilder.revision(revision);
         String type = FileTypes.of(originalName); // never the type the sender says
         String projectCode = folder.getProject().getCode();
@@ -451,6 +452,11 @@ public class DocumentService {
     private AppUser currentUser(Authentication auth) {
         return users.findByEmail(auth.getName())
                 .orElseThrow(() -> new ResourceNotFoundException("USER_NOT_FOUND", "Utilisateur introuvable"));
+    }
+
+    /** T306: a closed chantier takes only the papers of « Finance ». The database says the sentence. */
+    void assertTakesPapers(UUID folderId) {
+        jdbc.query("select hydra_site_takes_paper(?)", rs -> null, folderId);
     }
 
     /**

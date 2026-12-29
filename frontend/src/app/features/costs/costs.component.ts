@@ -187,7 +187,7 @@ export class CostsComponent {
       this.nature.set(p.get('nature'));
       this.load();
     });
-    inject(ProjectService).carriers().pipe(takeUntilDestroyed()).subscribe({
+    inject(ProjectService).moneyCarriers().pipe(takeUntilDestroyed()).subscribe({
       next: list => {
         this.projects.set(list);
         if (this.projectId()) return;

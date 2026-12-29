@@ -19,6 +19,7 @@ Legal identity, bank details and logo of the company; groupements with their sha
 ## 3. Rules not to break
 - A choice that differs between companies is a setting in `company_profile`, never an `if company == …` (MOD-07).
 - `CompanyProfileService.shown` answers the screens: bank and capital only with `ORG_SETTINGS`. `get` is the whole record, for the services of HYDRA (papers).
+- A field of « Entreprise » is shown only when something reads it (T346). Name, address, tax number and logo are on every paper; form, capital, RNE, telephone, e-mail and web site are at the head of the letters; the RIB is checked before an invoice to a client, HYDRA prints it nowhere. « Assujetti à la TVA » is gone from the page (the column stays, `true`).
 
 ## 4. Read next, in this order
 1. `docs/plan-metier/27-FLEXIBILITE-STRATEGIES.md`

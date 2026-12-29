@@ -5,6 +5,7 @@ GET /api/cash/insight/alert-rules = the smallest amount of each account is a set
 PUT /api/cash/insight/alert-rules = the same page, after it is saved
 GET /api/cash/insight/forecast = the bank forecast counts all the money; the line typed for a chantier the person does not see comes without its chantier
 GET /api/company-start = « Mise en route » of the company says which chantiers have no bordereau (ORG_SETTINGS)
+PUT /api/company-start/morning = Answers with the same page (ORG_SETTINGS)
 GET /api/company/groupements = the groupements are papers of the company; only the id of the market's chantier is there, never its name
 GET /api/company/groupements/{id} = the same record
 POST /api/company/groupements/{id}/archiver = the settings of the company (ORG_SETTINGS)

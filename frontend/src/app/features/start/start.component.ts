@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { Observable, switchMap, tap } from 'rxjs';
 import { AuthService } from '@app/core/auth.service';
@@ -21,7 +22,7 @@ import { LINES, firstToDo, needView } from './start-words';
 /** T157 (docs/modules/platform/mise-en-route.md) « Mise en route »: six lines, what is missing in each one, one click from the page where it is done. */
 @Component({
   selector: 'app-start',
-  imports: [ButtonComponent, ErrorComponent, IconComponent, ListRowComponent, LoadingComponent, PageComponent, SizeStartComponent, StatusComponent],
+  imports: [RouterLink, ButtonComponent, ErrorComponent, IconComponent, ListRowComponent, LoadingComponent, PageComponent, SizeStartComponent, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page title="Mise en route" sub="Six lignes, dans l'ordre. Vous pouvez arrêter et reprendre : rien n'est perdu.">
@@ -59,6 +60,18 @@ import { LINES, firstToDo, needView } from './start-words';
             </li>
           }
         </ol>
+        @if (p.morning === 'ASK') {
+          <section class="morning">
+            <h2><hydra-icon name="bell" /> Envoyer l'e-mail du matin ?</h2>
+            <p>À 07:00, chaque personne reçoit ce qui attend son action. Rien n'attend : pas d'e-mail. Aucun montant ni aucun nom n'est écrit dedans, et chacun peut l'arrêter pour soi.</p>
+            <div class="answers">
+              <hydra-button icon="ok" label="Oui, chaque matin" [busy]="busy()" (press)="send(api.morning(), 'E-mail du matin mis en place')" />
+              <hydra-button kind="quiet" label="Pas maintenant" [busy]="busy()" (press)="send(api.mark('MORNING', 'Pas maintenant'), 'Noté : il reste dans Réglages')" />
+            </div>
+          </section>
+        } @else if (p.morning) {
+          <p class="answered"><hydra-icon [name]="p.morning === 'ON' ? 'ok' : 'none'" /> E-mail du matin : {{ p.morning === 'ON' ? 'envoyé' : 'pas envoyé' }}. <a routerLink="/entreprise" [queryParams]="{ onglet: 'emails' }">Changer</a></p>
+        }
         <section>
           <h2>Menu {{ p.simpleMenu ? 'simple' : 'complet' }}</h2>
           <p>{{ p.simpleMenu ? 'Chaque menu montre les pages du début ; les autres sont sous « Plus ».' : 'Toutes les pages sont montrées, rangées par groupe.' }} Pour toute la société. Les droits ne changent pas.</p>
@@ -89,11 +102,14 @@ import { LINES, firstToDo, needView } from './start-words';
     section { margin-bottom: var(--hy-4); padding: var(--hy-4); border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); background: var(--hy-surface); }
     h2 { margin: 0; font-size: var(--hy-text); }
     section p { margin-bottom: var(--hy-3); }
+    .answers { display: flex; flex-wrap: wrap; gap: var(--hy-2); }
+    .answered { margin-bottom: var(--hy-4); }
+    .answered a { color: var(--hy-brand-strong); }
     em { font-size: var(--hy-text-s); }
   `,
 })
 export class StartComponent {
-  private readonly api = inject(StartApi);
+  protected readonly api = inject(StartApi);
   private readonly auth = inject(AuthService);
   private readonly asker = inject(AskService);
   private readonly msgs = inject(MessageService);
@@ -145,7 +161,7 @@ export class StartComponent {
 
   protected choose(size: SizeCode): void { this.send(this.api.size(size), 'Taille mise en place'); }
 
-  private send(call: Observable<StartPage>, done: string): void {
+  protected send(call: Observable<StartPage>, done: string): void {
     this.busy.set(true);
     call.pipe(takeUntilDestroyed(this.gone)).subscribe({
       next: p => { this.busy.set(false); this.page.set(p); this.msgs.add({ severity: 'success', summary: done }); },

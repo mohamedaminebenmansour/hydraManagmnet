@@ -56,6 +56,10 @@ public class UserService {
                                List<String> roleCodes, List<String> roleLabels,
                                String temporaryPassword, Boolean invitationSent) {
 
+        UserResponse with(String phone, String jobTitle) {
+            return new UserResponse(id, email, fullName, isOwner, isActive, mustChangePassword, phone, jobTitle, lastLoginAt, passwordChangedAt, status, projectCount, projectNames, roleCodes, roleLabels, temporaryPassword, invitationSent);
+        }
+
         /** Old 8-arg shape kept for callers that don't need the new fields (mock tests). */
         public UserResponse(UUID id, String email, String fullName, boolean isOwner,
                             boolean isActive, List<String> roleCodes, List<String> roleLabels) {
@@ -433,16 +437,10 @@ public class UserService {
             me.setFullName(t);
         }
         if (phone != null) {
-            String t = phone.trim();
-            if (!t.isEmpty() && !t.matches("[+0-9 ]{8,20}"))
-                throw new BusinessRuleException("INVALID_PHONE", "Téléphone invalide (8 à 20 chiffres, espaces ou +)");
-            me.setPhone(t.isEmpty() ? null : t);
+            me.setPhone(NewPerson.phone(phone));
         }
         if (jobTitle != null) {
-            String t = jobTitle.trim();
-            if (t.length() > 80)
-                throw new BusinessRuleException("INVALID_JOB_TITLE", "La fonction ne peut pas dépasser 80 caractères");
-            me.setJobTitle(t.isEmpty() ? null : t);
+            me.setJobTitle(NewPerson.job(jobTitle));
         }
 
         jdbc.update("update app_user set full_name = ?, phone = ?, job_title = ? where id = ?",

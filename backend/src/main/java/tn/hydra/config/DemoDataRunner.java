@@ -271,7 +271,7 @@ public class DemoDataRunner implements CommandLineRunner {
                     values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'TND', ?, ?, now())
                     on conflict (id) do nothing
                     """,
-                    UUID.fromString((String) p[0]), orgId, p[1], p[2], p[3], p[4], p[5], p[6],
+                    UUID.fromString((String) p[0]), orgId, p[1], p[2], "ACTIF", p[4], p[5], p[6],
                     java.sql.Date.valueOf(p[7].toString()), java.sql.Date.valueOf(p[8].toString()),
                     p[9], p[10], new java.math.BigDecimal(p[11].toString()), p[12], ownerId);
         }
@@ -691,6 +691,7 @@ public class DemoDataRunner implements CommandLineRunner {
     }
 
     private void linkProcessInstancesToMovements() {
+        jdbc.update("update project set status = 'CLOTURE' where id = 'bbbbbb00-0000-0000-0000-000000000008'"); // T306: closed once it is filled
         // Link 3 cash movements to their corresponding process instances
         jdbc.update("update cash_movement set process_instance_id = '33333333-0000-0000-0000-000000000001' where id = '11111111-0000-0000-0000-000000000038' and process_instance_id is null");
         jdbc.update("update cash_movement set process_instance_id = '33333333-0000-0000-0000-000000000004' where id = '11111111-0000-0000-0000-000000000055' and process_instance_id is null");

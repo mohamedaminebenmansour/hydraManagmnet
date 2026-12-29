@@ -21,6 +21,7 @@ import { OuvragesTabComponent } from './ouvrages-tab.component';
 import { QuantitiesComponent } from './quantities.component';
 import { ProjectRulesTabComponent } from './project-rules-tab.component';
 import { SiteCashComponent } from './site-cash.component';
+import { SiteEndComponent } from './site-end.component';
 import { SiteFoldersComponent } from './site-folders.component';
 import { SiteFormComponent } from './site-form.component';
 import { SiteProcessesComponent } from './site-processes.component';
@@ -39,11 +40,12 @@ type TabKey = keyof typeof TABS | keyof typeof MORE;
 @Component({
   selector: 'app-site-page',
   imports: [HistoryComponent, BordereauTabComponent, ButtonComponent, ErrorComponent, IconComponent, OuvragesTabComponent, PageComponent, ProjectRulesTabComponent, QuantitiesComponent, SiteCashComponent,
-    SiteDashboardComponent, SiteFoldersComponent, SiteFormComponent, SiteProcessesComponent, SiteStartComponent, SiteTeamComponent, StatusComponent, TabsComponent],
+    SiteDashboardComponent, SiteEndComponent, SiteFoldersComponent, SiteFormComponent, SiteProcessesComponent, SiteStartComponent, SiteTeamComponent, StatusComponent, TabsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page [title]="site()?.name ?? 'Chantier'" [sub]="sub()">
       @if (site() && canWrite()) { <hydra-button action label="Modifier" icon="sign" (press)="edit()" /> }
+      @if (site()?.status === 'ACTIF' && canWrite()) { <hydra-button action kind="quiet" label="Fin du chantier" icon="private" (press)="ending.set(true)" /> }
       @if (failed()) { <hydra-error [text]="failed()" (retry)="load()" /> }
       @else {
         @if (site(); as s) {
@@ -53,6 +55,7 @@ type TabKey = keyof typeof TABS | keyof typeof MORE;
             @if (dates()) { <span><hydra-icon name="month" /> {{ dates() }}</span> }
           </p>
         }
+        @if (site(); as s) { <app-site-end [site]="s" [(open)]="ending" (changed)="load()" /> }
         <hydra-tabs label="Pages du chantier" [tabs]="tabs()" [more]="more()" [current]="tab()" />
         <div class="content">
           @for (one of [id()]; track one) {
@@ -93,6 +96,7 @@ export class SitePageComponent {
   protected readonly site = signal<Project | null>(null);
   protected readonly failed = signal('');
   protected readonly used = signal(false);
+  protected readonly ending = signal(false);
   private readonly form = viewChild(SiteFormComponent);
 
   protected readonly status = computed(() => statusVisual(this.site()?.status).label);
