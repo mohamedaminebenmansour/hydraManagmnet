@@ -4,6 +4,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.hydra.common.ExcelTable;
+import tn.hydra.common.OncePerRead;
 import tn.hydra.market.MarketAccess.Header;
 import tn.hydra.market.delay.DelayClocks;
 import tn.hydra.user.AppUser;
@@ -133,9 +134,13 @@ public class MarketQuery {
 
     /** MK3: the account of one market. */
     Decompte.Account account(AppUser me, Header h, List<Line> lines) {
+        return account(me, h, lines, receipts(me, h));
+    }
+
+    private Decompte.Account account(AppUser me, Header h, List<Line> lines, List<Receipt> receipts) {
         BigDecimal market = lines.stream().map(Line::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
         List<Decompte.Figures> issued = decomptes(me, h.id()).stream().filter(d -> d.figures() != null).map(DecompteRow::figures).toList();
-        BigDecimal in = receipts(me, h).stream().filter(r -> counts(r)).map(Receipt::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal in = receipts.stream().filter(r -> counts(r)).map(Receipt::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
         return Decompte.account(market, h.advanceAmount(), issued, in);
     }
 
@@ -157,7 +162,7 @@ public class MarketQuery {
     public List<UUID> toCheck(AppUser me) {
         return access.headers(me, MarketAccess.WRITE).stream().filter(h -> {
             List<Line> lines = lines(me, h);
-            return MarketChecks.toDo(checks(me, h, lines, account(me, h, lines))) > 0;
+            return MarketChecks.toDo(checks(me, h, lines, account(me, h, lines, List.of()))) > 0;      // the checks compare quantities and works, never the money received
         }).map(Header::id).toList();
     }
 
@@ -190,6 +195,10 @@ public class MarketQuery {
 
     /** Every quantity of the décomptes of a market, the oldest first. */
     List<Billed> billed(AppUser me, UUID marketId) {
+        return OncePerRead.list(List.of("billed", me.getId(), marketId), () -> readBilled(me, marketId));
+    }
+
+    private List<Billed> readBilled(AppUser me, UUID marketId) {
         return jdbc.query("""
                 select d.number, d.status = 'ISSUED', l.article_key, l.quantity, bl.id, v.version_no, bl.article_no, bl.designation, coalesce(bl.unit, bl.unit_raw, ''),
                        bl.unit_price
@@ -249,6 +258,10 @@ public class MarketQuery {
 
     /** The décomptes of a market, in order; an issued one carries its frozen figures. */
     List<DecompteRow> decomptes(AppUser me, UUID marketId) {
+        return OncePerRead.list(List.of("decomptes", me.getId(), marketId), () -> readDecomptes(me, marketId));
+    }
+
+    private List<DecompteRow> readDecomptes(AppUser me, UUID marketId) {
         return jdbc.query("""
                 select d.id, d.number, d.client_ref, d.period_end, d.status, d.note, d.works_ht, d.previous_ht, d.period_ht, d.vat, d.retention,
                        d.advance_repaid, d.rs, d.vat_withheld, d.net, coalesce(u.full_name, u.email), d.version, d.opening
@@ -289,6 +302,10 @@ public class MarketQuery {
 
     /** Every receipt HYDRA has, whatever the starting position says of it, and the money given back as a minus (AR1). */
     List<Receipt> known(AppUser me, Header h) {
+        return OncePerRead.list(List.of("receipts", me.getId(), h.id()), () -> readKnown(me, h));
+    }
+
+    private List<Receipt> readKnown(AppUser me, Header h) {
         List<Receipt> out = new ArrayList<>(jdbc.query("select m.id, m.number, m.movement_date, coalesce(m.label, 'Encaissement'), m.amount, "
                 + "case when hydra_mkt_covered(?, m.movement_date, coalesce(m.posted_at, m.created_at)) then 'COVERED' when exists (select 1 from mkt_retention_back b where b.movement_id = m.id) then 'RETENTION' else 'COUNTED' end from cash_movement m "
                 + "where m.org_id = ? and m.party_id = ? and m.project_id = ? and " + RECEIVED_SQL + " order by m.movement_date, m.created_at",

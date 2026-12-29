@@ -247,7 +247,7 @@ final class MyActionsSql {
                        case se.status when 'PENDING' then 'PENDING' when 'ACCEPTED' then 'DONE' else 'REJECTED' end, null::text,
                        se.received_at, se.decided_at, se.status = 'PENDING' and se.received_at < now() - interval '2 days',
                        concat_ws(' — ', case when se.quantity is not null then concat_ws(' ', trim(to_char(se.quantity, 'FM999999990.999'), '.'), se.uom) end,
-                                 coalesce(se.article_label, (select b.article_label from bordereau_article b where b.org_id = se.org_id and b.project_id = se.project_id and b.article_key = se.asked_article_id::text limit 1)),
+                                 coalesce(se.article_label, case when se.asked_article_id is not null then (select b.article_label from bordereau_article b where b.org_id = se.org_id and b.project_id = se.project_id and b.article_key = se.asked_article_id::text limit 1) end),
                                  se.paper_ref, se.party_name, left(se.note, 80)), se.amount,
                        case when se.status = 'PENDING' then 'TODO' else 'DONE' end
                   from site_entry se join project sj on sj.id = se.project_id

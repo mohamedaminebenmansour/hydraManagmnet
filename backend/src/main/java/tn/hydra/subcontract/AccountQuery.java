@@ -4,6 +4,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.hydra.common.ExcelTable;
+import tn.hydra.common.OncePerRead;
 import tn.hydra.subcontract.OpeningQuery.Opening;
 import tn.hydra.subcontract.SubcontractAccess.Header;
 import tn.hydra.tax.TaxRates;
@@ -66,6 +67,10 @@ public class AccountQuery {
     /** Every contract this person sees, with its account: the one source of the list and of « Deux preuves » (DC4). */
     @Transactional(readOnly = true)
     public List<Standing> standings(AppUser me) {
+        return OncePerRead.list(List.of("standings", me.getId()), () -> readStandings(me));
+    }
+
+    private List<Standing> readStandings(AppUser me) {
         List<Header> heads = access.headers(me, SubcontractAccess.READ);
         if (heads.isEmpty()) return List.of();
         Map<UUID, List<Line>> lines = new HashMap<>();
