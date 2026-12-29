@@ -117,6 +117,59 @@ class MoneyGivenBackTest extends WebCompany {
         assertThat(get(stranger(), "/api/subcontracts/" + contract).statusCode()).isEqualTo(404);
     }
 
+    // ── the box of a chantier, no chantier said (T358) ───────────────
+
+    /** The box says the chantier. The form, the contract, what is left to pay and the cost give one answer. */
+    @Test
+    void fromTheBoxOfTheChantier_withoutSayingTheChantier_everyPageSaysTheSame() {
+        contract("");
+        UUID box = box();
+        work(1000);                                                                 // 10 000, 5 % kept
+        assertThat(ok(get(gerant, "/api/cash/operations/check?kind=OUT&amount=3000&fromPotId=" + box + "&partyId=" + st))).contains("9 500,000").contains("6 500,000");
+        String paid = boxOperation("OUT", 3000, ",\"fromPotId\":\"" + box + "\",\"paymentMode\":\"ESPECE\"");
+        approve(paid, "CASH_MOVEMENT", gerant);
+        theSubcontractorIsOwed("6500");
+        theChantierCosts("8403.361", "2521.008", paid);
+        assertThat(ok(get(gerant, "/api/cash/operations/check?kind=IN&amount=1000&toPotId=" + box + "&partyId=" + st))).contains("7 500,000");
+        String back = boxOperation("IN", 1000, ",\"toPotId\":\"" + box + "\"");
+        theSubcontractorIsOwed("7500");
+        assertThat(JsonPath.<List<String>>read(read(), "$.payments[*].state")).containsExactly("PAID", "GIVEN_BACK");
+        theChantierCosts("8403.361", "1680.672", back);
+    }
+
+    /** A receipt first written on the bank, then moved to the box of the chantier: the box says the chantier here too. */
+    @Test
+    void aDraftMovedToTheBoxOfTheChantier_isOnTheAccountOfTheContract() {
+        contract("");
+        UUID box = box();
+        pay(st, 3000, null, null);
+        String fields = "\"movementType\":\"IN\",\"amount\":1000,\"movementDate\":\"" + today + "\",\"partyId\":\"" + st + "\",\"label\":\"Argent\",\"toPotId\":\"";
+        String draft = text(ok(post(gerant, "/api/cash/movements", "{" + fields + bank + "\"}")), "$.id");
+        ok(put(gerant, "/api/cash/movements/" + draft, "{" + fields + box + "\"}"));
+        ok(post(gerant, "/api/cash/movements/" + draft + "/post", "{}"));
+        theSubcontractorIsOwed("-2000");
+        assertThat(JsonPath.<List<String>>read(read(), "$.payments[*].state")).containsExactly("PAID", "GIVEN_BACK");
+    }
+
+    private UUID box() {
+        UUID box = id("insert into cash_pot (org_id, type, name, project_id) values (?, 'PROJECT', 'Caisse A', ?) returning id", org, site);
+        id("insert into cash_movement (org_id, movement_type, amount, currency, movement_date, to_pot_id, project_id, status, money_kind, created_by) values (?, 'IN', 20000, 'TND', current_date, ?, ?, 'POSTED', 'INTERNAL', ?) returning id",
+                org, box, site, gerantId);
+        return box;
+    }
+
+    private String boxOperation(String way, int amount, String more) {
+        return text(ok(post(gerant, "/api/cash/operations", "{\"key\":\"" + UUID.randomUUID() + "\",\"kind\":\"" + way + "\",\"send\":true,\"amount\":" + amount + ",\"date\":\"" + today
+                + "\",\"partyId\":\"" + st + "\",\"label\":\"Argent\"" + more + "}")), "$.id");
+    }
+
+    /** The work without its tax is the cost, once: the money is a part of it, never a second cost. */
+    private void theChantierCosts(String cost, String paid, String movement) {
+        assertThat(cost(movement)).as("pas un second coût").isZero();
+        assertThat(jdbc.queryForObject("select round(sum(cost), 3) from cost_part where org_id = ? and project_id = ?", BigDecimal.class, org, site)).as("coût").isEqualByComparingTo(cost);
+        assertThat(jdbc.queryForObject("select round(sum(paid), 3) from cost_part where org_id = ? and project_id = ?", BigDecimal.class, org, site)).as("payé").isEqualByComparingTo(paid);
+    }
+
     // ── helpers ──────────────────────────────────────────────────────
 
     private void theSubcontractorIsOwed(String left) {

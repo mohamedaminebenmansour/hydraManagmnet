@@ -14,6 +14,8 @@ The client paid too much and we gave a part back. A subcontractor gave back an a
 - **AR4 — An advance given back closes the advance.** The person says « Avance » in the form. HYDRA says it before the save when an advance is open. The share or fixed amount taken on the next situations follows what is left of it.
 - **AR5 — Client bills.** The refund is taken off the last receipts, first those of the same day or before. A bill already « payé » may be open again: this is the truth. A refund cannot be marked as the retention.
 - **AR6 — Said before the save.** « Ce qui va se passer » gives what will be left on the contract or the market after the refund.
+- **AR7 — The box says the chantier (T358).** Money paid or received from the box of a chantier, with no chantier said, is written on the chantier of the box, also when a draft is moved to this box.
+  The form, the contract, what is left to pay and the cost then read the same thing: `movement/MovementWriter.projectOfBoxes`.
 
 ## 3. Where
 - `V203`: view `money_given_back` is the **only** place that says which movement is money given back; `hydra_sub_given_back`, `hydra_sub_left`, `hydra_sub_advances`, `hydra_sub_advance`, `cost_document`, `cost_part` read it. Every new sum of receipts of a market or payments of a contract reads it too.

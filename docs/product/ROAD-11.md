@@ -51,7 +51,7 @@ Asked by the owner on 29/12/2026, coded without waiting. **These ten come before
 
 | Step | Task | What | Finished when | Status | Detail |
 |---|---|---|---|---|---|
-| C2-1 | T358 | Money paid to, or given back by, a subcontractor from the box of a chantier when no chantier was said | The preview, the page of the contract, what is left to pay and the cost of the chantier say the same | todo | `docs/modules/cash/argent-rendu.md` |
+| C2-1 | T358 | Money paid to, or given back by, a subcontractor from the box of a chantier when no chantier was said | The preview, the page of the contract, what is left to pay and the cost of the chantier say the same | done; the ordinary way was already right, only a draft moved to the box was wrong | `docs/modules/cash/argent-rendu.md` |
 | C2-2 | T314 | A décompte ready to issue or to hand in is on the home page and in « Mes actions »; a second decision shows the sentence of the server | Same number in both, for who may do it | todo | `ROAD-9.md` |
 | C2-3 | T306 | Delete a chantier only when it is empty; a closed chantier refuses new work, money still due is paid and received; the gérant opens it again | Each writing path is checked | todo | `docs/modules/project/REVUE-2026-12-27.md` point 7 |
 | C2-4 | T308 | A stopped account leaves the chantier, its work keeps its name; phone and « Fonction » of a new person are kept | Nothing typed is lost | todo | same, point 9 |
