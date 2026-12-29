@@ -7,7 +7,7 @@ Update this file **in the same branch** as the work. Newest handoff note first.
 **Current phase (29/12/2026): the chain from the photo to the money, then the site mode, then three people.**
 **The order of work is `docs/product/ROAD-12.md`** (owner, 29/12/2026): thirty steps, a stop after step 8 and the test by three people after step 16. ROAD-9 to ROAD-11 keep the detail of their tasks, no longer their order; ROAD.md to ROAD-7.md are history.
 **Next**: the first `todo` of ROAD-12, part A, without waiting. Then the site mode (part B), the test (T231), the real data protected (O6, O9 to O12) and one real month beside the Excel (T12, T232). No new module.
-Next free on 29/12/2026: task **T390**, decision **D364**, migration **V222** (V219 to V221 are on branch `feature/site-mode`).
+Next free on 29/12/2026: task **T390**, decision **D364**, migration **V223** (V219 to V222 are on branch `feature/site-mode`).
 
 ## Road (what we build, and when; the detail is in each task)
 

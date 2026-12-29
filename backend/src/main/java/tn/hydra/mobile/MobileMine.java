@@ -56,8 +56,10 @@ public class MobileMine {
     private final VoiceMine messages;
     private final TicketVoices map;
     private final MobileNeeds needs;
+    private final MobileEvening evening;
 
-    public MobileMine(JdbcTemplate jdbc, AppUserRepository users, AnswerVoice voices, VoiceMine messages, TicketVoices map, MobileNeeds needs) {
+    public MobileMine(JdbcTemplate jdbc, AppUserRepository users, AnswerVoice voices, VoiceMine messages, TicketVoices map, MobileNeeds needs, MobileEvening evening) {
+        this.evening = evening;
         this.needs = needs;
         this.map = map;
         this.messages = messages;
@@ -108,6 +110,7 @@ public class MobileMine {
         messages.read(me, DAYS, MAX).forEach(m -> items.add(new Item(m.id(), "MESSAGE", m.projectId(), m.state(), null, m.saidAt(), m.endedAt(), m.endedBy(), m.said().closed(), null, m.note(), m.speaker(),
                 null, null, null, null, null, null, null, m.files(), null, null, null, false, false, m.said(), null)));
         items.addAll(needs.mine(me));
+        items.addAll(evening.mine(me, DAYS));
         return new Mine(items);
     }
 

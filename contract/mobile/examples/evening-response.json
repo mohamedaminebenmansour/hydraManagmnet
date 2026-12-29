@@ -1,0 +1,26 @@
+{
+  "projectId": "00000000-0000-4000-8000-0000000000a1",
+  "day": "2026-12-29",
+  "people": 12,
+  "machines": null,
+  "works": [
+    {
+      "what": "Conduite A — Tranchée",
+      "quantity": 100,
+      "unit": "m",
+      "exact": false
+    }
+  ],
+  "photos": 4,
+  "deliveries": 1,
+  "problems": 0,
+  "needs": 1,
+  "missing": [
+    "MACHINES",
+    "FILES"
+  ],
+  "closed": {
+    "by": "Chef Exemple",
+    "at": "2026-12-29T16:41:00Z"
+  }
+}

@@ -277,7 +277,7 @@ public class SiteEntryQuery {
         }
     }
 
-    void requireCarrier(AppUser me, UUID projectId) { requireSender(me, projectId, null); }
+    public void requireCarrier(AppUser me, UUID projectId) { requireSender(me, projectId, null); }
 
     void requireSender(AppUser me, UUID projectId, String kind) {
         if (jdbc.queryForList("select 1 from project p where p.id = ? and p.org_id = ? and p.kind = 'CHANTIER' and " + ("PAPER".equals(kind) ? PAPERS : CARRIER),

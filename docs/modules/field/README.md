@@ -54,6 +54,7 @@ Deliveries, work done and cash vouchers seen on site, with photos, checked once 
 15. `docs/modules/field/pointage.md` — `/pointage`, who was there day by day, read from the sheets (T214), PT-1 to PT-4, and the names of our own people on a sheet (T215, T216), PT-5 to PT-13, the month of each person and the week that is checked (T217, T218), PT-14 to PT-16, D313
 14. `docs/modules/field/sons-gardes.md` — the sounds in files, « Message privé », how long they are kept, who heard (T186), SK1 to SK8, D300
 19. `docs/modules/field/arrivee.md` — « C'est arrivé »: the order recognised on site, « Tout est là », « Il manque », « Abîmé » (T372), AR1 to AR5
+20. `docs/modules/field/fin-de-journee.md` — « Fin de journée »: what was received, what is missing, « C'est ça » (T374), FD1 to FD6
 
 ## 5. State and next step
 Automatic test for accepting a cash voucher. Phone app: the server is ready for steps 0 to 4 (T128 to T130), with pictures and refusals for people who do not read (T140, T141).

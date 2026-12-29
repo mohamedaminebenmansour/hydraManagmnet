@@ -79,6 +79,8 @@ export interface EveningWait { id: string; who: string; what: string; asked: str
 export interface EveningSite {
   projectId: string; name: string; news: boolean; lastNews: string | null; sheet: boolean; people: number; hours: number; teams?: OtherTeam[]; works: EveningWork[]; photos: number; deliveries: string[]; voices: number | null;
   alerts: EveningAlert[]; more: number; waiting: EveningWait[]; lat?: number | null; lng?: number | null;
+  /** T374: who said « Fin de journée » on the phone, and when. */
+  closed?: { by: string; at: string } | null;
 }
 export interface Evening { day: string; today: boolean; total: number; silent: number; background?: boolean; sites: EveningSite[] }
 

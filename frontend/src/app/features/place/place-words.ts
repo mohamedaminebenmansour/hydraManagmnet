@@ -23,6 +23,11 @@ export function newsSay(s: EveningSite, today: string): string {
   return n <= 0 ? 'Aucune nouvelle ce jour-là' : n === 1 ? 'Aucune nouvelle. La dernière : hier' : `Aucune nouvelle depuis ${days(n)}`;
 }
 
+/** T374: « Fin de journée », said on the phone of the chantier. */
+export function closedSay(s: EveningSite): string {
+  return s.closed ? `Journée fermée par ${s.closed.by} à ${new Date(s.closed.at).toLocaleTimeString('fr-FR', { timeZone: 'Africa/Tunis', hour: '2-digit', minute: '2-digit' })}` : '';
+}
+
 export function workSay(w: EveningWork): string {
   return w.quantity == null ? w.what : `${w.what} : ${w.exact ? '' : 'environ '}${qty(w.quantity)} ${w.unit ?? ''}`.trim();
 }
@@ -55,6 +60,7 @@ export function waitSay(w: EveningWait): string {
 export function siteText(s: EveningSite, today: string): string {
   const out = [`*${s.name}*`], say = newsSay(s, today), people = peopleSay(s);
   if (say) out.push(say + '.');
+  if (s.closed) out.push(closedSay(s) + '.');
   if (people) out.push(`Présents : ${people}`);
   s.teams?.forEach(t => out.push(otherTeamSay(t)));
   s.works.forEach(w => out.push('• ' + workSay(w)));

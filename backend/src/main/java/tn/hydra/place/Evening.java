@@ -37,7 +37,10 @@ public class Evening {
 
     /** lat, lng null: nobody said where the chantier is. lastNews null: never. alerts: three at most, more = how many others. people, hours: ours; teams: the subcontractors, one by one (T353). voices null = this person does not listen to this chantier. */
     public record Site(UUID projectId, String name, boolean news, Instant lastNews, boolean sheet, BigDecimal people, BigDecimal hours, List<OtherTeams.Team> teams, List<Work> works, int photos, List<String> deliveries, Integer voices, List<Alert> alerts,
-                       int more, List<Waiting> waiting, BigDecimal lat, BigDecimal lng) {}
+                       int more, List<Waiting> waiting, BigDecimal lat, BigDecimal lng, Closed closed) {}
+
+    /** T374: who said « fin de journée » last. */
+    public record Closed(String by, Instant at) {}
 
     /** silent: chantiers without any news on that day. */
     public record Report(LocalDate day, boolean today, int total, int silent, boolean background, List<Site> sites) {}
@@ -98,6 +101,10 @@ public class Evening {
         Map<UUID, Integer> voices = one("select m.project_id, count(*) filter (where m.status = 'OPEN' and m.sender_id is distinct from ?) from site_message m where m.org_id = ? and hydra_sees_message(m.id, ?) group by m.project_id",
                 (rs, i) -> rs.getInt(2), who, org, who);
         Map<UUID, List<Waiting>> waiting = now ? waiting(me, today) : Map.of();
+        Map<UUID, Closed> closed = one("""
+                select distinct on (c.project_id) c.project_id, coalesce(u.full_name, u.email), c.closed_at from site_day_close c join app_user u on u.id = c.closed_by
+                 where c.org_id = ? and c.day = ? order by c.project_id, c.closed_at desc
+                """, (rs, i) -> new Closed(rs.getString(2), rs.getTimestamp(3).toInstant()), org, Date.valueOf(day));
         SiteMap.Setting set = map.setting(me);
         Map<UUID, List<StockDays.Left>> low = now ? stock.under(me, today, set.stockDays()) : Map.of();
         Map<UUID, List<Alert>> along = now ? lines.of(me, sites.stream().map(PlaceAccess.Choice::id).collect(Collectors.toSet()), today, set) : Map.of();
@@ -119,7 +126,7 @@ public class Evening {
             int shots = photos.getOrDefault(s.id(), 0);
             boolean news = c.sheet() || !done.isEmpty() || shots > 0 || now && at != null && LocalDate.ofInstant(at, PlaceAccess.TUNIS).equals(day);
             out.add(new Site(s.id(), s.name(), news, at, c.sheet(), c.people(), c.hours(), his.getOrDefault(s.id(), List.of()), done.stream().limit(WORKS).toList(), shots, deliveries.getOrDefault(s.id(), List.of()), now ? voices.get(s.id()) : null,
-                    alerts.stream().limit(ALERTS).toList(), Math.max(0, alerts.size() - ALERTS), waiting.getOrDefault(s.id(), List.of()), where.lat(), where.lng()));
+                    alerts.stream().limit(ALERTS).toList(), Math.max(0, alerts.size() - ALERTS), waiting.getOrDefault(s.id(), List.of()), where.lat(), where.lng(), closed.get(s.id())));
         }
         out.sort(Comparator.comparing((Site s) -> s.alerts().isEmpty() && s.waiting().isEmpty()).thenComparing(Site::news).thenComparing(Site::name, String.CASE_INSENSITIVE_ORDER));
         return new Report(day, now, out.size(), (int) out.stream().filter(s -> !s.news()).count(), set.background(), out);
@@ -129,6 +136,9 @@ public class Evening {
     private static int rank(Alert a) {
         return switch (a.kind()) { case "PROBLEM" -> 0; case "MACHINE" -> 1; case "STOP" -> 2; case "STOCK" -> a.late() ? 1 : 4; case "DELIVERY" -> 3; case "SPECIAL" -> a.late() ? 1 : 3; default -> 5; };
     }
+
+    /** T374: the same words on the phone of the chantier, for « Fin de journée ». */
+    public List<Work> worksOf(UUID org, UUID project, LocalDate day) { return works(org, day).getOrDefault(project, List.of()); }
 
     /** Exact quantities first, then what was only seen. Metres of a line: only what that day added. */
     private Map<UUID, List<Work>> works(UUID org, LocalDate day) {
