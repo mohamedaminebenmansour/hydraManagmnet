@@ -108,7 +108,7 @@ is a paper with a date here; following it after the job is won belongs to the ma
 | S2 | `feature/tenders-prices` | Price grid, amounts, words, controls, Excel export | Yes: **the first full offer** |
 | S3 | `feature/tenders-papers` | Papers, deadline, « Prête », home line | Yes |
 | S4 | `feature/tenders-won` | Won → chantier, bordereau, market; result of the opening | Yes |
-| S5 | `feature/tenders-cost` | Sous-détail, K, price memory | After two real offers: only then is there a memory to read |
+| S5 | `feature/tenders-cost` | Sous-détail, K, price memory | After two real offers: only then is there a memory to read. Idea studied: [recettes.md](recettes.md) |
 
 **Go / no-go before S1** (expert opinion): build it only if the company answers about one tender a month or more. Below that, the private Excel prototype does the job, and T38 S3 or T26 bring more money back.
 S1 and S2 must price one **past** tender again and give the same total before anybody uses it for a real one.
