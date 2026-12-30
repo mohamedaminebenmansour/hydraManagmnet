@@ -398,6 +398,7 @@ Tests: `backend/src/test/java/tn/hydra/<package>/`. Test DB: `hydra_test` on
 - `core/UX-RULES.md` — UX rules for every screen (icons + words, grids, side panel, alerts)
 - `modules/sales/spec.md` — invoices issued and avoirs (T35, D170): S1 built (V92); the invoice itself waits for the accountant (`52` K-07 to K-14)
 - `core/FIELD-LESSONS.md` — lessons from real records, invented names: A cash and subcontractors, B invoices issued, C public tenders (bordereau in Word); each linked to its task
+- `modules/tender/recettes.md` — idea for later, not approved: recipes from an article to its price and back from the site; what other tools do, what exists, the test by hand before any code
 - `core/ROLES-ROUTINES.md` — what each role does daily to yearly (finance + technical roles); drives the home page « Mes actions »
 - `core/FRONT-V2.md` — plan of the new front: menu in 6 places, look, Angular architecture, performance, order of the steps (D151)
 - `core/DESIGN-PLAN.md` — **design plan** (T172, approved D266; wins over the other design documents): five levels, 56 menu pages become 32, rules DP-01 to DP-32 with their check, words, what is configurable, order; model `core/maquette/plan-design.html`
