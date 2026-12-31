@@ -39,7 +39,8 @@ Difficult access, rock and rise of prices are lines added under it, never hidden
 | Problems: how often, how long, cost, what worked | [problemes](../place/problemes.md) |
 | Rock: its price, its cost, its history | T401 to T405, on the branch `docs/road-13` |
 | **A recipe kept by the company and used again** | Missing |
-| **Access and transport of a place, said by a person** | Missing |
+| Conditions of the day: ground, water, depth, access, weather | `site_condition`, on the day sheet (FJ15); nothing is calculated from them yet |
+| **Access and transport of a place, said before the work, for a price** | Missing |
 | **Planned beside real, part by part** | Missing |
 
 ## 5. Rules proposed
