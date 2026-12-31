@@ -51,6 +51,7 @@ Deliveries, work done and cash vouchers seen on site, with photos, checked once 
 17. `docs/modules/field/reunion.md` — `/reunion`, the meeting of the chantier, each decision a task (T229), RC-1 to RC-6
 18. `docs/modules/field/rapport-du-mois.md` — `/rapport/<chantier>/<mois>`, the month of a chantier on paper, no amount (T245), RM1 to RM8
 16. `docs/modules/field/semaine.md` — `/semaine`, the works of the week, what can stop them, what was done (T228, T234, T235), SW-1 to SW-8
+22. `docs/modules/field/planning.md` — idea for later, not approved: a plan from the bordereau, corrected by the real work, PG1 to PG10
 15. `docs/modules/field/pointage.md` — `/pointage`, who was there day by day, read from the sheets (T214), PT-1 to PT-4, and the names of our own people on a sheet (T215, T216), PT-5 to PT-13, the month of each person and the week that is checked (T217, T218), PT-14 to PT-16, D313
 14. `docs/modules/field/sons-gardes.md` — the sounds in files, « Message privé », how long they are kept, who heard (T186), SK1 to SK8, D300
 19. `docs/modules/field/arrivee.md` — « C'est arrivé »: the order recognised on site, « Tout est là », « Il manque », « Abîmé » (T372), AR1 to AR7; who answers a delivery with a problem (T391), AR8 to AR12
