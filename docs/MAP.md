@@ -401,6 +401,7 @@ Tests: `backend/src/test/java/tn/hydra/<package>/`. Test DB: `hydra_test` on
 - `core/ROLES-ROUTINES.md` — what each role does daily to yearly (finance + technical roles); drives the home page « Mes actions »
 - `core/FRONT-V2.md` — plan of the new front: menu in 6 places, look, Angular architecture, performance, order of the steps (D151)
 - `core/DESIGN-PLAN.md` — **design plan** (T172, approved D266; wins over the other design documents): five levels, 56 menu pages become 32, rules DP-01 to DP-32 with their check, words, what is configurable, order; model `core/maquette/plan-design.html`
+- `modules/field/planning.md` — idea for later, not approved: planning from the bordereau to the real work, sequence and parallel, what warns or blocks, which task first (M23)
 - `core/MONEY-PLAN.md` — **money plan** (T173, approved D267): five books, one door for papers, one list of what is due, the part of each role; model `core/maquette/plan-argent.html`
 - `docs/product/ROAD.md`: the twenty steps to real use (T153, D269): order, two lanes, what finished means, how any AI continues.
 - `docs/product/ROAD-2.md`: the review by every expert and steps 21 to 40, from « built » to « used » (T196); its §8 is the prompt for an account.
