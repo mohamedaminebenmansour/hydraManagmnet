@@ -542,6 +542,7 @@ E lin_line = Ligne de travaux
 E lin_special = Endroit difficile
 E lin_special_need = À préparer
 E lin_seen = Avancement d'une ligne
+E wrk_step = Travail dit sans plan
 E pce_plan = Morceaux d'un ouvrage
 E pce_step = Étape d'un morceau
 E place_setting = Réglage de la carte
