@@ -32,6 +32,8 @@ Rock is often paid at another price, and the pipe hides it the next day. The fiv
 
 Touches: the reason 1 more; nothing more where there is no rock.
 
+Played in the real application, from the photo to the signature: `frontend/e2e/stories/398-rock.mjs`.
+
 No quantity to pay and no amount is born here: only the accepted metres will reach the bill (RO2, step 17).
 
 What is rock is written in the contract (RO4): HYDRA keeps what the site says and decides nothing.

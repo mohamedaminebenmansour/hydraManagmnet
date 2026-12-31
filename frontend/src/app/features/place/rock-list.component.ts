@@ -52,7 +52,7 @@ import { ROCK, mondays, rockStory, rockTotals } from './rock-words';
     .key, .acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hy-2) var(--hy-4); } .acts { gap: var(--hy-2); } .key span { display: inline-flex; align-items: center; gap: var(--hy-2); }
     ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--hy-3); padding: 0; list-style: none; } img { display: block; width: 100%; height: 130px; border-radius: var(--hy-r-s); object-fit: cover; } li small { display: block; margin-top: var(--hy-1); }
     .pdf { display: inline-flex; align-items: center; gap: var(--hy-2); min-height: var(--hy-touch); padding: 0 var(--hy-4); border: 1px solid var(--hy-field-line); border-radius: var(--hy-r); background: var(--hy-surface); color: var(--hy-ink); font-weight: 600; text-decoration: none; }
-    .week { display: flex; align-items: center; gap: var(--hy-2); font-size: var(--hy-text-s); font-weight: 600; }
+    .week { white-space: nowrap; display: flex; align-items: center; gap: var(--hy-2); font-size: var(--hy-text-s); font-weight: 600; }
     a:focus-visible { outline: 3px solid var(--hy-focus); outline-offset: 2px; }
   `,
 })
