@@ -18,7 +18,7 @@ export interface WorkLine { id: string; name: string; from: number; to: number; 
 
 /** What follows from « done from here to there », before « Enregistrer ». */
 export interface Missing { step: string; metres: number; where: string }
-export interface Look { from: number; to: number; added: number; before: Missing[]; tests: Missing[]; photos: Missing[]; hole: Hole | null; rule: 'WARN' | 'REASON' | null }
+export interface Look { from: number; to: number; added: number; before: Missing[]; tests: Missing[]; photos: Missing[]; hole: Hole | null; rule: 'WARN' | 'REASON' | null; /** T400: rock that nobody measured and that this hides: a reason is asked. */ rock?: Missing[] }
 
 export interface Need { id: string; label: string; ready: boolean; who: string | null }
 /** On a line (lineId, from, to) or on a piece of a structure (pieceId). */
@@ -143,6 +143,8 @@ export class PlaceApi {
   finish(piece: string, body: { id: string; step: PieceStep; day?: string; why: string | null; entryId?: string }, photo: File | null): Observable<void> { return this.http.post<void>(`${this.base}/pieces/${piece}/steps`, form('done', body, photo)); }
   /** « C'est bon ainsi »: no plan will come for this work. */
   keep(entryId: string, ouvrageId: string | null): Observable<void> { return this.http.put<void>(`${this.base}/waiting/${entryId}`, { ouvrageId }); }
+  /** The page of the week, to sign. day: any day of that week. */
+  rockPage(projectId: string, day: string): string { return `${this.base}/rocks/page?projectId=${projectId}&day=${day}`; }
   measureRock(body: { id: string; lineId: string; piece: string | null; from: number; to: number }): Observable<void> { return this.http.post<void>(`${this.base}/rocks/measures`, body); }
   answerRock(body: { projectId: string; ids: string[]; accepted: boolean; agent: string; reason: string | null }, paper: File | null): Observable<void> {
     const f = new FormData();

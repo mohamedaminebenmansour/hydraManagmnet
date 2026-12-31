@@ -6,7 +6,7 @@ import { MessageService } from 'primeng/api';
 import { firstLayers, markersOf, rockTracks } from './map-layers';
 import { PlacePage, RockPiece } from './place.api';
 import { RockListComponent } from './rock-list.component';
-import { rockTotals } from './rock-words';
+import { mondays, rockTotals } from './rock-words';
 
 /** T399 (docs/modules/place/rocher.md RC8 to RC12): one list, read by the map, by the line and by the page. */
 describe('the rock and its four states', () => {
@@ -69,6 +69,11 @@ describe('the rock and its four states', () => {
     type('ra-why', 'Terrain dur');
     save();
     expect(http.expectOne('/api/places/rocks/answers').request.body instanceof FormData).toBeTrue();
+  });
+
+  it('prints the page of a week, this one first', () => {
+    expect(mondays('2026-12-31', 2)).toEqual(['2026-12-28', '2026-12-21']);
+    expect(show(page(all)).el.querySelector<HTMLAnchorElement>('a.pdf')!.href).toContain('/api/places/rocks/page?projectId=p1&day=');
   });
 
   it('gives no button to who only reads', () => { expect(show(page(all, false)).el.querySelectorAll('article button').length).toBe(0); });

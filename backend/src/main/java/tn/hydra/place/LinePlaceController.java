@@ -1,7 +1,11 @@
 package tn.hydra.place;
 
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -19,6 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.UUID;
 
 /** One place of a line (docs/modules/place/suite.md): what follows from a step, what happened there, what must be ready before the work arrives. No amount. */
@@ -34,8 +39,10 @@ public class LinePlaceController {
     private final FreeWorks free;
     private final Rocks rocks;
     private final RockPieces rockPieces;
+    private final RockPage rockPage;
 
-    public LinePlaceController(PlaceAccess access, LineWork work, PlaceStory story, SpecialPlaces specials, FreeWorks free, Rocks rocks, RockPieces rockPieces) {
+    public LinePlaceController(PlaceAccess access, LineWork work, PlaceStory story, SpecialPlaces specials, FreeWorks free, Rocks rocks, RockPieces rockPieces, RockPage rockPage) {
+        this.rockPage = rockPage;
         this.rockPieces = rockPieces;
         this.free = free;
         this.rocks = rocks;
@@ -88,6 +95,12 @@ public class LinePlaceController {
     @PreAuthorize("hasAuthority('PERM_FIELD_CHECK')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void measureRock(@RequestBody RockPieces.Measure body, Authentication auth) { rockPieces.measure(access.me(auth), body); }
+
+    /** T400: the page of the week, to sign. day: any day of that week; absent = this week. */
+    @GetMapping(value = "/rocks/page", produces = MediaType.APPLICATION_PDF_VALUE)
+    public ResponseEntity<byte[]> rockPage(@RequestParam UUID projectId, @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate day, Authentication auth) {
+        return ResponseEntity.ok().header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.inline().filename("rocher-de-la-semaine.pdf").build().toString()).body(rockPage.of(access.me(auth), projectId, day));
+    }
 
     /** T399: what the agent of the client answered; paper: the photo of the page that he signed. */
     @PostMapping(value = "/rocks/answers", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

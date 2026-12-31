@@ -28,13 +28,15 @@ public class PhonePlaces {
     /** sites: the last ones where this person worked first, {@link #SITES} at most, only those that have a line, a work or an open problem. messages: of all the chantiers. bigWorks (T395): the steps of each big work, for what the office has not drawn. */
     public record Places(List<Site> sites, List<TicketPlaces.Left> messages, List<FreeWorks.KindSteps> bigWorks) {}
 
-    /** says: this person may say how far the work is. works (T395): those of the chantier without a line and without a piece. rocks (T398): begun and not ended. */
-    public record Site(UUID id, boolean says, List<Line> lines, List<Structure> structures, List<Difficult> difficult, List<Trouble> problems, List<Solved> solved, List<FreeWorks.Work> works, List<Rocks.Open> rocks) {}
+    /** says: this person may say how far the work is. works (T395): those of the chantier without a line and without a piece. rocks (T398): begun and not ended. rockToMeasure (T400): said and not measured; the phone asks a reason before a step that hides it. */
+    public record Site(UUID id, boolean says, List<Line> lines, List<Structure> structures, List<Difficult> difficult, List<Trouble> problems, List<Solved> solved, List<FreeWorks.Work> works, List<Rocks.Open> rocks, List<RockThere> rockToMeasure) {}
+
+    public record RockThere(UUID lineId, BigDecimal from, BigDecimal to) {}
 
     public record Line(UUID id, String name, BigDecimal from, BigDecimal to, List<Point> points, List<Step> steps) {}
 
-    /** picture: of this step (T394). next: where the work starts again. done: the metres said or measured, the same metres once. holes: left behind. asksGround (T369): true where the phone asks earth or rock, and sand; absent elsewhere. */
-    public record Step(String label, Nature nature, String picture, BigDecimal next, List<Stretch> done, List<Stretch> holes, @JsonInclude(JsonInclude.Include.NON_NULL) Boolean asksGround) {}
+    /** picture: of this step (T394). next: where the work starts again. done: the metres said or measured, the same metres once. holes: left behind. asksGround (T369): true where the phone asks earth or rock, and sand; absent elsewhere. hidesRock (T400): true for the steps after the trench that hide it. */
+    public record Step(String label, Nature nature, String picture, BigDecimal next, List<Stretch> done, List<Stretch> holes, @JsonInclude(JsonInclude.Include.NON_NULL) Boolean asksGround, @JsonInclude(JsonInclude.Include.NON_NULL) Boolean hidesRock) {}
 
     public record Stretch(BigDecimal from, BigDecimal to) {}
 
@@ -64,8 +66,10 @@ public class PhonePlaces {
     private final TicketPlaces tickets;
     private final FreeWorks free;
     private final Rocks rocks;
+    private final RockPieces rockPieces;
 
-    public PhonePlaces(JdbcTemplate jdbc, PlaceAccess access, Lines lines, Pieces pieces, SpecialPlaces specials, SiteMap map, TicketProblems problems, TicketPlaces tickets, FreeWorks free, Rocks rocks) {
+    public PhonePlaces(JdbcTemplate jdbc, PlaceAccess access, Lines lines, Pieces pieces, SpecialPlaces specials, SiteMap map, TicketProblems problems, TicketPlaces tickets, FreeWorks free, Rocks rocks, RockPieces rockPieces) {
+        this.rockPieces = rockPieces;
         this.free = free;
         this.rocks = rocks;
         this.jdbc = jdbc;
@@ -105,12 +109,13 @@ public class PhonePlaces {
                 specials.of(me, site, all, structures, limits).stream().map(s -> new Difficult(s.id(), s.lineId(), s.pieceId(), s.from(), s.to(), s.kind(), where(all, s.lineId(), s.where()), s.note(),
                         s.needs().stream().filter(n -> !n.ready()).map(SpecialPlaces.Need::label).toList())).toList(),
                 !reads ? List.of() : problems.last(me, site, true, OPEN).stream().map(t -> new Trouble(t.id(), t.lineId(), t.pieceId(), t.from(), t.to(), t.kind(), where(all, t), cut(t.text() == null ? t.title() : t.text()), t.urgent(), t.happenedAt())).toList(),
-                !reads ? List.of() : problems.last(me, site, false, SEEN).stream().map(t -> new Solved(t.kind(), where(all, t), cut(t.text() == null ? t.title() : t.text()), cut(t.solution()))).toList(), free.of(me, site), rocks.open(me, site));
+                !reads ? List.of() : problems.last(me, site, false, SEEN).stream().map(t -> new Solved(t.kind(), where(all, t), cut(t.text() == null ? t.title() : t.text()), cut(t.solution()))).toList(), free.of(me, site), rocks.open(me, site),
+                all.stream().flatMap(l -> rockPieces.toMeasure(me.getOrgId(), site, l.id()).stream().map(r -> new RockThere(l.id(), LineMath.round(r.from()), LineMath.round(r.to())))).toList());
     }
 
     private static Line line(Lines.Line l) {
         return new Line(l.id(), l.name(), l.from(), l.to(), l.points(), l.steps().stream().map(s -> new Step(s.label(), s.nature(), s.picture(), s.next(),
-                LineMath.union(Lines.spans(s.parts(), p -> true)).stream().map(PhonePlaces::stretch).toList(), s.holes().stream().map(h -> new Stretch(h.from(), h.to())).toList(), s.asksGround() ? true : null)).toList());
+                LineMath.union(Lines.spans(s.parts(), p -> true)).stream().map(PhonePlaces::stretch).toList(), s.holes().stream().map(h -> new Stretch(h.from(), h.to())).toList(), s.asksGround() ? true : null, RockPieces.hides(l, s) ? true : null)).toList());
     }
 
     private static Stretch stretch(Span s) { return new Stretch(LineMath.round(s.from()), LineMath.round(s.to())); }

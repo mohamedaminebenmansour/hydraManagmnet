@@ -25,3 +25,9 @@ export function rockStory(r: RockPiece): string[] {
     r.reason ? `Pourquoi : ${r.reason}` : '',
   ].filter(Boolean);
 }
+
+/** The Mondays, this week first. */
+export function mondays(today: string, n: number): string[] {
+  const d = new Date(today + 'T12:00:00Z'), monday = d.getTime() - ((d.getUTCDay() + 6) % 7) * 86_400_000;
+  return Array.from({ length: n }, (_, i) => new Date(monday - i * 7 * 86_400_000).toISOString().slice(0, 10));
+}

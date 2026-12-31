@@ -94,7 +94,7 @@ class RockMarksTest {
         send(end(end, 90, begin, Instant.now()));
         assertThat(rock()).containsExactly(22.0);
         assertThat(all(places(), "$.sites[0].rocks")).isEmpty();
-        assertThat(all(ok(co.get(office, "/api/places/evening")), "$.sites[*].alerts[?(@.kind == 'ROCK')]")).isEmpty();
+        assertThat(all(ok(co.get(office, "/api/places/evening")), "$.sites[*].alerts[?(@.kind == 'ROCK')].what").toString()).doesNotContain("Rocher commencé").contains("Rocher à mesurer : 22 m, Conduite 1");
     }
 
     /** Two phones without network: the end comes before the beginning, and nobody named it. */

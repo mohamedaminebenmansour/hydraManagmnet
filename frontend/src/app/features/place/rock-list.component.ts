@@ -1,17 +1,19 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal, viewChild } from '@angular/core';
+import { dateText } from '@app/shared/forms/date-text';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { EmptyComponent } from '@app/shared/ui/empty.component';
+import { IconComponent } from '@app/shared/ui/icon.component';
 import { StatusComponent } from '@app/shared/ui/status.component';
-import { qty } from '../field/site-day-words';
-import { PlacePage, RockPiece } from './place.api';
+import { qty, todayInTunis } from '../field/site-day-words';
+import { PlaceApi, PlacePage, RockPiece } from './place.api';
 import { RockAnswerComponent } from './rock-answer.component';
 import { RockMeasureComponent } from './rock-measure.component';
-import { ROCK, rockStory, rockTotals } from './rock-words';
+import { ROCK, mondays, rockStory, rockTotals } from './rock-words';
 
 /** T399 « Rocher » (docs/modules/place/rocher.md RC8 to RC12): each piece from where to where, in one state, with its photos and who said it. The metres are those of the map and of the line. */
 @Component({
   selector: 'app-rock-list',
-  imports: [ButtonComponent, EmptyComponent, RockAnswerComponent, RockMeasureComponent, StatusComponent],
+  imports: [ButtonComponent, EmptyComponent, IconComponent, RockAnswerComponent, RockMeasureComponent, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (pieces().length) {
@@ -19,6 +21,7 @@ import { ROCK, rockStory, rockTotals } from './rock-words';
       <p class="tip">Le chantier dit, le bureau mesure, le client accepte ou refuse. Ces métrages ne s'ajoutent pas.</p>
     }
     <div class="acts">
+      @if (pieces().length) { <label class="week">Semaine du <select #w class="hy-input" (change)="week.set(w.value)">@for (d of weeks; track d) { <option [value]="d" [selected]="d === week()">{{ day(d) }}</option> }</select></label> <a class="pdf" [href]="api.rockPage(page().projectId!, week())" target="_blank" rel="noopener"><hydra-icon name="pdf" /> La page à signer</a> }
       @if (page().mayPlan && toAnswer().length) { <hydra-button kind="main" icon="sign" label="La réponse du client" (press)="answer().show(toAnswer())" /> }
       @if (page().mayPlan && page().lines.length) { <hydra-button icon="add" label="Du rocher que personne n'a dit" (press)="measure().show(null)" /> }
     </div>
@@ -48,10 +51,17 @@ import { ROCK, rockStory, rockTotals } from './rock-words';
     .band { display: block; height: 16px; } .covered { color: var(--hy-wait); }
     .key, .acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hy-2) var(--hy-4); } .acts { gap: var(--hy-2); } .key span { display: inline-flex; align-items: center; gap: var(--hy-2); }
     ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--hy-3); padding: 0; list-style: none; } img { display: block; width: 100%; height: 130px; border-radius: var(--hy-r-s); object-fit: cover; } li small { display: block; margin-top: var(--hy-1); }
+    .pdf { display: inline-flex; align-items: center; gap: var(--hy-2); min-height: var(--hy-touch); padding: 0 var(--hy-4); border: 1px solid var(--hy-field-line); border-radius: var(--hy-r); background: var(--hy-surface); color: var(--hy-ink); font-weight: 600; text-decoration: none; }
+    .week { display: flex; align-items: center; gap: var(--hy-2); font-size: var(--hy-text-s); font-weight: 600; }
     a:focus-visible { outline: 3px solid var(--hy-focus); outline-offset: 2px; }
   `,
 })
 export class RockListComponent {
+  protected readonly api = inject(PlaceApi);
+  /** The Mondays of the last five weeks, this one first. */
+  protected readonly weeks = mondays(todayInTunis(), 5);
+  protected readonly week = signal(this.weeks[0]);
+  protected readonly day = dateText;
   readonly page = input.required<PlacePage>();
   readonly changed = output<void>();
   protected readonly measure = viewChild.required(RockMeasureComponent);

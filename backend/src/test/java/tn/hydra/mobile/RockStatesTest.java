@@ -3,12 +3,16 @@ package tn.hydra.mobile;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.openpdf.text.pdf.PdfReader;
+import org.openpdf.text.pdf.parser.PdfTextExtractor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import tn.hydra.place.RockPage;
 import tn.hydra.support.TestCompany;
+import tn.hydra.user.AppUserRepository;
 
 import java.time.Instant;
 import java.util.List;
@@ -26,6 +30,8 @@ class RockStatesTest {
     @Value("${local.server.port}") private int port;
     @Autowired private JdbcTemplate jdbc;
     @Autowired private PasswordEncoder encoder;
+    @Autowired private RockPage page;
+    @Autowired private AppUserRepository users;
 
     private final UUID line = UUID.randomUUID();
     private TestCompany co;
@@ -144,5 +150,63 @@ class RockStatesTest {
         assertThat(other.postPart(theirs, ROCKS + "/answers", "answer", answer(m, true, "Agent", null), "paper", null).statusCode()).isEqualTo(404);
         assertThat(other.postPart(theirs, ROCKS + "/answers", "answer", answer(m, true, "Agent", null).replace(co.site.toString(), other.site.toString()), "paper", null).statusCode()).isEqualTo(404);
         assertThat(pieces("state")).containsExactly("MEASURED");
+    }
+
+    private String lay(UUID id, double from, double to, String why) {
+        return "{\"id\":\"" + id + "\",\"projectId\":\"" + co.site + "\",\"kind\":\"WORK\",\"capturedAt\":\"" + Instant.now() + "\",\"files\":0,\"place\":{\"lineId\":\"" + line + "\",\"step\":\"Pose\",\"fromPk\":" + from + ",\"toPk\":" + to
+                + (why == null ? "" : ",\"why\":\"" + why + "\"") + "}}";
+    }
+
+    private String seen(double from, double to, String why) { return "{\"id\":\"" + UUID.randomUUID() + "\",\"step\":\"Pose\",\"fromPk\":" + from + ",\"toPk\":" + to + (why == null ? "" : ",\"why\":\"" + why + "\"") + "}"; }
+
+    private String alerts() { return all(ok(co.get(office, "/api/places/evening")), "$.sites[*].alerts[?(@.kind == 'ROCK')].what").toString(); }
+
+    /** RC14: the pipe over a rock not measured asks a reason. The site is never stopped: a phone that did not ask still sends. */
+    @Test
+    void thePipeOverARockNotMeasured_asksAReason_andTheSiteIsNeverStopped() {
+        rock(30, 50);
+        assertThat(alerts()).as("before it is covered").contains("Rocher à mesurer", "20 m");
+        assertThat(all(places(), "$.sites[0].rockToMeasure[*].from")).containsExactly(30.0);
+        assertThat(all(places(), "$.sites[0].lines[0].steps[?(@.hidesRock)].label").toString()).contains("Pose", "Remblai").doesNotContain("Tranchée", "Essai");
+        assertThat(all(ok(co.get(office, "/api/places/lines/" + line + "/ahead?step=Pose&from=0&to=40")), "$.rock[*].metres")).containsExactly(10.0);
+        String path = "/api/places/lines/" + line + "/seen";
+        TestCompany.refused(co.postPart(office, path, "seen", seen(0, 40, null), "photo", null), 409, "ROCK_NOT_MEASURED");
+        ok(co.postPart(office, path, "seen", seen(0, 20, null), "photo", null));                                   // no rock under it: nothing is asked
+        assertThat(send(lay(UUID.randomUUID(), 20, 40, null))).as("never stopped").containsExactly("created");
+        assertThat(pieces("covered")).containsExactly(true);
+        assertThat(pieces("why")).containsExactly("Dit au téléphone, sans raison");
+        assertThat(alerts()).contains("déjà couvert");
+        assertThat(send(lay(UUID.randomUUID(), 40, 60, "NO_WAIT"))).containsExactly("created");
+        assertThat(co.text("select why from lin_seen where org_id = ? and step = 'Pose' and from_pk = 40", co.org)).isEqualTo("Le chantier ne pouvait pas attendre");
+    }
+
+    @Test
+    void aMeasuredRock_asksNothing_butTheOfficeSeesThatNobodySigned() {
+        rock(30, 50);
+        UUID m = UUID.randomUUID();
+        ok(co.post(office, ROCKS + "/measures", measure(m, (String) pieces("id").getFirst(), 30, 50)));
+        assertThat(all(places(), "$.sites[0].rockToMeasure")).isEmpty();
+        assertThat(alerts()).contains("Rocher à faire signer");
+        ok(co.postPart(office, "/api/places/lines/" + line + "/seen", "seen", seen(0, 100, null), "photo", null));
+        assertThat(pieces("covered")).containsExactly(true);
+        ok(co.postPart(office, ROCKS + "/answers", "answer", answer(m, true, "Agent du client", null), "paper", null));
+        assertThat(pieces("covered")).as("signed: nothing left to say").containsExactly(false);
+        assertThat(alerts()).isEqualTo("[]");
+    }
+
+    /** RC13: one page for the week, one name and one signature (R13-3). */
+    @Test
+    void thePageOfTheWeek_isPrinted_forWhoSeesTheChantier() throws Exception {
+        rock(30, 50);
+        rock(60, 70);
+        ok(co.post(office, ROCKS + "/measures", measure(UUID.randomUUID(), (String) pieces("id").getFirst(), 31, 49)));
+        String path = ROCKS + "/page?projectId=" + co.site;
+        assertThat(co.get(office, path).headers().firstValue("content-type")).hasValue("application/pdf");
+        String text = new PdfTextExtractor(new PdfReader(page.of(users.findById(co.gerant).orElseThrow(), co.site, null))).getTextFromPage(1).replaceAll("[\\s\\u00a0]+", " ");
+        assertThat(text).contains("Rocher de la semaine", "Conduite 1", "P1 + 31 m", "18 m", "Nom", "Signature", "pas encore mesuré");
+        assertThat(text).as("no amount on this page").doesNotContain("TND").doesNotContain("Prix");
+        TestCompany other = new TestCompany(jdbc, encoder, port);
+        assertThat(other.get(other.signIn(other.gerant), path).statusCode()).isEqualTo(404);
+        assertThat(co.get(co.signIn(co.stranger()), path).statusCode()).isIn(403, 404);
     }
 }

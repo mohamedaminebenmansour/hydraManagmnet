@@ -341,7 +341,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T397 | What the real phone found (`docs/product/ROAD-13.md`, step 8) | — | todo | — | — |
 | T398 | « Le rocher commence ici », « finit ici » (`docs/product/ROAD-13.md`, step 9) | claude | review | feature/rock | — |
 | T399 | Rock on the map and on the profile (`docs/product/ROAD-13.md`, step 10) | claude | review | feature/rock | — |
-| T400 | The proof of the rock before the pipe hides it (`docs/product/ROAD-13.md`, step 11) | claude | doing | `feature/rock` in both repositories | — |
+| T400 | The proof of the rock before the pipe hides it (`docs/product/ROAD-13.md`, step 11) | claude | review | feature/rock | — |
 | T401 | The price of the rock (`docs/product/ROAD-13.md`, step 17) | — | todo | — | — |
 | T402 | What the rock cost (`docs/product/ROAD-13.md`, step 18) | — | todo | — | — |
 | T403 | The ground we met (`docs/product/ROAD-13.md`, step 19) | — | todo | — | — |

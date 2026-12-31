@@ -1,4 +1,4 @@
-# The rock: from where to where, and in which state (T398, T399)
+# The rock: from where to where, and in which state (T398 to T400)
 
 ## Why
 Rock is often paid at another price, and the pipe hides it the next day. The five pieces of « Les deux » (LI16) are pieces of 20 m in a day of 100 m: too rough. Here the site says two places, with a photo each, when it sees them.
@@ -23,6 +23,15 @@ Rock is often paid at another price, and the pipe hides it the next day. The fiv
 | RC11 | Accepted: it is not measured again and not taken back (`ROCK_SIGNED`) before a new answer is written. Refused: it may be measured again. Every answer stays in the history | `RockPieces`, `LineWork.cancel` |
 | RC12 | **One list.** The map, the line, the tab « Rocher » and the printed page read `RockPieces.of`: the last word wins (the day, then the marks, then the measure), so no metre is in two pieces, and their sum is the rock of the step | `RockPieces.cuts`, `Grounds.of` |
 
+### Before the pipe hides it (T400)
+| Rule | What | Where |
+|---|---|---|
+| RC13 | **« La page à signer »**: the week chosen, what is measured and waits, from this week and from before, then what was said and not measured, then what was answered. One place for one name and one signature (R13-3). No amount. Who sees the chantier prints it | `RockPage`, `GET /api/places/rocks/page` |
+| RC14 | **« Pose » or « Remblai » over a rock not measured asks a reason**, whatever the setting « Avant de couvrir ». On the phone one picture of three: « On ne peut pas attendre », « Le client l'a vu », « Le bureau le sait » (`NO_WAIT`, `CLIENT_SAW`, `OFFICE_KNOWS`). **The site is never stopped**: sent without an answer, HYDRA writes « Dit au téléphone, sans raison ». At the office the reason is required. A test hides nothing | `StepOrder.look`, `LineWork.seen`, `PhoneWork.WHY`; phone `rock_over.dart` |
+| RC15 | **The office sees it before it is covered**: « Ce soir » says « Rocher à mesurer » and « Rocher à faire signer » from the same day, with the metres; it becomes urgent when something is already over it. The list says « Déjà couvert, sans signature du client » with the reason | `LineAlerts.toSign`, `RockPieces.Piece.covered` |
+
+Touches: the reason 1 more; nothing more where there is no rock.
+
 No quantity to pay and no amount is born here: only the accepted metres will reach the bill (RO2, step 17).
 
 What is rock is written in the contract (RO4): HYDRA keeps what the site says and decides nothing.
@@ -31,6 +40,8 @@ Touches: begins 4 (Travail, photo, « Le rocher commence ici », Envoyer). Ends 
 
 ## Not done
 - The list of the kinds of ground of the company (« terrain dur », « eau », RO5) comes with the prices, step 17 (T401): alone it would say nothing.
+- A rock said by this phone without network, and not sent yet, is not known by the question of RC14: it comes with the next answer of the server. The office sees it (RC15).
+- The client does not sign on a screen: a name, a signature on paper, and its photo.
 - An older server says no `rocks`: the phone offers nothing.
 
-Tests: `RockMarksTest`, `RockStatesTest`; front `rocks.spec.ts`, `rock-list.spec.ts`; phone `rock_test.dart`. Contract: `rock-entries-request.json`, `places-response.json` (`rocks`).
+Tests: `RockMarksTest`, `RockStatesTest`; front `rocks.spec.ts`, `rock-list.spec.ts`; phone `rock_test.dart`. Contract: `rock-entries-request.json`, `places-response.json` (`rocks`, `rockToMeasure`, `hidesRock`).

@@ -47,6 +47,11 @@ import { nothingNew, num, placeSay, qty } from './place-words';
               <section class="told cover" role="status"><span><b>Avant de couvrir</b>@for (c of cover(k); track c) { <small>{{ c }}</small> }
                 @if (k.rule === 'REASON') { <hydra-field label="Pourquoi continuer ?" for="ls-why"><input #y id="ls-why" class="hy-input" maxlength="200" placeholder="Ex. : essai prévu sur le tronçon complet" [value]="why()" (input)="why.set(y.value)" /></hydra-field> }</span></section>
             }
+            @if (k.rock?.length) {
+              <section class="told cover" role="status"><span><b>Du rocher sera caché, et personne ne l'a mesuré</b>@for (r of k.rock; track r.where) { <small>{{ metres(r.metres) }} m, {{ r.where }}</small> }
+                <span class="why">@for (r of rockReasons; track r) { <button type="button" [attr.aria-pressed]="why() === r" [class.on]="why() === r" (click)="why.set(why() === r ? '' : r)">{{ r }}</button> }</span>
+                @if (k.rule !== 'REASON') { <hydra-field label="Ou une autre raison" for="ls-rock" [optional]="true"><input #q id="ls-rock" class="hy-input" maxlength="200" [value]="why()" (input)="why.set(q.value)" /></hydra-field> }</span></section>
+            }
           }
           <div class="two">
             <hydra-field label="Jusqu'au point" for="ls-to"><select #p id="ls-to" class="hy-input" (change)="point(p.value)"><option value="">Choisir</option>@for (x of l.points; track x.label) { <option [value]="x.label" [selected]="x.label === toPoint()">{{ x.label }}</option> }</select></hydra-field>
@@ -109,6 +114,8 @@ export class LineSeenComponent {
   protected readonly files = signal<File[]>([]);
   protected readonly looking = signal(false);
   protected readonly busy = signal(false);
+  /** The same three as on the phone (PhoneWork.WHY). */
+  protected readonly rockReasons = ['Le chantier ne pouvait pas attendre', 'Le client a déjà vu ce rocher', 'Le bureau est prévenu'];
   protected readonly nothingNew = nothingNew;
   protected readonly metres = (n: number) => qty(Math.round(n));
   protected readonly start = computed(() => this.from() ?? this.line()?.steps.find(s => s.label === this.step())?.next ?? 0);
@@ -125,7 +132,7 @@ export class LineSeenComponent {
   protected readonly cover = coverSay;
   protected readonly holes = (h: Parameters<typeof holeSay>[1]) => holeSay(this.line()?.points ?? [], h);
   protected readonly gaps = computed(() => this.line()?.steps.find(s => s.label === this.step())?.holes ?? []);
-  protected readonly asksWhy = computed(() => { const k = this.look(); return !!k && k.rule === 'REASON' && coverSay(k).length > 0 && this.why().trim().length < 3; });
+  protected readonly asksWhy = computed(() => { const k = this.look(); return !!k && (k.rule === 'REASON' && coverSay(k).length > 0 || !!k.rock?.length) && this.why().trim().length < 3; });
   private readonly asks = new Subject<{ line: string; step: string; from: number; to: number } | null>();
   private id = '';
   private stands: GeolocationCoordinates | null = null;

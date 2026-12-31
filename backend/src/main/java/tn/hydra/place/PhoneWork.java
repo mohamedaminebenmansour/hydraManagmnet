@@ -16,6 +16,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -32,6 +33,8 @@ public class PhoneWork {
                         String rock, UUID rockId, Boolean found) {}
 
     static final String UNSAID = "Dit au téléphone, sans raison";
+    /** T400 (RC14): what a person touches on the phone when the pipe goes over a rock not measured. The office reads words, whatever the language of the phone. */
+    private static final Map<String, String> WHY = Map.of("NO_WAIT", "Le chantier ne pouvait pas attendre", "CLIENT_SAW", "Le client a déjà vu ce rocher", "OFFICE_KNOWS", "Le bureau est prévenu");
 
     private final PlaceAccess access;
     private final SiteEntryIntake entries;
@@ -77,7 +80,7 @@ public class PhoneWork {
         else if (rock) {
             rocks.say(auth, me, new Rocks.Say(e.id(), e.projectId(), p.lineId(), p.rock(), p.toPk(), e.capturedAt() == null ? Instant.now() : e.capturedAt(), p.rockId(), Boolean.TRUE.equals(p.found()) && placed, from.accuracyM()), e.correctsId());
         } else if (p.lineId() != null) {
-            work.seen(auth, me, p.lineId(), new LineWork.Seen(e.id(), p.step(), p.fromPk(), p.toPk(), day, photo, placed ? from.lat() : null, placed ? from.lng() : null, placed ? from.accuracyM() : null, true, p.why(), p.grounds()), null, UNSAID);
+            work.seen(auth, me, p.lineId(), new LineWork.Seen(e.id(), p.step(), p.fromPk(), p.toPk(), day, photo, placed ? from.lat() : null, placed ? from.lng() : null, placed ? from.accuracyM() : null, true, p.why() == null ? null : WHY.getOrDefault(p.why(), p.why()), p.grounds()), null, UNSAID);
         } else {
             if (!pieces.already(me, p.pieceId(), p.step())) pieces.finish(auth, me, p.pieceId(), new Pieces.Finish(e.id(), p.step(), day, p.why(), photo), null, UNSAID);
         }

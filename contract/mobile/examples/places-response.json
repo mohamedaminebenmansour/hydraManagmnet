@@ -64,7 +64,8 @@
                   "from": 20,
                   "to": 40
                 }
-              ]
+              ],
+              "hidesRock": true
             },
             {
               "label": "Essai",
@@ -80,7 +81,8 @@
               "picture": "backfill",
               "next": 0,
               "done": [],
-              "holes": []
+              "holes": [],
+              "hidesRock": true
             }
           ]
         }
@@ -184,7 +186,8 @@
           "kind": "STATION"
         }
       ],
-      "rocks": []
+      "rocks": [],
+      "rockToMeasure": []
     }
   ],
   "messages": [
