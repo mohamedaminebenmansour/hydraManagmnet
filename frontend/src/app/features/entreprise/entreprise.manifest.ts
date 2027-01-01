@@ -7,6 +7,6 @@ export const ENTREPRISE_MANIFEST: ModuleManifest = {
   label: 'Entreprise',
   menu: [
     { label: 'Entreprise', icon: 'pi-building', path: '/entreprise', perm: PERM.ORG_SETTINGS, color: 'var(--hy-brand-strong)', order: 130,
-      tab: { place: 'reglages', label: 'Entreprise', order: 1 } },
+      tab: { place: 'reglages', label: 'Entreprise', order: 1, also: ['/entreprise/modules'] } },
   ]
 };

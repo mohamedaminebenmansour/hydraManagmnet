@@ -39,7 +39,7 @@
 | # | Task | Where | What | Finished when | Status |
 |---|---|---|---|---|---|
 | 11 | T397 | P, M | What the real phone found: the twelve things of `hydra_v0/docs/TEST-VERSION.md` | The twelve pass, or are written here | todo |
-| 12 | T411 new | O+P, M | **Only what the company uses**: each module on or off by company (`docs/core/MODULE-RULES.md`, MOD-04). Off: out of the menu, of « À faire » and of the phone; its data stays | The first company sees at most the places it needs; on again, nothing is lost; the server refuses too | todo |
+| 12 | T411 new | O+P, M | **Only what the company uses**: each module on or off by company (`docs/core/MODULE-RULES.md`, MOD-04). Off: out of the menu, of « À faire » and of the phone; its data stays | The first company sees at most the places it needs; on again, nothing is lost; the server refuses too | review |
 | 13 | T231 | owner | Three people on a real phone, timed, without help | What each one could not do is written here, before any repair | todo |
 | 14 | T412 new | O, S | **« Égal » or « pas égal »** each month for a chantier: accepted work, papers, money paid, retention, with the line that makes the difference | The played month of step 10 says « égal »; one wrong line is found and named | todo |
 | 15 | T410 new | O, S | **An ended paper is said when paying** its supplier or subcontractor: nothing, a warning, or a reason, as the company chooses | `dated_paper` and the payment checks are joined; the default is a warning | todo |

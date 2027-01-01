@@ -69,7 +69,7 @@ export class ShellComponent implements OnInit {
   protected readonly seesProjects = computed(() => this.auth.can(PERM.PROJECT_READ));
 
   private readonly all = computed(() => buildPlaces(this.manifests,
-    e => this.auth.can(e.perm) && (!e.ownerOnly || !!this.auth.me()?.isOwner)
+    e => this.auth.can(e.perm) && !(e.part && this.auth.me()?.offModules?.includes(e.part)) && (!e.ownerOnly || !!this.auth.me()?.isOwner)
       && (!e.boxHolderOnly || !!this.auth.me()?.holdsCashBox), p => this.auth.can(p)).map(p => (this.auth.me()?.simpleMenu ? simpler(p) : p)));
   private readonly onSite = computed(() => worksOnSite(p => this.auth.can(p)));
   /** T76: the places, or the five pages of who works on site. */

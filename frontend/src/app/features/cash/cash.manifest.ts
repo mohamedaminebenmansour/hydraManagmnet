@@ -34,7 +34,7 @@ export const CASH_MANIFEST: ModuleManifest = {
       tab: { place: 'argent', group: 'Contrôler', label: 'Retenues à la source', order: 13 } },
     { label: 'Tableau de bord', icon: 'pi-chart-bar', path: '/tableau-de-bord', perm: PERM.BANK_READ, color: 'var(--hy-brand)', order: 11,
       tab: { place: 'accueil', label: 'Tableau de bord', order: 2 } },
-    { label: 'Réglages de paiement', icon: 'pi-cog', path: '/tresorerie/reglages-paiement', perm: PERM.ORG_SETTINGS, color: 'var(--hy-brand-strong)', order: 131,
+    { label: 'Réglages de paiement', icon: 'pi-cog', path: '/tresorerie/reglages-paiement', perm: PERM.ORG_SETTINGS, part: 'CASH', color: 'var(--hy-brand-strong)', order: 131,
       tab: { place: 'reglages', label: 'Paiements', order: 4 } },
   ]
 };

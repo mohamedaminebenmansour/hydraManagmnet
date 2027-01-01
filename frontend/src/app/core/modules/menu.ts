@@ -22,6 +22,8 @@ export interface MenuEntry {
   ownerOnly?: boolean;
   /** T68: shown only to who holds a cash box. A comfort, not a right: the server gives each person their own boxes only. */
   boxHolderOnly?: boolean;
+  /** T411: the part of HYDRA this page belongs to, when its right does not say it. The route has the same `partGuard`. */
+  part?: string;
   /** T18: where the page is in the menu of six places (`places.ts`). `label` above stays the old name, found by « Ctrl K ». */
   tab: TabInfo;
 }

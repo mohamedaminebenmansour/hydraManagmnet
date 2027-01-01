@@ -21,6 +21,8 @@ import org.springframework.security.config.Customizer;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.filter.ShallowEtagHeaderFilter;
+import tn.hydra.modules.ModuleDoor;
+import tn.hydra.modules.Modules;
 import tn.hydra.auth.phone.PhoneTokenFilter;
 import tn.hydra.auth.phone.PhoneTokens;
 import tn.hydra.security.HydraUserDetailsService;
@@ -49,7 +51,7 @@ public class SecurityConfig {
      */
     @Bean
     @Order(1)
-    SecurityFilterChain phoneChain(HttpSecurity http, JdbcTemplate jdbc, PhoneTokens phones) throws Exception {
+    SecurityFilterChain phoneChain(HttpSecurity http, JdbcTemplate jdbc, PhoneTokens phones, Modules modules) throws Exception {
         http
             .securityMatcher("/api/mobile/**")
             .csrf(csrf -> csrf.ignoringRequestMatchers(PhoneTokenFilter::hasToken).ignoringRequestMatchers("/api/mobile/sign-in"))
@@ -68,11 +70,12 @@ public class SecurityConfig {
         unchanged.setWriteWeakETag(true);
         http.addFilterBefore(unchanged, PhoneTokenFilter.class);
         http.addFilterAfter(new TenantContextFilter(jdbc), BasicAuthenticationFilter.class);
+        http.addFilterAfter(new ModuleDoor(modules), TenantContextFilter.class);
         return http.build();
     }
 
     @Bean
-    SecurityFilterChain filterChain(HttpSecurity http, JdbcTemplate jdbc) throws Exception {
+    SecurityFilterChain filterChain(HttpSecurity http, JdbcTemplate jdbc, Modules modules) throws Exception {
         http
             .csrf(csrf -> csrf
                     .csrfTokenRepository(
@@ -115,6 +118,7 @@ public class SecurityConfig {
         http.addFilterAfter(passwordChangeRequiredFilter, BasicAuthenticationFilter.class);
         // Core 1a: org + user of the authenticated user on every DB connection of the request
         http.addFilterAfter(new TenantContextFilter(jdbc), BasicAuthenticationFilter.class);
+        http.addFilterAfter(new ModuleDoor(modules), TenantContextFilter.class);
         return http.build();
     }
 

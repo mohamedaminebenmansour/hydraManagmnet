@@ -47,6 +47,8 @@ final class MyActionsSql {
     }
 
     private static final String ITEMS = """
+            , off_parts as materialized (
+              select m.code from org_module o join module_part m on m.module = o.module and m.kind = 'ACTION' where not o.enabled and o.org_id in (select org_id from me))
             -- T315: the work of a chantier waits for one person; asked once per chantier, never once per person or per entry
             , work_turn as materialized (
               select t.project_id, hydra_work_turn(t.project_id) as person from (select distinct w.project_id from site_entry w
@@ -352,6 +354,7 @@ final class MyActionsSql {
                                   where t.project_id is null or hydra_sees_project(t.project_id, me.id, 'TICKET_ASSIGN'))) end
                    and (me.sees_all or me.is_owner or hydra_has_permission(me.id, 'TICKET_READ'))
               ) x
+              where not exists (select 1 from off_parts f where f.code = x.subject_type)   -- T411: a module that is off asks nothing
             )
             """;
 }

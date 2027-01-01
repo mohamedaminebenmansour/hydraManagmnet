@@ -48,7 +48,16 @@ public class ControlRules {
         return users.findByEmail(auth.getName()).orElseThrow(() -> new IllegalStateException("Unknown user"));
     }
 
+    /** What applies now. T411 (modules.md MO5): a check that asks for something of a module that is off says nothing, or nobody could ever answer it. The setting stays. */
     public Map<Control, Rule> of(UUID orgId) {
+        Map<Control, Rule> out = saved(orgId);
+        jdbc.query("select distinct m.code from org_module o join module_part m on m.module = o.module and m.kind = 'CONTROL' where o.org_id = ? and not o.enabled", rs -> {
+            out.computeIfPresent(Control.valueOf(rs.getString(1)), (c, r) -> new Rule(c, Control.Mode.OFF, r.fromAmount(), r.limit()));
+        }, orgId);
+        return out;
+    }
+
+    private Map<Control, Rule> saved(UUID orgId) {
         Map<Control, Rule> out = new EnumMap<>(Control.class);
         for (Control c : Control.values()) out.put(c, new Rule(c, c.mode, c.fromAmount, c.limit));
         jdbc.query("select code, mode, from_amount, limit_value from control_rule where org_id = ?", rs -> {
@@ -68,7 +77,7 @@ public class ControlRules {
 
     @Transactional(readOnly = true)
     public List<Setting> settings(AppUser me) {
-        Map<Control, Rule> rules = of(me.getOrgId());
+        Map<Control, Rule> rules = saved(me.getOrgId());
         return Arrays.stream(Control.values()).map(c -> {
             Rule r = rules.get(c);
             boolean changed = r.mode() != c.mode || r.fromAmount().compareTo(c.fromAmount) != 0 || (c.limit != null && r.limit().compareTo(c.limit) != 0);
@@ -91,7 +100,7 @@ public class ControlRules {
         if (limit != null && (limit.signum() < 0 || limit.compareTo(MAX_LIMIT) > 0 || limit.stripTrailingZeros().scale() > 3)) {
             throw new BadRequestException("CONTROL_LIMIT_INVALID", "« " + c.limitLabel + " » est entre 0 et 3 650 " + c.limitUnit + ".");
         }
-        Rule before = of(me.getOrgId()).get(c);
+        Rule before = saved(me.getOrgId()).get(c);
         jdbc.update("""
                 insert into control_rule (org_id, code, mode, from_amount, limit_value, updated_by) values (?, ?, ?, ?, ?, ?)
                 on conflict (org_id, code) do update set mode = excluded.mode, from_amount = excluded.from_amount, limit_value = excluded.limit_value,

@@ -1358,6 +1358,10 @@ limit_value = Limite | number
 answers = Répond en premier | ORDERER:La personne qui a commandé, STORE:Le magasinier du chantier
 tell_other = L'autre est prévenu aussi | bool
 
+[org_module] Partie de HYDRA utilisée
+module = Partie | SITE:Terrain, TICKET:Signalements, MACHINE:Engins, QUALITY:Essais, LETTER:Courriers et papiers, MARKET:Marchés clients, SUBCONTRACT:Sous-traitants, PURCHASE:Achats et factures, STOCK:Stock, CASH:Argent, COST:Coûts, CONTROLE:Ancien Excel de caisse
+enabled = Utilisée | bool
+
 [delivery_problem] Problème d'une livraison
 entry_id = Livraison | ref:site_entry
 ticket_id = Signalement | ref:ticket

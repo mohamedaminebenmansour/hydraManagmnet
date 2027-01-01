@@ -9,7 +9,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | Table | Créée | Écrite par | Lue par | Risque |
 |---|---|---|---|---|
 | `answer_voice` | V142 | answer, voice | field, mobile, need, takeout, ticket, trial | ⚠ |
-| `app_user` | V1 | auth, config, user | audit, cash, check, controle, dossier, event, field, guard, history, home, letter, machine, market, mobile, need, notice, opening, period, place, process, project, proof, purchase, quality, role, security, start, stock, subcontract, takeout, tax, ticket, timeline, trial, voice | ⚠ |
+| `app_user` | V1 | auth, config, user | audit, cash, check, controle, dossier, event, field, guard, history, home, letter, machine, market, mobile, modules, need, notice, opening, period, place, process, project, proof, purchase, quality, role, security, start, stock, subcontract, takeout, tax, ticket, timeline, trial, voice | ⚠ |
 | `article_test_need` | V119 | quality | — |  |
 | `bank_check` | V209 | cash | — |  |
 | `bank_import_profile` | V67 | cash | — |  |
@@ -53,7 +53,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `ctl_st_line` | V55 | controle | — |  |
 | `ctl_validation` | V55 | controle | — |  |
 | `data_takeout` | V180 | takeout | — |  |
-| `dated_paper` | V188 | letter | — |  |
+| `dated_paper` | V188 | letter | cash |  |
 | `delivery_problem` | V223 | mobile | field |  |
 | `delivery_setting` | V223 | field | — |  |
 | `delivery_surplus` | V205 | purchase | — |  |
@@ -128,6 +128,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `mobile_phone` | V136 | auth | — |  |
 | `mobile_phone_state` | V230 | auth | — |  |
 | `mobile_setting` | V136 | auth | — |  |
+| `module_part` | V235 | — | guard, modules, process |  |
 | `money_alert_setting` | V83 | cash | — |  |
 | `money_alert_snooze` | V83 | cash | — |  |
 | `money_request` | V138 | cash | mobile, need, notice, process |  |
@@ -137,6 +138,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `notice_sent` | V103 | notice | — |  |
 | `notice_setting` | V103 | notice | — |  |
 | `number_format` | V121 | common | — |  |
+| `org_module` | V235 | modules | guard, process |  |
 | `organization` | V1 | config, security | cash, dossier, field, letter, market, organization, place, purchase, subcontract, takeout, tax, trial, user, voice, withholding |  |
 | `ouvrage` | V36 | project | config, place, ticket |  |
 | `paper_proof` | V195 | proof | dossier |  |

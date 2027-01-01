@@ -18,6 +18,9 @@ export const permGuard = (perm: string, ...or: string[]): PermGuard => Object.as
   return [perm, ...or].some(p => auth.can(p)) ? true : noAccess();
 }, { perm, or });
 
+/** T411: for a page that a right of another part also opens. Put aside by the company = closed for everybody. */
+export const partGuard = (part: string): CanActivateFn => () => inject(AuthService).me()?.offModules?.includes(part) ? noAccess() : true;
+
 /** Owner-only access (process builder, sensitive admin areas). */
 export const ownerGuard: CanActivateFn = () => {
   const auth = inject(AuthService);

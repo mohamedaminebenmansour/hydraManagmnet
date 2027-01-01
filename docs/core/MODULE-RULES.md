@@ -62,7 +62,7 @@ compilation et les tests des autres modules restent verts.
 | Front | Bon : **1 seul** import d'une fonctionnalité vers une autre (`users/user-status`) ; 67 routes à la demande | Menu écrit à la main dans `shell.component.ts` |
 | Back | Paquets par module, mais aucune vérification ; 45 accès croisés ; classes géantes | Ajouter `verify()` avec ligne de base |
 | Base | 3 tables à plusieurs écrivains ; `document_id` sans clé étrangère à plusieurs endroits | MOD-03 + `34` DOC-3 |
-| Activation | Aucune : tous les modules pour toutes les sociétés | `org_module` |
+| Activation | Faite (T411, `docs/modules/organization/modules.md`) : douze parties, `org_module` ; tout est utilisé au départ | Une nouvelle permission se range dans `module_part` |
 
 ## 5. Arborescence cible
 

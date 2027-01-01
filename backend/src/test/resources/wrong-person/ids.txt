@@ -77,6 +77,7 @@
 /api/markets/{id}/receipts/{movement} = cash_movement
 /api/mobile/answers/{id} = site_entry
 /api/mobile/media/{id} = site_media
+/api/modules/{code} = 'LETTER'
 /api/my-cash-boxes/{id} = cash_pot
 /api/my-cash-boxes/{id}/counts/{countId} = cash_count
 /api/my-cash-boxes/{id}/gaps/{gapId} = cash_gap

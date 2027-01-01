@@ -9,6 +9,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
+import tn.hydra.modules.HydraModule;
+import tn.hydra.modules.Modules;
 import tn.hydra.auth.phone.PhoneService;
 import tn.hydra.field.Arrivals;
 import tn.hydra.field.SiteEntryQuery;
@@ -23,6 +25,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -85,8 +88,10 @@ public class MobileStart {
         private final ProblemKinds kinds;
         private final MobileNeeds needs;
         private final Arrivals arrivals;
+        private final Modules modules;
 
-        Reader(JdbcTemplate jdbc, SiteEntryQuery entries, PhoneService phones, VoiceQuery voices, PushService notices, ProblemKinds kinds, MobileNeeds needs, Arrivals arrivals) {
+        Reader(JdbcTemplate jdbc, SiteEntryQuery entries, PhoneService phones, VoiceQuery voices, PushService notices, ProblemKinds kinds, MobileNeeds needs, Arrivals arrivals, Modules modules) {
+            this.modules = modules;
             this.arrivals = arrivals;
             this.needs = needs;
             this.kinds = kinds;
@@ -102,13 +107,14 @@ public class MobileStart {
             AppUser me = entries.me(auth);
             List<String> rights = auth.getAuthorities().stream().map(GrantedAuthority::getAuthority)
                     .filter(a -> a.startsWith(RIGHT)).map(a -> a.substring(RIGHT.length())).sorted().toList();
+            Set<String> off = modules.off(me.getOrgId()).modules();        // T411
             Map<UUID, List<Article>> articles = articles(me);
             Map<UUID, List<Last>> team = lastTeams(me);
-            Map<UUID, List<Company>> companies = companies(me);
+            Map<UUID, List<Company>> companies = off.contains(HydraModule.SUBCONTRACT.name()) ? Map.of() : companies(me);
             Map<UUID, List<LastMachine>> machines = lastMachines(me);
             boolean asks = rights.contains("FIELD_CREATE");
             Map<UUID, List<UUID>> usual = asks ? needs.usual(me) : Map.of();
-            Map<UUID, List<Arrivals.Awaited>> awaited = asks ? arrivals.awaited(me) : Map.of();
+            Map<UUID, List<Arrivals.Awaited>> awaited = asks && !off.contains(HydraModule.PURCHASE.name()) ? arrivals.awaited(me) : Map.of();
             List<VoiceQuery.Sender> speakers = voices.start(auth).senders();
             List<Site> sites = (rights.contains("FIELD_CREATE") ? entries.carriers(me) : entries.paperSites(me)).stream().map(p -> new Site(p.id(), p.label(), articles.getOrDefault(p.id(), List.of()),
                     team.getOrDefault(p.id(), List.of()), speakers.stream().filter(s -> s.projects().contains(p.id()) || p.id().equals(s.projectId())).map(Reader::speaker).toList(),

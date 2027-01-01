@@ -30,7 +30,7 @@ import { IconComponent } from '@app/shared/ui/icon.component';
 export class ClosedPageComponent {
   protected readonly right = inject(ActivatedRoute).snapshot.data['why'] === 'RIGHT';
   private readonly names = signal<string[]>([]);
-  protected readonly ask = computed(() => `Demandez à ${this.names().join(' ou ') || 'votre gérant'} : le droit se donne dans Réglages, Utilisateurs.`);
+  protected readonly ask = computed(() => `Demandez à ${this.names().join(' ou ') || 'votre gérant'} : le droit se donne dans Réglages, Utilisateurs. Si votre entreprise a mis cette partie de côté, elle se remet dans « Ce que nous utilisons ».`);
 
   constructor() {
     // Without the names the sentence still says whom to ask.

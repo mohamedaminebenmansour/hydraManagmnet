@@ -24,6 +24,8 @@ export interface Me {
   holdsCashBox?: boolean;
   /** T207: the rare pages of each place wait under « Plus ». */
   simpleMenu?: boolean;
+  /** T411: the parts of HYDRA this company put aside. Most pages need nothing more: the rights of these parts are already gone. */
+  offModules?: string[];
   /** T201: this is the support, reading until this hour. */
   support?: { until: string; role: string } | null;
 }

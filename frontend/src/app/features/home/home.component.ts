@@ -120,9 +120,9 @@ export class HomeComponent {
   protected readonly seesDays = this.auth.can(PERM.SITE_DAY_READ);
   /** T253: who writes on site and reads its days; the gérant has « Ce soir » instead. */
   protected readonly says = this.seesDays && this.auth.can(PERM.FIELD_CREATE) && !this.auth.me()?.isOwner;
-  protected readonly seesSites = computed(() => this.auth.me()?.isOwner || (!!this.home()?.sites && this.auth.can(PERM.FIELD_CHECK) && this.auth.can(PERM.SITE_DAY_READ)));
+  protected readonly seesSites = computed(() => this.seesDays && (!!this.auth.me()?.isOwner || (!!this.home()?.sites && this.auth.can(PERM.FIELD_CHECK))));
   /** T375: who decides on the work of the chantiers; the server says if something real waits. */
-  protected readonly first = this.auth.me()?.isOwner || (this.seesDays && this.auth.can(PERM.FIELD_CHECK));
+  protected readonly first = this.seesDays && this.auth.can(PERM.FIELD_CHECK);
   protected readonly loading = signal(true);
   protected readonly error = signal(false);
   protected readonly all = signal(false);
