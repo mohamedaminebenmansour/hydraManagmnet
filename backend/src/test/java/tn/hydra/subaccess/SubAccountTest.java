@@ -69,6 +69,7 @@ class SubAccountTest extends WebCompany {
         contract(party("SUB", "ST-2"), "CT-2");
         refused(open(gerant, firm, " "), 400, "SUB_NAME");
         String shown = ok(open(gerant, firm, "MO-S")), code = JsonPath.read(shown, "$.code");
+        assertThat(code.replace(" ", "")).as("CS3: the one box of the app knows him by the first digit").matches("9\\d{9}");
         assertThat(JsonPath.<List<String>>read(shown, "$.rows")).isNotEmpty();
         assertThat(jdbc.queryForObject("select code_hash from sub_code where org_id = ?", String.class, org)).doesNotContain(code.substring(0, 5));
         refused(open(gerant, firm, "mo-s"), 409, "SUB_ALREADY");

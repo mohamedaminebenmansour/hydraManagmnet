@@ -9,7 +9,7 @@
 |---|---|
 | CS1 | **Closed by default.** No row in `sub_door` = closed for everybody. Closing the door, or the part « Sous-traitants » (T411), is true at his next call; opening it again brings the accesses back |
 | CS2 | **He is not a person of the company.** No row in `app_user`, no role, no right: `sub_person`. No list of people, no circuit, no choice of a name can hold him |
-| CS3 | He enters with a **code shown by the office**: an image `HYDRA-ST-…` or ten digits, 15 minutes, once, one code at a time. No e-mail, no password, no page on a computer. 5 wrong codes in 15 minutes from one address, then it waits |
+| CS3 | He enters with a **code shown by the office**: an image `HYDRA-ST-…` or ten digits that begin with 9 (TP13), 15 minutes, once, one code at a time. No e-mail, no password, no page on a computer. 5 wrong codes in 15 minutes from one address, then it waits |
 | CS4 | One token for each phone, only its print is kept. It stops with « Fermer l'accès », with the door, when he leaves, and after the silent days of the phones of the company (30) |
 | CS5 | **The firm of the first day.** When his firm is joined to another one, his account would show the contracts of both: it stays closed (« À rouvrir ») until somebody gives a new access. Nothing is moved by itself |
 | CS6 | **His addresses are under `/api/sub/`, and no other opens with his token.** They have their own chain (`SecurityConfig.subChain`). None takes the number of a firm: it is the one of the token. A contract that is not his is « not found » |
