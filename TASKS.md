@@ -350,7 +350,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T406 | A refused entry takes its rock away; tests that pass on any day (`docs/product/ROAD-14.md`, step 1) | claude | done | `fix/solid-base` | — |
 | T407 | Faster checks on GitHub, the same tests (`docs/product/ROAD-14.md`, step 2) | claude | review | `fix/solid-base` | — |
 | T408 | « État du téléphone » (`docs/product/ROAD-14.md`, step 3) | claude | review | `fix/solid-base` | — |
-| T409 | One month played, from the photo to the payment (`docs/product/ROAD-14.md`, step 10) | — | todo | — | — |
+| T409 | One month played, from the photo to the payment (`docs/product/ROAD-14.md`, step 10) | claude | review | `feature/month-money` | — |
 | T410 | An ended paper is said when paying (`docs/product/ROAD-14.md`, step 15) | — | todo | — | — |
 | T411 | Modules on or off by company (`docs/product/ROAD-14.md`, step 12) | — | todo | — | — |
 | T412 | « Égal » or « pas égal » each month (`docs/product/ROAD-14.md`, step 14) | — | todo | — | — |
@@ -552,6 +552,10 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 | 10 | The old sentence that quoted the decree beside the agreement of the public buyer is now a question | `contract-proofs.component.ts` |
 
 ## Handoff notes
+
+**01/01/2027, ROAD-14 group C, steps 8 to 10 (claude).** Branch `feature/month-money`, cut from `feature/reports-and-quantities`; the phone does not change. T401: the price of the rock (V234, `docs/modules/line/prix-du-rocher.md`). T380: « Papiers du mois », the drafts (`docs/modules/market/papiers-du-mois.md`). T409: November 2026 played with the clock moved, every amount equals the one counted by hand (`docs/modules/market/mois-joue.md`).
+Choices taken: the rock is a whole price or a supplement, said by contract; its unit is the one of its article; a rock that waits for the client is in no article, and it is said; who measured does not write the answer of the client (`ROCK_SELF`, blocked by default, a company may choose a reason); a draft already there is never overwritten; a rock paid before as an ordinary trench is taken back once, in the next paper; until the 10th the page proposes the last day of the month before; the page opens from « Marchés » and « Sous-traitants », it is not a tab more.
+Found and repaired: the two marks of a rock were counted as work that waits, in « Papiers du mois ». The marks stay « À vérifier » in the list « Saisies » and « en attente » on the phone: nobody has to accept them, but they stand there (to decide, with T397). Left: two rock articles in one contract. Not tested: a real phone.
 
 **01/01/2027, ROAD-14 group B, steps 4 to 7 (claude).** Branch `feature/reports-and-quantities`, cut from `fix/solid-base`; the phone does not change. T376 and T377: « Rapport » of a day, a week, a month (V231). T378: quantities of a trench (V232, `docs/modules/line/quantites.md`). T379: « À vérifier », one page for a stretch and all its articles (V233, `docs/modules/line/verifier.md`). T407 on GitHub: 8 min 57 s for the server tests.
 Choices taken: the note of a sheet is not in the report; what waits is listed apart, and printed; rain and breakdowns stand beside « Arrêts », never added; a week is Monday to Sunday; the columns are chosen on the report. Trench: one swelling for all the soil; sand in rock and where the site said it; the pipe level is its outside bottom. Stretch: the articles of the last time are proposed; the figure of the site, else the plan; more than 5 % of difference asks a reason; an article that is not in the contract of the team counts for our team and the page says so. **The rock has one door only**: measured, answered by the client, then paid as each contract says (T401); the trench is counted whole.

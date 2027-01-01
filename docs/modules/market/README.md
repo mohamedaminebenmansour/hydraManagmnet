@@ -24,6 +24,7 @@ the signed attachement; the server calculates the cumul, the lines A to J down t
 - (T96, V119, D229) Proofs before a bill: `BillingProofs` (what is missing), `SignedAttachment` (the paper of the client, the reference), `quality/` (tests asked per article, PV). Spec `preuves-avant-facturation.md` (PF1–PF5).
 - (T380) « Papiers du mois » (`/papiers-du-mois`): the drafts of the attachements and of the décompte, with what is missing. Package `draft`, `MarketDraft`. Spec `papiers-du-mois.md`.
 - (T401, V234) The rock has its own article and quantity: `place/RockDue` cuts the quantity of the site (`MarketQuery.site`), keeps it once issued, frees it when taken back. Spec `docs/modules/line/prix-du-rocher.md`.
+- (T409) One month counted by hand and played, from the photo to the bank: `mois-joue.md`, robot `frontend/e2e/stories/409-the-month.mjs`.
 - (T102, V116, D228) `ClientCertificates`: the withholding certificate the client owes for each décompte paid. Shown in « Argent → Retenues à la source ».
 - (T114, D240) `PreviewLine.onSite`: the cumul accepted on site at the end of the period, proposed by a button. Rules QT1–QT4: `docs/modules/field/feuille-du-jour.md`.
 - (T113, D239) Page « Essais de qualité » (`/essais`, `QUALITY_WRITE`): the same tests as the tab of the market, for who has no access to the market.

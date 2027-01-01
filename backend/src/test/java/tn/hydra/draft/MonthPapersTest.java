@@ -109,6 +109,13 @@ class MonthPapersTest extends TrenchCompany {
 
     /** PM4: the site says less than what is billed: said, never taken back alone. */
     @Test
+    void theMarksOfTheRock_areNotAWorkThatWaits() {
+        UUID entry = id("insert into site_entry (id, org_id, project_id, kind, source, author_id, captured_at, note) values (gen_random_uuid(), ?, ?, 'WORK', 'mobile', ?, now(), 'Le rocher commence ici') returning id", org, site, chiefId);
+        jdbc.update("insert into lin_rock_mark (id, org_id, project_id, line_id, side, pk, marked_at, entry_id, created_by) values (gen_random_uuid(), ?, ?, ?, 'BEGIN', 540, now(), ?, ?)", org, site, line, entry, chiefId);
+        assertThat(num(page(), "$.toVerify")).as("they have their own page, « Rocher » (T409)").isZero();
+    }
+
+    @Test
     void billedMoreThanTheSite_isSaid_notTakenBack() {
         dug(500, 600);
         String body = "{\"periodEnd\":\"" + today + "\",\"lines\":[{\"key\":\"" + dig + "\",\"quantity\":100}]}";

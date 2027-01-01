@@ -96,7 +96,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `lin_line` | V191 | place | config, field, ticket |  |
 | `lin_measure` | V191 | field | place |  |
 | `lin_point` | V191 | place | field |  |
-| `lin_rock_mark` | V227 | place | — |  |
+| `lin_rock_mark` | V227 | place | draft |  |
 | `lin_rock_paper` | V234 | place | — |  |
 | `lin_rock_price` | V234 | place | — |  |
 | `lin_seen` | V191 | place | field |  |

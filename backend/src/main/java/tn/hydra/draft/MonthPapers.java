@@ -54,7 +54,7 @@ public class MonthPapers {
         List<DraftPaper> out = new ArrayList<>();
         his.forEach(c -> out.add(contracts.of(me, c, end)));
         client.forEach(m -> out.add(markets.of(me, m, end)));
-        Integer waits = jdbc.queryForObject("select count(*) from site_entry where org_id = ? and project_id = ? and kind = 'WORK' and status = 'PENDING' and (captured_at at time zone 'Africa/Tunis')::date <= ?", Integer.class, me.getOrgId(), at, Date.valueOf(end));
+        Integer waits = jdbc.queryForObject("select count(*) from site_entry where org_id = ? and project_id = ? and kind = 'WORK' and status = 'PENDING' and not exists (select 1 from lin_rock_mark k where k.entry_id = site_entry.id) and (captured_at at time zone 'Africa/Tunis')::date <= ?", Integer.class, me.getOrgId(), at, Date.valueOf(end));
         return new Page(sites, at, end, LocalDate.now(TUNIS), waits == null ? 0 : waits, out, refused);
     }
 
