@@ -416,7 +416,7 @@ Tests: `backend/src/test/java/tn/hydra/<package>/`. Test DB: `hydra_test` on
 - `core/DB-ROLES.md` — app role `hydra_app` vs owner (Flyway/system), SQL for the owner, system JdbcTemplate allow-list
 
 - `backend/docs/users.md` — user accounts: password policy, statuses, endpoints
-- `DEMO.md` — how to switch on the « HYDRA Démo » company + scenario pack
+- `DEMO.md` — how to switch on the « HYDRA Démo » company + scenario pack, and the small company of the test by three people, new again at each number (T417)
 - `TEST-CONTROLE.md` — manual test script for the Contrôle de trésorerie module
 - `controle/PLAN-V2.md` — Contrôle v2 plan: business rules, screens, phases
 - `controle/NOMS-PRIVES.md` — the private file of real names the Excel import needs, never in the repo (D235)
