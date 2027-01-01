@@ -207,7 +207,8 @@ cmd_update() {
 cmd_install() {
   local new=$1 old=$HYDRA_VERSION
   say "Prepare version $new (now: $old)"
-  HYDRA_VERSION=$new dc build --pull
+  # After a build that was cut, Docker can refuse the next one once: what it kept of the cut one is not clean yet. The second time it is.
+  HYDRA_VERSION=$new dc build --pull || { say "The build stopped. Once more"; HYDRA_VERSION=$new dc build --pull; }
   make_folders "$REAL"
   if [ -n "$(ls -A "$REAL/db")" ]; then
     dc up -d --wait --no-recreate db
