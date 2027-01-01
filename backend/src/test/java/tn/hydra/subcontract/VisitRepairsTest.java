@@ -115,6 +115,7 @@ class VisitRepairsTest extends TrenchCompany {
         assertThat(JsonPath.<List<String>>read(line, "$.payments[?(@.id == '" + other + "')].reference")).containsExactly("V-77");
         String phone = his();
         assertThat(JsonPath.<List<Number>>read(phone, "$.contracts[0].paid[?(@.id == '" + other + "')].withheld").getFirst().doubleValue()).isEqualTo(0.5);
+        assertThat(JsonPath.<List<Number>>read(phone, "$.contracts[0].paid[?(@.id == '" + other + "')].received").getFirst().doubleValue()).isEqualTo(10);
         assertThat(JsonPath.<List<String>>read(phone, "$.contracts[0].paid[?(@.id == '" + other + "')].how")).containsExactly("Virement");
     }
 

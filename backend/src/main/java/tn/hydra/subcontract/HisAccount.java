@@ -41,8 +41,8 @@ public class HisAccount {
      */
     public record Taken(UUID id, String kind, LocalDate day, String what, BigDecimal quantity, String unit, BigDecimal price, BigDecimal amount, boolean counted, Said said) {}
 
-    /** state: PAID, IN_PROGRESS, OPENING (before HYDRA) or GIVEN_BACK (below zero). withheld: the part of amount that we keep and pay to the State, null when none: he received the rest (FF5). how: « Virement », « Chèque ». */
-    public record Paid(UUID id, LocalDate day, BigDecimal amount, String state, BigDecimal withheld, String how, Said said) {}
+    /** state: PAID, IN_PROGRESS, OPENING (before HYDRA) or GIVEN_BACK (below zero). withheld: the part of amount that we keep and pay to the State, null when none; received: the rest, what his bank shows (FF5), null when nothing is withheld. how: « Virement », « Chèque ». */
+    public record Paid(UUID id, LocalDate day, BigDecimal amount, String state, BigDecimal withheld, BigDecimal received, String how, Said said) {}
 
     /** An attachement. state: VALIDATED, BEFORE (before HYDRA) or CHECKING, then without an amount: it counts nothing yet. */
     public record Paper(UUID id, int number, LocalDate day, String state, BigDecimal amount, Said said) {}
@@ -149,6 +149,6 @@ public class HisAccount {
 
     /** What is already inside the starting position is not said twice. */
     private static List<Paid> paid(List<Payment> all, Map<UUID, Said> said) {
-        return all.stream().filter(p -> !"COVERED".equals(p.state())).map(p -> new Paid(AccountQuery.moved(p) ? p.id() : null, p.date(), p.amount(), p.state(), p.withheld(), p.mode(), said.get(p.id()))).toList();
+        return all.stream().filter(p -> !"COVERED".equals(p.state())).map(p -> new Paid(AccountQuery.moved(p) ? p.id() : null, p.date(), p.amount(), p.state(), p.withheld(), p.withheld() == null ? null : p.amount().subtract(p.withheld()), p.mode(), said.get(p.id()))).toList();
     }
 }
