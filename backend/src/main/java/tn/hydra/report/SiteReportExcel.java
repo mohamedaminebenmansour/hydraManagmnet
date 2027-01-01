@@ -1,4 +1,4 @@
-package tn.hydra.field.report;
+package tn.hydra.report;
 
 import tn.hydra.common.ExcelTable;
 import tn.hydra.common.ExcelTable.Table;

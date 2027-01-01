@@ -1,4 +1,4 @@
-package tn.hydra.field.report;
+package tn.hydra.report;
 
 import org.openpdf.text.Document;
 import org.openpdf.text.Element;

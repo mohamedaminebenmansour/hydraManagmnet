@@ -1,4 +1,4 @@
-package tn.hydra.field.report;
+package tn.hydra.report;
 
 import tn.hydra.field.ReportPeriod;
 import tn.hydra.field.SiteMonth.Work;

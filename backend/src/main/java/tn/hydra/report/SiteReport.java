@@ -1,4 +1,4 @@
-package tn.hydra.field.report;
+package tn.hydra.report;
 
 import org.springframework.core.io.Resource;
 import org.springframework.security.core.Authentication;

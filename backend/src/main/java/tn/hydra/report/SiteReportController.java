@@ -1,4 +1,4 @@
-package tn.hydra.field.report;
+package tn.hydra.report;
 
 import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
