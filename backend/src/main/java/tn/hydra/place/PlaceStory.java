@@ -97,7 +97,7 @@ public class PlaceStory {
                 select s.step, s.seen_on, s.created_at, s.from_pk, s.to_pk, coalesce(u.full_name, u.email), s.document_id, s.accuracy_m, s.why, s.implied_by is not null, s.entry_id, m.id,""" + PhotoProof.columns("e", "s.document_id is not null", "coalesce(m.created_at, s.created_at)") + """
                   from lin_seen s join app_user u on u.id = s.created_by left join site_entry e on e.id = s.entry_id
                   left join lateral (select x.id, x.created_at from site_media x join document_revision r on r.document_id = x.document_id and r.mime_type like 'image/%' where x.entry_id = e.id order by x.created_at limit 1) m on true
-                 where s.org_id = ? and s.line_id = ? and s.cancelled_at is null and s.to_pk > ? and s.from_pk < ? order by s.seen_on desc, s.created_at desc limit 200
+                 where s.org_id = ? and s.line_id = ? and s.cancelled_at is null and s.to_pk > ? and s.from_pk < ? and s.id not in (select hydra_seen_away(?)) order by s.seen_on desc, s.created_at desc limit 200
                 """, (rs, i) -> {
             Instant written = rs.getTimestamp(3).toInstant(), day = rs.getDate(2).toLocalDate().atTime(12, 0).atZone(PlaceAccess.TUNIS).toInstant();
             boolean same = Lines.day(rs.getTimestamp(3)).equals(rs.getDate(2).toLocalDate());
@@ -105,7 +105,7 @@ public class PlaceStory {
             String photo = PlacePhotos.url(rs.getObject(7, UUID.class), rs.getObject(12, UUID.class));
             return new Event(rs.getBoolean(10) ? "DEDUCED" : "SEEN", same ? written : day, !same, rs.getString(1), rs.getString(9), Lines.stretch(points, rs.getDouble(4), rs.getDouble(5)), rs.getString(6),
                     photo, entry == null ? null : "/terrain/" + entry, photo == null ? rs.getBigDecimal(8) : null, photo == null ? null : PhotoProof.of(rs));
-        }, me.getOrgId(), line, from, to);
+        }, me.getOrgId(), line, from, to, me.getOrgId());
     }
 
     private List<Event> measures(AppUser me, UUID line, BigDecimal from, BigDecimal to, List<Point> points) {

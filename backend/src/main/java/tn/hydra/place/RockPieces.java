@@ -82,10 +82,10 @@ public class RockPieces {
         return jdbc.query("""
                 select s.project_id, s.line_id, s.id, s.step, g.kind, g.from_pk, g.to_pk, g.measured, g.over_from, g.over_to, g.accepted, s.seen_on, coalesce(u.full_name, u.email), g.agent, (g.answered_at at time zone 'Africa/Tunis')::date, g.reason, g.paper_id
                   from lin_ground g join lin_seen s on s.id = g.seen_id join lin_line l on l.id = s.line_id and l.archived_at is null join app_user u on u.id = s.created_by
-                 where g.org_id = ? and (?::uuid is null or s.project_id = ?) and s.cancelled_at is null and g.kind <> 'SAND' order by g.measured,""" + Grounds.MARKED_LAST + ", s.seen_on, s.created_at, s.id, g.from_pk",
+                 where g.org_id = ? and (?::uuid is null or s.project_id = ?) and s.cancelled_at is null and s.id not in (select hydra_seen_away(?)) and g.kind <> 'SAND' order by g.measured,""" + Grounds.MARKED_LAST + ", s.seen_on, s.created_at, s.id, g.from_pk",
                 (rs, i) -> new Row(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getObject(3, UUID.class), rs.getString(4), new Grounds.Ground(rs.getString(5), rs.getBigDecimal(6), rs.getBigDecimal(7)), rs.getBoolean(8),
                         rs.getObject(9) == null ? null : new Span(rs.getDouble(9), rs.getDouble(10)), (Boolean) rs.getObject(11), rs.getDate(12).toLocalDate(), rs.getString(13), rs.getString(14),
-                        rs.getDate(15) == null ? null : rs.getDate(15).toLocalDate(), rs.getString(16), rs.getObject(17, UUID.class)), org, site, site);
+                        rs.getDate(15) == null ? null : rs.getDate(15).toLocalDate(), rs.getString(16), rs.getObject(17, UUID.class)), org, site, site, org);
     }
 
     /** The rock of one line, from its start: the last word wins, so no metre is in two pieces. */

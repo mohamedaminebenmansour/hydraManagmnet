@@ -13,6 +13,7 @@ Rock is often paid at another price, and the pipe hides it the next day. The fiv
 | RC5 | What was marked at its two ends is not moved by the rough pieces of a day, whatever the order. To change it: correct the entry, or take the mark back | `Grounds.of` |
 | RC6 | The end closes the beginning that it names. When it names none, the only one open before it. Several open, or none: HYDRA does not choose, the office sees « Finit, sans début ». An end that arrives first (two phones without network) finds its beginning later | `Rocks.beginOf`, `endFor` |
 | RC7 | Correcting one side keeps the other, and the old metres go. « Retirer »: by who said it, or by who checks the chantier. It stays in the history | `Rocks.say`, `DELETE /api/places/rocks/{id}` |
+| RC16 | **Refused by the office: the stretch and its rock go, until somebody corrects it** (T406). Nothing is erased: the lists read `hydra_seen_away`. The other side waits again: a beginning on « Accueil » of every phone, an end as « Finit, sans début ». A correction with a place replaces it (RC7); one without a place brings the same metres back. Another mark may also take the free side. What the office measured itself stays: it is its own word | `Rocks.ALONE`, V229 |
 
 ### Four states (T399)
 | Rule | What | Where |
@@ -45,5 +46,7 @@ Touches: begins 4 (Travail, photo, « Le rocher commence ici », Envoyer). Ends 
 - A rock said by this phone without network, and not sent yet, is not known by the question of RC14: it comes with the next answer of the server. The office sees it (RC15).
 - The client does not sign on a screen: a name, a signature on paper, and its photo.
 - An older server says no `rocks`: the phone offers nothing.
+
+A refused « fini » on a piece of a reservoir (`pce_step`) is not taken away yet: only the stretches of a line are (T406).
 
 Tests: `RockMarksTest`, `RockStatesTest`; front `rocks.spec.ts`, `rock-list.spec.ts`; phone `rock_test.dart`. Contract: `rock-entries-request.json`, `places-response.json` (`rocks`, `rockToMeasure`, `hidesRock`).

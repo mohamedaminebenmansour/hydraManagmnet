@@ -24,7 +24,7 @@
 ### Part 1 — finish the chain (steps 1 to 10, one session, no stop)
 | # | Task | Where | What | Finished when | Status |
 |---|---|---|---|---|---|
-| 1 | T406 new | O, S | **Small repairs of parts 1 and 2.** An entry refused by the office takes its stretch and its rock away until it is corrected. The other tests that read the year of today pass on any day (`MachineTest` is repaired) | A test refuses the end of a rock and finds no metre left; the classes that use `getYear()` were read for 31/12, 01/01 and 29/02 | todo |
+| 1 | T406 new | O, S | **Small repairs of parts 1 and 2.** An entry refused by the office takes its stretch and its rock away until it is corrected. The other tests that read the year of today pass on any day (`MachineTest` is repaired) | A test refuses the end of a rock and finds no metre left; the classes that use `getYear()` were read for 31/12, 01/01 and 29/02 | done, PR of `fix/solid-base`: V229, RC16. 80 tests of the 11 classes pass with the clock on 31/12 (11 h and midnight), 01/01 and 29/02/2028 |
 | 2 | T407 new | O, M | **Faster checks**: the server tests in parts that run at the same time, the two slowest classes apart. One last job keeps the name `backend`, which the merge asks for | Same number of tests as before, none left out, and 12 minutes or less. A red part makes `backend` red | todo |
 | 3 | T408 new | P+O, M | **« État du téléphone »**: in « Moi », one button sends the version, the model, free space, rights given (camera, place, microphone), what waits and since when, the last failures. The office reads one line for each phone | A phone whose entries do not leave is seen at the office without calling. Never a photo, a text, a position or an amount in it | todo |
 | 4 | T376 | O, M | Report of the day: page, PDF, Excel | What waits for its check is said apart | todo |
@@ -78,6 +78,8 @@
 | **RP6** | Rock refused by the client may still be owed to the subcontractor: said as a warning, decided by a person |
 
 ## 5. Stops
+> **The owner lifts two of these stops for one piece of work (01/01/2027)**: « the owner plays the month after step 10 » and « no part 3 before step 13 ». Steps 1 to 10, 12, 14, 15 and 17 to 23 are coded one after the other. Steps 11, 13 and 16 are not lifted: they need a real phone, real people and a real month, and stay « todo ».
+
 - **After step 10**: the owner plays the month. No part 3 before step 13.
 - **Before step 16**: every owner task of §6 is done. No real amount, name or paper before.
 - **After step 16**: parts 3 and 4 are ordered again with what the month showed.

@@ -6,8 +6,8 @@ Update this file **in the same branch** as the work. Newest handoff note first.
 
 **Current phase (29/12/2026): the chain from the photo to the money, then the site mode, then three people.**
 **The order of work is `docs/product/ROAD-14.md`** (owner, 01/01/2027): thirty steps; 1 to 10 finish the chain, 11 to 16 are real people and one real month. ROAD-12 and ROAD-13 keep the detail of their tasks, no longer their order; the older ones are history.
-**Next**: once the pull request of `feature/january-all-in-one` (it holds PR 348 and 349) and hydra_v0 PR 15 (it holds PR 14) are merged, the first `todo` of `docs/product/ROAD-14.md`. For the owner at the same time: its §6. No new module.
-Next free on 01/01/2027: task **T414**, decision **D366**, migration **V229**.
+**Next**: the twenty steps of ROAD-14 that the owner ordered on 01/01/2027, in six stacked branches: `fix/solid-base`, `feature/reports-and-quantities`, `feature/month-money`, `feature/ready-for-one-company`, `feature/gestion-and-subcontractor`, `feature/real-cost`. Status in `docs/product/ROAD-14.md`. Steps 11, 13 and 16 are for the owner and real people: nobody else marks them done. For the owner at the same time: its §6.
+Next free on 01/01/2027: task **T414**, decision **D366**, migration **V230**.
 
 ## Road (what we build, and when; the detail is in each task)
 
@@ -331,23 +331,23 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T387 | Five filters (`docs/product/ROAD-12.md`, step 28) | — | todo | — | T231 |
 | T388 | The profile (`docs/product/ROAD-12.md`, step 29) | — | todo | — | T231 |
 | T389 | Video of 30 s, only for « Problème » and an essai, on Wi-Fi (`docs/product/ROAD-12.md`, step 30) | — | todo | — | T231 |
-| T390 | No field to type on site, writing is optional (`docs/product/ROAD-13.md`, step 1) | claude | review | feature/photo-and-voice | — |
-| T391 | « Il manque », « Abîmé »: a voice, and somebody answers (`docs/product/ROAD-13.md`, step 2) | claude | review | feature/photo-and-voice | — |
-| T392 | The proof of a photo (`docs/product/ROAD-13.md`, step 3) | claude | review | feature/photo-and-voice | — |
-| T393 | The big work first (`docs/product/ROAD-13.md`, step 4) | claude | review | feature/photo-and-voice | — |
-| T394 | Steps by kind of work (`docs/product/ROAD-13.md`, step 5) | claude | review | feature/photo-and-voice | — |
-| T395 | A work without a plan (`docs/product/ROAD-13.md`, step 6) | claude | review | feature/photo-and-voice | — |
-| T396 | See the photo, take it again (`docs/product/ROAD-13.md`, step 7) | claude | review | feature/photo-and-voice | — |
+| T390 | No field to type on site, writing is optional (`docs/product/ROAD-13.md`, step 1) | claude | done | feature/photo-and-voice | — |
+| T391 | « Il manque », « Abîmé »: a voice, and somebody answers (`docs/product/ROAD-13.md`, step 2) | claude | done | feature/photo-and-voice | — |
+| T392 | The proof of a photo (`docs/product/ROAD-13.md`, step 3) | claude | done | feature/photo-and-voice | — |
+| T393 | The big work first (`docs/product/ROAD-13.md`, step 4) | claude | done | feature/photo-and-voice | — |
+| T394 | Steps by kind of work (`docs/product/ROAD-13.md`, step 5) | claude | done | feature/photo-and-voice | — |
+| T395 | A work without a plan (`docs/product/ROAD-13.md`, step 6) | claude | done | feature/photo-and-voice | — |
+| T396 | See the photo, take it again (`docs/product/ROAD-13.md`, step 7) | claude | done | feature/photo-and-voice | — |
 | T397 | What the real phone found (`docs/product/ROAD-13.md`, step 8) | — | todo | — | — |
-| T398 | « Le rocher commence ici », « finit ici » (`docs/product/ROAD-13.md`, step 9) | claude | review | feature/rock | — |
-| T399 | Rock on the map and on the profile (`docs/product/ROAD-13.md`, step 10) | claude | review | feature/rock | — |
-| T400 | The proof of the rock before the pipe hides it (`docs/product/ROAD-13.md`, step 11) | claude | review | feature/rock | — |
+| T398 | « Le rocher commence ici », « finit ici » (`docs/product/ROAD-13.md`, step 9) | claude | done | feature/rock | — |
+| T399 | Rock on the map and on the profile (`docs/product/ROAD-13.md`, step 10) | claude | done | feature/rock | — |
+| T400 | The proof of the rock before the pipe hides it (`docs/product/ROAD-13.md`, step 11) | claude | done | feature/rock | — |
 | T401 | The price of the rock (`docs/product/ROAD-13.md`, step 17) | — | todo | — | — |
 | T402 | What the rock cost (`docs/product/ROAD-13.md`, step 18) | — | todo | — | — |
 | T403 | The ground we met (`docs/product/ROAD-13.md`, step 19) | — | todo | — | — |
 | T404 | Help for an estimate (`docs/product/ROAD-13.md`, step 20) | — | todo | — | — |
 | T405 | Estimated beside real (`docs/product/ROAD-13.md`, step 21) | — | todo | — | — |
-| T406 | A refused entry takes its rock away; tests that pass on any day (`docs/product/ROAD-14.md`, step 1) | — | todo | — | — |
+| T406 | A refused entry takes its rock away; tests that pass on any day (`docs/product/ROAD-14.md`, step 1) | claude | done | `fix/solid-base` | — |
 | T407 | Faster checks on GitHub, the same tests (`docs/product/ROAD-14.md`, step 2) | — | todo | — | — |
 | T408 | « État du téléphone » (`docs/product/ROAD-14.md`, step 3) | — | todo | — | — |
 | T409 | One month played, from the photo to the payment (`docs/product/ROAD-14.md`, step 10) | — | todo | — | — |

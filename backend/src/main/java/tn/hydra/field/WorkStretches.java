@@ -66,11 +66,11 @@ public class WorkStretches {
                 rs -> { out.computeIfAbsent(rs.getObject(1, UUID.class), id -> line(id, rs, steps)).points().add(new Point(rs.getString(3), rs.getBigDecimal(4))); }, me.getOrgId(), site);
         if (out.isEmpty() || day == null) return List.copyOf(out.values());
         jdbc.query("""
-                select s.line_id, s.step, s.from_pk, s.to_pk from lin_seen s where s.org_id = ? and s.project_id = ? and s.seen_on = ? and s.cancelled_at is null and s.implied_by is null order by s.created_at
+                select s.line_id, s.step, s.from_pk, s.to_pk from lin_seen s where s.org_id = ? and s.project_id = ? and s.seen_on = ? and s.cancelled_at is null and s.implied_by is null and s.id not in (select hydra_seen_away(?)) order by s.created_at
                 """, rs -> {
             Line l = out.get(rs.getObject(1, UUID.class));
             if (l != null) l.seen().add(new Stretch(l.id(), rs.getString(2), rs.getBigDecimal(3), rs.getBigDecimal(4)));
-        }, me.getOrgId(), site, Date.valueOf(day));
+        }, me.getOrgId(), site, Date.valueOf(day), me.getOrgId());
         return List.copyOf(out.values());
     }
 
