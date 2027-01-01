@@ -29,7 +29,7 @@ describe('« Nouvelle saisie » on a phone (T127)', () => {
     c.save();
     f.detectChanges();
     expect(more.open).withContext('what is missing is never hidden').toBeTrue();
-    c.hour.set('07:00');
+    c.hour.set('00:00');
     c.amount.set(45.5);
     const ids: string[] = [];
     for (let i = 0; i < 2; i++) {
