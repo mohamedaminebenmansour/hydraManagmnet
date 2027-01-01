@@ -18,15 +18,16 @@ import { PlaceApi, PlacePage } from './place.api';
 import { ProblemsComponent } from './problems.component';
 import { RockListComponent } from './rock-list.component';
 import { RocksComponent } from './rocks.component';
+import { StretchListComponent } from './stretch-list.component';
 import { TrenchComponent } from './trench.component';
 
-const VIEWS = [['lignes', 'Lignes'], ['ouvrages', 'Ouvrages'], ['carte', 'Carte'], ['rocher', 'Rocher'], ['tranchee', 'Tranchée'], ['problemes', 'Problèmes']] as const;
+const VIEWS = [['lignes', 'Lignes'], ['verifier', 'À vérifier'], ['ouvrages', 'Ouvrages'], ['carte', 'Carte'], ['rocher', 'Rocher'], ['tranchee', 'Tranchée'], ['problemes', 'Problèmes']] as const;
 type View = (typeof VIEWS)[number][0];
 
 /** T250 to T256 « Avancement » (docs/modules/place/README.md): where the work is, on a line, on a structure, on a map. Seen every day, exact only when a person measures. */
 @Component({
   selector: 'app-places',
-  imports: [ButtonComponent, EmptyComponent, ErrorComponent, FieldComponent, FreeWorksComponent, LinesComponent, LoadingComponent, PageComponent, PiecesComponent, PlaceMapComponent, PlaceSettingsComponent, ProblemsComponent, RockListComponent, RocksComponent, TabsComponent, TrenchComponent],
+  imports: [ButtonComponent, EmptyComponent, ErrorComponent, FieldComponent, FreeWorksComponent, LinesComponent, LoadingComponent, PageComponent, PiecesComponent, PlaceMapComponent, PlaceSettingsComponent, ProblemsComponent, RockListComponent, RocksComponent, StretchListComponent, TabsComponent, TrenchComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page title="Avancement" sub="Où en est le travail. On le voit tous les jours ; on mesure quand il faut un papier.">
@@ -45,6 +46,7 @@ type View = (typeof VIEWS)[number][0];
               @case ('ouvrages') { <app-pieces [page]="p" (changed)="load()" /> }
               @case ('carte') { <app-place-map [page]="p" (changed)="load()" /> }
               @case ('rocher') { <app-rock-list [page]="p" (changed)="load()" /> }
+              @case ('verifier') { @defer (on immediate) { <app-stretch-list [projectId]="p.projectId" /> } @placeholder { <hydra-loading /> } }
               @case ('tranchee') { @defer (on immediate) { <app-trench [page]="p" /> } @placeholder { <hydra-loading /> } }
               @case ('problemes') { <app-problems [page]="p" (changed)="load()" /> }
               @default { <app-lines [page]="p" [asks]="asks()" (changed)="load()" /> }

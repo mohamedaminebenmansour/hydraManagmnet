@@ -37,6 +37,7 @@ A company loses money when a bill, a subcontractor's work or an order leaves too
 | `MONTH_EXCEL` (T42) | warn | closing the month: a difference with the Excel has no name |
 | `SITE_TWICE` | warn | the same work or the same ticket the same day on the same chantier |
 | `SITE_PLACE` (T360) | reason, 60 days | a quantity does not say where it is, while metres of the same article are already placed on a line: the same metres could count twice; or the same article is already counted there under another step, or there are more metres than the place has (LI15) |
+| `SITE_STRETCH` (T379) | reason, 5 % | the metres or a quantity accepted for a stretch are far from what the site said (VF6) |
 | `SITE_SELF` (T350) | block; never for the gérant | the person who accepts an entry of the site is the one who sent it (`docs/modules/saisies-terrain.md` R13) |
 | `DELIVERY_INVOICED` | warn | a delivery is cancelled after its invoice |
 | `SUB_GUARANTEE`, `SUB_WORKERS_PAID` (T166) | warn, never more | before paying a subcontractor: nobody said if there is a guarantee, or if his workers are paid for a situation. The two modes that stop a person do not exist for them |

@@ -65,6 +65,11 @@ public class TrenchSettings {
         return out;
     }
 
+    /** For a calculation, whoever asks: sizes are no secret, the contract is not named. */
+    Sizes sizes(UUID org, UUID book) {
+        return jdbc.query("select " + COLUMNS + " from lin_trench_setting t where t.org_id = ? and coalesce(t.market_id, t.contract_id) is not distinct from ?", (rs, i) -> sizes(rs), org, book).stream().findFirst().orElse(USUAL);
+    }
+
     /** One of them; a contract that this person may not read does not exist. */
     Book one(AppUser me, UUID projectId, UUID book) {
         return of(me, projectId).stream().filter(b -> java.util.Objects.equals(b.id(), book)).findFirst()

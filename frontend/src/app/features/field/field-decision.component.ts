@@ -124,6 +124,7 @@ const NEW_STORE = 'new';
           </div>
           @if (options()?.place; as p) {
             <p class="place"><hydra-icon name="site" /> <span>{{ p.words }} ({{ num(p.metres) }} m)</span></p>
+            <hydra-button icon="count" label="Tous les articles de ce morceau" [link]="'/morceau/' + entry().id" />
             @if (held(); as h) { <p class="warn"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
               {{ left() < 1 ? 'Ce morceau est déjà compté en entier' : num(h.metres) + ' m sont déjà comptés, ' + num(left()) + ' m sont nouveaux' }} ({{ h.by }}).
               {{ left() < 1 ? 'Refusez cette saisie : un métrage ne se compte pas deux fois.' : 'La quantité proposée est celle des mètres nouveaux.' }}</p> }

@@ -68,6 +68,8 @@ public enum Control {
 
     SITE_PLACE(Group.SITE, "Quantité et endroit", "Le même article est déjà compté sans son endroit, ou au même endroit sous une autre étape, ou il y a plus de mètres que l'endroit. Personne ne peut dire si c'est le même travail.", Mode.REASON, "Chercher sur", "jours", new BigDecimal("60")),
 
+    SITE_STRETCH(Group.SITE, "Écart avec le chantier", "Sur une ligne, la quantité acceptée n'est pas celle que le chantier a dite, ou celle que le plan donne.", Mode.REASON, "Écart accepté", "%", new BigDecimal("5")),
+
     SITE_SELF(Group.SITE, "Vérifier sa propre saisie", "La personne qui a envoyé une quantité, une livraison ou un ticket l'accepte elle-même. Le gérant le peut toujours, et c'est écrit dans l'historique.", Mode.BLOCK),
 
     MONTH_DELIVERY(Group.MONTH, "Livraison sans facture", "Une livraison du mois n'a pas de facture validée.", Mode.WARN),
@@ -92,7 +94,7 @@ public enum Control {
 
     /** T346: these find no amount in dinars: « À partir de (TND) » would do nothing, so the settings do not offer it. ControlAmountTest reads the code of the modules. */
     static final java.util.Set<Control> WITHOUT_AMOUNT = java.util.EnumSet.of(SIGNED_DIFFERENT, SUB_TEXT_HOLES, SUB_FACTS_OPEN, SUB_FACT_SELF_READ, ORDER_PRICE, ORDER_DUPLICATE, ORDER_OVER_MARKET, ORDER_PAST_DATE,
-            DELIVERY_INVOICED, MACHINE_HOURS, MACHINE_NOT_NAMED, SITE_OVER, SITE_TWICE, SITE_PLACE, SITE_SELF, MONTH_DELIVERY, MONTH_ATTACHMENT, MONTH_MESSAGE, MONTH_EXCEL, FUEL_GAP);
+            DELIVERY_INVOICED, MACHINE_HOURS, MACHINE_NOT_NAMED, SITE_OVER, SITE_TWICE, SITE_PLACE, SITE_STRETCH, SITE_SELF, MONTH_DELIVERY, MONTH_ATTACHMENT, MONTH_MESSAGE, MONTH_EXCEL, FUEL_GAP);
 
     final Group group;
     final String label;

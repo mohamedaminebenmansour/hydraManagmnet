@@ -182,6 +182,9 @@ export const PAGES: Routes = [
     loadComponent: () => import('./features/place/evening.component').then(m => m.EveningComponent) },
   { path: 'avancement', canActivate: [permGuard(PERM.SITE_DAY_READ)],
     loadComponent: () => import('./features/place/places.component').then(m => m.PlacesComponent) },
+  // T379: one stretch of a line, all its articles
+  { path: 'morceau/:id', canActivate: [permGuard(PERM.FIELD_CHECK)],
+    loadComponent: () => import('./features/place/stretch-check.component').then(m => m.StretchCheckComponent) },
   { path: 'semaine', canActivate: [permGuard(PERM.SITE_DAY_READ)],
     loadComponent: () => import('./features/field/week/week.component').then(m => m.WeekComponent) },
   { path: 'reunion', canActivate: [permGuard(PERM.SITE_DAY_READ)],

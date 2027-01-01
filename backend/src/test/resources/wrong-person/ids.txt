@@ -179,3 +179,4 @@
 /api/places/pieces/{id} = pce_piece
 /api/places/steps/{id} = pce_step
 /api/places/lines/{id}/trench?book = mkt_market
+/api/places/stretches/{id} = site_entry

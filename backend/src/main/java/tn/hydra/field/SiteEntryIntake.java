@@ -89,6 +89,19 @@ public class SiteEntryIntake {
         return added;
     }
 
+    /** T379: another article of the stretch that this entry says. The office writes it when it accepts; the author, the day and the words stay those of the site. corrects: what it replaces. */
+    @Transactional
+    public UUID beside(AppUser me, UUID entry, UUID article, UUID corrects) {
+        query.requireArticle(me, jdbc.queryForObject("select project_id from site_entry where id = ? and org_id = ?", UUID.class, entry, me.getOrgId()), article);
+        UUID id = UUID.randomUUID();
+        jdbc.update("""
+                insert into site_entry (id, org_id, project_id, kind, source, author_id, reported_by, captured_at, note, asked_article_id, corrects_id, beside_id)
+                select ?, org_id, project_id, kind, 'web', author_id, reported_by, captured_at, split_part(note, E'\\n', 1), ?, ?, id from site_entry where id = ? and org_id = ?
+                """, id, article, corrects, entry, me.getOrgId());
+        audit.log("SITE_ENTRY_CREATED", "site_entry", id, "{\"kind\":\"WORK\",\"source\":\"stretch\"}");
+        return id;
+    }
+
     /** False: the same id was sent before. */
     private boolean add(AppUser me, UUID id, NewEntry e, FromPhone phone, int files) {
         if (e == null || e.projectId() == null) throw new BadRequestException("PROJECT_REQUIRED", "Choisissez un chantier.");
