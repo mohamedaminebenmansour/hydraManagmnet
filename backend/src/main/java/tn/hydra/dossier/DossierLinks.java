@@ -29,7 +29,7 @@ class DossierLinks {
 
     /** DO13: who took the same article from the store of this site since this delivery: the contract of that subcontractor. One store mixes the deliveries, so this is « the same article », never « this very pipe ». */
     private static final String WHO_TOOK_IT = "select distinct c.id from bon_livraison b join bon_livraison_line l on l.bon_livraison_id = b.id join stock_move m on m.org_id = b.org_id and m.item_id = l.item_id and m.project_id = b.project_id"
-            + " and m.move_type = 'OUT' and m.reverses_id is null and m.move_date >= coalesce(b.delivered_on, b.received_at::date) and not exists (select 1 from stock_move r where r.reverses_id = m.id)"
+            + " and (m.move_type = 'OUT' or m.move_type = 'TRANSFER' and exists (select 1 from stock_location h where h.party_id = m.party_id and h.id in (m.to_location_id, m.from_location_id))) and m.reverses_id is null and m.move_date >= coalesce(b.delivered_on, b.received_at::date) and not exists (select 1 from stock_move r where r.reverses_id = m.id)"
             + " join sub_contract c on c.org_id = m.org_id and c.project_id = m.project_id and c.party_id = m.party_id and c.archived_at is null where b.org_id = ? and b.id = any (?) and b.status <> 'CANCELLED'";
 
     private final JdbcTemplate jdbc;

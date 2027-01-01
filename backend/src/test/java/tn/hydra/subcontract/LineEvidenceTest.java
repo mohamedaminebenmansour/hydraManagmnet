@@ -75,6 +75,8 @@ class LineEvidenceTest extends TrenchCompany {
         assertThat(JsonPath.<List<String>>read(all, "$[?(@.key == 'PAYMENT:" + with + "')].items[0].files[0].url")).containsExactly("/api/subcontracts/" + contract + "/evidence/" + receipt);
         assertThat(LineEvidenceTest.<String>of(all, "TAX", "missing")).isEqualTo("sa facture n'est pas arrivée");
         assertThat(LineEvidenceTest.<String>of(all, "GUARANTEE", "missing")).isEqualTo("le contrat signé n'est pas scanné");
+        jdbc.update("insert into payment_voucher (org_id, movement_id, number, mode_label, proof, document_id, created_by) values (?, ?, 'BP-2027-0001', 'Chèque', 'SIGNED', ?, ?)", org, bare, paper("bon.pdf", "application/pdf"), gerantId);
+        assertThat(LineEvidenceTest.<String>of(all(gerant), "PAYMENT:" + bare, "missing")).as("the page that HYDRA drew proves nothing was received").isEqualTo("le bon signé par lui");
     }
 
     /** What was paid in his place opens the paper of that payment. */
@@ -114,5 +116,11 @@ class LineEvidenceTest extends TrenchCompany {
         assertThat(after).contains("ST-A : 108 ML Tube DN 200");
         jdbc.update("insert into stock_move (org_id, project_id, item_id, qty, uom, move_type, to_location_id, party_id, move_date, reverses_id, created_by) values (?, ?, ?, 108, 'ML', 'IN', ?, ?, current_date, ?, ?)", org, site, item, store, firm, move, gerantId);
         assertThat(ok(get(gerant, "/api/dossiers/DELIVERY/" + note))).doesNotContain("ST-A : 108");
+        UUID his = id("insert into stock_location (org_id, project_id, party_id, name, type, created_by) values (?, ?, ?, 'Chez ST-A', 'HOLDER', ?) returning id", org, site, firm, gerantId);
+        for (UUID[] way : List.of(new UUID[] {store, his}, new UUID[] {his, store})) jdbc.update("insert into stock_move (org_id, project_id, item_id, qty, uom, move_type, from_location_id, to_location_id, party_id, move_date, created_by) values (?, ?, ?, 12, 'ML', 'TRANSFER', ?, ?, ?, current_date, ?)",
+                org, site, item, way[0], way[1], firm, gerantId);
+        String told = ok(get(gerant, "/api/dossiers/DELIVERY/" + note));
+        assertThat(told).as("what he holds, and what he brought back").contains("Même article donné depuis").contains("Même article rendu depuis");
+        assertThat(JsonPath.<List<String>>read(told, "$.steps[*].kind")).contains("CONTRACT");
     }
 }

@@ -8,7 +8,7 @@ One invented subcontractor, ST-1, one contract, one month. Each amount was writt
 |---|---|---|---|---|
 | FF1 | Work accepted on site and on no attachement: the first sentence says « Trop payé… Pas de nouveau bon » | 426 | The sentence says how much work is accepted and waits for an attachement, before anything else | T431 |
 | FF2 | A payment that only waits for a visa: « est payé de tout son dû » | 426 | « … attend la validation d'un paiement de … » | T431 |
-| FF3 | « Achat payé pour vous, 185,000 »: paid for what? | 426 | The nature of the payment, never the name of the supplier (CS9) | T431 |
+| FF3 | « Achat payé pour vous, 185,000 »: paid for what? | 426 | The nature of the payment, never the name of the supplier (CS9). When « Pour qui ? » is chosen, the form asks « Pour quoi ? » | T431, T434 |
 | FF4 | The way a payment was made is not on his account at the office | 426 | The mode and its reference beside the payment | T431 |
 | FF5 | The bank gave him less than the payment says: the part kept for the State is not on his phone | 426 | « Retenue pour l'État » and the net under the payment | T431, phone |
 | FF6 | What he contested disappears from his phone, and he cannot contest from it | 426 | « Vous contestez… », and « Je ne suis pas d'accord » beside each line taken | T431, phone |

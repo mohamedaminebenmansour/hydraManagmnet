@@ -11,6 +11,7 @@ The subcontractor asks « where does this amount come from? ». The person of th
 - **PL2, two clicks at most** from the account: the tab, then « Voir la preuve ». The panel shows pictures and files, who, when, and what is missing.
 - **PL3, never a false door.** No file: the line says « Pas de papier » and why. « Voir la preuve » is written only when a file opens. Something that misses beside a paper is said under it (« Il manque : »).
 - **PL4, each right stays.** Photos ask `SITE_DAY_READ`, papers of money `CASH_READ`, invoices `INVOICE_READ`. Without the right the line says it, it does not say that there is no paper.
+  A bon that HYDRA drew says what was asked, not that he received it: while its proof did not come back, « Il manque : le bon signé par lui » (or the proof of the bank, or the receipt).
 - **PL5, one door for the files.** `GET /api/subcontracts/{id}/evidence/{document}` opens a file only when it is behind a line that this person reads. Another paper of the company: « introuvable ».
 - **DO13** (`docs/modules/cash/dossier.md`): « Le dossier » of a delivery says who took the same article from the store of this site since, and shows his contract.
 

@@ -82,8 +82,9 @@ must(await chefProjet.form(`/api/subcontracts/${w.contract}/answer/no`, 'no', { 
 page = await open(gerant); await gerant.shot('426-07-q6-il-conteste', SIZES, '[role=tablist]');
 ask('6. I do not agree: what does the office keep?', page.match(/conteste.{0,160}/)?.[0] ?? 'nothing', page.includes('Le tuyau est arrivé en retard'));
 his = await read();
-ask('6. ... is my question still on my phone?', JSON.stringify(his.taken.filter(x => x.kind === 'LATE')), his.taken.some(x => x.kind === 'LATE' && x.contested));
-ask('6. ... and may I say it myself, from my phone?', '', (await phone.call('POST', `/contracts/${w.contract}/answer`, { id: crypto.randomUUID(), kind: choice.kind, refId: choice.refId, reason: 'Encore' })).status !== 404);
+ask('6. ... is my question still on my phone?', JSON.stringify(his.taken.filter(x => x.kind === 'LATE')), his.taken.some(x => x.kind === 'LATE' && x.said?.state === 'OPEN' && !x.counted));
+const mine = his.taken.find(x => x.kind === 'PAYMENT'), sent = await phone.call('POST', `/contracts/${w.contract}/answer`, { id: crypto.randomUUID(), kind: 'CHARGE', refId: mine.id, reason: 'Pas notre travail' });
+ask('6. ... and may I say it myself, from my phone?', `${sent.status}, ${JSON.stringify((await read()).taken.find(x => x.id === mine.id)?.said)}`, sent.status === 204 && (await read()).taken.find(x => x.id === mine.id)?.said?.state === 'OPEN');
 
 // ── What he must never see ──────────────────────────────────────────────────────────────────
 const heard = [];

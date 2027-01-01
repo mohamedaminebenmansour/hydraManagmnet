@@ -128,8 +128,8 @@ public class DossierQuery {
               union all select id, 'Saisie', created_by, null, created_at, null from bon_livraison
               union all select id, 'Confirmée', confirmed_by, null, confirmed_at, null from bon_livraison where confirmed_at is not null
               union all select id, 'Annulée', cancelled_by, null, cancelled_at, cancel_reason from bon_livraison where cancelled_at is not null
-              union all select b.id, 'Même article donné depuis', m.created_by, null, m.created_at, p.name || ' : ' || replace(trim_scale(m.qty)::text, '.', ',') || ' ' || m.uom || ' ' || i.name from bon_livraison b
-                         join bon_livraison_line l on l.bon_livraison_id = b.id join stock_move m on m.org_id = b.org_id and m.item_id = l.item_id and m.project_id = b.project_id and m.move_type = 'OUT' and m.reverses_id is null
+              union all select b.id, case when exists (select 1 from stock_location h where h.id = m.from_location_id and h.party_id = m.party_id) then 'Même article rendu depuis' else 'Même article donné depuis' end, m.created_by, null, m.created_at, p.name || ' : ' || replace(trim_scale(m.qty)::text, '.', ',') || ' ' || m.uom || ' ' || i.name from bon_livraison b
+                         join bon_livraison_line l on l.bon_livraison_id = b.id join stock_move m on m.org_id = b.org_id and m.item_id = l.item_id and m.project_id = b.project_id and (m.move_type = 'OUT' or m.move_type = 'TRANSFER' and exists (select 1 from stock_location h where h.party_id = m.party_id and h.id in (m.to_location_id, m.from_location_id))) and m.reverses_id is null
                           and m.move_date >= coalesce(b.delivered_on, b.received_at::date) and not exists (select 1 from stock_move r where r.reverses_id = m.id) join party p on p.id = m.party_id join stock_item i on i.id = m.item_id where b.status <> 'CANCELLED'
               union all select id, 'Créé', created_by, null, created_at, null from sub_contract
               union all select id, 'Préparé', created_by, null, created_at, null from sub_attachment

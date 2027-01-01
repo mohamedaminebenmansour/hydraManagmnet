@@ -1,3 +1,4 @@
+import { NATURE_OPTIONS } from '@app/core/models/cash.model';
 import { ChangeDetectionStrategy, Component, ElementRef, OnInit, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
@@ -88,6 +89,7 @@ export class OperationFormComponent implements OnInit {
   /** ST16: the subcontractors of the chantier, not the one being paid. */
   protected readonly forWhom = computed<PickOption[]>(() => this.s.forOptions().filter(o => o.id !== this.s.party()?.id)
     .map(o => ({ id: o.id, label: o.label, icon: 'work' as const })));
+  protected readonly natures = NATURE_OPTIONS;
   protected readonly forName = computed(() => this.forWhom().find(o => o.id === this.s.forParty())?.label ?? '');
   protected readonly siteOptions = computed<PickOption[]>(() => this.s.sites().map(p => ({ id: p.id, label: p.name, icon: 'site' })));
   protected readonly siteName = computed(() => this.s.sites().find(p => p.id === this.s.project())?.name ?? '');

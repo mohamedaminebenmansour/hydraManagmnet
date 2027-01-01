@@ -147,7 +147,7 @@ export const account = async (w, contract = w.contract) => must(await w.chefProj
 /** The money before the paper: the advance, the pump paid in his place, what the office decides on his account. */
 export async function charged(w) {
   const a = must(await pay(w, { amount: EXPECTED.advance, paymentRef: 'V-100', label: 'Avance CT-F1', nature: 'SOUS_TRAITANCE', moneyKind: 'ADVANCE' }), 'advance'); w.advance = a.id; await visas(w, a.id);
-  const p = must(await pay(w, { amount: EXPECTED.forHim, partyId: w.co.supplier, forPartyId: w.co.st1, paymentRef: 'V-101', label: 'Location de pompe' }), 'for him'); w.forHim = p.id; await visas(w, p.id);
+  const p = must(await pay(w, { amount: EXPECTED.forHim, partyId: w.co.supplier, forPartyId: w.co.st1, paymentRef: 'V-101', label: 'Location de pompe', nature: 'LOCATION' }), 'for him'); w.forHim = p.id; await visas(w, p.id);
   must(await w.gerant.post(`/api/subcontracts/${w.contract}/facts/late`), 'late');
   for (const c of w.candidates = must(await w.chefProjet.get(`/api/subcontracts/${w.contract}/candidates`))) must(await w.chefProjet.post(`/api/subcontracts/${w.contract}/charges`, { source: c.source, refId: c.refId, unitPrice: c.price ?? null, note: null }), 'link ' + c.source);
   for (const c of (await account(w)).charges.filter(c => !c.decision || c.decision === 'ASK')) must(await w.gerant.put(`/api/subcontracts/charges/${c.id}`, { decision: 'DEDUCT', unitPrice: c.unitPrice, note: null, version: c.version }), 'decide ' + c.source);

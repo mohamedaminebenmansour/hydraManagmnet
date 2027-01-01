@@ -34,6 +34,8 @@ public class LineEvidence {
 
     /** The entries shown for one line of work: the last ones. All of them are in the attachement. */
     static final int MOST = 12;
+    /** Beside a bon that HYDRA drew and whose proof did not come back (payment_voucher_state.missing): it says what was asked, not that he received it. */
+    private static final String MISSES = "il manque ";
 
     private final JdbcTemplate jdbc;
     private final SubcontractAccess access;
@@ -90,7 +92,7 @@ public class LineEvidence {
             if (p.id() == null) continue;
             String key = "PAYMENT:" + p.id();
             List<Row> rows = pays.getOrDefault(key, List.of()).stream().filter(r -> invoices || !r.what().startsWith("Facture")).toList();
-            out.add(evidence(contract, key, rows, !money ? "les papiers de l'argent : vous n'avez pas ce droit" : scanned(rows) ? null : "ni bon signé, ni facture, ni reçu", 0));
+            out.add(evidence(contract, key, rows, !money ? "les papiers de l'argent : vous n'avez pas ce droit" : !scanned(rows) ? "ni bon signé, ni facture, ni reçu" : rows.stream().map(Row::note).filter(n -> n != null && n.startsWith(MISSES)).map(n -> n.substring(MISSES.length())).findFirst().orElse(null), 0));
         }
         return out;
     }
@@ -178,8 +180,8 @@ public class LineEvidence {
     /** The bon, its signed paper, what was joined, the invoices it pays. */
     private static String papersOf(String movement) {
         return """
-                select v.id, 'Bon pour paiement ' || coalesce(v.own_number, v.number) as what, coalesce(u.full_name, u.email) as who, (v.created_at at time zone 'Africa/Tunis')::date as day, null::text as note, w.doc, 1 as place
-                  from payment_voucher v join app_user u on u.id = v.created_by left join lateral (select v.proof_document_id as doc where v.proof_document_id is not null union select v.document_id where v.document_id is not null) w on true where v.movement_id = #
+                select v.id, 'Bon pour paiement ' || coalesce(v.own_number, v.number) as what, coalesce(u.full_name, u.email) as who, (v.created_at at time zone 'Africa/Tunis')::date as day, case when 'SIGNED' = any (t.missing) then 'il manque le bon signé par lui' when 'BANK' = any (t.missing) then 'il manque la preuve de la banque' when 'DOCUMENT' = any (t.missing) then 'il manque le reçu' end as note, w.doc, 1 as place
+                  from payment_voucher v join payment_voucher_state t on t.voucher_id = v.id join app_user u on u.id = v.created_by left join lateral (select v.proof_document_id as doc where v.proof_document_id is not null union select v.document_id where v.document_id is not null) w on true where v.movement_id = #
                 union all select j.doc, 'Pièce jointe', coalesce(u.full_name, u.email), (j.at at time zone 'Africa/Tunis')::date, null, j.doc, 2 from (select x.id as doc, x.created_at as at, x.created_by as by from document x where x.id in
                    (select document_id from cash_movement_document where movement_id = # union select document_id from cash_movement where id = #)) j left join app_user u on u.id = j.by
                    where not exists (select 1 from payment_voucher v where v.movement_id = # and j.doc in (v.proof_document_id, v.document_id)) and not exists (select 1 from payment_allocation a join facture f on f.id = a.facture_id where a.movement_id = # and f.document_id = j.doc)

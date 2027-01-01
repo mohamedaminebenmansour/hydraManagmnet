@@ -77,6 +77,14 @@
             <hydra-pick inputId="op-for" [options]="forWhom()" [chosen]="forName()" placeholder="Pour nous (le chantier)"
                         (picked)="s.forParty.set($event?.id ?? null)" />
           </hydra-field>
+          @if (s.forParty()) {
+            <hydra-field label="Pour quoi ?" for="op-for-what" help="Il lit ce mot sur son compte, jamais le nom de celui qui est payé.">
+              <select #what id="op-for-what" class="hy-input" (change)="s.nature.set(what.value)">
+                <option value="">Choisir</option>
+                @for (n of natures; track n.value) { <option [value]="n.value" [selected]="n.value === s.nature()">{{ n.label }}</option> }
+              </select>
+            </hydra-field>
+          }
         }
         <hydra-field label="Désignation" for="op-label" [optional]="true">
           <input #label id="op-label" class="hy-input" maxlength="120" autocomplete="off" [placeholder]="s.kind() === 'OUT' ? 'Location grue, semaine 2' : 'Acompte du client'"

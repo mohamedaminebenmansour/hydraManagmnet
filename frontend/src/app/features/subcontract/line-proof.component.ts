@@ -31,7 +31,7 @@ export function proofDoor(e: Evidence | undefined): Door | null {
                 <div class="files">
                   @for (f of i.files; track f.url) {
                     <a [href]="f.url" target="_blank" rel="noopener" [attr.aria-label]="'Ouvrir ' + f.name">
-                      @if (f.image) { <img [src]="f.url" alt="" loading="lazy" /> } @else { <span><hydra-icon name="pdf" /> {{ f.name }}</span> }</a>
+                      @if (f.image) { <img [src]="f.url" alt="" loading="lazy" /> } @else { <span><hydra-icon name="pdf" /> Ouvrir le fichier</span> }</a>
                   }
                 </div>
               }

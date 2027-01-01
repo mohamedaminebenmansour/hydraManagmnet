@@ -49,7 +49,7 @@ import { OperationState } from './operation.state';
           </select>
         </hydra-field>
       }
-      @if (s.kind() !== 'TRANSFER') {
+      @if (s.kind() !== 'TRANSFER' && !s.forParty()) {
         <hydra-field label="Nature" for="op-nature" [optional]="true">
           <select #nat id="op-nature" class="hy-input" (change)="s.nature.set(nat.value)">
             <option value="">Non précisée</option>
