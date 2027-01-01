@@ -13,6 +13,7 @@ import tn.hydra.field.SiteEntryIntake.FromPhone;
 import tn.hydra.field.SiteEntryQuery;
 import tn.hydra.history.ChangeContext;
 import tn.hydra.mobile.MobileEntry.Entry;
+import tn.hydra.subaccess.ProposalQuery;
 import tn.hydra.user.AppUser;
 
 import java.math.BigDecimal;
@@ -70,13 +71,10 @@ public class MobileTeam {
         LocalDate day = captured.atZone(TUNIS).toLocalDate();
         SiteDayQuery.Sheet sheet = days.start(me, e.projectId(), day).today();
         UUID id = sheet == null ? e.id() : sheet.day().id();
-        if (sheet != null && !sheet.day().canChange()) {
-            throw new BusinessRuleException("DAY_EXISTS", "La fiche de ce jour est déjà écrite par " + sheet.day().authorName() + ". Voyez ensemble ce qui change.");
-        }
+        if (sheet != null && !sheet.day().canChange()) throw written(sheet);
         List<NewLine> lines = new ArrayList<>(people.stream().map(p -> withArticle(p, sheet)).toList());
         machines.stream().filter(m -> !lent(m, sheet)).map(m -> withArticle(m, sheet)).forEach(lines::add);
-        if (sheet != null) sheet.lines().stream().filter(l -> stays(l, !people.isEmpty(), machines))
-                .map(l -> new NewLine(l.kind(), l.name(), l.quantity(), l.hours(), l.idleReason(), l.articleId(), l.fuel(), l.contractId(), l.lentId())).forEach(lines::add);
+        if (sheet != null) sheet.lines().stream().filter(l -> stays(l, !people.isEmpty(), machines)).map(MobileTeam::asWritten).forEach(lines::add);
         String note = e.note() != null && !e.note().isBlank() ? e.note() : sheet == null ? null : sheet.day().note();
         service.save(auth, new SiteDayService.NewDay(id, e.projectId(), day, note, sheet == null ? null : sheet.day().version(), lines, List.of(), null, null, null, null), List.of());
         jdbc.update("""
@@ -86,6 +84,25 @@ public class MobileTeam {
                 Timestamp.from(captured), from.clockGap(), from.lat(), from.lng(), from.accuracyM(), from.mocked());
         return true;
     }
+
+    /** T384 (CS16): what a subcontractor proposed joins the sheet of its day. His people are replaced, everybody else and every other machine stays as written. */
+    void confirm(Authentication auth, ProposalQuery.Proposal p) {
+        AppUser me = entries.me(auth);
+        jdbc.query("select pg_advisory_xact_lock(hashtextextended(?, 0))", rs -> null, "site_day:" + p.projectId());
+        SiteDayQuery.Sheet sheet = days.start(me, p.projectId(), p.day()).today();
+        if (sheet != null && !sheet.day().canChange()) throw written(sheet);
+        List<NewLine> his = p.lines().stream().map(l -> withArticle(new NewLine(l.kind(), l.name(), l.count(), l.hours(), l.idle(), null, null, p.contractId(), null), sheet)).toList();
+        boolean people = !p.people().isEmpty();
+        List<NewLine> lines = new ArrayList<>();
+        if (sheet != null) sheet.lines().stream().filter(l -> l.lentId() != null || !p.contractId().equals(l.contractId()) || ("PEOPLE".equals(l.kind()) ? !people || l.idleReason() != null : his.stream().noneMatch(m -> same(l, m))))
+                .map(MobileTeam::asWritten).forEach(lines::add);
+        lines.addAll(his);
+        service.save(auth, new SiteDayService.NewDay(sheet == null ? UUID.randomUUID() : sheet.day().id(), p.projectId(), p.day(), sheet == null ? null : sheet.day().note(), sheet == null ? null : sheet.day().version(), lines, List.of(), null, null, null, null), List.of());
+    }
+
+    private static BusinessRuleException written(SiteDayQuery.Sheet sheet) { return new BusinessRuleException("DAY_EXISTS", "La fiche de ce jour est déjà écrite par " + sheet.day().authorName() + ". Voyez ensemble ce qui change."); }
+
+    private static NewLine asWritten(SiteDayQuery.Line l) { return new NewLine(l.kind(), l.name(), l.quantity(), l.hours(), l.idleReason(), l.articleId(), l.fuel(), l.contractId(), l.lentId()); }
 
     /** What the phone did not say stays: a loan, people who waited, a machine that nobody touched, everybody when only machines were said. */
     private static boolean stays(SiteDayQuery.Line l, boolean peopleSaid, List<NewLine> machines) {

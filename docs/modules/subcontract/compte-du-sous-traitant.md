@@ -20,20 +20,29 @@
 | CS11 | Left out on purpose: a label typed by the office, who was paid in his place, a deduction not decided yet, a payment already inside the starting position, every note of the calculation of the rock |
 | CS12 | **One next step**, the nearest to his money, and who holds it: the office, the client or him. Never the name of a person. Order: payment on its way, attachement to check, to pay, attachement to make, rock, nothing waits |
 | CS13 | An attachement being made is said (« en préparation »), without an amount: it counts nothing |
+| CS14 | **He proposes, our foreman decides** (T384). His people by trade, his machines, his problems go to `sub_proposal`, apart: no page, no total and no cost can read one by accident. **Nothing counts before the yes** |
+| CS15 | **Lists only**: trades, machines and kinds of problem come from the server (`HisWords`), his own earlier ones first. No name of a person can be written; the only free text is the note of a problem |
+| CS16 | **Yes**: his people and machines join the sheet of their day, as if our foreman had written them, and only his firm is replaced. A problem becomes a ticket « (Dit par …) » in the name of our foreman. A sheet already closed refuses |
+| CS17 | **No**: one of three reasons (the number is not right, not seen on the chantier, the office knows already). Never a free text: he reads it |
+| CS18 | **7 days** without an answer: it is not asked any more and he reads « personne n'a répondu ». It never becomes a yes |
+| CS19 | Who answers: a person of that chantier with the right of the thing itself, `FIELD_CREATE` for a team, `TICKET_WRITE` for a problem. On the phone (« Accueil ») or on « Fiches du jour ». The first answer stands |
+| CS20 | Said again for the same day: the new one takes the place of the one still waiting. At most 30 wait for one person |
 
 ## Proof
 `HisAccountTest`: each row against `/api/subcontracts/{id}` with work, TVA, retention, rock, a deduction, a payment on its way, a starting position; one total also by hand (942,868).
 `SubAccountTest.everyAddressOfTheServer_isRefused_orHisOwn`: the addresses are read from the server itself (more than 900). With his token and the numbers of everybody else's records, each one says 401 or 403, or, under `/api/sub/`, shows none of these records. An address made tomorrow is tried without a line to write.
-On the phone: `his_test.dart`.
+`SubProposalTest`: nothing counts before the yes, yes, no, twice, too late, the wrong chantier, another company, a word outside the lists.
+On the phone: `his_test.dart`, `sub_bar_test.dart`.
 
 ## Where
 | What | Where |
 |---|---|
-| Back | `subaccess/`: `SubTokens`, `SubTokenFilter`, `SubSignIn`, `SubStart`, `SubDoorController` (his addresses); `subcontract/HisAccount` (CS9 to CS13), `SubAccounts`, `SubAccountController` (the office) |
-| His API | `POST /api/sub/sign-in` `{code, phoneName}`, `POST /api/sub/sign-out`, `GET /api/sub/start` and `GET /api/sub/work` (ETag). `Authorization: Bearer …`, no cookie. Examples `contract/mobile/examples/sub-*.json` |
-| API of the office | `GET /api/sub-accounts`, `PUT …/door`, `POST …` `{partyId, name}`, `POST …/{id}/code`, `POST …/{id}/close` |
+| Back | `subaccess/`: `SubTokens`, `SubTokenFilter`, `SubSignIn`, `SubStart`, `SubDoorController` (his addresses), `HisWords`, `SubProposals`, `ProposalQuery` (CS14 to CS20); `mobile/SubAnswers`, `SubAnswerController` (the answer); `subcontract/HisAccount` (CS9 to CS13), `SubAccounts`, `SubAccountController` (the office) |
+| His API | `POST /api/sub/sign-in` `{code, phoneName}`, `POST /api/sub/sign-out`, `GET /api/sub/start` and `GET /api/sub/work` (ETag), `POST /api/sub/entries` and `GET /api/sub/entries` (T384). `Authorization: Bearer …`, no cookie. Examples `contract/mobile/examples/sub-*.json` |
+| API of the office | `GET /api/sub-accounts`, `PUT …/door`, `POST …` `{partyId, name}`, `POST …/{id}/code`, `POST …/{id}/close`; `GET /api/sub-proposals?projectId=`, `POST /api/sub-proposals/{id}/answer` `{accepted, reason}` |
 | Tables (V238) | `sub_door`, `sub_person`, `sub_code`, `sub_phone`; `hydra_sub_may_enter` is the only place that says who may still enter |
-| Front | `features/subcontract/sub-access.component.ts`, `shared/code-shown.component.ts` |
-| Phone | `features/his/`, `Session.signInWithCode`, `SignedIn.his` |
+| Tables (V239) | `sub_proposal`, `sub_proposal_line` |
+| Front | `features/field/his-proposals.component.ts` (top of « Fiches du jour »), `features/subcontract/sub-access.component.ts`, `shared/code-shown.component.ts` |
+| Phone | `features/his/`, `features/home/sub_bar.dart`, `Session.signInWithCode`, `SignedIn.his` |
 
 A new address for him: in `subaccess/`, `@PreAuthorize(SubDoorController.HIS)`, the firm read from `SubPerson`, never from the request.

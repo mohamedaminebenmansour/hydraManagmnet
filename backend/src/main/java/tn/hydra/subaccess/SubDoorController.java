@@ -29,12 +29,14 @@ public class SubDoorController {
     private final SubTokens tokens;
     private final SubStart start;
     private final HisAccount account;
+    private final SubProposals proposals;
 
-    public SubDoorController(SubSignIn signIn, SubTokens tokens, SubStart start, HisAccount account) {
+    public SubDoorController(SubSignIn signIn, SubTokens tokens, SubStart start, HisAccount account, SubProposals proposals) {
         this.signIn = signIn;
         this.tokens = tokens;
         this.start = start;
         this.account = account;
+        this.proposals = proposals;
     }
 
     @PostMapping("/sign-in")
@@ -58,4 +60,13 @@ public class SubDoorController {
         SubPerson me = SubPerson.of(auth);
         return new Work(account.of(me.orgId(), me.partyId()));
     }
+
+    /** T384: what he proposes. Nothing counts before our foreman confirms. */
+    @PostMapping("/entries")
+    @PreAuthorize(HIS)
+    public SubProposals.Results propose(@RequestBody SubProposals.Batch batch, Authentication auth) { return proposals.receive(SubPerson.of(auth), batch); }
+
+    @GetMapping("/entries")
+    @PreAuthorize(HIS)
+    public SubProposals.Mine proposed(Authentication auth) { return proposals.mine(SubPerson.of(auth)); }
 }

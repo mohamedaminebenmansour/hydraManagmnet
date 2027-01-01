@@ -1620,6 +1620,29 @@ opened_at = Ouvert le | time
 closed_by = Accès fermé par | ref:app_user
 closed_at = Fermé le | time
 
+[sub_proposal] Envoi d'un sous-traitant
+project_id = Chantier | ref:project
+contract_id = Contrat | ref:sub_contract
+person_id = -
+kind = Sujet | TEAM:Personnes et engins, PROBLEM:Problème
+day = Jour
+captured_at = Dit le | time
+category = -
+note = Ce qu'il écrit
+status = Réponse | PENDING:Attend, ACCEPTED:Confirmé, REFUSED:Refusé, REPLACED:Remplacé
+refuse_code = Raison du refus | COUNT:Nombre pas juste, ABSENT:Pas vu sur le chantier, KNOWN:Déjà dit au bureau
+answer_id = -
+decided_by = Répondu par | ref:app_user
+decided_at = Répondu le | time
+
+[sub_proposal_line] Ligne d'un envoi
+proposal_id = -
+kind = Sorte | PEOPLE:Personnes, MACHINE:Engin
+name = Métier ou engin
+quantity = Combien
+hours = Heures
+idle_reason = Raison d'arrêt | BREAKDOWN:Panne, WAITING:Attente, RAIN:Pluie
+
 [sub_code] Code de téléphone d'un sous-traitant (title = person_id)
 person_id = -
 code_hash = -

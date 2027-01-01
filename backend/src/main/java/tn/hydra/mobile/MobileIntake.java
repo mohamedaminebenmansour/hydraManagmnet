@@ -48,8 +48,10 @@ public class MobileIntake {
     private final MobileEvening evening;
     private final MobileArrivals arrivals;
     private final Modules modules;
+    private final SubAnswers answers;
 
-    public MobileIntake(SiteEntryIntake entries, MobileProblems problems, MobileTeam team, MoneyRequestService money, VoicePhone voices, PhoneWork places, MobileNeeds needs, MobileEvening evening, MobileArrivals arrivals, Modules modules) {
+    public MobileIntake(SiteEntryIntake entries, MobileProblems problems, MobileTeam team, MoneyRequestService money, VoicePhone voices, PhoneWork places, MobileNeeds needs, MobileEvening evening, MobileArrivals arrivals, Modules modules, SubAnswers answers) {
+        this.answers = answers;
         this.modules = modules;
         this.arrivals = arrivals;
         this.evening = evening;
@@ -93,6 +95,7 @@ public class MobileIntake {
     }
 
     private boolean save(Authentication auth, Entry e, FromPhone from) {
+        if ("PROPOSAL".equals(e.kind())) return answers.answer(auth, e.id(), e.proposal(), from);       // its right is the one of what is proposed
         if ("PROBLEM".equals(e.kind())) {
             require(auth, "PERM_TICKET_WRITE");
             return problems.receive(auth, e, from);

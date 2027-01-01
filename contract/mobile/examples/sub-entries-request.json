@@ -1,0 +1,39 @@
+{
+  "sentAt": "2026-12-24T08:00:00Z",
+  "entries": [
+    {
+      "id": "00000000-0000-4000-8000-000000000041",
+      "projectId": "00000000-0000-4000-8000-0000000000a1",
+      "kind": "TEAM",
+      "capturedAt": "2026-12-24T07:54:00Z",
+      "contractId": "00000000-0000-4000-8000-0000000000f3",
+      "files": 0,
+      "team": [
+        {
+          "trade": "Maçon",
+          "count": 3,
+          "hours": 8
+        }
+      ],
+      "machines": [
+        {
+          "name": "Pelle",
+          "count": 1,
+          "hours": 0,
+          "idle": "BREAKDOWN"
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000042",
+      "projectId": "00000000-0000-4000-8000-0000000000a1",
+      "kind": "PROBLEM",
+      "capturedAt": "2026-12-24T07:55:00Z",
+      "contractId": "00000000-0000-4000-8000-0000000000f3",
+      "category": "PANNE_ENGIN",
+      "blocking": false,
+      "note": "Flexible percé",
+      "files": 0
+    }
+  ]
+}

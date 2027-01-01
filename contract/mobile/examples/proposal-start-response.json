@@ -1,0 +1,128 @@
+{
+  "personId": "00000000-0000-4000-8000-000000000002",
+  "personName": "Chef Exemple",
+  "rights": [
+    "FIELD_CREATE",
+    "TICKET_WRITE"
+  ],
+  "sites": [
+    {
+      "id": "00000000-0000-4000-8000-0000000000a1",
+      "name": "Chantier Exemple",
+      "articles": [
+        {
+          "id": "00000000-0000-4000-8000-0000000000b1",
+          "label": "1.1 — Tuyau d'essai",
+          "lot": "Lot exemple",
+          "unit": "ML",
+          "picture": "layPipe"
+        }
+      ],
+      "team": [
+        {
+          "trade": "Maçon",
+          "count": 4,
+          "hours": 8,
+          "contractId": null,
+          "company": null
+        }
+      ],
+      "speakers": [
+        {
+          "userId": "00000000-0000-4000-8000-000000000003",
+          "partyId": null,
+          "name": "Conducteur Exemple",
+          "company": null
+        },
+        {
+          "userId": null,
+          "partyId": "00000000-0000-4000-8000-000000000004",
+          "name": "Sous-traitant Exemple",
+          "company": null
+        },
+        {
+          "userId": null,
+          "partyId": "00000000-0000-4000-8000-000000000004",
+          "name": "Le chef",
+          "company": "Sous-traitant Exemple"
+        }
+      ],
+      "proposals": [
+        {
+          "id": "00000000-0000-4000-8000-000000000041",
+          "projectId": "00000000-0000-4000-8000-0000000000a1",
+          "contractId": "00000000-0000-4000-8000-0000000000f3",
+          "company": "ST-1",
+          "kind": "TEAM",
+          "day": "2026-12-24",
+          "team": [
+            {
+              "trade": "Maçon",
+              "count": 3,
+              "hours": 8
+            }
+          ],
+          "machines": [
+            {
+              "name": "Pelle",
+              "count": 1,
+              "hours": 0,
+              "idle": "BREAKDOWN"
+            }
+          ],
+          "problem": null,
+          "note": null
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000042",
+          "projectId": "00000000-0000-4000-8000-0000000000a1",
+          "contractId": "00000000-0000-4000-8000-0000000000f3",
+          "company": "ST-1",
+          "kind": "PROBLEM",
+          "day": "2026-12-24",
+          "team": [],
+          "machines": [],
+          "problem": "Panne engin",
+          "note": "Flexible percé"
+        }
+      ]
+    }
+  ],
+  "trades": [
+    "Maçon",
+    "Manœuvre"
+  ],
+  "tradeLooks": [
+    {
+      "name": "Maçon",
+      "picture": "mason",
+      "ar": "بنّاء",
+      "en": "Mason"
+    },
+    {
+      "name": "Manœuvre",
+      "picture": "labour",
+      "ar": "عامل يومي",
+      "en": "Labourer"
+    }
+  ],
+  "problems": [
+    {
+      "code": "PANNE_ENGIN",
+      "label": "Panne d'engin"
+    }
+  ],
+  "setting": {
+    "signedInDays": 30,
+    "voiceSeconds": 60,
+    "photosOnWifi": false,
+    "reminderHour": 18
+  },
+  "news": {
+    "from": "07:00",
+    "to": "19:00",
+    "sunday": false
+  },
+  "machines": [],
+  "things": []
+}

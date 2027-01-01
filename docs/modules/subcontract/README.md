@@ -57,6 +57,7 @@ A contract already running starts with its « situation de départ » (T55, D190
 **What is missing before he works (T42, D306).** `docs/modules/period/ce-qui-manque.md`: `ContractReady` reads the contract, the answers, the papers and who brings what; the panel above the tabs, « Accueil » and the first attachement use it.
 
 **His own account (T381, V238).** `compte-du-sous-traitant.md`: `subaccess/`, closed by default, opened by the company. He is not an `app_user`; his token opens `/api/sub/**` and nothing else. `SubAccountTest` tries every address of the server. « Mon travail, mon argent » (T383): `HisAccount`, read from `AccountQuery`; a new row of the account must be added there, `HisAccountTest` says it.
+**What he proposes (T384, V239).** His people, machines and problems wait in `sub_proposal`; nothing counts before our foreman says yes, on the phone or on « Fiches du jour ». CS14 to CS20.
 
 **On the chantier (T352, T353).** `sur-le-chantier.md`: tab « Sur le chantier », read in the sheets of the day; `field/OtherTeams` says ours and his apart. Never an amount, never « absent ».
 

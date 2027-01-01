@@ -20,7 +20,7 @@ public final class MobileEntry {
     public record Batch(Instant sentAt, List<Entry> entries) {}
 
     /**
-     * kind: RECEPTION, WORK, CASH, PAPER, PROBLEM, TEAM, MONEY, MESSAGE, NEED or DAY. files: how many photos and voices will follow.
+     * kind: RECEPTION, WORK, CASH, PAPER, PROBLEM, TEAM, MONEY, MESSAGE, NEED, DAY or PROPOSAL. files: how many photos and voices will follow.
      * paperKind: INVOICE, DELIVERY, OTHER (PAPER only). category: PROBLEM, MESSAGE. blocking: PROBLEM only.
      * team: TEAM only, who is present today. boxId: MONEY only, the box that asks for the amount.
      * MESSAGE only (T183): source SAID or WHATSAPP, speaker who said a WHATSAPP, saidFrom FILE when the day is in the name of the file,
@@ -29,12 +29,13 @@ public final class MobileEntry {
      * need (T371): NEED only, what the chantier asks (« Il me faut ») or already took (« J'ai pris »); quantity and uom say how much.
      * orderId, arrived (T372): RECEPTION only, the order recognised on site and ALL, MISSING or DAMAGED. An unknown one is left out, never refused.
      * day (T374): DAY only, « Fin de journée »; null = the day it was said.
+     * proposal (T384): PROPOSAL only, the answer to what a subcontractor proposed.
      * place (T259): WORK, how far the work is; PROBLEM, where it is.
      */
     public record Entry(UUID id, UUID projectId, String kind, Instant capturedAt, String note, String partyName, String paperRef,
                         BigDecimal quantity, String uom, BigDecimal amount, UUID articleId, UUID correctsId, String paperKind,
                         String category, Boolean blocking, Integer files, Position position, List<Present> team, UUID boxId,
-                        String source, Speaker speaker, String saidFrom, List<String> prints, UUID repliesTo, PhoneWork.Place place, List<Machine> machines, MobileNeeds.Need need, UUID orderId, String arrived, LocalDate day) {}
+                        String source, Speaker speaker, String saidFrom, List<String> prints, UUID repliesTo, PhoneWork.Place place, List<Machine> machines, MobileNeeds.Need need, UUID orderId, String arrived, LocalDate day, SubAnswers.Answer proposal) {}
 
     /** An account, a subcontractor, a name, or the name of a person of a subcontractor. */
     public record Speaker(UUID userId, UUID partyId, String name) {}

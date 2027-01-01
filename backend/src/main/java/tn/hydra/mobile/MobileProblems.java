@@ -71,6 +71,7 @@ public class MobileProblems {
         String title = note == null ? kind : kind + " : " + note.lines().findFirst().orElse("");
         TicketService.TicketResponse t = tickets.create(auth, title.length() <= TITLE ? title : title.substring(0, TITLE - 1) + "…", e.place() == null || at != null ? note : (note == null ? "" : note + "\n") + GONE, e.projectId(), null,
                 Boolean.TRUE.equals(e.blocking()) ? "HIGH" : "MEDIUM", null, null, null, TicketType.PROBLEME.name(), e.category(), null, null, null, null);
+        if (from.phoneId() == null) return true;          // T384: confirmed on a page of the office, there is nothing of a phone to keep
         Instant captured = e.capturedAt() == null ? Instant.now() : e.capturedAt();
         jdbc.update("""
                 insert into site_problem (id, org_id, ticket_id, phone_id, author_id, captured_at, clock_gap_seconds, lat, lng, accuracy_m,

@@ -190,7 +190,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `site_day` | V126 | field | article, machine, mobile, place, subcontract, trial |  |
 | `site_day_close` | V222 | mobile | field, place |  |
 | `site_day_condition` | V127 | field | — |  |
-| `site_day_line` | V126 | field | article, machine, mobile, place, subcontract |  |
+| `site_day_line` | V126 | field | article, machine, mobile, place, subaccess, subcontract |  |
 | `site_day_phone` | V138 | mobile | — |  |
 | `site_day_worker` | V182 | field | — |  |
 | `site_entry` | V76 | field | article, cash, dossier, draft, home, mobile, notice, period, place, process, project, proof, subcontract, ticket, trial |  |
@@ -207,7 +207,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `site_request` | V153 | need | dossier, field, mobile, notice, process, project, subcontract, timeline, trial, voice |  |
 | `site_request_act` | V153 | need | dossier, notice, subcontract, trial |  |
 | `site_request_photo` | V153 | need | dossier, mobile |  |
-| `site_resource` | V126 | field, machine | article, config, mobile, need, place, subcontract, timeline | ⚠ |
+| `site_resource` | V126 | field, machine | article, config, mobile, need, place, subaccess, subcontract, timeline | ⚠ |
 | `site_resource_rate` | V126 | field | — |  |
 | `site_team` | V151 | field | config, mobile, timeline |  |
 | `site_team_line` | V151 | field | — |  |
@@ -252,6 +252,8 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `sub_model_version` | V178 | subcontract | — |  |
 | `sub_person` | V238 | subaccess | — |  |
 | `sub_phone` | V238 | subaccess | — |  |
+| `sub_proposal` | V239 | mobile, subaccess | — | ⚠ |
+| `sub_proposal_line` | V239 | subaccess | — |  |
 | `sub_statement_answer` | V162 | subcontract | cash |  |
 | `sub_supply_term` | V155 | subcontract | — |  |
 | `sub_text_setting` | V178 | subcontract | — |  |
