@@ -24,7 +24,7 @@ const line = await start(chef);
 t.add('good', 'Chef de projet', 'the contract says that he starts in 5 days', `« Accueil » : ${line?.count} contract, ${line?.oldest}`, line?.count === 1 && line.target === c);
 await chef.go('/'); await chef.see('il manque des choses pour commencer');
 await both(chef, '2-accueil', 'text=il manque des choses pour commencer');
-await chef.page.getByText('il manque des choses pour commencer').first().click(); await chef.quiet();
+await chef.page.getByText('il manque des choses pour commencer').first().click(); await chef.see('Avant de commencer'); await chef.quiet();
 t.add('good', 'Chef de projet', 'one press on the line of « Accueil »', flat(await chef.text()).match(/Il commence [^.]*\./)?.[0] ?? 'not there', /Il commence le .*dans 5 jours\./.test(flat(await chef.text())));
 const guarantee = chef.page.locator('app-contract-ready li', { hasText: 'garantie' });
 await guarantee.getByRole('button').click(); await chef.page.waitForTimeout(1300);

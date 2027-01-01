@@ -362,11 +362,11 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T418 | The test kit of T231 (`docs/product/TEST-THREE-PEOPLE.md`) | claude | done (PR #359) | `fix/ready-for-people` | T417 |
 | T419 | The office may accept a stretch of a line with the limited user of the database (V244, found by T417; `AppRoleMayWriteTest` asks it for every table) | claude | done (PR #359) | `fix/ready-for-people` | T379 |
 | T420 | A correction sent by the phone no longer repeats the wrong place beside the right one (found by T418) | claude | done (PR #359) | `fix/ready-for-people` | T418 |
-| T421 | `OneOfEach` leaves the tables of HYDRA alone (`docs/product/ROAD-15.md`, step 1) | claude | doing | `fix/proved-base` | — |
-| T422 | `ws`, `tar`, `minimatch`, `glob`: one clean update (`docs/product/ROAD-15.md`, step 2) | claude | doing | `fix/proved-base` | T421 |
-| T423 | All the stories with the limited user `hydra_app` (`docs/product/ROAD-15.md`, step 3) | claude | todo | `fix/proved-base` | T422 |
-| T424 | The real server from zero, guide followed word for word (`docs/product/ROAD-15.md`, step 4) | claude | todo | `fix/proved-base` | T423 |
-| T425 | The phone app on an Android emulator, with a real server (`docs/product/ROAD-15.md`, step 5) | claude | todo | `fix/proved-base` | T424 |
+| T421 | `OneOfEach` leaves the tables of HYDRA alone (`docs/product/ROAD-15.md`, step 1) | claude | review (PR #360) | `fix/proved-base` | — |
+| T422 | `ws`, `tar`, `minimatch`, `glob`: one clean update (`docs/product/ROAD-15.md`, step 2) | claude | review (PR #360) | `fix/proved-base` | T421 |
+| T423 | All the stories with the limited user `hydra_app` (`docs/product/ROAD-15.md`, step 3) | claude | review (PR #360) | `fix/proved-base` | T422 |
+| T424 | The real server from zero, guide followed word for word (`docs/product/ROAD-15.md`, step 4) | claude | review (PR #360) | `fix/proved-base` | T423 |
+| T425 | The phone app on an Android emulator, with a real server (`docs/product/ROAD-15.md`, step 5) | claude | review (PR #360) | `fix/proved-base` | T424 |
 | T426 | The visit of a subcontractor, office and phone side by side (`docs/product/ROAD-15.md`, step 6) | claude | todo | `feature/finance-story` | T425 |
 | T427 | The evidence of each line and each payment (`docs/product/ROAD-15.md`, step 7) | claude | todo | `feature/finance-story` | T426 |
 | T428 | The bon de paiement three ways (`docs/product/ROAD-15.md`, step 8) | claude | todo | `feature/finance-story` | T427 |

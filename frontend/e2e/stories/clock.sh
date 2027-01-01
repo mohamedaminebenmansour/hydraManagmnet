@@ -24,8 +24,10 @@ case $1 in
     fi
     $AS $FAKE $PG/pg_ctl -D $PGD -l $PGD/log -w start >/dev/null
     psql -d postgres -qc "drop database if exists $DB with (force)" -c "create database $DB" 2>/dev/null; psql -d $DB -qc 'create extension if not exists pgcrypto'
+    # T423: as on a real server, the application is not the owner of the tables
+    APP=$(openssl rand -hex 16); psql -d postgres -qc "create role hydra_app" 2>/dev/null || true; psql -d postgres -qc "alter role hydra_app login password '$APP' nosuperuser nobypassrls nocreatedb nocreaterole noinherit"
     rm -rf $WORK/files; cp "$(ls $ROOT/backend/target/hydra-*.jar | grep -v plain | head -1)" $WORK/hydra.jar
-    export DB_URL=jdbc:postgresql://127.0.0.1:$PP/$DB DB_USER=postgres DB_PASSWORD=hydra HYDRA_COOKIE_SECURE=false HYDRA_ALLOWED_ORIGINS=http://localhost:$FP HYDRA_STORAGE_ROOT=$WORK/files HYDRA_STORAGE_PERSISTENT=true \
+    export DB_URL=jdbc:postgresql://127.0.0.1:$PP/$DB DB_USER=hydra_app DB_PASSWORD=$APP FLYWAY_USER=postgres FLYWAY_PASSWORD=hydra HYDRA_COOKIE_SECURE=false HYDRA_ALLOWED_ORIGINS=http://localhost:$FP HYDRA_STORAGE_ROOT=$WORK/files HYDRA_STORAGE_PERSISTENT=true \
       PORT=$BP SERVER_PORT=$BP OWNER_EMAIL=${OWNER_EMAIL:-gerant@essai.test} OWNER_PASSWORD=${OWNER_PASSWORD:?the password of the first person, invented} HYDRA_CONTROLE_NAMES_FILE=${NAMES:-$HERE/month/noms.json}
     nohup $FAKE java -jar $WORK/hydra.jar > $WORK/server.log 2>&1 < /dev/null & echo $! > $WORK/server.pid
     for _ in $(seq 1 120); do grep -qE 'Started .* in|FAILED TO START|run failed' $WORK/server.log && break; sleep 1; done

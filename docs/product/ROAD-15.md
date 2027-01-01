@@ -10,11 +10,11 @@ Each group is one branch, cut from the one before, and one pull request (one mor
 ### Group A — `fix/proved-base`
 | # | Task | What | Finished when | Status |
 |---|---|---|---|---|
-| 1 | T421 | `OneOfEach` writes chance rows in `module_part`, a table of HYDRA itself | The helper leaves the tables of HYDRA alone; the tests were run in another order | doing |
-| 2 | T422 | One clean update of `ws`, `tar`, `minimatch`, `glob`, with a complete lock file | `npm ci`, the build and the tests are green; the audit names none of the four | doing |
-| 3 | T423 | All the stories of `frontend/e2e/stories` with the limited user `hydra_app` | Each story played, or « not played » with the reason | todo |
-| 4 | T424 | The real server from zero in Docker, `docs/REAL-SERVER.md` word for word | Install, enter, save, update, stop in the middle of an update, restore; the guide says what really happens | todo |
-| 5 | T425 | The phone app on an Android emulator in GitHub Actions, with a real server | Photo, no network, closed, opened, sent: counted once. The pictures are kept. **Not a real phone: T397 stays todo** | todo |
+| 1 | T421 | `OneOfEach` writes chance rows in `module_part`, a table of HYDRA itself | The helper leaves the tables of HYDRA alone; the tests were run in another order | review |
+| 2 | T422 | One clean update of `ws`, `tar`, `minimatch`, `glob`, with a complete lock file | `npm ci`, the build and the tests are green; the audit names none of the four | review |
+| 3 | T423 | All the stories of `frontend/e2e/stories` with the limited user `hydra_app` | Each story played, or « not played » with the reason | review |
+| 4 | T424 | The real server from zero in Docker, `docs/REAL-SERVER.md` word for word | Install, enter, save, update, stop in the middle of an update, restore; the guide says what really happens | review |
+| 5 | T425 | The phone app on an Android emulator in GitHub Actions, with a real server | Photo, no network, closed, opened, sent: counted once. The pictures are kept. **Not a real phone: T397 stays todo** | review |
 
 ### Group B — `feature/finance-story`: test first, correct later
 | # | Task | What | Finished when | Status |
