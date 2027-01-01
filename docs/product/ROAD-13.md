@@ -60,7 +60,7 @@ Same words as ROAD-12: **O** office (`hydraManagmnet`), **P** phone (`hydra_v0`)
 | Step | Task | Place, size | What | Finished when | Status |
 |---|---|---|---|---|---|
 | 17 | T401 | O, M | **Its own price**, two separate ones: client and subcontractor. The office ties rock to the article of the contract (metre or m³, full price or supplement). No article: « pas de prix du rocher », before the work goes on. Only the accepted quantity is proposed | Never paid twice with the ordinary trench; the supplement is added, a full price replaces; nothing leaves alone | todo |
-| 18 | T402 | O, M | **What it cost**: days, metres by day, machine hours and fuel, rock beside earth. What was not said is « pas dit », never 0 | Every figure opens its days | todo |
+| 18 | T402 | O, M | **What it cost**: days, metres by day, machine hours and fuel, rock beside earth. What was not said is « pas dit », never 0 | Every figure opens its days | review, branch `feature/real-cost` |
 | 19 | T403 | O, M | **What we met**: for each line finished, metres in earth and in rock, depth, place, year. By chantier and on the map. Metres nobody qualified are shown apart | « Rocher sur 18 % de 2 400 m dits, 600 m pas dits »: the sum is always right | todo |
 | 20 | T404 | O, L | **Help for an estimate**: draw or choose a line, see the rock met near it (a distance of the company), low, middle, high, and **the number of cases**. Few cases: the cases are listed, no percentage. The person writes the figure | It always says « rien de connu ici » when it is so. Plain arithmetic, the rule is shown (D160) | todo |
 | 21 | T405 | O, S | **Estimated beside real**, when the chantier ends: metres of rock, days, cost; the difference with its reason | The next estimate can read it | todo |

@@ -6,9 +6,11 @@ import { RockPriceComponent } from '@app/shared/rock-price/rock-price.component'
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { EmptyComponent } from '@app/shared/ui/empty.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 import { StatusComponent } from '@app/shared/ui/status.component';
 import { qty, todayInTunis } from '../field/site-day-words';
 import { PlaceApi, PlacePage, RockPiece } from './place.api';
+import { RockCostComponent } from './rock-cost.component';
 import { RockAnswerComponent } from './rock-answer.component';
 import { RockMeasureComponent } from './rock-measure.component';
 import { ROCK, mondays, rockStory, rockTotals } from './rock-words';
@@ -16,7 +18,7 @@ import { ROCK, mondays, rockStory, rockTotals } from './rock-words';
 /** T399 « Rocher » (docs/modules/place/rocher.md RC8 to RC12): each piece from where to where, in one state, with its photos and who said it. The metres are those of the map and of the line. */
 @Component({
   selector: 'app-rock-list',
-  imports: [ButtonComponent, EmptyComponent, IconComponent, RockAnswerComponent, RockMeasureComponent, RockPriceComponent, StatusComponent],
+  imports: [ButtonComponent, EmptyComponent, IconComponent, LoadingComponent, RockAnswerComponent, RockCostComponent, RockMeasureComponent, RockPriceComponent, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (pieces().length) {
@@ -43,6 +45,7 @@ import { ROCK, mondays, rockStory, rockTotals } from './rock-words';
         </div>
       </article>
     } @empty { <hydra-empty icon="line" text="Pas de rocher sur ce chantier. Le chef touche « Le rocher commence ici » au téléphone, dans « Travail »." /> }
+    @if (pieces().length) { @defer (on immediate) { <app-rock-cost [projectId]="page().projectId!" [mark]="page()" /> } @placeholder { <hydra-loading /> } }
     @if (prices) { <hydra-rock-price [projectId]="page().projectId!" [mark]="page()" /> }
     <app-rock-measure [page]="page()" (saved)="changed.emit()" /><app-rock-answer [projectId]="page().projectId!" (saved)="changed.emit()" />
   `,

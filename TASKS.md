@@ -343,7 +343,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T399 | Rock on the map and on the profile (`docs/product/ROAD-13.md`, step 10) | claude | done | feature/rock | — |
 | T400 | The proof of the rock before the pipe hides it (`docs/product/ROAD-13.md`, step 11) | claude | done | feature/rock | — |
 | T401 | The price of the rock (`docs/product/ROAD-13.md`, step 17) | claude | review | `feature/month-money` | — |
-| T402 | What the rock cost (`docs/product/ROAD-13.md`, step 18) | — | todo | — | — |
+| T402 | What the rock cost (`docs/product/ROAD-13.md`, step 18) | claude | review | `feature/real-cost` | — |
 | T403 | The ground we met (`docs/product/ROAD-13.md`, step 19) | — | todo | — | — |
 | T404 | Help for an estimate (`docs/product/ROAD-13.md`, step 20) | — | todo | — | — |
 | T405 | Estimated beside real (`docs/product/ROAD-13.md`, step 21) | — | todo | — | — |

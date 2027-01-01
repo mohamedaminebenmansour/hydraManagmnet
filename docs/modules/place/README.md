@@ -19,6 +19,7 @@ Where the work is, seen every day; exact only when a person measures. Built on 2
 | « Avancement », tab « Tranchée » | Metres and m³ of a trench, rock apart (T378) | [`../line/quantites.md`](../line/quantites.md) |
 | « Avancement », tab « À vérifier », then `/morceau/:id` | Accept or correct a stretch, all its articles at once (T379) | [`../line/verifier.md`](../line/verifier.md) |
 | « Avancement → Rocher », under the list; also in the market and in the subcontract | Which article pays the rock, for each contract (T401) | [`../line/prix-du-rocher.md`](../line/prix-du-rocher.md) |
+| « Avancement → Rocher », below: « Ce que le rocher a pris » | Days, metres, machine hours and fuel, rock beside earth; each figure opens its days (T402) | [`../line/cout-du-rocher.md`](../line/cout-du-rocher.md) |
 | Without network | The phone app: « Jusqu'où ? », pieces, problems, voices of the map | [`hors-ligne.md`](hors-ligne.md) |
 
 ## The rule above the others

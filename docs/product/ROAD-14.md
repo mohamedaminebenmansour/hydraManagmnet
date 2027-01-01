@@ -58,7 +58,7 @@
 | # | Task | Where | What | Finished when | Status |
 |---|---|---|---|---|---|
 | 22 | T413 new | O, M | **Final cost in four parts**: spent, ordered and not invoiced, still to buy (said by a person once a month), extra works waiting. Signed orders enter the 13-week forecast | The four parts open their papers; the old rule of three stays beside for comparison | review |
-| 23 | T402 | O, M | What the rock cost | What was not said is « pas dit », never 0 | todo |
+| 23 | T402 | O, M | What the rock cost | What was not said is « pas dit », never 0 | review |
 | 24 | T403 | O, M | The ground we met | « Rocher sur 18 % de 2 400 m dits, 600 m pas dits » | todo |
 | 25 | T387 | O, M | Five filters | The number of the filter equals the list | todo |
 | 26 | T386 | O, M | Before and after, the story of a place | No other page needed | todo |
