@@ -5,9 +5,9 @@ How to use it: `AGENTS.md` §1. Status: `todo`, `doing`, `done`, `blocked`.
 Update this file **in the same branch** as the work. Newest handoff note first.
 
 **Current phase (29/12/2026): the chain from the photo to the money, then the site mode, then three people.**
-**The order of work is `docs/product/ROAD-12.md`** (owner, 29/12/2026): thirty steps, a stop after step 8 and the test by three people after step 16. ROAD-9 to ROAD-11 keep the detail of their tasks, no longer their order; ROAD.md to ROAD-7.md are history.
-**Next**: once PR 346 and hydra_v0 PR 12 and 13 are merged, the first `todo` of `docs/product/ROAD-13.md`, which holds the rest of ROAD-12. Then the site mode (part B), the test (T231), the real data protected (O6, O9 to O12) and one real month beside the Excel (T12, T232). No new module.
-Next free on 29/12/2026: task **T406**, decision **D365**, migration **V229**.
+**The order of work is `docs/product/ROAD-14.md`** (owner, 01/01/2027): thirty steps; 1 to 10 finish the chain, 11 to 16 are real people and one real month. ROAD-12 and ROAD-13 keep the detail of their tasks, no longer their order; the older ones are history.
+**Next**: once PR 348 and 349 and hydra_v0 PR 14 and 15 are merged, the first `todo` of `docs/product/ROAD-14.md`. For the owner at the same time: its §6. No new module.
+Next free on 01/01/2027: task **T414**, decision **D366**, migration **V229**.
 
 ## Road (what we build, and when; the detail is in each task)
 
@@ -347,6 +347,14 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T403 | The ground we met (`docs/product/ROAD-13.md`, step 19) | — | todo | — | — |
 | T404 | Help for an estimate (`docs/product/ROAD-13.md`, step 20) | — | todo | — | — |
 | T405 | Estimated beside real (`docs/product/ROAD-13.md`, step 21) | — | todo | — | — |
+| T406 | A refused entry takes its rock away; tests that pass on any day (`docs/product/ROAD-14.md`, step 1) | — | todo | — | — |
+| T407 | Faster checks on GitHub, the same tests (`docs/product/ROAD-14.md`, step 2) | — | todo | — | — |
+| T408 | « État du téléphone » (`docs/product/ROAD-14.md`, step 3) | — | todo | — | — |
+| T409 | One month played, from the photo to the payment (`docs/product/ROAD-14.md`, step 10) | — | todo | — | — |
+| T410 | An ended paper is said when paying (`docs/product/ROAD-14.md`, step 15) | — | todo | — | — |
+| T411 | Modules on or off by company (`docs/product/ROAD-14.md`, step 12) | — | todo | — | — |
+| T412 | « Égal » or « pas égal » each month (`docs/product/ROAD-14.md`, step 14) | — | todo | — | — |
+| T413 | Final cost in four parts (`docs/product/ROAD-14.md`, step 22) | — | todo | — | — |
 | T42 | **Road step 34.** What is missing: before the work of a subcontractor (G0), before the month closes (G7) | claude | done | `feature/what-is-missing-before` | T200 |
 | T66 | **New « Prévision »**: picture of the 13 weeks, minimum and lowest week, a line tried in another week by drag or buttons, nothing stored (`docs/modules/cash/prevision-13-semaines.md` PV11, D186). No migration | claude | done (PR #176) | `claude/project-thread-b5p9kp` | T31, T45 |
 | T67 | **Design study, step 1**: menu that can be narrowed, « Bon de caisse » button on site, right main button for finance, header number (`docs/product/design-study-2026-12/README.md`). Front only. Left: the five pages of the site manager | account2 | done (PR #191) | `feature/design-step-1` | T56, T58, T60 |
@@ -544,6 +552,8 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 | 10 | The old sentence that quoted the decree beside the agreement of the public buyer is now a question | `contract-proofs.component.ts` |
 
 ## Handoff notes
+
+**01/01/2027, ROAD-14 (claude account2, documents only).** PR 348, 349 and hydra_v0 PR 14, 15 were read: good to merge. `backend` is red on both for one old reason: `MachineTest.aBreakdown…` takes « 3 days ago » and « the year of today », so it fails from 1 to 3 January, on `main` too. Nothing of these branches is the cause. One doubt read in the code, not played: a refused entry keeps its rock (step 1). Branch `docs/road-14`, cut from `feature/rock`: merge it after PR 349.
 
 **29/12/2026, ROAD-13 (claude account2, documents only).** Part B was read: no fault that loses data, five things to repair, in ROAD-13 §2. The owner asked for no typing, our camera only, the big work first, and rock with its beginning, end and price. Branch `docs/road-13`, cut from `feature/site-mode`: merge it after PR 346.
 

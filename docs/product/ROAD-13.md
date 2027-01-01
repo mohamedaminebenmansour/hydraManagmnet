@@ -1,5 +1,6 @@
 # ROAD-13 — photo and voice first, and the rock that has its own price (29/12/2026)
 
+> **From 01/01/2027 the order of work is `ROAD-14.md`.** Steps 8 and 12 to 30 are placed there with their status; their detail stays here.
 > **The order of work once ROAD-12 part B is merged** (PR 346, hydra_v0 PR 12 and 13). It takes the steps of ROAD-12 that are left (T376 to T389) and puts new ones before and between them.
 > Asked by the owner on 29/12/2026 after seeing the site mode: no number to type, only our camera, the big work first, rock with its beginning and its end.
 
