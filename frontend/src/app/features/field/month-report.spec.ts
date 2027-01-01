@@ -34,4 +34,22 @@ describe('T245 « Rapport du mois »', () => {
   it('never opens a month to come', async () => {
     expect((await open('2999-01')).month).not.toBe('2999-01');
   });
+
+  it('T376: a day says what is counted, where, and apart what waits; the files have the same address', async () => {
+    TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection(), provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+      { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ projectId: 'p', month: '2026-03-10' })) } }] });
+    const f = TestBed.createComponent(MonthReportComponent);
+    await f.whenStable();
+    const call = TestBed.inject(HttpTestingController).expectOne(r => r.url === '/api/site-days/report');
+    expect(call.request.params.get('period')).toBe('2026-03-10');
+    const piece = { entryId: 'e1', day: '2026-03-10', number: '2.4', article: 'Pose DN 110', unit: 'ml', quantity: 50.5, where: 'Conduite A : de R1 à R2' };
+    call.flush({ ...REPORT, pieces: [piece], waits: [{ ...piece, entryId: 'e2', quantity: 70, where: null }], closed: [{ day: '2026-03-10', by: 'Chef A', at: '16:10' }] });
+    await f.whenStable();
+    const el = f.nativeElement as HTMLElement, text = el.textContent!.replace(/\s+/g, ' ');
+    expect(text).toContain('Rapport du mardi 10 mars 2026');
+    expect(text).toContain('Journée finie, dit par Chef A à 16:10.');
+    expect(text).toContain('Conduite A : de R1 à R2');
+    expect(el.querySelector('.apart')!.textContent!.replace(/\s+/g, ' ')).toContain('70 ml');
+    expect(Array.from(el.querySelectorAll('a.file')).map(a => a.getAttribute('href'))).toEqual(['pdf', 'excel'].map(k => `/api/site-days/report/${k}?projectId=p&period=2026-03-10`));
+  });
 });

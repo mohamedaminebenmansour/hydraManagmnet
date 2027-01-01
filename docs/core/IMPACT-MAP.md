@@ -181,7 +181,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `second_step_setting` | V133 | auth | — |  |
 | `site_condition` | V127 | field | — |  |
 | `site_day` | V126 | field | article, machine, mobile, place, subcontract, trial |  |
-| `site_day_close` | V222 | mobile | place |  |
+| `site_day_close` | V222 | mobile | field, place |  |
 | `site_day_condition` | V127 | field | — |  |
 | `site_day_line` | V126 | field | article, machine, mobile, place, subcontract |  |
 | `site_day_phone` | V138 | mobile | — |  |
