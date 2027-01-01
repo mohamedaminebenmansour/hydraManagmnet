@@ -25,6 +25,8 @@ import java.util.UUID;
  *   POST /api/controls/lists/{list} add an item · PUT …/{id} change or stop it
  *   POST /api/controls/lists/{list}/{id}/up  one place higher
  *   PUT  /api/controls/order-number the look of the BC number
+ *   GET  /api/controls/sets     three ready sets, and what each would have done in 30 days (T433)
+ *   POST /api/controls/sets/{set} write one
  *   GET  /api/controls/passes       who went on, and why
  */
 @RestController
@@ -35,8 +37,10 @@ public class ControlController {
     private final ControlRules rules;
     private final CompanyLists lists;
     private final NumberFormats formats;
+    private final ControlSets sets;
 
-    public ControlController(ControlRules rules, CompanyLists lists, NumberFormats formats) {
+    public ControlController(ControlRules rules, CompanyLists lists, NumberFormats formats, ControlSets sets) {
+        this.sets = sets;
         this.rules = rules;
         this.lists = lists;
         this.formats = formats;
@@ -92,6 +96,15 @@ public class ControlController {
         AppUser me = rules.me(auth);
         formats.change(me.getOrgId(), me.getId(), body.pattern());
         return formats.look(me.getOrgId());
+    }
+
+    @GetMapping("/sets")
+    public List<ControlSets.Look> sets(Authentication auth) { return sets.looks(rules.me(auth)); }
+
+    @PostMapping("/sets/{set}")
+    public ResponseEntity<Void> choose(@PathVariable ControlSet set, Authentication auth) {
+        sets.choose(rules.me(auth), set);
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/passes")

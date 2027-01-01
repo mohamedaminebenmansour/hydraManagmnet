@@ -59,12 +59,21 @@ A company loses money when a bill, a subcontractor's work or an order leaves too
 
 Before any control, the number fields read what people type: a dot is a comma (12.5 is 12,5, never 125) and thousands are written with a space whatever the language of the browser (`shared/forms/decimal-dot.ts`, `locale="fr-FR"`).
 
+- **CT8 — Three ready sets (T433).** « Petite entreprise », « Entreprise moyenne », « Grande entreprise » (`ControlSet`), for the 23 checks where the size of the company matters. The others keep what the company chose; amounts and
+  limits never change. The size chosen on the first day (`SizePlan`, ME-5) stays softer on purpose: nobody knows yet what the checks will say. Only the large set blocks more: the same cheque twice, one person who asks, approves and pays.
+- **CT9 — The effect is read first.** Looking at a set changes nothing. The page says what it would have done in the last 30 days: how many times a reason would have been asked (the passages of CT4 without a written reason), how many times HYDRA
+  would have refused, and each check that changes, the most frequent first. It counts what HYDRA wrote down: a check that was silent left nothing to count. Nothing changes before « Choisir ce réglage »; then each check is still changed alone.
+- **CT10 — The advice.** Beside a check that only warns, when a word is not enough: « Conseillé : demander un motif », with the reason. In this order: the same payment twice, more than what he is owed, the same cheque, another person paid,
+  no paper, a contested line. Never changed by HYDRA alone.
+
 ## 3. Data (V119)
 `control_rule` (company, code, mode, from, limit) · `control_pass` · `company_list_item`. No row in `control_rule` = the value written in `Control`. Isolation, history on all.
 
 ## 4. API and screen
 `GET /api/controls`, `PUT /api/controls/{code}`, `POST|PUT /api/controls/lists/{TEST|CLAUSE}`, `PUT /api/controls/order-number`, `GET /api/controls/passes`. Screen: « Entreprise », tab « Contrôles ».
 On every other screen: `<hydra-control-points [points] [(reason)] />` and `mayGoOn(points, reason)`.
+
+`GET /api/controls/sets`, `POST /api/controls/sets/{set}` (T433): the sets with their effect, the choice. No table: a set writes the same rules as a person. Test: `ControlSetTest`.
 
 ## 5. A new control
 One line in `guard/Control`, then a `Found(control, amount, text)` given to `ControlGate.points` and `ControlGate.pass` by the module. No screen to write.

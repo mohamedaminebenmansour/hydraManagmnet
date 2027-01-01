@@ -35,6 +35,7 @@
 /api/controls/lists/{list} = 'CLAUSE'
 /api/controls/lists/{list}/{id} = company_list_item
 /api/controls/lists/{list}/{id}/up = company_list_item
+/api/controls/sets/{set} = 'MOYENNE'
 /api/controls/{code} = 'TEST_MISSING'
 /api/costs/key/{kind} = 'FACTURE'
 /api/costs/key/{kind}/{id} = facture

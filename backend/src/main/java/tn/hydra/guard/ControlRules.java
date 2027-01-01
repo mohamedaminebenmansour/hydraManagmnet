@@ -24,9 +24,9 @@ public class ControlRules {
 
     public record Rule(Control control, Control.Mode mode, BigDecimal fromAmount, BigDecimal limit) {}
 
-    /** One line of the settings screen. useless (T385): how many times « Pas utile » was said in 90 days on the warning it makes. */
+    /** One line of the settings screen. advice (T433): why a reason is better than a warning, null when it is already asked. useless (T385): how many times « Pas utile » was said in 90 days on the warning it makes. */
     public record Setting(Control code, Control.Group group, String label, String help, Control.Mode mode, BigDecimal fromAmount, String limitLabel, String limitUnit,
-                          BigDecimal limit, boolean changed, boolean warnOnly, boolean neverBlocks, boolean hasAmount, int useless) {}
+                          BigDecimal limit, boolean changed, boolean warnOnly, boolean neverBlocks, boolean hasAmount, int useless, String advice) {}
 
     /** CT4: somebody went on although a check had something to say. */
     public record Pass(UUID id, Control code, String label, String message, String reason, String by, OffsetDateTime at, String project) {}
@@ -84,7 +84,8 @@ public class ControlRules {
         return Arrays.stream(Control.values()).map(c -> {
             Rule r = rules.get(c);
             boolean changed = r.mode() != c.mode || r.fromAmount().compareTo(c.fromAmount) != 0 || (c.limit != null && r.limit().compareTo(c.limit) != 0);
-            return new Setting(c, c.group, c.label, c.help, r.mode(), r.fromAmount(), c.limitLabel, c.limitUnit, r.limit(), changed, c.warnOnly(), c.neverBlocks(), !Control.WITHOUT_AMOUNT.contains(c), useless.getOrDefault(c.name(), 0));
+            return new Setting(c, c.group, c.label, c.help, r.mode(), r.fromAmount(), c.limitLabel, c.limitUnit, r.limit(), changed, c.warnOnly(), c.neverBlocks(), !Control.WITHOUT_AMOUNT.contains(c), useless.getOrDefault(c.name(), 0),
+                    r.mode() == Control.Mode.REASON || r.mode() == Control.Mode.BLOCK ? null : ControlSet.ADVICE.get(c));
         }).toList();
     }
 
