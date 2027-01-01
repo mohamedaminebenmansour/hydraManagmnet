@@ -31,6 +31,7 @@ const KEYS = ['project', 'party', 'state'];
     <hydra-page title="Sous-traitants" sub="Ce que chaque sous-traitant a fait, ce qu'on lui a donné, ce qu'il a reçu, et ce qui reste à payer.">
       <div action class="acts">
         <hydra-button icon="document" label="Modèles de contrat" (press)="models().show()" />
+        <hydra-button icon="compare" label="Égal ou pas ?" link="/egal" />
         @if (canWrite()) { <hydra-button icon="document" label="Papiers du mois" link="/papiers-du-mois" /> }
         @if (canWrite()) { <hydra-button kind="main" icon="add" label="Nouveau contrat" (press)="form().show(null)" /> }
       </div>

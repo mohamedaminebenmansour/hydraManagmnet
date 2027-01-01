@@ -11,7 +11,9 @@
 | 12 | Gérante | The client accepts the rock, with the page he signed |
 | 17 to 21 | Chef, conducteur | The pipe, 126 m |
 | 30 | Chef de projet | « Papiers du mois »: two drafts in one press; then the attachement is validated and the décompte issued |
+| 30 | HYDRA | « Égal ou pas ? » (T412): « pas égal » before the two papers, « égal » after |
 | 3, 15/12 | Finance, who approves | The subcontractor is paid, the client paid |
+| 15/12 | Chef de projet | 10 m typed from memory on a second attachement: « pas égal », and the page names the line, − 10 m, − 1 185,000 |
 
 | | Subcontractor | Client |
 |---|---|---|

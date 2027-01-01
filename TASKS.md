@@ -353,7 +353,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T409 | One month played, from the photo to the payment (`docs/product/ROAD-14.md`, step 10) | claude | review | `feature/month-money` | — |
 | T410 | An ended paper is said when paying (`docs/product/ROAD-14.md`, step 15) | — | todo | — | — |
 | T411 | Modules on or off by company (`docs/product/ROAD-14.md`, step 12) | claude | review | `feature/ready-for-one-company` | — |
-| T412 | « Égal » or « pas égal » each month (`docs/product/ROAD-14.md`, step 14) | — | todo | — | — |
+| T412 | « Égal » or « pas égal » each month (`docs/product/ROAD-14.md`, step 14) | claude | review | `feature/ready-for-one-company` | — |
 | T413 | Final cost in four parts (`docs/product/ROAD-14.md`, step 22) | — | todo | — | — |
 | T42 | **Road step 34.** What is missing: before the work of a subcontractor (G0), before the month closes (G7) | claude | done | `feature/what-is-missing-before` | T200 |
 | T66 | **New « Prévision »**: picture of the 13 weeks, minimum and lowest week, a line tried in another week by drag or buttons, nothing stored (`docs/modules/cash/prevision-13-semaines.md` PV11, D186). No migration | claude | done (PR #176) | `claude/project-thread-b5p9kp` | T31, T45 |

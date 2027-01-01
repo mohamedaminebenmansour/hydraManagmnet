@@ -23,6 +23,7 @@ the signed attachement; the server calculates the cumul, the lines A to J down t
   « what is left on this bill » or « how long this client takes » is asked; never sum receipts again. Rules CB1–CB11 (CB11: a bill to issue or to hand in waits in « Mes actions », T314): `vie-du-decompte.md`.
 - (T96, V119, D229) Proofs before a bill: `BillingProofs` (what is missing), `SignedAttachment` (the paper of the client, the reference), `quality/` (tests asked per article, PV). Spec `preuves-avant-facturation.md` (PF1–PF5).
 - (T380) « Papiers du mois » (`/papiers-du-mois`): the drafts of the attachements and of the décompte, with what is missing. Package `draft`, `MarketDraft`. Spec `papiers-du-mois.md`.
+- (T412) « Égal ou pas ? » (`/egal`): the chantier, the papers and the money weighed, with the line that makes the difference. `MarketWeigh`, package `draft`. Spec `egal.md`.
 - (T401, V234) The rock has its own article and quantity: `place/RockDue` cuts the quantity of the site (`MarketQuery.site`), keeps it once issued, frees it when taken back. Spec `docs/modules/line/prix-du-rocher.md`.
 - (T409) One month counted by hand and played, from the photo to the bank: `mois-joue.md`, robot `frontend/e2e/stories/409-the-month.mjs`.
 - (T102, V116, D228) `ClientCertificates`: the withholding certificate the client owes for each décompte paid. Shown in « Argent → Retenues à la source ».

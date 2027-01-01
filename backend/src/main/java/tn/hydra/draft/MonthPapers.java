@@ -21,7 +21,7 @@ import java.util.UUID;
 @Service
 public class MonthPapers {
 
-    private static final ZoneId TUNIS = ZoneId.of("Africa/Tunis");
+    static final ZoneId TUNIS = ZoneId.of("Africa/Tunis");
 
     public record Site(UUID id, String name) {}
 
@@ -54,8 +54,13 @@ public class MonthPapers {
         List<DraftPaper> out = new ArrayList<>();
         his.forEach(c -> out.add(contracts.of(me, c, end)));
         client.forEach(m -> out.add(markets.of(me, m, end)));
+        return new Page(sites, at, end, LocalDate.now(TUNIS), toVerify(jdbc, me, at, end), out, refused);
+    }
+
+    /** The work said by the chantier until this day, that nobody accepted or refused. */
+    static int toVerify(JdbcTemplate jdbc, AppUser me, UUID at, LocalDate end) {
         Integer waits = jdbc.queryForObject("select count(*) from site_entry where org_id = ? and project_id = ? and kind = 'WORK' and status = 'PENDING' and not exists (select 1 from lin_rock_mark k where k.entry_id = site_entry.id) and (captured_at at time zone 'Africa/Tunis')::date <= ?", Integer.class, me.getOrgId(), at, Date.valueOf(end));
-        return new Page(sites, at, end, LocalDate.now(TUNIS), waits == null ? 0 : waits, out, refused);
+        return waits == null ? 0 : waits;
     }
 
     /** PM5: each draft alone: one that is refused does not stop the others. */

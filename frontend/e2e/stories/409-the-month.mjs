@@ -25,6 +25,7 @@ const HAND = {
   his: { works: 16079.426, vat: 3055.091, ttc: 19134.517, kept: 1913.452, net: 17221.065 },
   margin: 4627.165,          // 20 706,591 − 16 079,426
   bank: 54955.694,           // 50 000,000 + 22 176,759 − 17 221,065
+  tooMuch: 10, tooMuchPrice: 1185,   // 10 × 118,500, an attachement typed by memory
 };
 
 const HERE = dirname(fileURLToPath(import.meta.url)), t = new Table('409-le-mois'), SHOTS = process.env.SHOTS !== 'no', SIZES = [390, 1440];
@@ -195,6 +196,10 @@ await shot(project, '10-brouillons', 'text=Ouvrir le brouillon');
 const attach = one(`select id from sub_attachment where contract_id = '${contract}'`), bill = one(`select id from mkt_decompte where market_id = '${market}'`);
 const state = () => `${one(`select status from sub_attachment where id = '${attach}'`)} ${one(`select status from mkt_decompte where id = '${bill}'`)}`;
 good('HYDRA', 'nothing is validated and nothing is issued alone', state(), state() === 'DRAFT DRAFT');
+// T412: the chantier, the papers and the money, weighed.
+const weigh = async () => must(await project.get(`/api/month-equal?projectId=${site}&end=${now}`)), differs = async () => (await weigh()).rows.filter(r => r.state === 'DIFFERENT');
+let gaps = await differs();
+odd('HYDRA', '« Égal ou pas ? » before the papers: six lines accepted, on no paper yet', gaps.map(r => `${r.name} ${r.label} ${r.gap}`).join(', '), (await weigh()).verdict === 'DIFFERENT' && gaps.length === 6 && gaps.every(r => r.why.includes('le brouillon n°1 attend')));
 const sign = async (table, path, button, name) => {
   await project.go(path);
   await project.press(/Reprendre le brouillon|Ouvrir le brouillon/); await project.quiet();
@@ -208,6 +213,8 @@ const sign = async (table, path, button, name) => {
 await sign('sub_attachment', `/sous-traitants/${contract}?onglet=attachements`, 'Enregistrer et valider', '11-attachement');
 await sign('mkt_decompte', `/marches/${market}?onglet=decomptes`, 'Enregistrer et émettre', '12-decompte');
 good('Chef de projet', 'validates the attachement and issues the décompte', state(), state() === 'VALIDATED ISSUED');
+await read(project, '12b-egal', `/egal?chantier=${site}&au=${now}`, null, 'Égal', 'Chaque travail accepté est sur un papier', fr(HAND.his.net), fr(HAND.bill.net));
+good('HYDRA', '« Égal ou pas ? » after the papers', (await weigh()).verdict, (await weigh()).verdict === 'EQUAL');
 
 const account = async () => must(await project.get(`/api/subcontracts/${contract}`)), deal = async () => must(await project.get(`/api/markets/${market}`));
 let k = (await account()).account, m = (await deal()).account;
@@ -240,6 +247,17 @@ good('HYDRA', 'the page of the chantier: cost, in, out, margin', `${dash.cost} $
 await read(boss, '18-chantier', `/projects/${site}/tableau`, null, fr(HAND.his.works, 0));
 await read(boss, '19-sous-traitant-paye', `/sous-traitants/${contract}`, null, fr(HAND.his.net));
 await read(boss, '20-client-paye', `/marches/${market}`, null, fr(HAND.bill.works));
+
+// ── One wrong line, found and named (T412) ─────────────────────────────────────────────────
+good('HYDRA', '« Égal ou pas ? » once everybody is paid: only the retentions wait', (await weigh()).rows.filter(r => r.state === 'WAITS').map(r => `${r.label} ${r.left}`).join(', '),
+  (await weigh()).verdict === 'EQUAL' && (await weigh()).rows.filter(r => r.state === 'WAITS').every(r => r.part === 'RETENTION') && (await weigh()).rows.some(r => same(r.left, HAND.his.kept)) && (await weigh()).rows.some(r => same(r.left, HAND.bill.kept)));
+const wrongLine = (await account()).lines.find(l => l.designation === 'Conduite').id;
+const extra = must(await project.post(`/api/subcontracts/${contract}/attachments`, { periodEnd: today(), lines: [{ contractLineId: wrongLine, quantity: HAND.tooMuch }] }), 'a wrong attachement').id;
+must(await project.post(`/api/subcontracts/attachments/${extra}/validate?version=0`, { reason: 'Écrit de mémoire' }), 'validated');
+gaps = await differs();
+odd('HYDRA', '10 m typed by memory on a second attachement: « pas égal », the line and its price', gaps.map(r => `${r.name}, ${r.label} : ${r.gap} ${r.unit}, ${r.amount} TND. ${r.why}`).join(' | '),
+  gaps.length === 1 && gaps[0].label.includes('Conduite') && same(gaps[0].gap, -HAND.tooMuch) && same(gaps[0].amount, -HAND.tooMuchPrice));
+await read(project, '21-pas-egal', `/egal?chantier=${site}&au=${now}`, null, 'Pas égal', `${HAND.tooMuch} ${gaps[0]?.unit} de plus sur les papiers`, fr(HAND.tooMuchPrice));
 
 if (t.end(boss, checker, project, finance)) process.exitCode = 1;
 await done();
