@@ -88,6 +88,9 @@ commit;
 SQL
   if ! [ -e "$work/dump.ok" ] || ! [ -s "$work/tables.tsv" ]; then die "the database could not be copied"; fi
 
+  # A power cut or a command killed during a copy leaves its lock in the second building, and every later check refuses (T424).
+  # This takes away only the locks whose program is dead; no other copy runs from here (see `lock`).
+  restic unlock --quiet
   # After the database: every file it names is already on the disk. Only what is new travels.
   say "2/3 encrypted copy to the second building"
   (cd "$REAL" && restic backup --quiet --host hydra --tag "version-$HYDRA_VERSION" work/db.dump work/tables.tsv files)
@@ -211,10 +214,11 @@ cmd_install() {
     cmd_backup
   fi
   dc pull --quiet db # security corrections of PostgreSQL 16, now that the backup is made
+  # Written before the start: from here the new version may have changed the database. Cut in the middle, the next backup must carry its name (T424).
+  echo "$new" > "$STATE/version"
   export HYDRA_VERSION=$new
   dc up -d --no-build
   wait_api || die "version $new does not start. To go back: hydra update $old. If the old one refuses the database, use the backup just made (guide §7)"
-  echo "$new" > "$STATE/version"
   say "Version $new is running."
 }
 
