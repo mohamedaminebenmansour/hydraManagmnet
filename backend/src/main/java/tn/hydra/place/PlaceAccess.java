@@ -56,6 +56,20 @@ public class PlaceAccess {
         if (!may(me, site, right)) throw new AccessDeniedException("Not written by this person on this chantier: " + right);
     }
 
+    /** T420: what a person wrote, without the place of the entry that this one corrects: the phone sends the whole note again, and its first line is the place that was wrong. Null: nothing else was written. */
+    String own(AppUser me, String note, UUID corrected) {
+        if (note == null || note.isBlank()) return null;
+        String said = note.trim();
+        if (corrected == null) return said;
+        String wrong = jdbc.queryForList("""
+                select split_part(e.note, E'\\n', 1) from site_entry e where e.id = ? and e.org_id = ? and e.note is not null
+                   and (exists (select 1 from lin_seen s where s.id = e.id) or exists (select 1 from pce_step s where s.id = e.id) or exists (select 1 from wrk_step s where s.entry_id = e.id) or exists (select 1 from lin_rock_mark s where s.entry_id = e.id))
+                """, String.class, corrected, me.getOrgId()).stream().findFirst().orElse("").trim();
+        if (wrong.isEmpty() || !said.startsWith(wrong)) return said;
+        String rest = said.substring(wrong.length());
+        return rest.isBlank() ? null : rest.startsWith("\n") || rest.startsWith("\r") ? rest.trim() : said;
+    }
+
     static LocalDate today() { return LocalDate.now(TUNIS); }
 
     /** A day said by a person: not in the future, not older than two months. Null = today. */

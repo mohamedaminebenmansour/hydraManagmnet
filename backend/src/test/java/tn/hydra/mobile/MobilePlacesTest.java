@@ -163,6 +163,18 @@ class MobilePlacesTest {
         assertThat(all(page(), "$.lines[0].steps[?(@.label == 'Remblai')].seen").toString()).isEqualTo("[40.0]");
     }
 
+    /** T420: the phone sends the note of the refused entry again, and its first line is the place that was wrong. */
+    @Test
+    void aCorrection_doesNotRepeatTheWrongPlace_andKeepsWhatThePersonWrote() {
+        UUID first = UUID.randomUUID(), again = UUID.randomUUID();
+        send(entry(first, "WORK", upTo(80), ",\"note\":\"Avec la pelle louée\""));
+        ok(co.post(office, "/api/field-entries/" + first + "/refuse", "{\"reason\":\"Pas jusque là\"}"));
+        String note = "select note from site_entry where id = ?", old = co.text(note, first), place = old.split("\n")[0];
+        assertThat(old).isEqualTo(place + "\nAvec la pelle louée");
+        send(entry(again, "WORK", upTo(40), ",\"note\":\"" + old.replace("\n", "\\n") + "\",\"correctsId\":\"" + first + "\""));
+        assertThat(co.text(note, again)).endsWith("\nAvec la pelle louée").doesNotContain(place);
+    }
+
     @Test
     void anotherChantier_isNeverOnThisPhone() {
         TestCompany other = new TestCompany(jdbc, encoder, port);
