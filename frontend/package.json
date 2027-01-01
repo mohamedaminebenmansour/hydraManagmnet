@@ -45,7 +45,7 @@
   },
   "overrides": {
     "websocket-driver": "^0.8.3",
-    "tar": "^8.1.12",
+    "tar": "^8.2.4",
     "beasties": "^0.5.7",
     "glob@^13.0.0": "^14.0.6",
     "minimatch@^10.0.0": "^11.0.8",
