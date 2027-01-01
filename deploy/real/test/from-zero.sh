@@ -14,7 +14,7 @@ fail() { printf 'FAILED: %s\n' "$*" >&2; exit 1; }
 on() { docker exec -i "$SERVER" "$@"; }
 end() {
   local s=$? c
-  if [ "$s" != 0 ]; then on bash -c 'docker ps -a; docker logs --tail 60 hydra-api-1; docker logs --tail 20 hydra-web-1; tail -40 /tmp/update.log; journalctl -n 40 --no-pager' 2>&1 | tail -200 || true; fi
+  if [ "$s" != 0 ]; then on bash -c 'docker ps -a; docker logs --tail 60 hydra-api-1; docker logs --tail 20 hydra-web-1; tail -40 /tmp/update.log; journalctl -u docker -n 20 --no-pager' 2>&1 | tail -200 || true; fi
   for c in a b building visitor; do docker rm -fv "$N-$c" > /dev/null 2>&1 || true; done
   docker network rm "$N" > /dev/null 2>&1 || true
   case $T in /tmp/hydra-zero.*) rm -rf "${T:?}" ;; esac
@@ -61,13 +61,13 @@ git clone -q --bare "$ROOT" "$T/origin.git"; git -C "$T/origin.git" update-ref r
 git -C "$T/origin.git" cat-file -e "$FROM" || fail "the version before is not in this history"
 docker build -q -t "$N-empty" - > /dev/null <<'D'
 FROM ubuntu:24.04
-RUN apt-get update -q && apt-get install -y -q systemd systemd-sysv ca-certificates > /dev/null
+RUN apt-get update -q && apt-get install -y -q systemd systemd-sysv ca-certificates > /dev/null && rm -f /usr/sbin/policy-rc.d
 STOPSIGNAL SIGRTMIN+3
 D
 docker network create "$N" > /dev/null
 SPACE=$(openssl rand -hex 12); OWN="Essai-$(openssl rand -hex 10)"; mkdir "$T/memory"
 docker run -d --name "$N-building" --network "$N" --network-alias second-building -e OPTIONS="--append-only --private-repos" restic/rest-server > /dev/null
-docker exec "$N-building" create_user hydra "$SPACE" > /dev/null 2>&1
+docker exec "$N-building" create_user hydra "$SPACE" > /dev/null 2>&1; docker restart "$N-building" > /dev/null # it reads its users at the start
 docker run -d --name "$N-visitor" --network "$N" --network-alias alert -v "$T/memory:/memory" -v "$HERE:/test:ro" python:3-alpine python3 -m http.server 80 > /dev/null
 echo "    Debian 13: $(line 'Debian 13:')"
 docker run --rm debian:13 bash -c "apt-get update -q > /dev/null && $(line 'Debian 13:' | sed 's/apt install/apt-get install -y -q --simulate/') > /dev/null" || fail "the packages of the guide, Debian 13"
@@ -78,7 +78,7 @@ fill HYDRA_URL "$URL"; fill OWNER_EMAIL gerant@essai.test; fill RESTIC_REPOSITOR
 fill HYDRA_API_MEMORY 2g
 FIRST=$(value OWNER_PASSWORD); PAPER=$(value RESTIC_PASSWORD); SECRET=$(value HYDRA_SECRET_KEY); PLACE=$(value RESTIC_REPOSITORY)
 [ "$(on stat -c %a /etc/hydra/hydra.env)" = 600 ] || fail "everybody reads the passwords"
-on hydra setup 2> /dev/null || on /opt/hydra/deploy/real/hydra setup
+on hydra setup
 [ "$(on systemctl list-timers --no-legend 'hydra-*' | wc -l)" = 3 ] || fail "three timers"
 
 step "§3, 7 and 8: the version before, $(short "$FROM"); sign in, change the password, work"
@@ -126,7 +126,7 @@ docker rm -fv "$N-a" > /dev/null
 server b
 fill HYDRA_URL "$URL"; fill OWNER_EMAIL gerant@essai.test; fill HYDRA_HEARTBEAT_URL http://alert/; fill HYDRA_API_MEMORY 2g
 fill RESTIC_REPOSITORY "$PLACE"; fill RESTIC_PASSWORD "$PAPER"; fill HYDRA_SECRET_KEY "$SECRET"
-on /opt/hydra/deploy/real/hydra setup
+on hydra setup
 on git -C /opt/hydra checkout -q "${LAST#version-}"
 on hydra restore > "$T/restore.log" 2>&1 || { tail -60 "$T/restore.log"; fail "restore"; }
 tail -3 "$T/restore.log"
