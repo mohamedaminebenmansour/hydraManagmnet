@@ -16,7 +16,7 @@ public enum HydraModule {
     LETTER("Courriers et papiers", "Les courriers numérotés et les papiers à renouveler.", "Les dates de fin des papiers ne se voient plus.", "letters", "dated-papers"),
     MARKET("Marchés clients", "Le marché, les décomptes, les arrêts, les travaux en plus, l'argent à réclamer.", "Les décomptes ne se font plus dans HYDRA.",
             "markets", "market-certificates", "claims", "extra-works", "stops"),
-    SUBCONTRACT("Sous-traitants", "Les contrats, les attachements, ce qui reste à payer à chacun.", "Les attachements ne se font plus dans HYDRA.", "subcontracts", "contract-models"),
+    SUBCONTRACT("Sous-traitants", "Les contrats, les attachements, ce qui reste à payer à chacun.", "Les attachements ne se font plus dans HYDRA.", "subcontracts", "contract-models", "sub", "sub-accounts"),
     PURCHASE("Achats et factures", "Les devis, les commandes et les factures des fournisseurs.", "Les commandes et les factures ne se saisissent plus dans HYDRA.",
             "purchase-orders", "factures", "quotes", "price-requests", "material-approvals", "item-needs"),
     STOCK("Stock", "Les livraisons, les entrées, les sorties et ce qui est chez chacun.", "Les livraisons acceptées restent enregistrées, mais le stock ne se voit plus.", "stock", "bons-livraison"),

@@ -56,6 +56,8 @@ A contract already running starts with its « situation de départ » (T55, D190
 
 **What is missing before he works (T42, D306).** `docs/modules/period/ce-qui-manque.md`: `ContractReady` reads the contract, the answers, the papers and who brings what; the panel above the tabs, « Accueil » and the first attachement use it.
 
+**His own account (T381, V238).** `compte-du-sous-traitant.md`: `subaccess/`, closed by default, opened by the company. He is not an `app_user`; his token opens `/api/sub/**` and nothing else. `SubAccountTest` tries every address of the server.
+
 **On the chantier (T352, T353).** `sur-le-chantier.md`: tab « Sur le chantier », read in the sheets of the day; `field/OtherTeams` says ours and his apart. Never an amount, never « absent ».
 
 **Read.** `situation-de-depart.md` (SD1–SD12, also for the client market), `spec.md` (ST1–ST12, choices taken, acceptance), `docs/plan-metier/39-ARGENT-LECONS.md` §9.3 D163.

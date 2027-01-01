@@ -1607,6 +1607,34 @@ decided_at = Répondu le | time
 refuse_reason = Raison du refus
 movement_id = -
 
+[sub_door] Accès au téléphone des sous-traitants
+open = Ouvert | bool
+updated_by = Changé par | ref:app_user
+
+[sub_person] Personne d'un sous-traitant
+party_id = Sous-traitant | ref:party
+opened_for = -
+name = Nom
+opened_by = Accès ouvert par | ref:app_user
+opened_at = Ouvert le | time
+closed_by = Accès fermé par | ref:app_user
+closed_at = Fermé le | time
+
+[sub_code] Code de téléphone d'un sous-traitant (title = person_id)
+person_id = -
+code_hash = -
+made_by = Fait par | ref:app_user
+made_at = Fait le | time
+expires_at = Bon jusqu'au | time
+used_at = Utilisé le | time
+
+[sub_phone] Téléphone d'un sous-traitant
+person_id = -
+name = Téléphone
+token_hash = -
+last_seen_at = -
+revoked_at = Arrêté le | time
+
 [site_day_phone] Équipe dite sur le téléphone
 day_id = -
 phone_id = -

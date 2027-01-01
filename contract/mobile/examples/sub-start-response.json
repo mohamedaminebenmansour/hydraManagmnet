@@ -1,0 +1,15 @@
+{
+  "personId": "00000000-0000-4000-8000-0000000000f2",
+  "personName": "Patron Exemple",
+  "firm": "Pose Exemple",
+  "company": "Société Exemple",
+  "contracts": [
+    {
+      "id": "00000000-0000-4000-8000-0000000000f3",
+      "reference": "ST-1",
+      "title": "Pose de conduites",
+      "site": "Chantier A",
+      "signedOn": "2026-11-02"
+    }
+  ]
+}

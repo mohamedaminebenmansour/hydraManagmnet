@@ -67,12 +67,12 @@ class ModuleTest extends ServerTest {
         assertThat(jdbc.queryForObject("select count(*) from event_log where org_id = ? and action = 'MODULE_OFF'", Integer.class, mine)).isEqualTo(1);
     }
 
-    /** Each module off, one after the other: its addresses are refused by name, and every other page of HYDRA still answers. */
+    /** Each module off, one after the other (the doors of the two phones have no session: MobileStartTest, SubAccountTest): its addresses are refused by name, and every other page of HYDRA still answers. */
     @Test
     void eachModuleAlone_isClosed_andTheRestWorks() throws Exception {
         List<String> doors = new ArrayList<>();
         for (String line : Files.readAllLines(Path.of("src/test/resources/wrong-person/doors.txt")))
-            if (line.startsWith("GET /api/") && !line.contains("{") && !line.contains("/export") && !line.contains("/api/mobile/")) doors.add(line.substring(4, line.indexOf(" = ")));
+            if (line.startsWith("GET /api/") && !line.contains("{") && !line.contains("/export") && !line.contains("/api/mobile/") && !line.contains("/api/sub/")) doors.add(line.substring(4, line.indexOf(" = ")));
         Map<String, Integer> before = new HashMap<>();
         for (String d : doors) before.put(d, get(gerant, d).statusCode());
         List<String> wrong = new ArrayList<>();

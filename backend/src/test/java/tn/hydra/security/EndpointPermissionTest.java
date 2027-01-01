@@ -30,6 +30,7 @@ class EndpointPermissionTest {
             "AuthController#passwordPolicy",
             "AuthController#mailStatus",
             "PhoneController#signIn",
+            "SubDoorController#signIn",
             "SupportSignIn#enter",
             "PasswordResetController#forgotPassword",
             "PasswordResetController#check",

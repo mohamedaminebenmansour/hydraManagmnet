@@ -27,6 +27,9 @@ import tn.hydra.auth.phone.PhoneTokenFilter;
 import tn.hydra.auth.phone.PhoneTokens;
 import tn.hydra.security.HydraUserDetailsService;
 import tn.hydra.security.PasswordChangeRequiredFilter;
+import tn.hydra.subaccess.SubPerson;
+import tn.hydra.subaccess.SubTokenFilter;
+import tn.hydra.subaccess.SubTokens;
 import tn.hydra.tenant.TenantContextFilter;
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -71,6 +74,34 @@ public class SecurityConfig {
         http.addFilterBefore(unchanged, PhoneTokenFilter.class);
         http.addFilterAfter(new TenantContextFilter(jdbc), BasicAuthenticationFilter.class);
         http.addFilterAfter(new ModuleDoor(modules), TenantContextFilter.class);
+        return http.build();
+    }
+
+    /**
+     * T381: the phone of a subcontractor, who is not a person of the company. His token opens this chain only, and nothing else opens it: no cookie, no phone of the company.
+     * So a new page of the office is closed to him without thinking of it.
+     */
+    @Bean
+    @Order(2)
+    SecurityFilterChain subChain(HttpSecurity http, SubTokens subs, Modules modules) throws Exception {
+        http
+            .securityMatcher("/api/sub/**")
+            .csrf(csrf -> csrf.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse()).csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
+                    .ignoringRequestMatchers(SubTokenFilter::hasToken).ignoringRequestMatchers("/api/sub/sign-in"))
+            .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .authorizeHttpRequests(auth -> auth
+                    .requestMatchers("/api/sub/sign-in").permitAll()
+                    .anyRequest().hasAuthority(SubPerson.AUTHORITY))
+            .formLogin(f -> f.disable())
+            .httpBasic(b -> b.disable())
+            .logout(l -> l.disable())
+            .exceptionHandling(e -> e.authenticationEntryPoint(
+                    (request, response, ex) -> response.sendError(HttpServletResponse.SC_UNAUTHORIZED)));
+        http.addFilterBefore(new SubTokenFilter(subs), BasicAuthenticationFilter.class);
+        ShallowEtagHeaderFilter unchanged = new ShallowEtagHeaderFilter();
+        unchanged.setWriteWeakETag(true);
+        http.addFilterBefore(unchanged, SubTokenFilter.class);
+        http.addFilterAfter(new ModuleDoor(modules), BasicAuthenticationFilter.class);
         return http.build();
     }
 
