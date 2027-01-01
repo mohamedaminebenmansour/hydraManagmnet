@@ -14,7 +14,7 @@ fail() { printf 'FAILED: %s\n' "$*" >&2; exit 1; }
 on() { docker exec -i "$SERVER" "$@"; }
 end() {
   local s=$? c
-  if [ "$s" != 0 ]; then on bash -c 'docker ps -a; docker logs --tail 60 hydra-api-1; docker logs --tail 20 hydra-web-1; tail -40 /tmp/update.log; journalctl -u docker -n 20 --no-pager' 2>&1 | tail -200 || true; fi
+  if [ "$s" != 0 ] && [ -n "${SERVER:-}" ]; then on bash -c 'docker ps -a; docker logs --tail 60 hydra-api-1; docker logs --tail 20 hydra-web-1; tail -40 /tmp/update.log; journalctl -u docker -n 20 --no-pager' 2>&1 | tail -200 || true; fi
   for c in a b building visitor; do docker rm -fv "$N-$c" > /dev/null 2>&1 || true; done
   docker network rm "$N" > /dev/null 2>&1 || true
   case $T in /tmp/hydra-zero.*) rm -rf "${T:?}" ;; esac
@@ -69,7 +69,8 @@ D
 docker network create "$N" > /dev/null
 SPACE=$(openssl rand -hex 12); OWN="Essai-$(openssl rand -hex 10)"; mkdir "$T/memory"
 docker run -d --name "$N-building" --network "$N" --network-alias second-building -e OPTIONS="--append-only --private-repos" restic/rest-server > /dev/null
-docker exec "$N-building" create_user hydra "$SPACE" > /dev/null 2>&1; docker restart "$N-building" > /dev/null # it reads its users at the start
+for try in 1 2 3 4 5 6; do docker exec "$N-building" create_user hydra "$SPACE" > "$T/space" 2>&1 && break; [ "$try" = 6 ] && { cat "$T/space"; fail "the second building gives no account"; }; sleep 2; done
+docker restart "$N-building" > /dev/null # it reads its users at the start
 docker run -d --name "$N-visitor" --network "$N" --network-alias alert -v "$T/memory:/memory" -v "$HERE:/test:ro" python:3-alpine python3 -m http.server 80 > /dev/null
 echo "    Debian 13: $(line 'Debian 13:')"
 docker run --rm debian:13 bash -c "apt-get update -q > /dev/null && $(line 'Debian 13:' | sed 's/apt install/apt-get install -y -q --simulate/') > /dev/null" || fail "the packages of the guide, Debian 13"
