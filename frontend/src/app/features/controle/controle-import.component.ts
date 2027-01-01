@@ -114,7 +114,7 @@ import { ControleStore } from './controle.store';
       padding: 7px 14px; border: 1px solid var(--ctl-line);
       background: var(--ctl-panel); color: var(--ctl-ink); cursor: pointer; }
     .ctl-btn.primary { background: var(--ctl-accent); color: var(--hy-on-brand); border-color: var(--ctl-accent); }
-    .ctl-btn:disabled { opacity: .5; cursor: default; }
+    .ctl-btn:disabled { background: var(--hy-ground); border-color: var(--hy-line); color: var(--hy-ink-2); cursor: default; }
     h1 { font-size: var(--hy-title); margin: 0 0 var(--hy-1); color: var(--ctl-ink); letter-spacing: -.015em; }
     .lead { color: var(--ctl-muted); max-width: 80ch; font-size: var(--hy-text); margin: 0; }
     .muted { color: var(--ctl-muted); }

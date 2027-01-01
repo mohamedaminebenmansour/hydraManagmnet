@@ -17,7 +17,7 @@ import { readMoney } from './money-text';
   `,
   styles: `
     :host { position: relative; display: block; }
-    input { padding-right: 56px; text-align: right; font-variant-numeric: tabular-nums; }
+    input { padding-right: max(56px, 3em); text-align: right; font-variant-numeric: tabular-nums; }
     .big { min-height: 60px; font-size: var(--hy-title); font-weight: 700; }
     .big::placeholder { font-weight: 400; } /* an empty amount must not look like an amount */
     span { position: absolute; right: var(--hy-3); top: 0; bottom: 0; display: flex; align-items: center; color: var(--hy-ink-2); font-weight: 600; pointer-events: none; }

@@ -33,7 +33,7 @@ import { PanelComponent } from '@app/shared/ui/panel.component';
     button { display: flex; align-items: center; gap: var(--hy-3); inline-size: 100%; min-block-size: var(--hy-touch); padding: var(--hy-2) var(--hy-3); border: 1px solid var(--hy-line); border-radius: var(--hy-r);
       background: var(--hy-surface); color: var(--hy-ink); font: inherit; text-align: start; cursor: pointer; }
     button:hover:not(:disabled) { border-color: var(--hy-brand); }
-    button:disabled { cursor: default; opacity: .6; }
+    button:disabled { background: var(--hy-ground); color: var(--hy-ink-2); cursor: default; }
     small { display: block; color: var(--hy-ink-2); }
   `],
 })

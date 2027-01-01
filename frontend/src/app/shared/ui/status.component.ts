@@ -15,6 +15,7 @@ const ICON: Record<Tone, IconName> = { ok: 'ok', wait: 'waiting', bad: 'late', i
   styles: `
     span { display: inline-flex; align-items: center; gap: 6px; padding: 3px var(--hy-2); border-radius: var(--hy-r-s);
       font-weight: 600; font-size: var(--hy-text-s); white-space: nowrap; }
+    @media (max-width: 640px) { span { white-space: normal; } }
     .ok { color: var(--hy-ok); background: var(--hy-ok-soft); }
     .wait { color: var(--hy-wait); background: var(--hy-wait-soft); }
     .bad { color: var(--hy-bad); background: var(--hy-bad-soft); }

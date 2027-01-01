@@ -119,12 +119,12 @@ const LAST_PROJECT = 'hydra.costs.lastProject';
     .legend { font-size: var(--hy-text-s); }
     .bar { display: flex; gap: 10px; flex-wrap: wrap; }
     .bar button { margin-inline-start: auto; }
-    :host ::ng-deep .flt { min-width: 220px; }
+    :host ::ng-deep .flt { min-width: min(220px, 100%); max-width: 100%; }
     .todo { display: flex; justify-content: space-between; align-items: center; gap: var(--hy-3); flex-wrap: wrap; padding: var(--hy-3) 14px;
             background: var(--hy-wait-soft); border: 1px solid var(--hy-wait); border-radius: var(--hy-r); color: var(--hy-wait); }
     .todo a { text-decoration: none; }
-    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(170px, 42%), 1fr)); gap: var(--hy-3); margin: 0; }
-    .kpis div { background: var(--hy-surface); border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); padding: var(--hy-3) 14px; }
+    .kpis { display: flex; flex-wrap: wrap; gap: var(--hy-3); margin: 0; }
+    .kpis div { flex: 1 1 min(170px, 42%); min-width: min-content; background: var(--hy-surface); border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); padding: var(--hy-3) 14px; }
     .kpis dt { color: var(--hy-ink-2); font-size: var(--hy-text-s); }
     .kpis dd { margin: 2px 0; font-size: var(--hy-title); font-weight: 800; font-variant-numeric: tabular-nums; }
     .kpis small, td small { color: var(--hy-ink-2); }
@@ -149,7 +149,7 @@ const LAST_PROJECT = 'hydra.costs.lastProject';
       tbody tr:first-child { border-top: 0; }
       td { padding: 0; border: 0; }
       td:first-child { padding-bottom: var(--hy-1); font-weight: 700; }
-      td[data-label] { display: flex; justify-content: space-between; gap: var(--hy-3); padding: 2px 0; }
+      td[data-label] { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--hy-3); padding: 2px 0; }
       td[data-label]::before { content: attr(data-label); color: var(--hy-ink-2); font-weight: 400; }
       tfoot td { border: 0; }
     }

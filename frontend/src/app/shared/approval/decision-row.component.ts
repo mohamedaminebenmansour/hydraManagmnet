@@ -56,13 +56,13 @@ import { ACT, NEED_REASONS, REASONS, fileLink, nameOf, rulesOf, sinceText } from
     }
   `,
   styles: `
-    :host { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: var(--hy-1) var(--hy-4); padding: var(--hy-3) var(--hy-4);
+    :host { display: grid; grid-template-columns: minmax(52px, auto) minmax(0, 1fr) auto; align-items: center; gap: var(--hy-1) var(--hy-4); padding: var(--hy-3) var(--hy-4);
       border-bottom: 1px solid var(--hy-line); }
     :host(:last-child) { border-bottom: 0; }
     p { margin: 0; }
-    .paper { display: grid; place-items: center; align-content: center; gap: 2px; width: 52px; height: 64px; padding: 0; overflow: hidden; border: 1px solid var(--hy-line);
+    .paper { display: grid; place-items: center; align-content: center; gap: 2px; min-width: 52px; box-sizing: border-box; height: 64px; padding: 0; overflow: hidden; border: 1px solid var(--hy-line);
       border-radius: var(--hy-r-s); background: var(--hy-ground); color: var(--hy-ink-2); font: inherit; text-align: center; }
-    button.paper { color: var(--hy-brand-strong); cursor: pointer; }
+    button.paper { width: 52px; color: var(--hy-brand-strong); cursor: pointer; }
     button.paper:focus-visible { outline: 3px solid var(--hy-focus); outline-offset: 2px; }
     .paper img { width: 100%; height: 100%; object-fit: cover; }
     .paper small { font-size: var(--hy-text-s); line-height: 1.1; }
@@ -75,13 +75,13 @@ import { ACT, NEED_REASONS, REASONS, fileLink, nameOf, rulesOf, sinceText } from
     .error, .note { font-weight: 600; font-size: var(--hy-text-s); }
     .error { color: var(--hy-bad); }
     .note { grid-column: 2 / -1; color: var(--hy-wait); }
-    .acts { display: flex; gap: var(--hy-2); }
+    .acts { display: flex; flex-wrap: wrap; gap: var(--hy-2); }
     .why { grid-column: 2 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--hy-2); padding-top: var(--hy-2); }
     .free { display: flex; flex: 1 1 260px; gap: var(--hy-2); }
     .free input { flex: 1; min-width: 0; }
     /* The room of the list itself (decisions.component.ts), not of the window: beside the cards of « Accueil » it is narrow on a small laptop too. */
     @container (max-width: 640px) {
-      :host { grid-template-columns: 52px minmax(0, 1fr); }
+      :host { grid-template-columns: minmax(52px, auto) minmax(0, 1fr); }
       .acts, .why, .note { grid-column: 1 / -1; }
       .acts { padding-top: var(--hy-2); }
       .acts hydra-button { flex: 1; }

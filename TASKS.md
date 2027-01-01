@@ -379,7 +379,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T435 | One box for the code of the phone (`docs/product/ROAD-15.md`, step 15) | claude | review | `feature/simple-screens` | T434 |
 | T436 | Accept a stretch: the right page, several together (`docs/product/ROAD-15.md`, step 16) | claude | review | `feature/simple-screens` | T435 |
 | T437 | The ten frequent tasks of each role, counted (`docs/product/ROAD-15.md`, step 17) | claude | review | `feature/simple-screens` | T436 |
-| T438 | 360 px, 200 %, Arabic, keyboard, sun (`docs/product/ROAD-15.md`, step 18) | claude | todo | `feature/simple-screens` | T437 |
+| T438 | 360 px, 200 %, Arabic, keyboard, sun (`docs/product/ROAD-15.md`, step 18) | claude | review | `feature/simple-screens` | T437 |
 | T439 | Try to break the money pages (`docs/product/ROAD-15.md`, step 19) | claude | todo | `chore/hard-test` | T438 |
 | T440 | Everything again, and one hour for the owner (`docs/product/ROAD-15.md`, step 20) | claude | todo | `chore/hard-test` | T439 |
 | T42 | **Road step 34.** What is missing: before the work of a subcontractor (G0), before the month closes (G7) | claude | done | `feature/what-is-missing-before` | T200 |

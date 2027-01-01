@@ -33,7 +33,7 @@ import { LoadingComponent } from '@app/shared/ui/loading.component';
     .sentence p:first-child { font-weight: 700; }
     .figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--hy-3); }
     .hint { display: flex; gap: var(--hy-2); align-items: baseline; margin: 0; color: var(--hy-ink-2); font-size: var(--hy-text-s); }
-    @media (max-width: 860px) { .figures { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sentence p { font-size: var(--hy-text); } }
+    @media (max-width: 860px) { .figures { display: flex; flex-wrap: wrap; } .figures > * { flex: 1 1 40%; min-width: min-content; } .sentence p { font-size: var(--hy-text); } }
   `,
 })
 export class SiteDashboardComponent {

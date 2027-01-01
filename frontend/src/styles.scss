@@ -13,11 +13,19 @@ body {
 }
 * { box-sizing: border-box; }
 button, input, select, textarea { font-family: inherit; }
+/* T438: the keyboard shows where it is on every page, also where a component forgot it. A rule of a component wins. */
+:where(a, button, summary, select, input, textarea, [tabindex]:not([tabindex="-1"])):focus-visible { outline: 3px solid var(--hy-focus); outline-offset: 2px; }
+/* PrimeNG writes « no outline » itself, hence the !important. */
+.p-select:has(:focus-visible), .p-multiselect:has(:focus-visible), .p-inputtext:focus-visible, .p-textarea:focus-visible { outline: 3px solid var(--hy-focus) !important; outline-offset: 1px; }
+.p-inputtext.p-select-label:focus-visible { outline: 0 !important; }
+.p-datepicker .p-datepicker-day { width: max(2rem, 1.3em); height: max(2rem, 1.3em); } /* two figures stay whole when the text is large */
 /* One place for messages (app.component): above every window of PrimeNG, also one opened after the message; on a phone it fits, and scrolls when several errors stay. */
 .p-toast { z-index: 20000 !important; max-width: calc(100vw - 2 * var(--hy-3)); max-height: calc(100dvh - 2 * var(--hy-5)); overflow-y: auto; }
 /* Under the top bar: an error that stays must not hide its buttons. */
 .p-toast.p-toast-top-right { top: calc(var(--hy-touch) + var(--hy-5)) !important; right: var(--hy-3) !important; }
 .p-toast .p-toast-message-error { background: var(--hy-bad-soft); }
+/* The colour is on the edge and the sign; the words are dark, or « Page non accessible » is not read in the sun (T438). */
+.p-toast .p-toast-message .p-toast-summary, .p-toast .p-toast-message .p-toast-detail { color: var(--hy-ink); }
 .p-toast .p-toast-close-button { width: var(--hy-touch); height: var(--hy-touch); margin: calc(-1 * var(--hy-2)) calc(-1 * var(--hy-2)) 0 0; right: 0; }
 /* ==========================================================================
    Processus UX color system (mandatory)

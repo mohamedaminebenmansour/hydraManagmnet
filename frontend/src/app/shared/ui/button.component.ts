@@ -49,7 +49,10 @@ let next = 0;
     .danger:hover { border-color: var(--hy-ink); }
     .quiet { border-color: transparent; background: transparent; color: var(--hy-brand); }
     .quiet:hover { background: var(--hy-brand-soft); border-color: transparent; }
-    .btn:disabled { opacity: .55; cursor: not-allowed; }
+    /* Off: grey, never pale. In the sun the words must still be read (T438). */
+    .btn:disabled { background: var(--hy-ground); border-color: var(--hy-line); color: var(--hy-ink-2); cursor: not-allowed; }
+    .quiet:disabled { background: transparent; border-color: transparent; }
+    .btn[aria-busy=true] { cursor: progress; }
   `,
 })
 export class ButtonComponent {

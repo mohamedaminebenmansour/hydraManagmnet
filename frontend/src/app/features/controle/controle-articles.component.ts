@@ -118,7 +118,7 @@ import { LoadingComponent } from '@app/shared/ui/loading.component';
       padding: 7px 14px; border: 1px solid var(--ctl-line);
       background: var(--ctl-panel); color: var(--ctl-ink); cursor: pointer; white-space: nowrap;
     }
-    .ctl-btn:disabled { opacity: .5; cursor: default; }
+    .ctl-btn:disabled { background: var(--hy-ground); border-color: var(--hy-line); color: var(--hy-ink-2); cursor: default; }
     .ctl-sumbar { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: var(--hy-text-s); color: var(--ctl-muted); }
     .ctl-sumbar b { color: var(--ctl-ink); font-family: var(--ctl-font-num); font-weight: 500; }
     .ctl-tw { overflow-x: auto; border: 1px solid var(--ctl-line); border-radius: var(--ctl-radius, 10px); }

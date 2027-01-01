@@ -68,12 +68,12 @@ import { LoadingComponent } from '@app/shared/ui/loading.component';
   styles: `
     dt a { color: var(--hy-brand); }
     .months { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: var(--hy-4); margin: 0; padding: 0; list-style: none; }
-    .months > li { display: grid; gap: var(--hy-3); align-content: start; padding: var(--hy-4); border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); background: var(--hy-surface); }
+    .months > li { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hy-3); align-content: start; padding: var(--hy-4); border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); background: var(--hy-surface); }
     .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--hy-2); }
     h2 { margin: 0; font-size: var(--hy-text-l); }
     h2::first-letter { text-transform: uppercase; }
     dl { display: grid; gap: var(--hy-2); margin: 0; }
-    dl div { display: flex; justify-content: space-between; align-items: center; gap: var(--hy-3); }
+    dl div { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--hy-3); }
     dd { margin: 0; white-space: nowrap; }
     .left { padding-block-start: var(--hy-2); border-block-start: 1px solid var(--hy-line); font-weight: 700; }
     .do { display: flex; flex-wrap: wrap; gap: var(--hy-2); }

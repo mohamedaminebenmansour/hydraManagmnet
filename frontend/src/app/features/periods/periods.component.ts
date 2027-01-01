@@ -130,8 +130,8 @@ export function canForceClose(err: unknown, isOwner: boolean): boolean {
     .periods { display: flex; flex-direction: column; gap: var(--hy-4); }
     .head h1 i { color: var(--hy-ink-2); }
     .bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hy-4); }
-    .year { display: inline-flex; align-items: center; gap: var(--hy-1); font-size: var(--hy-text-l); }
-    .scope { display: inline-flex; align-items: center; gap: var(--hy-2); font-size: var(--hy-text-s); color: var(--hy-ink-2); font-weight: 600; }
+    .year { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--hy-1); font-size: var(--hy-text-l); }
+    .scope { display: inline-flex; flex-wrap: wrap; max-width: 100%; align-items: center; gap: var(--hy-2); font-size: var(--hy-text-s); color: var(--hy-ink-2); font-weight: 600; }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--hy-3); }
     .month { border: 1px solid var(--hy-line); border-radius: var(--hy-r); padding: var(--hy-3); background: var(--hy-surface);
              display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }

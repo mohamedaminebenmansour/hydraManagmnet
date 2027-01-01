@@ -426,6 +426,7 @@ Tests: `backend/src/test/java/tn/hydra/<package>/`. Test DB: `hydra_test` on
 - `modules/check/spec.md` — controls engine « Deux preuves » (T38, D174): spec only, no code yet
 - `core/PLAN-CORE.md` — HYDRA core plan: invariants, soft controls, layers, wave 1/2 steps
 - `core/UX-RULES.md` — UX rules for every screen (icons + words, grids, side panel, alerts)
+- `core/SMALL-AND-LARGE.md` — small phone, large text, keyboard, sun: what was measured, rules for a new page (T438)
 - `modules/sales/spec.md` — invoices issued and avoirs (T35, D170): S1 built (V92); the invoice itself waits for the accountant (`52` K-07 to K-14)
 - `core/FIELD-LESSONS.md` — lessons from real records, invented names: A cash and subcontractors, B invoices issued, C public tenders (bordereau in Word); each linked to its task
 - `modules/tender/recettes.md` — idea for later, not approved: recipes from an article to its price and back from the site; what other tools do, what exists, the test by hand before any code

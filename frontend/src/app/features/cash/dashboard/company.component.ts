@@ -47,7 +47,7 @@ const KEYS = ['state'];
     .owed a { color: var(--hy-brand-strong); }
     .owed { display: flex; gap: var(--hy-2); align-items: center; margin-top: calc(-1 * var(--hy-4)); }
     hydra-button[kind="quiet"] { justify-self: start; }
-    @media (max-width: 860px) { .figures { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sentence p { font-size: var(--hy-text); } }
+    @media (max-width: 860px) { .figures { display: flex; flex-wrap: wrap; } .figures > * { flex: 1 1 40%; min-width: min-content; } .sentence p { font-size: var(--hy-text); } }
   `,
 })
 export class CompanyDashboardComponent {

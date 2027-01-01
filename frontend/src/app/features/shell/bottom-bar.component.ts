@@ -23,6 +23,7 @@ import { ArabicComponent } from '@app/shared/ui/arabic.component';
     nav { display: flex; text-align: center; background: var(--hy-surface); border-top: 1px solid var(--hy-line); padding-bottom: env(safe-area-inset-bottom); }
     a, button { display: grid; flex: 1; justify-items: center; align-content: center; gap: 2px; min-width: 0; min-height: 56px; padding: 0;
       border: 0; border-top: 3px solid transparent; background: none; color: var(--hy-ink-2); font: 600 var(--hy-text-s)/1.2 var(--hy-font); text-decoration: none; cursor: pointer; }
+    a, button { overflow-wrap: anywhere; }
     hydra-icon { font-size: 20px; }
     .on { color: var(--hy-brand-strong); border-color: var(--hy-brand); }
     :focus-visible { outline: 3px solid var(--hy-focus); outline-offset: -3px; }

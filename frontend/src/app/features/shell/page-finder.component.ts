@@ -53,6 +53,7 @@ interface Hit { kind: string; label: string; detail: string | null; path: string
     .seek { display: flex; align-items: center; gap: var(--hy-2); width: 100%; min-height: var(--hy-touch); padding: 0 var(--hy-3);
       border: 1px solid var(--hy-line); border-radius: var(--hy-r); background: var(--hy-ground); color: var(--hy-ink-2);
       font: 500 var(--hy-text)/1.3 var(--hy-font); cursor: pointer; }
+    .seek span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .seek:hover { border-color: var(--hy-field-line); }
     :focus-visible { outline: 3px solid var(--hy-focus); outline-offset: 2px; }
     kbd { margin-left: auto; padding: 0 6px; border: 1px solid var(--hy-line); border-radius: 6px; background: var(--hy-surface);

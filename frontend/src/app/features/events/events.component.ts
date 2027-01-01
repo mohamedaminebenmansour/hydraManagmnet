@@ -83,7 +83,7 @@ import { LoadingComponent } from '@app/shared/ui/loading.component';
     .ev-type { font-weight: 600; color: var(--hy-ink); }
     .ev-row a { color: var(--hy-brand); font-weight: 600; }
     .ev-date { font-variant-numeric: tabular-nums; color: var(--hy-ink-2); }
-    .ev-pager { display: flex; align-items: center; justify-content: center; gap: var(--hy-3); margin-top: var(--hy-3); color: var(--hy-ink-2); }
+    .ev-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--hy-3); margin-top: var(--hy-3); color: var(--hy-ink-2); }
     @media (max-width: 760px) {
       .ev-th { display: none; }
       .ev-row { grid-template-columns: 1fr; gap: 2px; }
