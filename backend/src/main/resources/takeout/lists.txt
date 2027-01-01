@@ -141,6 +141,7 @@ sub_phone = Téléphones des sous-traitants
 sub_proposal = Envois des sous-traitants
 sub_proposal_line = Lignes de ces envois
 warning_word = Alertes pas utiles
+final_cost_word = Reste à acheter, par mois
 sub_model = Modèles de contrats
 sub_model_version = Versions des modèles
 sub_text_setting = Réglage des textes

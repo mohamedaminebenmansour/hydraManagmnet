@@ -72,6 +72,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `facture_line` | V34 | — | cost, purchase, stock |  |
 | `facture_situation` | V148 | subcontract | cash, dossier |  |
 | `facture_tax` | V114 | purchase | withholding |  |
+| `final_cost_word` | V241 | cash | — |  |
 | `folder_access` | V15 | security | — |  |
 | `folder_access_default` | V131 | security | — |  |
 | `fuel_word` | V179 | machine | — |  |
@@ -235,7 +236,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `sub_amendment` | V89 | subcontract | — |  |
 | `sub_amendment_line` | V89 | subcontract | article, cash, stock |  |
 | `sub_attachment` | V87 | subcontract | article, cash, dossier, opening, period, place, process, project, proof, purchase, start, stock, tax |  |
-| `sub_attachment_line` | V87 | subcontract | article, process, purchase, stock, tax |  |
+| `sub_attachment_line` | V87 | subcontract | article, cash, process, purchase, stock, tax |  |
 | `sub_charge` | V87 | subcontract | — |  |
 | `sub_code` | V238 | subaccess | — |  |
 | `sub_contract` | V87 | subcontract | article, cash, config, dossier, field, find, letter, machine, market, mobile, need, opening, period, place, process, project, proof, purchase, start, stock, subaccess, tax, voice |  |

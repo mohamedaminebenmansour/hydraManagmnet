@@ -1643,6 +1643,20 @@ quantity = Combien
 hours = Heures
 idle_reason = Raison d'arrêt | BREAKDOWN:Panne, WAITING:Attente, RAIN:Pluie
 
+[final_cost_word] Coût à la fin, dit pour un mois
+project_id = Chantier | ref:project
+month = Mois | date
+left_to_buy = Reste à acheter | money
+note = Pour quoi
+why = Pourquoi il a changé
+spent = Dépensé ce jour-là | money
+ordered = Commandé, pas facturé | money
+extra = Travaux en plus sans réponse | money
+works = Travaux du marché | money
+rule_cost = Coût par la règle de trois | money
+created_by = Dit par | ref:app_user
+created_at = Dit le | time
+
 [warning_word] Alerte mise de côté
 project_id = Chantier | ref:project
 person_id = Par | ref:app_user

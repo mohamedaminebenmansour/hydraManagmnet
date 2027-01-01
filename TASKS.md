@@ -7,7 +7,7 @@ Update this file **in the same branch** as the work. Newest handoff note first.
 **Current phase (29/12/2026): the chain from the photo to the money, then the site mode, then three people.**
 **The order of work is `docs/product/ROAD-14.md`** (owner, 01/01/2027): thirty steps; 1 to 10 finish the chain, 11 to 16 are real people and one real month. ROAD-12 and ROAD-13 keep the detail of their tasks, no longer their order; the older ones are history.
 **Next**: the twenty steps of ROAD-14 that the owner ordered on 01/01/2027, in six stacked branches: `fix/solid-base`, `feature/reports-and-quantities`, `feature/month-money`, `feature/ready-for-one-company`, `feature/gestion-and-subcontractor`, `feature/real-cost`. Status in `docs/product/ROAD-14.md`. Steps 11, 13 and 16 are for the owner and real people: nobody else marks them done. For the owner at the same time: its §6.
-Next free on 01/01/2027: task **T414**, decision **D366**, migration **V241**.
+Next free on 01/01/2027: task **T414**, decision **D366**, migration **V242**.
 
 ## Road (what we build, and when; the detail is in each task)
 
@@ -354,7 +354,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T410 | An ended paper is said when paying (`docs/product/ROAD-14.md`, step 15) | claude | review | `feature/ready-for-one-company` | — |
 | T411 | Modules on or off by company (`docs/product/ROAD-14.md`, step 12) | claude | review | `feature/ready-for-one-company` | — |
 | T412 | « Égal » or « pas égal » each month (`docs/product/ROAD-14.md`, step 14) | claude | review | `feature/ready-for-one-company` | — |
-| T413 | Final cost in four parts (`docs/product/ROAD-14.md`, step 22) | — | todo | — | — |
+| T413 | Final cost in four parts (`docs/product/ROAD-14.md`, step 22) | claude | review | `feature/real-cost` | — |
 | T42 | **Road step 34.** What is missing: before the work of a subcontractor (G0), before the month closes (G7) | claude | done | `feature/what-is-missing-before` | T200 |
 | T66 | **New « Prévision »**: picture of the 13 weeks, minimum and lowest week, a line tried in another week by drag or buttons, nothing stored (`docs/modules/cash/prevision-13-semaines.md` PV11, D186). No migration | claude | done (PR #176) | `claude/project-thread-b5p9kp` | T31, T45 |
 | T67 | **Design study, step 1**: menu that can be narrowed, « Bon de caisse » button on site, right main button for finance, header number (`docs/product/design-study-2026-12/README.md`). Front only. Left: the five pages of the site manager | account2 | done (PR #191) | `feature/design-step-1` | T56, T58, T60 |

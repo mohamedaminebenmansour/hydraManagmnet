@@ -621,6 +621,7 @@ E ctl_validation = Contrôle : validation
 E mkt_claim = Réclamation
 E mkt_claim_setting = Règles des réclamations
 E mkt_interest_rate = Taux d'intérêt de retard
+E final_cost_word = Coût à la fin, dit pour un mois
 E warning_word = Alerte mise de côté
 E sub_proposal = Envoi d'un sous-traitant
 E sub_person = Accès d'un sous-traitant

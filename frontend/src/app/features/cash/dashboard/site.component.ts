@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute } from '@angular/router';
 import { GridColumn, GridComponent } from '@app/shared/list/grid.component';
+import { ButtonComponent } from '@app/shared/ui/button.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { moneyText } from '@app/shared/ui/money.component';
@@ -19,7 +20,7 @@ import { LoadingComponent } from '@app/shared/ui/loading.component';
  */
 @Component({
   selector: 'app-site-dashboard',
-  imports: [LoadingComponent, DashFigureComponent, ErrorComponent, GridComponent, IconComponent, SiteStateComponent],
+  imports: [ButtonComponent, LoadingComponent, DashFigureComponent, ErrorComponent, GridComponent, IconComponent, SiteStateComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './site.component.html',
   styles: `

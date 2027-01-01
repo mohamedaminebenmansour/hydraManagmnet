@@ -53,6 +53,7 @@ A finance person who sees only some chantiers reads the company figures **of tho
   a rule of three: « si le reste coûte comme le début ». Always called « prévision », with its two sides and the part of the works it is calculated on. Silent under 10 % billed, at 100 %, without a cost or
   without the amount of the market. A forecast under zero is one more sentence for the gérante: « À ce rythme, PRJ-B finira en perte ». Rights of the margin (`MARKET_READ` + `COST_READ`).
   Not in it: extra works not yet in the market, prices going up, a hard part still to come. Tests: `ForecastAtEndTest`.
+  « Coût à la fin, en quatre parts » (T413, `../cost/cout-a-la-fin.md`) stands beside it: the two are never mixed.
 - **TB12 — Paid with a document (T57, D191)**: one line under the figures, « Argent payé avec un document ce mois : 70 % (64 % le mois d'avant). 3 paiements n'ont ni document ni raison », and the same share under « Payé ce mois » in the Monday PDF.
   Read from `SiteMoney.sources`, the same lines as « Payé ce mois » (PS7 of `source-du-paiement.md`). A line, not a seventh figure.
 - **TB1, exception (T43)**: the chantier page has a second block of three figures, « Avec le client », only when the chantier has a client market.

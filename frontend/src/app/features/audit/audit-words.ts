@@ -231,6 +231,7 @@ export const ENTITIES: Record<string, { icon: string; label: string }> = {
   sub_contract: { icon: 'pi-file', label: 'Contrat de sous-traitance' }, sub_attachment: { icon: 'pi-file', label: 'Attachement' }, sub_charge: { icon: 'pi-file', label: 'Charge du sous-traitant' },
   ctl_import: { icon: 'pi-file-excel', label: 'Contrôle : import' }, ctl_validation: { icon: 'pi-file-excel', label: 'Contrôle : validation' },
   mkt_claim: { icon: 'pi-wallet', label: 'Réclamation' }, mkt_claim_setting: { icon: 'pi-cog', label: 'Règles des réclamations' }, mkt_interest_rate: { icon: 'pi-percentage', label: 'Taux d\'intérêt de retard' },
+  final_cost_word: { icon: 'pi-calculator', label: 'Coût à la fin, dit pour un mois' },
   warning_word: { icon: 'pi-bell', label: 'Alerte mise de côté' },
   sub_proposal: { icon: 'pi-send', label: 'Envoi d\'un sous-traitant' },
   sub_person: { icon: 'pi-mobile', label: 'Accès d\'un sous-traitant' },

@@ -120,7 +120,7 @@ export const PAGES: Routes = [
     loadComponent: () => import('./features/draft/month-papers.component').then(m => m.MonthPapersComponent) },
   { path: 'arrets', canActivate: [permGuard(PERM.STOP_DECLARE)],
     loadComponent: () => import('./features/market/delay/stops.component').then(m => m.StopsComponent) },
-  { path: 'travaux-en-plus', canActivate: [permGuard(PERM.EXTRA_WRITE)],
+  { path: 'travaux-en-plus', canActivate: [permGuard(PERM.EXTRA_WRITE, PERM.MARKET_READ)],
     loadComponent: () => import('./features/market/extra/extras.component').then(m => m.ExtrasComponent) },
   { path: 'essais-chantier', canActivate: [permGuard(PERM.TEST_NOTE)],
     loadComponent: () => import('./features/market/site-test/site-tests.component').then(m => m.SiteTestsComponent) },
@@ -222,6 +222,8 @@ export const PAGES: Routes = [
     loadComponent: () => import('./features/costs/cost-parts.component').then(m => m.CostPartsComponent) },
   { path: 'couts/marge', canActivate: [permGuard(PERM.COST_READ), permGuard(PERM.MARKET_READ)],
     loadComponent: () => import('./features/costs/price-margin.component').then(m => m.PriceMarginComponent) },
+  { path: 'couts/a-la-fin', canActivate: [permGuard(PERM.COST_READ), permGuard(PERM.MARKET_READ), permGuard(PERM.CLIENT_PRICE_READ)],
+    loadComponent: () => import('./features/costs/final-cost.component').then(m => m.FinalCostComponent) },
   // Contrôle de trésorerie — archive of the company's cash Excel (V55)
   { path: 'controle', canActivate: [permGuard(PERM.CTL_READ)],
     loadComponent: () => import('./features/controle/controle-layout.component').then(m => m.ControleLayoutComponent),

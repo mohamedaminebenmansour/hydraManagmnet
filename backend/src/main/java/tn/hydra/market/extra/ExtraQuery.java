@@ -120,6 +120,12 @@ public class ExtraQuery {
     @Transactional(readOnly = true)
     public List<Row> toPrice(AppUser me) { return !seesPrices(me) ? List.of() : read(me, null).stream().filter(r -> r.canFollow() && r.state() == State.TO_PRICE).toList(); }
 
+    /** T413 (QP6): done on this chantier, and the client has not accepted nor refused. */
+    @Transactional(readOnly = true)
+    public List<Row> waiting(AppUser me, UUID project) {
+        return read(me, null).stream().filter(r -> r.projectId().equals(project) && (r.state() == State.TO_PRICE || r.state() == State.TO_ASK || r.state() == State.LETTER || r.state() == State.WAITING)).toList();
+    }
+
     @Transactional(readOnly = true)
     public DownloadFile file(AppUser me, UUID id, UUID documentId) {
         if (!one(me, id).files().contains(documentId)) throw new ResourceNotFoundException("FILE_NOT_FOUND", "Fichier introuvable.");
