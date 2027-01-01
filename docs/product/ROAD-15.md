@@ -38,8 +38,8 @@ What was found, and where each thing is repaired: [FINANCE-FAULTS.md](FINANCE-FA
 ### Group D — `feature/simple-screens`: less to read, less to press, no new look
 | # | Task | What | Finished when | Status |
 |---|---|---|---|---|
-| 15 | T435 | One box for the phone code, 8 or 10 digits | One page | todo |
-| 16 | T436 | Accept a stretch: the right page at once, several simple ones together | Each photo seen; a difference stays apart | todo |
+| 15 | T435 | One box for the phone code, 8 or 10 digits | One page | review |
+| 16 | T436 | Accept a stretch: the right page at once, several simple ones together | Each photo seen; a difference stays apart | review |
 | 17 | T437 | The ten most frequent tasks of each role, counted | The five worst corrected | todo |
 | 18 | T438 | 360 px, text at 200 %, Arabic, keyboard only, grey in the sun | What was cut, hidden or not readable is corrected | todo |
 

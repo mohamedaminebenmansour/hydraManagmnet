@@ -24,7 +24,6 @@ began = Date.now();
 await press(/Saisies de terrain à vérifier/, 'link');
 await office.shot('bureau-1a-a-verifier', SIZES);
 presses++; await page.getByText(/Tranchée de P5 à P6/).first().click(); await office.quiet();
-await press('Tous les articles de ce morceau', 'link');
 await office.see('Fait par');
 await page.locator('[aria-busy=false]').waitFor();
 await office.shot('bureau-1b-tranchee', SIZES);

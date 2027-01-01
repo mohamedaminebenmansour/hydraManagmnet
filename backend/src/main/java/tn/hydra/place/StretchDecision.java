@@ -28,6 +28,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
 
 /**
  * T379 (docs/modules/line/verifier.md VF5 to VF9): one decision for a stretch and all its articles, or nothing. Each article goes through the same door as every quantity of the site
@@ -62,12 +63,18 @@ public class StretchDecision {
 
     /** Answers the next stretch that waits; null = all is checked. */
     @Transactional
-    public UUID accept(AppUser me, Authentication auth, UUID entry, Ask ask) {
+    public UUID accept(AppUser me, Authentication auth, UUID entry, Ask ask) { return accept(me, auth, entry, ask, read -> null); }
+
+    /** refuses: read again with the line held, a sentence when it may not go (T436: nobody looks at the figures of this press). */
+    @Transactional
+    UUID accept(AppUser me, Authentication auth, UUID entry, Ask ask, Function<Read, String> refuses) {
         if (ask == null || ask.lines() == null || ask.lines().isEmpty()) throw new BadRequestException("LINES_REQUIRED", "Choisissez au moins un article.");
         WorkStretches.Stretch said = stretches.of(me.getOrgId(), entry);
         if (said != null) stretches.lock(said.lineId());                                            // the metres read below are those that are written
         Read read = checks.read(me, auth, entry, ask);
         Stretch s = read.stretch();
+        String no = refuses.apply(read);
+        if (no != null) throw new BusinessRuleException("STRETCH_APART", no);
         if (s.teamAsked() && s.team() == null) throw new BadRequestException("TEAM_REQUIRED", "Dites qui a fait ce travail.");
         for (Row r : s.rows()) if (!r.full() && !none(r) && r.quantity() == null) throw new BadRequestException("QUANTITY_REQUIRED", "Écrivez la quantité de « " + r.label() + " », ou enlevez cet article.");
         UUID asked = jdbc.queryForObject("select asked_article_id from site_entry where id = ?", UUID.class, entry);

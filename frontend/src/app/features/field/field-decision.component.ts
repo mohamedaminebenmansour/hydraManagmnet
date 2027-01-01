@@ -14,6 +14,7 @@ import { ControlPointsComponent, mayGoOn } from '@app/shared/control-points.comp
 import { catchError, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
@@ -168,6 +169,7 @@ const NEW_STORE = 'new';
 export class FieldDecisionComponent {
   private entries = inject(SiteEntryService);
   private msgs = inject(MessageService);
+  private router = inject(Router);
   private destroyRef = inject(DestroyRef);
 
   entry = input.required<SiteEntry>();
@@ -278,6 +280,8 @@ export class FieldDecisionComponent {
     this.failed.set(false);
     this.entries.options(e.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: found => {
+        // T436: a stretch is decided on its own page, with all its articles. « Voir la saisie » there comes back here.
+        if (found.place && !this.router.parseUrl(this.router.url).queryParams['fiche']) { void this.router.navigate(['/morceau', e.id], { replaceUrl: true }); return; }
         const o = { ...found, locations: found.locations.map(l => ({ ...l, id: l.id ?? NEW_STORE })) };
         this.options.set(o);
         this.where.set(null);

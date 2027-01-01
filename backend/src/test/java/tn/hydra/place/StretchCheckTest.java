@@ -42,8 +42,10 @@ class StretchCheckTest extends WebCompany {
     }
 
     /** What the phone of the foreman writes: an entry and its stretch. */
-    private UUID said(UUID author, UUID article, Integer quantity, String unit, String step, int from, int to, UUID corrects) {
-        UUID e = id("insert into site_entry (id, org_id, project_id, kind, source, author_id, captured_at, note, quantity, uom, asked_article_id, corrects_id) values (gen_random_uuid(), ?, ?, 'WORK', 'mobile', ?, now(), 'Conduite A', ?, ?, ?, ?) returning id", org, site, author, quantity, unit, article, corrects);
+    private UUID said(UUID author, UUID article, Integer quantity, String unit, String step, int from, int to, UUID corrects) { return said(author, article, quantity, unit, step, from, to, corrects, "Conduite A"); }
+
+    private UUID said(UUID author, UUID article, Integer quantity, String unit, String step, int from, int to, UUID corrects, String note) {
+        UUID e = id("insert into site_entry (id, org_id, project_id, kind, source, author_id, captured_at, note, quantity, uom, asked_article_id, corrects_id) values (gen_random_uuid(), ?, ?, 'WORK', 'mobile', ?, now(), ?, ?, ?, ?, ?) returning id", org, site, author, note, quantity, unit, article, corrects);
         jdbc.update("insert into lin_seen (id, org_id, project_id, line_id, step, from_pk, to_pk, seen_on, created_by) values (?, ?, ?, ?, ?, ?, ?, current_date, ?)", e, org, site, line, step, from, to, author);
         return e;
     }
@@ -190,6 +192,56 @@ class StretchCheckTest extends WebCompany {
         ok(post(gerant, AT + his + "/accept", one));
         assertThat(done()).isEqualTo(Map.of("4.1", n("60")));
     }
+
+    /** T436: the simple ones together; a difference, a remark, no photo or metres already counted stay apart, with the word that says why. */
+    @Test
+    void severalSimpleOnes_onePress_aDifferenceStaysApart() {
+        UUID first = pictured(said(chiefId, pipe, 10, "ml", "Pose", 500, 510, null));
+        assertThat(why(group(), first)).as("nobody chose the articles of this step yet").contains("Première fois");
+        ok(post(boss, AT + first + "/accept", ask("", line(pipe, "PIPE", "null"))));
+
+        UUID one = pictured(said(chiefId, pipe, 10, "ml", "Pose", 510, 520, null)), two = pictured(said(chiefId, pipe, 20, "ml", "Pose", 520, 540, null));
+        UUID bare = said(chiefId, pipe, 5, "ml", "Pose", 540, 545, null);
+        UUID far = pictured(said(chiefId, pipe, 9, "ml", "Pose", 545, 550, null));
+        UUID over = pictured(said(chiefId, pipe, 6, "ml", "Pose", 504, 510, null));
+        UUID noted = pictured(said(chiefId, pipe, 10, "ml", "Pose", 560, 570, null, "Conduite A\nle tuyau est fendu"));
+        String g = group();
+        assertThat(JsonPath.<List<String>>read(g, "$.simple[*].entryId")).as(g).containsExactly(one.toString(), two.toString());
+        assertThat(JsonPath.<List<List<String>>>read(g, "$.simple[*].photos")).allSatisfy(p -> assertThat(p).hasSize(1));
+        assertThat(why(g, bare)).contains("Pas de photo");
+        assertThat(why(g, far)).contains("le plan donne 5 ml, vous acceptez 9");
+        assertThat(why(g, over)).contains("déjà comptés");
+        assertThat(why(g, noted)).contains("remarque");
+
+        // the press: what was on the screen, or nothing
+        String r = ok(post(boss, AT + "group", "{\"seen\":[" + seen(one, "10") + "," + seen(two, "19") + "," + seen(far, "9") + "]}"));
+        assertThat(num(r, "$.accepted")).isEqualByComparingTo("1");
+        assertThat(why(r, two)).contains("a changé depuis");
+        assertThat(why(r, far)).contains("le plan donne");
+        assertThat(done()).isEqualTo(Map.of("4.1", n("20")));
+        assertThat(why(ok(post(boss, AT + "group", "{\"seen\":[" + seen(one, "10") + "]}")), one)).as("once").contains("déjà été vérifié");
+        ok(post(boss, AT + "group", "{\"seen\":[" + seen(two, "20") + "]}"));
+        assertThat(done()).isEqualTo(Map.of("4.1", n("40")));
+        assertThat(jdbc.queryForObject("select count(*) from lin_check where project_id = ? and decided_by is not null", Integer.class, site)).as("one decision for each, with a name").isEqualTo(3);
+
+        assertThat(post(chief, AT + "group", "{\"seen\":[" + seen(far, "9") + "]}").statusCode()).isEqualTo(403);
+        assertThat(get(member("CONDUCTEUR", otherSite), AT + "group?projectId=" + site).statusCode()).isEqualTo(404);
+        assertThat(num(ok(post(member("CONDUCTEUR", otherSite), AT + "group", "{\"seen\":[" + seen(far, "9") + "]}")), "$.accepted")).isEqualByComparingTo("0");
+    }
+
+    private UUID pictured(UUID entry) {
+        UUID folder = id("insert into doc_folder (project_id, name) values (?, 'Photos') returning id", site);
+        UUID doc = id("insert into document (org_id, folder_id, title, doc_type, status, created_by) values (?, ?, 'Photo', 'PHOTO', 'APPROVED', ?) returning id", org, folder, chiefId);
+        jdbc.update("insert into document_revision (document_id, rev_label, file_name, mime_type, storage_key, created_by) values (?, 'A', 'p.png', 'image/png', ?, ?)", doc, doc.toString(), chiefId);
+        jdbc.update("insert into site_media (id, org_id, entry_id, document_id, imported, sha256) values (gen_random_uuid(), ?, ?, ?, false, ?)", org, entry, doc, entry.toString().replace("-", ""));
+        return entry;
+    }
+
+    private String group() { return ok(get(boss, AT + "group?projectId=" + site)); }
+
+    private static String why(String json, UUID entry) { return JsonPath.<List<String>>read(json, "$.apart[?(@.entryId == '" + entry + "')].why").stream().findFirst().orElse(""); }
+
+    private String seen(UUID entry, String quantity) { return "{\"entryId\":\"" + entry + "\",\"team\":\"OURS\",\"lines\":[" + line(pipe, "PIPE", quantity) + "]}"; }
 
     /** Two people press at the same moment: one decision. */
     @Test

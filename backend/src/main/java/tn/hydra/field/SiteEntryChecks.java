@@ -66,6 +66,14 @@ public class SiteEntryChecks {
         }
     }
 
+    /** T436: 6 m here and 6 m further on are two works of a normal day. Both said where they are, and it is not the same place: {@link WorkStretches} already counts the same metres once. */
+    private static final String ELSEWHERE = " and not exists (select 1 from " + place("e") + " pe cross join " + place("x") + " px where pe.line_id <> px.line_id or not numrange(pe.from_pk, pe.to_pk) && numrange(px.from_pk, px.to_pk))";
+
+    private static String place(String entry) {
+        return "(select m.line_id, m.from_pk, m.to_pk from lin_measure m where m.entry_id = hydra_entry_stretch(" + entry + ".id) union all select s.line_id, s.from_pk, s.to_pk from lin_seen s where s.org_id = " + entry
+                + ".org_id and (s.id = " + entry + ".id or s.entry_id = " + entry + ".id) and s.cancelled_at is null and s.implied_by is null)";
+    }
+
     private List<Found> found(AppUser me, UUID entry, Accept a) {
         List<Found> out = new ArrayList<>(own(me, entry, a != null && a.reception() != null));
         if (a == null) return out;
@@ -73,7 +81,7 @@ public class SiteEntryChecks {
             over(me, entry, a.work(), out);
             out.addAll(stretches.unplaced(me, entry, a.work()));
             out.addAll(stretches.strange(me, entry, a.work()));
-            twice(me, entry, "x.kind = 'WORK' and coalesce(x.article_key, x.asked_article_id::text) = ? and coalesce(x.done_quantity, x.quantity) = ?",
+            twice(me, entry, "x.kind = 'WORK' and coalesce(x.article_key, x.asked_article_id::text) = ? and coalesce(x.done_quantity, x.quantity) = ?" + ELSEWHERE,
                     "la même quantité du même article", a.work().articleKey().trim(), a.work().quantity(), out);
         }
         if (a.cash() != null) {

@@ -41,7 +41,7 @@ A company loses money when a bill, a subcontractor's work or an order leaves too
 | `MONTH_MESSAGE` (T42) | warn | closing the month: a message said in the month is not finished |
 | `FUEL_GAP` (T41) | warn, 20 % | closing the month: a machine took more litres than its hours ask, or litres left the store and are on no sheet |
 | `MONTH_EXCEL` (T42) | warn | closing the month: a difference with the Excel has no name |
-| `SITE_TWICE` | warn | the same work or the same ticket the same day on the same chantier |
+| `SITE_TWICE` | warn | the same work or the same ticket the same day on the same chantier; never two stretches that are not at the same place (T436) |
 | `SITE_PLACE` (T360) | reason, 60 days | a quantity does not say where it is, while metres of the same article are already placed on a line: the same metres could count twice; or the same article is already counted there under another step, or there are more metres than the place has (LI15) |
 | `SITE_STRETCH` (T379) | reason, 5 % | the metres or a quantity accepted for a stretch are far from what the site said (VF6) |
 | `ROCK_SELF` (T401) | block; never for the gérant | the person who writes the answer of the client is the one who measured the rock (`docs/modules/line/prix-du-rocher.md` RP4) |
