@@ -11,6 +11,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import tn.hydra.subcontract.HisAccount;
+
+import java.util.List;
 
 /**
  * T381 (CS6): every address that a subcontractor may call. All of them are here or beside, under {@code /api/sub/}, and none takes the number of a firm: it is the one of his token.
@@ -25,11 +28,13 @@ public class SubDoorController {
     private final SubSignIn signIn;
     private final SubTokens tokens;
     private final SubStart start;
+    private final HisAccount account;
 
-    public SubDoorController(SubSignIn signIn, SubTokens tokens, SubStart start) {
+    public SubDoorController(SubSignIn signIn, SubTokens tokens, SubStart start, HisAccount account) {
         this.signIn = signIn;
         this.tokens = tokens;
         this.start = start;
+        this.account = account;
     }
 
     @PostMapping("/sign-in")
@@ -43,4 +48,14 @@ public class SubDoorController {
     @GetMapping("/start")
     @PreAuthorize(HIS)
     public SubStart.Start start(Authentication auth) { return start.read(SubPerson.of(auth)); }
+
+    public record Work(List<HisAccount.Contract> contracts) {}
+
+    /** T383 « Mon travail, mon argent ». */
+    @GetMapping("/work")
+    @PreAuthorize(HIS)
+    public Work work(Authentication auth) {
+        SubPerson me = SubPerson.of(auth);
+        return new Work(account.of(me.orgId(), me.partyId()));
+    }
 }

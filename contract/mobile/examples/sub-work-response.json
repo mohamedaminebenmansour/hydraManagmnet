@@ -1,0 +1,69 @@
+{
+  "contracts": [
+    {
+      "id": "00000000-0000-4000-8000-0000000000f3",
+      "reference": "ST-1",
+      "title": "Pose de conduites",
+      "site": "Chantier A",
+      "pricesHt": true,
+      "next": { "code": "CHECK_PAPER", "holder": "OFFICE" },
+      "works": [
+        {
+          "id": "00000000-0000-4000-8000-0000000000f4",
+          "designation": "Fouille en tranchée",
+          "unit": "m3",
+          "planned": 900,
+          "done": 96.0,
+          "price": 6.0,
+          "amount": 576.0,
+          "accepted": 24.5
+        },
+        {
+          "id": "00000000-0000-4000-8000-0000000000f5",
+          "designation": "Supplément rocher",
+          "unit": "m3",
+          "planned": 200,
+          "done": 19.3,
+          "price": 20.25,
+          "amount": 390.825,
+          "accepted": null
+        }
+      ],
+      "rock": {
+        "priced": true,
+        "accepted": 20.0,
+        "waiting": 12.0,
+        "refused": 0
+      },
+      "papers": [
+        { "number": 1, "day": "2026-12-15", "state": "VALIDATED", "amount": 966.825 },
+        { "number": 2, "day": "2026-12-31", "state": "CHECKING", "amount": null }
+      ],
+      "rows": [
+        { "code": "WORKS", "amount": 966.825, "sign": 1 },
+        { "code": "VAT", "amount": 183.697, "sign": 1 },
+        { "code": "WORKS_TTC", "amount": 1150.522, "sign": 0 },
+        { "code": "RETENTION", "amount": 57.526, "sign": -1 },
+        { "code": "PAID_FOR_HIM", "amount": 50.005, "sign": -1 },
+        { "code": "DUE", "amount": 1042.991, "sign": 0 },
+        { "code": "PAID", "amount": 100.123, "sign": -1 },
+        { "code": "LEFT", "amount": 942.868, "sign": 0 }
+      ],
+      "left": 942.868,
+      "taken": [
+        {
+          "kind": "PAYMENT",
+          "day": "2026-12-20",
+          "what": null,
+          "quantity": null,
+          "unit": null,
+          "price": null,
+          "amount": 50.005
+        }
+      ],
+      "paid": [
+        { "day": "2026-12-22", "amount": 100.123, "state": "PAID" }
+      ]
+    }
+  ]
+}

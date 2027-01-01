@@ -150,7 +150,7 @@ public class ContractDetail {
     }
 
     /** The attachements in order, each with what it adds to the cumul of the ones before (validated ones only count as « before »). */
-    private List<AttachmentRow> attachments(UUID contractId, List<Line> lines) {
+    List<AttachmentRow> attachments(UUID contractId, List<Line> lines) {
         Map<UUID, BigDecimal> price = new HashMap<>();
         for (Line l : lines) price.put(l.id(), l.unitPrice());
         Map<UUID, List<Qty>> qty = new HashMap<>();

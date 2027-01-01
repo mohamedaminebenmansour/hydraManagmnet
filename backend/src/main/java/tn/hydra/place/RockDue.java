@@ -47,10 +47,10 @@ public class RockDue {
 
     /**
      * price null: nothing said. rock: the quantity of its article, cumul; off: what leaves the ordinary trench; null = it cannot be calculated, a person types it. notes: what to know before the paper.
-     * accepted, others: the rocks that made these figures, accepted or refused.
+     * accepted, others: the rocks that made these figures, accepted or refused. metres: of this contract, whatever its price says.
      */
-    public record Due(Price price, BigDecimal rock, BigDecimal off, List<String> notes, List<UUID> accepted, List<UUID> others) {
-        static final Due NOTHING = new Due(null, null, null, List.of(), List.of(), List.of());
+    public record Due(Price price, BigDecimal rock, BigDecimal off, List<String> notes, List<UUID> accepted, List<UUID> others, Metres metres) {
+        static final Due NOTHING = new Due(null, null, null, List.of(), List.of(), List.of(), Metres.NONE);
 
         /** Does a paper that moves these articles use the answers of the client? */
         List<UUID> behind(boolean rockMoves, boolean digMoves) {
@@ -59,6 +59,13 @@ public class RockDue {
             if (digMoves && price != null && price.full()) out.addAll(others);
             return List.copyOf(out);
         }
+    }
+
+    /** Metres of rock: accepted by the client, without his answer yet, refused by him. */
+    public record Metres(BigDecimal accepted, BigDecimal waiting, BigDecimal refused) {
+        static final Metres NONE = new Metres(BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO);
+
+        public boolean none() { return accepted.signum() == 0 && waiting.signum() == 0 && refused.signum() == 0; }
     }
 
     /** A trench accepted with its place. sizes: those of its check (T379), else those of the contract. */
@@ -100,7 +107,7 @@ public class RockDue {
         Price price = price(org, side, contract);
         Map<UUID, List<Cut>> cuts = rocks.rows(org, site).stream().collect(Collectors.groupingBy(RockPieces.Row::line)).entrySet().stream()
                 .collect(Collectors.toMap(Map.Entry::getKey, e -> RockPieces.cuts(e.getValue())));
-        if (cuts.values().stream().allMatch(List::isEmpty)) return price == null ? Due.NOTHING : new Due(price, BigDecimal.ZERO, BigDecimal.ZERO, List.of(), List.of(), List.of());
+        if (cuts.values().stream().allMatch(List::isEmpty)) return price == null ? Due.NOTHING : new Due(price, BigDecimal.ZERO, BigDecimal.ZERO, List.of(), List.of(), List.of(), Metres.NONE);
         LocalDate end = until == null ? PlaceAccess.today() : until;
         Sizes sizes = settings.sizes(org, contract);
         List<Dug> dug = dug(org, site, side == Side.SUB ? contract : null, after, end, sizes);
@@ -139,7 +146,7 @@ public class RockDue {
                 off = plus(off, q == null ? null : q.min(d.quantity()));
             }
         }
-        return new Due(price, round(rock), round(off), notes(side, price, paid, waits, refused, alone, missing), List.copyOf(yes), List.copyOf(no));
+        return new Due(price, round(rock), round(off), notes(side, price, paid, waits, refused, alone, missing), List.copyOf(yes), List.copyOf(no), new Metres(LineMath.round(paid), LineMath.round(waits), LineMath.round(refused)));
     }
 
     /** An answer written after the end of the paper still waits for this paper. */

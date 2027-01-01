@@ -52,6 +52,7 @@
 | SV27 | The rock before it is covered (T400): `places` gives `sites[].rockToMeasure` (`lineId`, `from`, `to`) and `steps[].hidesRock: true`. A `WORK` over it may carry `place.why`: `NO_WAIT`, `CLIENT_SAW`, `OFFICE_KNOWS`; without it the entry is accepted and the office reads that nobody gave a reason | `place/PhoneWork`, `docs/modules/place/rocher.md` RC14 |
 | SV28 | **« Gestion »** (T382): `start` gives `manages: true` to who holds `FIELD_CHECK`; `GET /api/mobile/manage` (ETag), `POST …/decide`, `…/photos/{id}`, `…/papers/{step}`. A decision needs the network and carries the `seal` of what was read: 409 `MANAGE_CHANGED`, `MANAGE_DECIDED`, `MANAGE_OFFICE`; 404 `MANAGE_GONE` | `mobile/manage/`, `docs/modules/gestion-telephone.md` GT1 to GT10 |
 | SV29 | **A subcontractor has another door** (T381): `POST /api/sub/sign-in` with the code of the office (`HYDRA-ST-` and ten digits), `GET /api/sub/start`. His token opens nothing under `/api/mobile/`, and theirs nothing under `/api/sub/`. Closed by default: 401 | `subaccess/`, `docs/modules/subcontract/compte-du-sous-traitant.md` CS1 to CS8 |
+| SV30 | **His work and his money** (T383): `GET /api/sub/work`. Every figure is made by the server, with the sign of each row; the phone shows them behind its lock. Without this address (a server of before) the contract does not open | `subcontract/HisAccount`, CS9 to CS13 |
 
 Settings of the company (« Entreprise », « Connexion », « Téléphones de chantier »): days signed in 30, voice 60 s, photos at once or on Wi-Fi, hour of the reminder 18 h.
 
