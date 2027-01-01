@@ -5,4 +5,6 @@ It joins the photo of the site to the attachement, the décompte and the forecas
 
 **Read.** [`spec.md`](spec.md): §2 how all modules work together, §3 one example from photo to payment, §6 tables, §7 rules LN1 to LN12, §12 steps.
 
+**Built:** [`quantites.md`](quantites.md), the quantities of a trench (T378). [`metre-tranchee.md`](metre-tranchee.md) is its study.
+
 **Before any code.** Gate C of `docs/product/planning-2026-12-22/9-ROADMAP-BASE-MONEY-MAP.md`: the money is right, the test on paper worked, the owner accepted this specification.

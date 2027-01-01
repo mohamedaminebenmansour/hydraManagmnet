@@ -85,6 +85,15 @@ export interface RockPiece {
   agent: string | null; answeredOn: string | null; reason: string | null; paper: string | null; covered: boolean; why: string | null; photos: RockPhoto[];
 }
 export interface RockMark { id: string; lineId: string; line: string; state: 'OPEN' | 'ALONE'; pk: number; where: string; at: string; who: string; photo: string | null; proof: string | null; mine: boolean }
+/** T378: what was dug on a line. volume null: the plan does not give it. unit null: the one of the article. */
+export type TrenchWhat = 'PLAN' | 'SAID' | 'ACCEPTED' | 'PART';
+export interface TrenchRow { key: string; label: string; metres: number; volume: number | null; formula: string | null; unit: string | null }
+export interface TrenchCutting { from: number; to: number; where: string; rock: boolean; sand: boolean; digFrom: number | null; digTo: number | null; volume: number | null; formula: string | null }
+export interface TrenchSizes { widthMin: number; sideSpace: number; bed: number; bedWhere: string; cover: number; sandWhere: string; slope: number; swelling: number; digUnit: string | null; rockUnit: string | null; sandUnit: string | null; fillUnit: string | null }
+export interface Trench { lineId: string; line: string; what: TrenchWhat; where: string; metres: number; bookId: string | null; book: string; sizes: TrenchSizes; rows: TrenchRow[]; cuttings: TrenchCutting[]; missing: string[] }
+/** marketId, contractId: both null = the company. */
+export interface TrenchBook { marketId: string | null; contractId: string | null; name: string; sizes: TrenchSizes; changed: boolean; canChange: boolean }
+export interface TrenchAsk { what: TrenchWhat; from: number; to: number; book: string }
 export interface PointsRead { points: LinePoint[]; problems: string[]; notes: string[]; calculated: boolean }
 export interface Near { entryId: string | null; at: string; photo: string | null; note: string | null; pk: number; away: number; accuracy: number | null; words: string }
 export interface Seen { id: string; step: string; fromPk: number | null; toPk: number; day?: string; entryId: string | null; lat: number | null; lng: number | null; accuracyM: number | null; withBefore?: boolean; why?: string | null; grounds?: Ground[] }
@@ -152,6 +161,9 @@ export class PlaceApi {
     if (paper) f.append('paper', paper);
     return this.http.post<void>(`${this.base}/rocks/answers`, f);
   }
+  trench(line: string, a: TrenchAsk): Observable<Trench> { return this.http.get<Trench>(`${this.base}/lines/${line}/trench`, { params: { what: a.what, ...(a.what === 'PART' ? { from: a.from, to: a.to } : {}), ...(a.book ? { book: a.book } : {}) } }); }
+  trenchBooks(projectId: string): Observable<TrenchBook[]> { return this.http.get<TrenchBook[]>(`${this.base}/trench-settings`, { params: { projectId } }); }
+  trenchBook(body: { projectId: string; book: string | null; sizes: TrenchSizes }): Observable<TrenchBook[]> { return this.http.put<TrenchBook[]>(`${this.base}/trench-settings`, body); }
   removeRock(id: string): Observable<void> { return this.http.delete<void>(`${this.base}/rocks/${id}`); }
   undo(id: string): Observable<void> { return this.http.delete<void>(`${this.base}/steps/${id}`); }
 

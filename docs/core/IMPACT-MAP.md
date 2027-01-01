@@ -98,6 +98,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `lin_seen` | V191 | place | field |  |
 | `lin_special` | V193 | place | config |  |
 | `lin_special_need` | V193 | place | — |  |
+| `lin_trench_setting` | V232 | place | — |  |
 | `machine_breakdown` | V164 | machine | field, timeline |  |
 | `machine_paper` | V164 | machine | — |  |
 | `material_approval` | V187 | purchase | market |  |
@@ -111,7 +112,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `mkt_delay_setting` | V122 | market | — |  |
 | `mkt_expected_date` | V110 | market | — |  |
 | `mkt_interest_rate` | V124 | market | — |  |
-| `mkt_market` | V91 | market | cash, config, dossier, find, letter, opening, process, project, proof, start, subcontract, tax |  |
+| `mkt_market` | V91 | market | cash, config, dossier, find, letter, opening, place, process, project, proof, start, subcontract, tax |  |
 | `mkt_receipt_place` | V107 | market | — |  |
 | `mkt_retention_back` | V110 | market | — |  |
 | `mkt_service_order` | V122 | market | letter |  |

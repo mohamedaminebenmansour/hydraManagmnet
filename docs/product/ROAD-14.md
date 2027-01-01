@@ -29,7 +29,7 @@
 | 3 | T408 new | P+O, M | **« État du téléphone »**: in « Moi », one button sends the version, the model, free space, rights given (camera, place, microphone), what waits and since when, the last failures. The office reads one line for each phone | A phone whose entries do not leave is seen at the office without calling. Never a photo, a text, a position or an amount in it | review, « Saisies bloquées » at the office; not on a real phone yet |
 | 4 | T376 | O, M | Report of the day: page, PDF, Excel | What waits for its check is said apart | review, branch `feature/reports-and-quantities` |
 | 5 | T377 | O, M | Report of the week and of the month. `SiteMonth` exists: extend it | The sum of the days equals the month | review, branch `feature/reports-and-quantities` |
-| 6 | T378 | O, L | Trench quantities, with rock apart | The worked example gives 96,00 · 19,30 · 3,92 · 90,07 m³; no levels: metres only | todo |
+| 6 | T378 | O, L | Trench quantities, with rock apart | The worked example gives 96,00 · 19,30 · 3,92 · 90,07 m³; no levels: metres only | review, branch `feature/reports-and-quantities` |
 | 7 | T379 | O, M | One page to accept or correct a stretch | 2 presses for all its articles; who sent it does not accept it | todo |
 | 8 | T401 | O, M | **The price of the rock**, one for the client, one for the subcontractor (§4) | Never paid twice with the ordinary trench | todo |
 | 9 | T380 | O, L | The drafts of the month: attachement of each subcontractor, décompte of the client | Nothing issued alone, nothing billed twice, the missing things are listed | todo |

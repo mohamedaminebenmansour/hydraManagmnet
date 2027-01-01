@@ -319,7 +319,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T375 | The first minute of each role (`docs/product/ROAD-12.md`, step 16) | claude | done | `feature/site-mode` (PR 346) and hydra_v0 `feature/site-mode` (PR 13) | — |
 | T376 | Report of the day (`docs/product/ROAD-12.md`, step 17) | claude | review | `feature/reports-and-quantities` | T375 |
 | T377 | The report of the week and of the month (`rapport-du-mois.md`) in the order of columns of the company (`docs/product/ROAD-12.md`, step 18) | claude | review | `feature/reports-and-quantities` | — |
-| T378 | Trench quantities (`docs/product/ROAD-12.md`, step 19) | — | todo | — | — |
+| T378 | Trench quantities (`docs/product/ROAD-12.md`, step 19) | claude | review | `feature/reports-and-quantities` | — |
 | T379 | One page to accept or correct a stretch (`docs/product/ROAD-12.md`, step 20) | — | todo | — | — |
 | T380 | The drafts of the month (`docs/product/ROAD-12.md`, step 21) | — | todo | — | — |
 | T381 | Account of a subcontractor (`docs/product/ROAD-12.md`, step 22) | — | todo | — | T231 |

@@ -178,3 +178,4 @@
 /api/places/seen/{id} = lin_seen
 /api/places/pieces/{id} = pce_piece
 /api/places/steps/{id} = pce_step
+/api/places/lines/{id}/trench?book = mkt_market

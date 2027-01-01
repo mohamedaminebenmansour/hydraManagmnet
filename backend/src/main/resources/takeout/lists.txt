@@ -217,6 +217,7 @@ lin_point = Lignes, points
 lin_seen = Lignes, avancement vu
 lin_measure = Lignes, métrages
 lin_ground = Lignes, terre rocher sable
+lin_trench_setting = Lignes, tranchées
 wrk_step = Travail dit sans plan
 lin_rock_mark = Début ou fin d'un rocher
 lin_special = Lignes, endroits difficiles
