@@ -7,7 +7,7 @@ Update this file **in the same branch** as the work. Newest handoff note first.
 **Current phase (29/12/2026): the chain from the photo to the money, then the site mode, then three people.**
 **The order of work is `docs/product/ROAD-14.md`** (owner, 01/01/2027): thirty steps; 1 to 10 finish the chain, 11 to 16 are real people and one real month. ROAD-12 and ROAD-13 keep the detail of their tasks, no longer their order; the older ones are history.
 **Next**: the twenty steps of ROAD-14 that the owner ordered on 01/01/2027, in six stacked branches: `fix/solid-base`, `feature/reports-and-quantities`, `feature/month-money`, `feature/ready-for-one-company`, `feature/gestion-and-subcontractor`, `feature/real-cost`. Status in `docs/product/ROAD-14.md`. Steps 11, 13 and 16 are for the owner and real people: nobody else marks them done. For the owner at the same time: its §6.
-Next free on 01/01/2027: task **T414**, decision **D366**, migration **V237**.
+Next free on 01/01/2027: task **T414**, decision **D366**, migration **V241**.
 
 ## Road (what we build, and when; the detail is in each task)
 
@@ -552,6 +552,10 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 | 10 | The old sentence that quoted the decree beside the agreement of the public buyer is now a question | `contract-proofs.component.ts` |
 
 ## Handoff notes
+
+**01/01/2027, ROAD-14 group E, steps 17 to 21 (claude).** Branch `feature/gestion-and-subcontractor` in both repositories, cut from `feature/ready-for-one-company`; merge the server before the phone. T382: « Gestion » on the phone (`docs/modules/gestion-telephone.md`). T381: account of a subcontractor, closed by default, his own chain `/api/sub` (`docs/modules/subcontract/`). T383: « Mon travail, mon argent ». T384: he proposes, our foreman answers (V239, CS14 to CS20). T385: three warnings at most (V240, `docs/modules/platform/trois-alertes.md`). The stories 367, 398 and 409 were played again on this branch: 0 fault.
+Choices the owner may change: T382: who holds « Contrôler le terrain » gets the tab; a photo is needed to accept; to pay, correct a quantity or name a team stays at the office. T381: a code of 10 digits, 15 minutes, once; opened by who manages the users. T383: a draft attachement is said without its amount; labels typed by the office, deductions not decided and rock notes are left out. T384: no photo or voice from him yet; his proposals never come in « À faire » or as a notice; silent after 7 days. T385: 5 days of stock, 7 days without a sheet, changed in « Contrôles »; « Pas utile » is for one person; no notice is sent; the fuel is explained at the office.
+Not tested: a real phone, a real subcontractor. Next: group F `feature/real-cost` (T413, T402).
 
 **01/01/2027, ROAD-14 group D, steps 12, 14 and 15 (claude).** Branch `feature/ready-for-one-company`, cut from `feature/month-money`; the phone does not change. T411: « Ce que nous utilisons » (V235, `docs/modules/organization/modules.md`). T412: « Égal ou pas ? » (`docs/modules/market/egal.md`), at the end of the month of T409. T410: an ended paper is said when paying (V236, `docs/modules/letter/papiers.md` DP9, DP10).
 Choices taken: twelve parts, all on by default; off takes the rights away from everybody, the gérant too, and the data stays; the chantiers, people, documents and history are always on; a phone keeps what it wrote for a part put aside and sends it when the part is back. « Égal » has no tolerance; what waits (left to pay, retention) is not a difference; what is not known is said and is not « égal ». An ended paper: a warning by default, a reason if the company wants, never a block (the server refuses it); a paper is tied by the exact name of the supplier, never when two have it.
