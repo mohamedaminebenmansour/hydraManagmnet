@@ -12,7 +12,7 @@ const good = (who, did, says, right) => t.add('good', who, did, says, right), od
 const version = sql(`select id from bordereau_version where project_id = '${site}' and status = 'ACTIVE' limit 1`) || sql(`insert into bordereau_version (org_id, project_id, version_no, label, status) values ('${co.org}', '${site}', 1, 'Initial', 'ACTIVE') returning id`).split('\n')[0];
 const article = (no, name, unit, quantity) => sql(`insert into bordereau_line (org_id, version_id, article_no, sort_order, designation, unit, quantity, unit_price) values ('${co.org}', '${version}', '${no}', 900 + ${quantity}, '${name}', '${unit}', ${quantity}, 10) returning article_id`).split('\n')[0];
 const dig = article('3.1', 'Fouille en tranchée', 'm3', 900);
-article('3.2', 'Plus-value rocher', 'm3', 200); article('3.3', 'Lit de sable', 'm3', 300);
+article('3.2', 'Remblai', 'm3', 800); article('3.3', 'Lit de sable', 'm3', 300);
 sql(`insert into project_member (project_id, user_id, can_upload) values ('${site}', '${people.chefChantier.id}', true) on conflict (project_id, user_id) do update set can_upload = true`);
 must(await boss.put('/api/places/lines', { id: line, projectId: site, name: 'Conduite 1', text: 'Point;PK;Profondeur;Diamètre\nP1;500;1,30;160\nP2;560;1,55;160\nP3;600;1,675;160', version: null }), 'line');
 must(await boss.post('/api/places/rocks/measures', { id: id(), lineId: line, piece: null, from: 540, to: 560 }), 'rock');
@@ -34,22 +34,21 @@ if (SHOTS) await checker.shot('379-liste', SIZES, 'text=Tranchée, 60 m');
 await checker.page.locator('.wait').getByRole('link', { name: 'Vérifier' }).first().click();
 await checker.see('Tous ses articles en une fois');
 await checker.see('54,9');
-good('Conducteur', 'the rock is said, no article pays it yet', (await checker.text()).match(/Rocher[^\n]*/)?.[0], (await checker.text()).includes('20 m') && (await checker.text()).includes('gardé à part'));
-for (const name of ['Plus-value rocher', 'Lit de sable']) { await checker.page.getByLabel('Ajouter un article').fill(name); await checker.page.getByRole('option', { name }).click(); await checker.page.locator('article', { hasText: name }).waitFor(); }
-await checker.page.locator('#sc-m-0').selectOption({ label: 'La fouille, sans le rocher' });
+good('Conducteur', 'the rock is said, its price comes with the answer of the client', (await checker.text()).match(/Rocher[^\n]*/)?.[0], (await checker.text()).includes('20 m') && (await checker.text()).includes('réponse du client'));
+for (const name of ['Lit de sable', 'Remblai']) { await checker.page.getByLabel('Ajouter un article').fill(name); await checker.page.locator('[role=option]', { hasText: '— ' + name }).click(); await checker.page.locator('article header', { hasText: name }).waitFor(); }
 await checker.see('Accepter les 3 articles');
 await checker.page.locator('[aria-busy=false]').waitFor();
 if (SHOTS) await checker.shot('379-morceau', SIZES);
 await checker.press('Accepter les 3 articles');
 await checker.see('Voici le suivant');
-good('Conducteur', 'three articles, one decision', counted(), counted() === '3.1=35.6 3.2=19.3 3.3=3.92');
+good('Conducteur', 'three articles, one decision', counted(), counted() === '3.1=54.9 3.2=49.78 3.3=3.92');
 
 // ── The second: nothing to choose ─────────────────────────────────────────────────────────
 await checker.see('Tranchée, 30 m');
 await checker.page.locator('[aria-busy=false]').waitFor();
-await checker.press('Accepter');
+await checker.press('Accepter les 2 articles');
 await checker.see('Tranchée, 10 m');
-good('Conducteur', 'the next one is one press: HYDRA knows the articles', counted(), counted().startsWith('3.1=66.'));
+good('Conducteur', 'the next one is one press: HYDRA knows the articles', counted(), counted().startsWith('3.1=85.44'));
 
 // ── The third: the foreman went too far ───────────────────────────────────────────────────
 await checker.press('Corriger l\'endroit');
@@ -59,7 +58,7 @@ await checker.see('vous acceptez 6 m');
 odd('Conducteur', 'the place of the foreman is corrected: a reason is asked', (await checker.text()).match(/Le chantier a dit[^\n]*/)?.[0], (await checker.text()).includes('Le chantier a dit 10 m, vous acceptez 6 m'));
 await checker.page.getByLabel('Motif pour continuer').fill('Mesuré avec le chef, il reste 4 m');
 if (SHOTS) await checker.shot('379-corrige', SIZES, '#cp-reason');
-await checker.press('Accepter');
+await checker.press('Accepter les 2 articles');
 await checker.see('Derniers morceaux vérifiés');
 const page = await checker.text();
 odd('Conducteur', 'both figures and the reason stay', page.match(/Le chantier avait dit[^\n]*/)?.[0], page.includes('Le chantier avait dit 10 m') && page.includes('il reste 4 m'));
@@ -68,7 +67,7 @@ await checker.page.getByRole('button', { name: 'Annuler tout ce morceau' }).last
 await checker.page.getByLabel('Pourquoi').fill('Mauvaise ligne');
 await checker.page.getByRole('dialog').getByRole('button', { name: 'Annuler ce morceau' }).click();
 await checker.see('ne compte plus');
-odd('Conducteur', 'a stretch accepted by mistake goes back with all its articles', counted(), !counted().includes('3.2'));
+odd('Conducteur', 'a stretch accepted by mistake goes back with all its articles', counted(), !counted().includes('3.3'));
 
 const bad = t.end(boss, checker);
 await done();

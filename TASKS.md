@@ -553,6 +553,10 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 
 ## Handoff notes
 
+**01/01/2027, ROAD-14 group B, steps 4 to 7 (claude).** Branch `feature/reports-and-quantities`, cut from `fix/solid-base`; the phone does not change. T376 and T377: « Rapport » of a day, a week, a month (V231). T378: quantities of a trench (V232, `docs/modules/line/quantites.md`). T379: « À vérifier », one page for a stretch and all its articles (V233, `docs/modules/line/verifier.md`). T407 on GitHub: 8 min 57 s for the server tests.
+Choices taken: the note of a sheet is not in the report; what waits is listed apart, and printed; rain and breakdowns stand beside « Arrêts », never added; a week is Monday to Sunday; the columns are chosen on the report. Trench: one swelling for all the soil; sand in rock and where the site said it; the pipe level is its outside bottom. Stretch: the articles of the last time are proposed; the figure of the site, else the plan; more than 5 % of difference asks a reason; an article that is not in the contract of the team counts for our team and the page says so. **The rock has one door only**: measured, answered by the client, then paid as each contract says (T401); the trench is counted whole.
+Left: two pipes in one trench, manholes, bored crossings; several stretches in one press. Not tested: a real phone.
+
 **01/01/2027, ROAD-14 group A, steps 1 to 3 (claude).** Branch `fix/solid-base` in both repositories, cut from `main`; merge the server before the phone. T406 (V229): the fault was real, three tests failed first. T407: four parts, `backend` counts them. T408 (V230): « État du téléphone ».
 Choices taken: a refused entry hides its stretch and its rock until it is corrected, nothing is deleted; the tests that read the year pass on 31/12, 01/01 and 29/02 (80 tests, the clock moved), nothing was changed; the phone says its state alone when something waits for more than one day or was refused, every 12 hours at most; only its last state is kept.
 Found and repaired: two first visits of a chantier at the same moment could block each other (`FolderDefaults`).

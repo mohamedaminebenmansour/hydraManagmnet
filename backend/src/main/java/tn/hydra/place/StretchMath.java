@@ -13,9 +13,9 @@ import static tn.hydra.place.TrenchMath.say;
 /** T379 (docs/modules/line/verifier.md VF4): the quantity of an article, from what it pays and its unit. Pure. */
 public final class StretchMath {
 
-    /** What an article pays. TRENCH: all that is dug, rock included. DIG: ordinary ground only. */
+    /** What an article pays. The rock is not here: it has one door, measured then answered by the client, and each contract says its price (RP1 to RP3). */
     public enum Measure {
-        TRENCH("Toute la fouille, rocher compris"), DIG("La fouille, sans le rocher"), ROCK("Le rocher"), PIPE("La longueur"), SAND("Le sable"), FILL("Le remblai");
+        TRENCH("La fouille"), PIPE("La longueur"), SAND("Le sable"), FILL("Le remblai");
 
         public final String label;
 
@@ -27,8 +27,6 @@ public final class StretchMath {
     static Sum sum(Result r, Measure m) {
         return switch (m) {
             case TRENCH -> new Sum(r.pipe().metres(), r.earth().volume() == null || r.rock().volume() == null ? null : r.earth().volume().add(r.rock().volume()));
-            case DIG -> r.earth();
-            case ROCK -> r.rock();
             case PIPE -> new Sum(r.pipe().metres(), null);                       // a pipe is paid by its length
             case SAND -> r.sand();
             case FILL -> r.fill();
@@ -47,9 +45,9 @@ public final class StretchMath {
     /** « 76,70 + 19,30 = 96,00 m³ », or the metres; null when nothing is calculated. */
     static String formula(Result r, Measure m, String unit, TrenchSettings.Sizes sizes) {
         if (quantity(r, m, unit) == null) return null;
-        if (!cube(unit)) return m == Measure.PIPE || m == Measure.TRENCH || m == Measure.FILL ? "la longueur du morceau" : m == Measure.SAND ? "la longueur avec du sable" : m == Measure.ROCK ? "les mètres en rocher" : "la longueur sans le rocher";
+        if (!cube(unit)) return m != Measure.SAND ? "la longueur du morceau" : "la longueur avec du sable";
         if (m == Measure.TRENCH && r.rock().metres().signum() > 0) return say(r.earth().volume(), 2) + " + " + say(r.rock().volume(), 2) + " en rocher = " + say(sum(r, m).volume(), 2) + " m³";
-        Map<Measure, String> row = Map.of(Measure.TRENCH, "DIG", Measure.DIG, "DIG", Measure.ROCK, "ROCK", Measure.SAND, "SAND", Measure.FILL, "FILL");
+        Map<Measure, String> row = Map.of(Measure.TRENCH, "DIG", Measure.SAND, "SAND", Measure.FILL, "FILL");
         return Trenches.rows(r, sizes).stream().filter(x -> x.key().equals(row.get(m))).findFirst().map(Trenches.Row::formula).orElse(null);
     }
 

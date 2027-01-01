@@ -131,13 +131,15 @@ public class StretchDecision {
     /** All that the stretch is, in metres and m³, also what no article pays yet: the rock without a price is not lost (T401). */
     private String measures(Read r) {
         Map<String, Object> out = new LinkedHashMap<>();
-        for (Measure m : Measure.values()) {
-            Sum s = StretchMath.sum(r.whole(), m);
-            Map<String, Object> one = new LinkedHashMap<>();
-            one.put("m", s.metres());
-            one.put("m3", Trenches.volume(s.volume()));
-            out.put(m.name(), one);
-        }
+        for (Measure m : Measure.values()) out.put(m.name(), one(StretchMath.sum(r.whole(), m)));
+        out.put("ROCK", one(r.whole().rock()));
         return json.writeValueAsString(out);
+    }
+
+    private static Map<String, Object> one(Sum s) {
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("m", s.metres());
+        out.put("m3", Trenches.volume(s.volume()));
+        return out;
     }
 }

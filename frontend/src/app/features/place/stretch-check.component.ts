@@ -33,7 +33,7 @@ import { AskLine, Measure, Stretch, StretchApi, StretchAsk, StretchRow } from '.
         <section class="said">
           @if (d.photos.length) { <div class="photos">@for (p of d.photos; track p) { <a [href]="p" target="_blank" rel="noopener"><img [src]="p" alt="Photo du chantier" /></a> }</div> }
           <div><h2>{{ d.step }}, {{ num(d.metres) }} m</h2><p><bdi>{{ d.line }}</bdi> : {{ d.where }}</p><p class="tip">Dit par {{ d.who }}, le {{ day(d.at) }}.@if (d.fromPk !== d.saidFrom || d.toPk !== d.saidTo) { Le chantier avait dit {{ num(d.saidTo - d.saidFrom) }} m. }</p>
-            @if (d.rock; as r) { <p class="rock"><hydra-icon name="line" /> Rocher : <b>{{ num(r.metres) }} m</b>{{ r.volume === null ? '' : ', ' + num(r.volume) + ' m³' }}, {{ r.where.join(' ; ') }}.@if (!r.paid) { Aucun article ne le paie ici : il est gardé à part. }</p> }
+            @if (d.rock; as r) { <p class="rock"><hydra-icon name="line" /> Rocher : <b>{{ num(r.metres) }} m</b>{{ r.volume === null ? '' : ', ' + num(r.volume) + ' m³' }}, {{ r.where.join(' ; ') }}.&ngsp;Il est compris dans la fouille ici. Son prix se calcule après la réponse du client.</p> }
             <hydra-button kind="quiet" icon="line" [label]="moving() ? 'Garder l\\'endroit du chantier' : 'Corriger l\\'endroit'" (press)="move(d)" />
           </div>
         </section>
@@ -58,7 +58,6 @@ import { AskLine, Measure, Stretch, StretchApi, StretchAsk, StretchRow } from '.
                 @if (r.outside) { <p class="warn">Pas dans le contrat de {{ teamName(d) }} : compté pour notre équipe.</p> }
               }</article>
           } @empty { <p class="tip">Quel article paie ce travail ? Choisissez-le une fois : HYDRA le proposera pour les prochains morceaux.</p> }
-          @if (twice(d)) { <p class="warn">Le rocher est aussi compris dans « toute la fouille ». Si le contrat paie les deux séparément, choisissez « La fouille, sans le rocher ».</p> }
           <hydra-field label="Ajouter un article" for="sc-add"><hydra-pick inputId="sc-add" [options]="choices()" chosen="" placeholder="Chercher dans le bordereau" emptyText="Aucun article : importez le bordereau." (picked)="add(d, $event)" /></hydra-field>
           @if (d.missing.length) { <p class="warn">Pas de m³ : il manque {{ d.missing.join(', ') }}. Écrivez la quantité mesurée, ou complétez le plan de la ligne.</p> }
         </section>
@@ -131,7 +130,6 @@ export class StretchCheckComponent {
   }
   protected day(at: string): string { return dateText(localDay(new Date(at))); }
   protected teamName(d: Stretch): string { return d.teams.find(t => t.id === d.team)?.name ?? 'cette équipe'; }
-  protected twice(d: Stretch): boolean { const live = d.rows.filter(r => !r.full && r.planned !== 0); return live.some(r => r.measure === 'TRENCH') && live.some(r => r.measure === 'ROCK'); }
   protected label(d: Stretch): string { const n = d.rows.filter(r => !r.full && r.quantity !== null).length; return n > 1 ? `Accepter les ${n} articles` : 'Accepter'; }
 
   /** The server calculates again; what is on the page stays until the answer. wait: while a person types. */
@@ -156,7 +154,7 @@ export class StretchCheckComponent {
   protected remove(d: Stretch, row: StretchRow): void { this.forget(row.articleId); this.read(this.body(d, this.lines(d.rows.filter(r => r !== row)))); }
   protected add(d: Stretch, a: PickOption | null): void {
     if (!a) return;
-    const taken = new Set(d.rows.map(r => r.measure)), order: Measure[] = d.rock ? ['TRENCH', 'ROCK', 'SAND', 'FILL', 'PIPE'] : ['TRENCH', 'SAND', 'FILL', 'PIPE'];
+    const taken = new Set(d.rows.map(r => r.measure)), order: Measure[] = ['TRENCH', 'SAND', 'FILL', 'PIPE'];
     const length = /^m\.?l?\.?$/i.test(d.articles.find(x => x.id === a.id)?.unit?.trim() ?? '');
     this.read(this.body(d, [...this.lines(d.rows), { articleId: a.id, measure: length ? 'PIPE' : order.find(m => !taken.has(m)) ?? 'FILL', quantity: null }]));
   }

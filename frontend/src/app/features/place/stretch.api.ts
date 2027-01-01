@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 import type { ControlPoint } from '@app/core/services/control.service';
 
 /** T379, /api/places/stretches (docs/modules/line/verifier.md): a stretch said by the site and all its articles. Quantities, never an amount. */
-export type Measure = 'TRENCH' | 'DIG' | 'ROCK' | 'PIPE' | 'SAND' | 'FILL';
+export type Measure = 'TRENCH' | 'PIPE' | 'SAND' | 'FILL';
 export interface WaitingStretch { entryId: string; lineId: string; line: string; step: string; where: string; metres: number; article: string | null; quantity: number | null; uom: string | null; at: string; who: string; photo: string | null; mine: boolean; correction: boolean }
 /** counts: false when it was cancelled or corrected since. */
 export interface CountedArticle { entryId: string; label: string; said: number | null; planned: number | null; quantity: number; unit: string | null; counts: boolean }
@@ -18,7 +18,7 @@ export interface StretchAsk { fromPk?: number; toPk?: number; team?: string | nu
 export interface StretchRow { articleId: string; label: string; unit: string | null; measure: Measure; said: number | null; planned: number | null; formula: string | null; quantity: number | null; held: number | null; heldBy: string | null; full: boolean; outside: boolean }
 export interface Stretch {
   entryId: string; projectId: string; lineId: string; line: string; step: string; where: string; points: { label: string; pk: number }[]; saidFrom: number; saidTo: number; fromPk: number; toPk: number; metres: number; at: string; who: string; note: string | null; photos: string[];
-  rows: StretchRow[]; rock: { metres: number; volume: number | null; where: string[]; paid: boolean } | null; missing: string[]; team: string | null; teamAgain: boolean; teamAsked: boolean; teams: { id: string; name: string }[];
+  rows: StretchRow[]; rock: { metres: number; volume: number | null; where: string[] } | null; missing: string[]; team: string | null; teamAgain: boolean; teamAsked: boolean; teams: { id: string; name: string }[];
   articles: { id: string; label: string; unit: string | null }[]; kinds: { key: Measure; label: string }[]; controls: ControlPoint[]; next: string | null;
 }
 

@@ -21,7 +21,7 @@ class StretchCheckTest extends WebCompany {
     private static final String AT = "/api/places/stretches/";
     private final UUID line = UUID.randomUUID();
     private String boss, chief;
-    private UUID chiefId, version, dig, rock, sand, pipe;
+    private UUID chiefId, version, dig, fill, sand, pipe;
 
     @BeforeEach
     void line() {
@@ -30,7 +30,7 @@ class StretchCheckTest extends WebCompany {
         chiefId = jdbc.queryForObject("select u.id from app_user u join project_member m on m.user_id = u.id join user_role r on r.user_id = u.id join role x on x.id = r.role_id where x.code = 'CHEF_CHANTIER' and m.project_id = ?", UUID.class, site);
         version = id("insert into bordereau_version (org_id, project_id, version_no, label, status) values (?, ?, 1, 'Initial', 'ACTIVE') returning id", org, site);
         dig = article("3.1", "Fouille en tranchée", "m3", 900);
-        rock = article("3.2", "Plus-value rocher", "m3", 200);
+        fill = article("3.2", "Remblai", "m3", 800);
         sand = article("3.3", "Lit de sable", "m³", 300);
         pipe = article("4.1", "Conduite DE 160", "ml", 900);
         ok(put(boss, "/api/places/lines", "{\"id\":\"" + line + "\",\"projectId\":\"" + site + "\",\"name\":\"Conduite A\",\"text\":\"Point;PK;Profondeur;Diamètre\\nP1;500;1,30;160\\nP2;560;1,55;160\\nP3;600;1,675;160\",\"version\":null}"));
@@ -73,33 +73,33 @@ class StretchCheckTest extends WebCompany {
         String s = look(boss, first, "{}");
         assertThat(of(s, dig, "quantity")).as("all the trench, rock included: 0,60 × (1,40 + 1,65) / 2 × 60").isEqualByComparingTo("54.90");
         assertThat(num(s, "$.rock.metres")).isEqualByComparingTo("20");
-        assertThat(JsonPath.<Boolean>read(s, "$.rock.paid")).isFalse();
-        s = look(boss, first, ask("", line(dig, "DIG", "null"), line(rock, "ROCK", "null"), line(sand, "SAND", "null")));
-        assertThat(of(s, dig, "quantity")).isEqualByComparingTo("35.60");
-        assertThat(of(s, rock, "quantity")).isEqualByComparingTo("19.30");
+        assertThat(JsonPath.<List<String>>read(s, "$.kinds[*].key")).as("the rock has its own door").containsExactly("TRENCH", "PIPE", "SAND", "FILL");
+        s = look(boss, first, ask("", line(dig, "TRENCH", "null"), line(fill, "FILL", "null"), line(sand, "SAND", "null")));
+        assertThat(of(s, dig, "quantity")).isEqualByComparingTo("54.90");
+        assertThat(of(s, fill, "quantity")).as("54,90 - 1,21 - 3,92").isEqualByComparingTo("49.78");
         assertThat(of(s, sand, "quantity")).isEqualByComparingTo("3.92");
         assertThat(JsonPath.<List<Object>>read(s, "$.controls")).isEmpty();
         assertThat(s).doesNotContain("amount", "price");
 
         UUID then = said(chiefId, dig, null, null, "Tranchée", 560, 600, null);
-        String next = ok(post(boss, AT + first + "/accept", ask("", line(dig, "DIG", "null"), line(rock, "ROCK", "null"), line(sand, "SAND", "null"))));
+        String next = ok(post(boss, AT + first + "/accept", ask("", line(dig, "TRENCH", "null"), line(fill, "FILL", "null"), line(sand, "SAND", "null"))));
         assertThat(text(next, "$.next")).isEqualTo(then.toString());
-        assertThat(done()).isEqualTo(Map.of("3.1", n("35.6"), "3.2", n("19.3"), "3.3", n("3.92")));
+        assertThat(done()).isEqualTo(Map.of("3.1", n("54.9"), "3.2", n("49.78"), "3.3", n("3.92")));
         assertThat(jdbc.queryForList("select distinct author_id from site_entry where id = ? or beside_id = ?", UUID.class, first, first)).as("the site said it, not who accepts").containsExactly(chiefId);
 
         // the second stretch: nothing to choose again, one press
         s = look(boss, then, "{}");
         assertThat(of(s, dig, "quantity")).isEqualByComparingTo("41.10");
         assertThat(JsonPath.<List<Object>>read(s, "$.rows")).hasSize(3);
-        assertThat(JsonPath.<List<Object>>read(s, "$.rows[?(@.articleId == '" + rock + "')].quantity")).as("no rock here").containsExactly((Object) null);
+        assertThat(JsonPath.<List<Object>>read(s, "$.rows[?(@.articleId == '" + sand + "')].quantity")).as("no rock, so no sand here").containsExactly((Object) null);
 
         String page = ok(get(boss, AT.substring(0, AT.length() - 1) + "?projectId=" + site));
         assertThat(JsonPath.<List<String>>read(page, "$.waiting[*].entryId")).containsExactly(then.toString());
         assertThat(JsonPath.<List<Object>>read(page, "$.done[0].articles")).hasSize(3);
-        assertThat(post(boss, AT + first + "/accept", ask("", line(dig, "DIG", "null"))).statusCode()).as("decided once").isEqualTo(409);
+        assertThat(post(boss, AT + first + "/accept", ask("", line(dig, "TRENCH", "null"))).statusCode()).as("decided once").isEqualTo(409);
 
-        ok(post(boss, AT + then + "/accept", ask("", line(dig, "DIG", "null"), line(rock, "ROCK", "null"), line(sand, "SAND", "null"))));
-        assertThat(done()).as("only what is there").isEqualTo(Map.of("3.1", n("76.7"), "3.2", n("19.3"), "3.3", n("3.92")));
+        ok(post(boss, AT + then + "/accept", ask("", line(dig, "TRENCH", "null"), line(fill, "FILL", "null"), line(sand, "SAND", "null"))));
+        assertThat(done()).as("only what is there").isEqualTo(Map.of("3.1", n("96"), "3.2", n("90.08"), "3.3", n("3.92")));
         ok(post(boss, AT + then + "/cancel", "{\"reason\":\"Mauvaise ligne\"}"));
 
         // the whole stretch goes back, all or nothing
@@ -141,13 +141,13 @@ class StretchCheckTest extends WebCompany {
     @Test
     void aCorrectionOfTheSite_replacesAllTheArticles() {
         UUID e = said(chiefId, dig, null, null, "Tranchée", 540, 560, null);
-        ok(post(boss, AT + e + "/accept", ask("", line(dig, "TRENCH", "null"), line(rock, "ROCK", "null"), line(sand, "SAND", "null"))));
+        ok(post(boss, AT + e + "/accept", ask("", line(dig, "TRENCH", "null"), line(fill, "FILL", "null"), line(sand, "SAND", "null"))));
         UUID fix = said(chiefId, dig, null, null, "Tranchée", 540, 550, e);
         String s = look(boss, fix, "{}");
         assertThat(JsonPath.<List<Object>>read(s, "$.rows[*].held")).as("what it replaces is not in its way").containsOnlyNulls();
-        ok(post(boss, AT + fix + "/accept", ask("", line(dig, "TRENCH", "null"), line(rock, "ROCK", "null"))));
+        ok(post(boss, AT + fix + "/accept", ask("", line(dig, "TRENCH", "null"), line(fill, "FILL", "null"))));
         assertThat(done().get("3.1")).isEqualByComparingTo("9.53");
-        assertThat(done().get("3.2")).isEqualByComparingTo("9.53");
+        assertThat(done().get("3.2")).isEqualByComparingTo("7.37");
         assertThat(done()).doesNotContainKey("3.3");
     }
 

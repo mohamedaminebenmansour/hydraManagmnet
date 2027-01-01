@@ -57,7 +57,7 @@ public class StretchChecks {
     /** said: by the site. planned: from the plan, for the metres that are new. held: metres already counted for this article, by whom. outside: not in the contract of this team, so counted for our own team. */
     public record Row(UUID articleId, String label, String unit, Measure measure, BigDecimal said, BigDecimal planned, String formula, BigDecimal quantity, BigDecimal held, String heldBy, boolean full, boolean outside) {}
 
-    public record Rock(BigDecimal metres, BigDecimal volume, List<String> where, boolean paid) {}
+    public record Rock(BigDecimal metres, BigDecimal volume, List<String> where) {}
 
     public record Team(String id, String name) {}
 
@@ -182,7 +182,7 @@ public class StretchChecks {
         List<String> photos = jdbc.queryForList("select m.id::text from site_media m join document_revision r on r.document_id = m.document_id and r.mime_type like 'image/%' where m.entry_id = ? and m.org_id = ? order by m.created_at, m.id", String.class, id, me.getOrgId())
                 .stream().map(m -> "/api/site-days/photos/" + m).toList();
         Stretch out = new Stretch(id, e.site(), line.id(), line.name(), said.step(), Lines.stretch(line.points(), from.doubleValue(), to.doubleValue()), line.points(), said.fromPk(), said.toPk(), from, to, to.subtract(from), e.at(), e.who(), e.note(), photos, rows,
-                rock(line, whole, rows), rows.stream().anyMatch(r -> StretchMath.cube(r.unit())) ? whole.missing() : List.of(), team, ask.team() == null && team != null && !able.isEmpty(), !able.isEmpty(), teams(able),
+                rock(line, whole), rows.stream().anyMatch(r -> StretchMath.cube(r.unit())) ? whole.missing() : List.of(), team, ask.team() == null && team != null && !able.isEmpty(), !able.isEmpty(), teams(able),
                 articles.values().stream().map(a -> new Choice(UUID.fromString(a.key()), a.label(), a.unit())).toList(), java.util.stream.Stream.of(Measure.values()).map(m -> new Kind(m, m.label)).toList(), points, next(me, e));
         return new Read(out, e.site(), found, used, whole, contract == null ? null : contract.id());
     }
@@ -255,10 +255,10 @@ public class StretchChecks {
         return new SiteEntryService.Accept(null, null, new SiteEntryService.Work(r.articleId().toString(), r.quantity(), r.unit(), r.outside() ? null : contract), null, reason);
     }
 
-    private static Rock rock(Lines.Line line, Result r, List<Row> rows) {
+    private static Rock rock(Lines.Line line, Result r) {
         if (r.rock().metres().signum() == 0) return null;
         return new Rock(r.rock().metres(), Trenches.volume(r.rock().volume()), LineMath.union(r.pieces().stream().filter(TrenchMath.Piece::rock).map(p -> new Span(p.from().doubleValue(), p.to().doubleValue())).toList()).stream()
-                .map(s -> Lines.stretch(line.points(), s.from(), s.to())).toList(), rows.stream().anyMatch(x -> x.measure() == Measure.ROCK));
+                .map(s -> Lines.stretch(line.points(), s.from(), s.to())).toList());
     }
 
     private static List<Team> teams(List<SiteEntryQuery.Contract> able) {
