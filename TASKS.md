@@ -7,7 +7,7 @@ Update this file **in the same branch** as the work. Newest handoff note first.
 **Current phase (29/12/2026): the chain from the photo to the money, then the site mode, then three people.**
 **The order of work is `docs/product/ROAD-15.md`** (owner, 01/01/2027): twenty steps that need no real person, in five stacked branches: `fix/proved-base`, `feature/finance-story`, `fix/finance-repairs`, `feature/simple-screens`, `chore/hard-test`. ROAD-14 and the older ones are history; its steps 24 to 30 have no go.
 **Next for the owner and real people**: steps 11, 13 and 16 of ROAD-14 (T397 real phone, T231 three people, T232 one real month). Nobody else marks them done. For the owner at the same time: §6 of ROAD-14.
-Next free on 01/01/2027: task **T441** (T421 to T440 are ROAD-15), decision **D366**, migration **V246**.
+Next free on 01/01/2027: task **T441** (T421 to T440 are ROAD-15), decision **D366**, migration **V247**.
 
 ## Road (what we build, and when; the detail is in each task)
 
@@ -378,7 +378,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T434 | The evidence of a line in 2 clicks (`docs/product/ROAD-15.md`, step 14) | claude | review (PR #362) | `fix/finance-repairs` | T433 |
 | T435 | One box for the code of the phone (`docs/product/ROAD-15.md`, step 15) | claude | review | `feature/simple-screens` | T434 |
 | T436 | Accept a stretch: the right page, several together (`docs/product/ROAD-15.md`, step 16) | claude | review | `feature/simple-screens` | T435 |
-| T437 | The ten frequent tasks of each role, counted (`docs/product/ROAD-15.md`, step 17) | claude | todo | `feature/simple-screens` | T436 |
+| T437 | The ten frequent tasks of each role, counted (`docs/product/ROAD-15.md`, step 17) | claude | review | `feature/simple-screens` | T436 |
 | T438 | 360 px, 200 %, Arabic, keyboard, sun (`docs/product/ROAD-15.md`, step 18) | claude | todo | `feature/simple-screens` | T437 |
 | T439 | Try to break the money pages (`docs/product/ROAD-15.md`, step 19) | claude | todo | `chore/hard-test` | T438 |
 | T440 | Everything again, and one hour for the owner (`docs/product/ROAD-15.md`, step 20) | claude | todo | `chore/hard-test` | T439 |

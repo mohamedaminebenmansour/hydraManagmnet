@@ -55,6 +55,7 @@ describe('Home page: lines (T19)', () => {
     expect(lineView(line('DELIVERY', { target: 'bc-1' }), all).params).toEqual({ bcId: 'bc-1' });
     expect(lineView(line('DELIVERY', { count: 2 }), has('PURCHASE_READ')).link).toBe('/stock/commandes');
     expect(lineView(line('DELIVERY', { count: 2 }), has('STOCK_MOVE')).link).toBe('/stock/receptions/new');
+    expect(lineView(line('DELIVERY', { count: 2 }), has('PURCHASE_READ STOCK_MOVE')).link).withContext('T437: who receives finds them where they are received').toBe('/stock/receptions');
   });
 
   it('the deliveries without a price open the list already filtered, with the day of the oldest', () => {

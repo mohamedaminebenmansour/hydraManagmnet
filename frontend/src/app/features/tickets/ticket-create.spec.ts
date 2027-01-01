@@ -56,6 +56,16 @@ describe('« Signaler un problème » (T127)', () => {
     expect(open('PROBLEME', ['1', '2']).componentInstance.selectedProject()).toBeNull();
   });
 
+  it('the answer pressed names the problem; « Autre » asks for words (T437)', async () => {
+    (catalog[0].categories as { code: string; label: string }[]).push({ code: 'AUTRE', label: 'Autre' });
+    const f = open('PROBLEME', ['1']), c = f.componentInstance;
+    catalog[0].categories.pop();
+    c.onCategoryClick('AUTRE'); c.save();
+    http.expectNone('/api/tickets/with-photos');
+    c.onCategoryClick('METEO'); c.save();
+    expect(JSON.parse(await (http.expectOne('/api/tickets/with-photos').request.body.get('ticket') as Blob).text()).title).toBe('Météo');
+  });
+
   it('says what is missing, then a second press after a cut sends the same id', async () => {
     const f = open('PROBLEME', ['1']), c = f.componentInstance;
     c.save();

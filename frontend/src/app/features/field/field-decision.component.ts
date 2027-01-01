@@ -86,7 +86,8 @@ const NEW_STORE = 'new';
                         placeholder="Choisir une caisse" appendTo="body" styleClass="w-100" /></div>
             <div class="f"><label for="fd-n">Nature <span class="req">*</span></label>
               <p-select inputId="fd-n" [options]="natures" optionLabel="label" optionValue="value" [ngModel]="nature()" (ngModelChange)="nature.set($event)"
-                        placeholder="Choisir une nature" appendTo="body" styleClass="w-100" /></div>
+                        placeholder="Choisir une nature" appendTo="body" styleClass="w-100" />
+              @if (o.ticket?.nature && nature() === o.ticket!.nature) { <small class="muted">Comme le dernier ticket de {{ entry().partyName }}.</small> }</div>
             <div class="f"><label for="fd-a">Montant payé (TND) <span class="req">*</span></label>
               <p-inputnumber locale="fr-FR" inputId="fd-a" [ngModel]="amount()" (ngModelChange)="amount.set($event)" mode="decimal" [minFractionDigits]="3"
                              [maxFractionDigits]="3" [min]="0" styleClass="w-100" [inputStyle]="{ width: '100%', minWidth: '0' }" /></div>
@@ -292,7 +293,8 @@ export class FieldDecisionComponent {
         const named = o.orders.find(x => x.id === this.arrival()?.orderId);   // T372: the order recognised on site comes first
         this.setOrder(named?.id ?? (open.length === 1 ? open[0].id : ''));
         this.location.set(o.locations.length === 1 || o.locations[0]?.id === NEW_STORE ? o.locations[0].id : null);   // the store this delivery will make is chosen too
-        this.pot.set(o.pots.length === 1 ? o.pots[0].id : null);
+        this.pot.set(o.ticket?.potId ?? (o.pots.length === 1 ? o.pots[0].id : null));
+        this.nature.set(o.ticket?.nature ?? null);
         this.amount.set(e.amount);
         this.date.set(localDay(new Date(e.capturedAt)));
         this.quantity.set(e.quantity);

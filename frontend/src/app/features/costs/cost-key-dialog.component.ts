@@ -20,7 +20,7 @@ const NO_LOT = [
 
 /**
  * V1.7 (D147) — « Imputer »: where an expense belongs and what it is. One line is the usual case; « Partager » cuts it
- * between lots or chantiers. The last key of the same supplier is proposed, one click to take it.
+ * between lots or chantiers. The last key of the same supplier is proposed, one press takes it and saves it (T437).
  */
 @Component({
     selector: 'app-cost-key-dialog',
@@ -35,7 +35,7 @@ const NO_LOT = [
         @if (s.suggestion.length) {
           <div class="hint">
             <span><i class="pi pi-lightbulb" aria-hidden="true"></i> Dernière fois avec ce fournisseur : {{ words(s.suggestion) }}</span>
-            <hydra-button label="Reprendre" icon="approve" (press)="take(s.suggestion)" />
+            <span class="two"><hydra-button label="Reprendre et enregistrer" icon="approve" [busy]="busy()" (press)="take(s.suggestion); save(s)" /><hydra-button label="Reprendre" kind="quiet" (press)="take(s.suggestion)" /></span>
           </div>
         }
         @for (l of lines(); track $index; let i = $index) {

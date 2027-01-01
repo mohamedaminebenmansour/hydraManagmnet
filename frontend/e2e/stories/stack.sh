@@ -7,6 +7,8 @@
 set -e
 N=${2:?number}; HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd); ROOT=$(cd "$HERE/../../.." && pwd); W=${WORK:-/tmp/hydra-stack}/$N; DB=hydra_s$N; BP=$((8080 + N)); FP=$((3000 + N))
 export PGHOST=${PGHOST:-127.0.0.1} PGPORT=${PGPORT:-5432} PGUSER=${PGUSER:-postgres} PGPASSWORD=${PGPASSWORD:-hydra}
+# « Today » is the day in Tunisia, as on the real server (compose.yml): between 23 h and midnight UTC the two are not the same day.
+export TZ=Africa/Tunis PGTZ=Africa/Tunis
 halt() { [ -f "$W/$1.pid" ] && { kill "$(cat "$W/$1.pid")" 2>/dev/null || true; for _ in $(seq 1 60); do kill -0 "$(cat "$W/$1.pid")" 2>/dev/null || break; sleep .5; done; rm -f "$W/$1.pid"; } || true; }
 serve() {
   [ -n "$DEMO" ] && export SPRING_PROFILES_ACTIVE=demo HYDRA_DEMO_PASSWORD=$DEMO HYDRA_DEMO_TEST=$TEST HYDRA_DEMO_MONEY=${MONEY:-false}
@@ -19,7 +21,7 @@ serve() {
   grep -q 'Started .* in' "$W/server.log" || { tail -30 "$W/server.log"; exit 1; }
 }
 case $1 in
-  env) echo "export HYDRA_URL=http://localhost:$FP PGDATABASE=$DB PGHOST=$PGHOST PGPORT=$PGPORT PGUSER=$PGUSER PGPASSWORD=$PGPASSWORD FILES=$W/files RESTART='$HERE/stack.sh restart $N' STOP='$HERE/stack.sh halt $N'" ;;
+  env) echo "export TZ=$TZ PGTZ=$PGTZ HYDRA_URL=http://localhost:$FP PGDATABASE=$DB PGHOST=$PGHOST PGPORT=$PGPORT PGUSER=$PGUSER PGPASSWORD=$PGPASSWORD FILES=$W/files RESTART='$HERE/stack.sh restart $N' STOP='$HERE/stack.sh halt $N'" ;;
   halt) halt server ;;
   stop) halt server; halt front ;;
   restart) halt server; serve ;;

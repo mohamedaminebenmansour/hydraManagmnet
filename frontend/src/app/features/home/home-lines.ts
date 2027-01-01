@@ -72,6 +72,7 @@ export const KINDS: Record<string, Kind> = {
     opens: () => ['/tresorerie/a-expliquer'] },
   DELIVERY: { icon: 'delivery', one: 'Livraison attendue', many: 'Livraisons attendues', date: 'Prévue le',
     opens: (l, can) => l.target ? ['/stock/receptions/new', { bcId: l.target }]
+      : can(PERM.PURCHASE_READ) && can(PERM.STOCK_MOVE) ? ['/stock/receptions']     // T437: who may receive finds them there, one press from the form
       : can(PERM.PURCHASE_READ) ? ['/stock/commandes', { toReceive: 'true' }] : ['/stock/receptions/new'] },
   MACHINE_DOWN: { icon: 'problem', one: 'Engin en panne', many: 'Engins en panne', date: 'Le plus ancien depuis le', opens: l => l.target ? ['/engins/' + l.target] : ['/engins'] },
   DELIVERY_CONFIRM: { icon: 'delivery', one: 'Livraison à confirmer', many: 'Livraisons à confirmer', date: 'Livrée le',

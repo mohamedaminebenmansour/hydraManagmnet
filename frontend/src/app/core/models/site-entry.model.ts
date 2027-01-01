@@ -94,6 +94,8 @@ export interface EntryOptions {
   place?: { words: string; metres: number; held: { articleKey: string; metres: number; by: string }[] } | null;
   lines?: StretchLine[];
   /** T365: what was decided on the quantity that this one corrects. No article: outside the bordereau; no contract: our own team. */
+  /** T437: the box that paid and the nature, as on the last ticket of the same payee. */
+  ticket?: { potId: string | null; nature: string | null } | null;
   corrected?: { articleKey: string | null; contractId: string | null } | null;
 }
 

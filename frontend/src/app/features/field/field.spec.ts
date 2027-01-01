@@ -198,6 +198,22 @@ describe('« Saisies de terrain » (V1.8)', () => {
     expect(c.body()?.cash?.differenceReason).toBe('Remise');
   });
 
+  it('proposes the box and the nature of the last ticket of the same payee, and lets the person change them (T437)', () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), MessageService] });
+    const f = TestBed.createComponent(FieldDecisionComponent);
+    f.componentRef.setInput('entry', entry({ amount: 80, partyName: 'Quincaillerie' }));
+    f.detectChanges();
+    TestBed.inject(HttpTestingController).expectOne('/api/field-entries/e1/options').flush(
+      { parties: [], suggestedPartyId: null, locations: [], orders: [], items: [], pots: [{ id: 'c1', label: 'Caisse' }, { id: 'c2', label: 'Siège' }], articles: [], ticket: { potId: 'c1', nature: 'MATERIEL' } });
+    f.detectChanges();
+    const c = f.componentInstance;
+    expect(c.body()?.cash).toEqual(jasmine.objectContaining({ potId: 'c1', nature: 'MATERIEL', amount: 80 }));
+    expect(f.nativeElement.textContent).toContain('Comme le dernier ticket de Quincaillerie');
+    c.nature.set('CARBURANT');
+    f.detectChanges();
+    expect(f.nativeElement.textContent).not.toContain('Comme le dernier ticket');
+  });
+
   it('says the tax kept on a site ticket, lets the office refuse it, and refuses a year typed wrong (T291b, T297)', async () => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), MessageService] });
     const f = TestBed.createComponent(FieldDecisionComponent), http = TestBed.inject(HttpTestingController);
