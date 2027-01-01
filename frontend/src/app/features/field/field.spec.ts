@@ -1,7 +1,8 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
 import { MessageService } from 'primeng/api';
 import { arrivalHint, EntryOrder, SiteEntry, entryLook, linesOf, overMarket, receivedLines, resultOf, stateOf } from '@app/core/models/site-entry.model';
 import { actionLink } from '@app/core/services/my-actions.service';
@@ -9,7 +10,7 @@ import { checkLink } from '../periods/month-review.component';
 import { AuthService } from '@app/core/auth.service';
 import { FieldEntryDialogComponent } from './field-entry-dialog.component';
 import { FieldDecisionComponent } from './field-decision.component';
-import { factsOf } from './field-detail.component';
+import { FieldDetailComponent, factsOf } from './field-detail.component';
 
 const entry = (x: Partial<SiteEntry>): SiteEntry => ({
   id: 'e1', projectId: 'p1', projectName: 'PRJ-B', kind: 'CASH', source: 'web', status: 'PENDING', authorName: 'MO-A', reportedBy: null,
@@ -151,6 +152,24 @@ describe('« Saisies de terrain » (V1.8)', () => {
   it('files a paper without making an invoice or a payment', () => {
     expect(resultOf(entry({ kind: 'PAPER', status: 'ACCEPTED' }))).toEqual({ label: 'Papier classé', link: null });
     expect(factsOf(entry({ kind: 'PAPER', paperKind: 'INVOICE' })).find(f => f.label === 'Papier')?.value).toBe('Facture');
+  });
+
+  it('the mark of a rock is noted: nobody accepts it, the office may refuse it (T415)', async () => {
+    expect(entryLook(stateOf(entry({ kind: 'WORK', status: 'NOTED' }))).label).toBe('Notée');
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), MessageService, { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: 'e1' })) } }] });
+    const http = TestBed.inject(HttpTestingController), f = TestBed.createComponent(FieldDetailComponent);
+    const detail = { entry: entry({ kind: 'WORK', status: 'NOTED', photos: 0 }), files: [], checker: null, batch: null, arrival: null };
+    f.detectChanges();
+    http.expectOne(r => r.url.endsWith('/e1')).flush(detail);
+    f.detectChanges();
+    await f.whenStable();
+    const page = f.nativeElement as HTMLElement;
+    expect(page.textContent).toContain('Rien à vérifier');
+    expect(page.querySelector('app-field-decision')).withContext('nothing to accept').toBeNull();
+    f.componentInstance.refuse({ reason: 'Mauvais endroit', code: null } as never);
+    const sent = http.expectOne(r => r.url.endsWith('/refuse'));
+    expect(sent.request.method).toBe('POST');
+    expect(sent.request.body.reason).toBe('Mauvais endroit');
   });
 
   it('opens from « Mes actions » and from « Valider le mois »', () => {

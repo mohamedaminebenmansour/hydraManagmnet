@@ -4,6 +4,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tn.hydra.common.NotedEntry;
 import tn.hydra.field.SiteEntryQuery;
 import tn.hydra.user.AppUser;
 
@@ -49,7 +50,8 @@ public class HomeFirst {
                      where p.org_id = ? and exists (select 1 from site_entry w where w.org_id = p.org_id and w.project_id = p.id and w.status = 'PENDING' and w.kind = k.kind)
                        and hydra_sees_project(p.id, ?, 'FIELD_CHECK') and hydra_can_check_entry(p.id, k.kind, ?))
                 select e.id, coalesce(a.full_name, a.email), d.name from door d join site_entry e on e.project_id = d.id and e.kind = d.kind join app_user a on a.id = e.author_id
-                 where e.org_id = ? and e.status = 'PENDING' and e.author_id <> ? and exists (select 1 from site_media m where m.entry_id = e.id and m.kind = 'PHOTO')
+                 where e.org_id = ? and """ + NotedEntry.waits("e") + """
+                       and e.author_id <> ? and exists (select 1 from site_media m where m.entry_id = e.id and m.kind = 'PHOTO')
                  order by e.received_at desc limit 1
                 """, (rs, i) -> new First("CHECK", rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), 0), me.getOrgId(), me.getId(), me.getId(), me.getOrgId(), me.getId())
                 .stream().findFirst().orElse(null);

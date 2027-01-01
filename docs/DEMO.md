@@ -21,6 +21,31 @@ leave it that way.
 If `HYDRA_DEMO_PASSWORD` is blank, the runner logs a warning and creates
 nothing.
 
+## The company of the test (T417, `DemoTestCompany`)
+
+One small company for the test by three people (T231, `docs/product/TEST-THREE-PEOPLE.md`). Apart from « HYDRA Démo », which is not made on that server.
+
+| Variable | Value |
+|---|---|
+| `SPRING_PROFILES_ACTIVE` | `demo` |
+| `HYDRA_DEMO_PASSWORD` | the password of the three people |
+| `HYDRA_DEMO_TEST` | the number of the round: `1`, then `2`, then `3` |
+
+**To put the data back as new between two people: write the next number and start the server again** (about 30 seconds). A new company « Entreprise Essai 2 » is made, with the same e-mails and the same password. The one before is closed
+and kept: nobody enters it, its phones are disconnected, nothing is deleted. The same number again changes nothing; a number already played does not come back.
+
+| Who | Enters with |
+|---|---|
+| Gérant Essai (who leads the test) | `gerant.essai@demo.hydra.tn` |
+| Bureau Essai (chef de projet) | `bureau.essai@demo.hydra.tn` |
+| Chef de chantier Essai | `chef.essai@demo.hydra.tn` |
+| Chef de pose Essai, of the subcontractor « Terrassement Essai » | no e-mail: the code that the gérant shows (« Sous-traitants », « Accès au téléphone », « Nouveau code »), good once, for 15 minutes |
+
+What is there on the first morning, always the same: one chantier of 900 m with 16 points; the trench accepted to P5; yesterday's trench and yesterday's pipe wait for the office, the photo of the second one is black; one pipe refused
+to the chef; one contract with one attachement validated and 2 000 DT paid, 1 470,040 DT left; the team of yesterday; the team of the subcontractor refused once. Open parts: chantier, problems, subcontractors, money. All the others are closed.
+
+**On a test server only, never on the real one.** Test: `DemoTestCompanyTest`.
+
 ## Demo data lives in its own company
 
 - Organisation **« HYDRA Démo »** (fixed id `dddddddd-0000-0000-0000-000000000001`).

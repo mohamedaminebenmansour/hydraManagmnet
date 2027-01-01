@@ -169,6 +169,6 @@ export class DayPageComponent {
   protected write(sheet?: DaySheet) { return { nouveau: '1', chantier: this.site(), jour: this.day(), ...(sheet ? { equipe: sheet.day.teamId ?? WHOLE } : {}) }; }
   protected link(by: number): string { return `/fiches/${this.site()}/${addDays(this.day(), by)}`; }
   protected look(w: DayWork): { tone: Tone; label: string } {
-    return w.status === 'ACCEPTED' ? { tone: 'ok', label: 'Accepté' } : w.status === 'REFUSED' ? { tone: 'bad', label: 'Refusé' } : { tone: 'wait', label: 'À vérifier' };
+    return w.status === 'ACCEPTED' ? { tone: 'ok', label: 'Accepté' } : w.status === 'REFUSED' ? { tone: 'bad', label: 'Refusé' } : w.status === 'NOTED' ? { tone: 'info', label: 'Noté' } : { tone: 'wait', label: 'À vérifier' };
   }
 }

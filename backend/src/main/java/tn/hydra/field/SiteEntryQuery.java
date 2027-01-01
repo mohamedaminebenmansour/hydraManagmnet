@@ -6,6 +6,7 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
+import tn.hydra.common.NotedEntry;
 import tn.hydra.common.PhotoProof;
 import tn.hydra.common.ExcelTable;
 import tn.hydra.document.service.DownloadFile;
@@ -39,12 +40,12 @@ import java.util.UUID;
 @Service
 public class SiteEntryQuery {
 
-    private static final Set<String> STATUSES = Set.of("PENDING", "ACCEPTED", "REFUSED");
+    private static final Set<String> STATUSES = Set.of("ACCEPTED", "REFUSED");
     private static final Set<String> SOURCES = Set.of("web", "mobile");
     private static final Filter ALL = new Filter(null, null, null, null, null);
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm").withZone(ZoneId.of("Africa/Tunis"));
 
-    /** T56. status: also TO_FIX (refused, not sent again) and ACCEPTED_MONTH (accepted this month). source: also mine (what I wrote). */
+    /** T56. status: also NOTED (a mark of a rock: it waits for nobody, T415), TO_FIX (refused, not sent again) and ACCEPTED_MONTH (accepted this month). source: also mine (what I wrote). */
     public record Filter(UUID projectId, String status, String kind, String source, String q) {}
 
     /** warnings: NO_PHOTO, FILES_COMING, PHOTO_REUSED, LATE, CLOCK, NO_POSITION, MOCKED, MISSING, DAMAGED (T372). resultStatus: state of the receipt or payment. */
@@ -120,7 +121,7 @@ public class SiteEntryQuery {
         List<Object> args = new ArrayList<>();
         String where = where(me, f, args);
         List<EntryRow> items = read(me, where + ORDER + " limit " + s + " offset " + (long) p * s, args);
-        return jdbc.queryForObject("select count(*), coalesce(sum(e.amount), 0), count(*) filter (where e.status = 'PENDING')" + FROM + where,
+        return jdbc.queryForObject("select count(*), coalesce(sum(e.amount), 0), count(*) filter (where" + NotedEntry.waits("e") + ")" + FROM + where,
                 (rs, i) -> new EntryPage(items, rs.getLong(1), p, s, rs.getBigDecimal(2), rs.getLong(3)), args.toArray());
     }
 
@@ -309,7 +310,8 @@ public class SiteEntryQuery {
                                (select ?::uuid as id) me) select * from once) may on may.project_id = e.project_id and may.what = coalesce('PAPER_' || e.paper_kind, e.kind)""";
 
     private static final String COLUMNS = """
-            select e.*, p.name as project_name, a.full_name as author_name, d.full_name as decided_name,
+            select e.*,""" + NotedEntry.state("e") + """
+                   as shown_status, p.name as project_name, a.full_name as author_name, d.full_name as decided_name,
                    (select count(*) from site_media m where m.entry_id = coalesce(e.beside_id, e.id) and m.kind = 'PHOTO') as photos,
                    av.content is not null as refuse_voice, av.erased_at is not null as refuse_voice_erased,
                    e.status = 'PENDING' and coalesce(may.ok and (e.author_id <> may.me or e.kind = 'PAPER' or may.own), false) as can_check,
@@ -344,7 +346,7 @@ public class SiteEntryQuery {
     private static EntryRow row(ResultSet rs, AppUser me) throws SQLException {
         UUID author = rs.getObject("author_id", UUID.class);
         return new EntryRow(rs.getObject("id", UUID.class), rs.getObject("project_id", UUID.class), rs.getString("project_name"),
-                rs.getString("kind"), rs.getString("source"), rs.getString("status"), rs.getString("author_name"), rs.getString("reported_by"),
+                rs.getString("kind"), rs.getString("source"), rs.getString("shown_status"), rs.getString("author_name"), rs.getString("reported_by"),
                 at(rs, "captured_at"), at(rs, "received_at"), rs.getString("note"), rs.getString("party_name"), rs.getString("paper_ref"),
                 rs.getBigDecimal("quantity"), rs.getString("uom"), rs.getBigDecimal("amount"), rs.getLong("photos"),
                 List.of((String[]) rs.getArray("warnings").getArray()), rs.getBoolean("can_check"), rs.getString("decided_name"),
@@ -442,6 +444,10 @@ public class SiteEntryQuery {
             w.append(" and e.status = 'REFUSED' and not exists (select 1 from site_entry c where c.corrects_id = e.id and c.status <> 'REFUSED')");
         } else if ("ACCEPTED_MONTH".equals(f.status())) {
             w.append(" and e.status = 'ACCEPTED' and e.decided_at >= date_trunc('month', now() at time zone 'Africa/Tunis') at time zone 'Africa/Tunis'");
+        } else if ("PENDING".equals(f.status())) {
+            w.append(" and").append(NotedEntry.waits("e"));
+        } else if (NotedEntry.STATE.equals(f.status())) {
+            w.append(" and e.status = 'PENDING' and").append(NotedEntry.is("e"));
         } else {
             one(w, args, "status", f.status(), STATUSES);
         }
@@ -488,6 +494,7 @@ public class SiteEntryQuery {
         return switch (status) {
             case "PENDING" -> "À vérifier";
             case "ACCEPTED" -> "Acceptée";
+            case NotedEntry.STATE -> "Notée";
             default -> "Refusée";
         };
     }

@@ -4,6 +4,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tn.hydra.common.NotedEntry;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.exception.ResourceNotFoundException;
@@ -102,13 +103,13 @@ public class StretchChecks {
     }
 
     /** An entry of the site with a stretch of a line. The marks of the rock have their own page (RC8). */
-    private static final String PLACED = """
+    private static final String PLACED = " " + """
              from site_entry e join app_user u on u.id = e.author_id
              join lateral (select m.line_id, m.step, m.from_pk, m.to_pk, 1 as n from lin_measure m where m.entry_id = hydra_entry_stretch(e.id)
                            union all select * from (select s.line_id, s.step, s.from_pk, s.to_pk, 2 from lin_seen s where s.org_id = e.org_id and (s.id = e.id or s.entry_id = e.id) and s.cancelled_at is null and s.implied_by is null order by s.created_at desc limit 1) z
                            order by n limit 1) p on true
              join lin_line l on l.id = p.line_id and l.archived_at is null
-             where e.org_id = ? and e.project_id = ? and e.kind = 'WORK' and e.status = 'PENDING' and not exists (select 1 from lin_rock_mark k where k.entry_id = e.id)
+             where e.org_id = ? and e.project_id = ? and e.kind = 'WORK' and """ + NotedEntry.waits("e") + """
             """;
 
     // ---- The list ----

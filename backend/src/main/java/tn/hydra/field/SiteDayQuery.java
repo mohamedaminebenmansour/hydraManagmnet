@@ -2,6 +2,7 @@ package tn.hydra.field;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import tn.hydra.common.NotedEntry;
 import tn.hydra.common.ExcelTable;
 import tn.hydra.exception.ResourceNotFoundException;
 import tn.hydra.field.crew.CrewSheet;
@@ -110,7 +111,7 @@ public class SiteDayQuery {
         return jdbc.query("""
                 select e.id, coalesce(e.article_label, (select b.article_label from bordereau_article b where b.org_id = e.org_id and b.project_id = e.project_id
                                                           and b.article_key = e.asked_article_id::text limit 1)),
-                       coalesce(e.done_quantity, e.quantity), coalesce(e.done_uom, e.uom), e.status
+                       coalesce(e.done_quantity, e.quantity), coalesce(e.done_uom, e.uom),""" + NotedEntry.state("e") + """
                   from site_entry e
                  where e.org_id = ? and e.project_id = ? and e.kind = 'WORK' and (e.captured_at at time zone 'Africa/Tunis')::date = ?
                    and not exists (select 1 from site_entry c where c.corrects_id = e.id and c.status <> 'REFUSED') and not e.cancels

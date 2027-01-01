@@ -57,6 +57,10 @@ public class DemoScenarioRunner implements CommandLineRunner {
     @Value("${HYDRA_DEMO_PASSWORD:}")
     private String demoPassword;
 
+    /** T417: a server with the company of the test ({@link DemoTestCompany}) makes that one only. */
+    @Value("${HYDRA_DEMO_TEST:}")
+    private String test;
+
     public DemoScenarioRunner(JdbcTemplate jdbc, PasswordEncoder encoder,
                               ProjectService projects, PermissionService permissions,
                               List<DemoScenario> scenarios) {
@@ -104,6 +108,10 @@ public class DemoScenarioRunner implements CommandLineRunner {
     public void run(String... args) {
         if (demoPassword == null || demoPassword.isBlank()) {
             log.warn("DemoScenarioRunner skipped: HYDRA_DEMO_PASSWORD is not set.");
+            return;
+        }
+        if (test != null && !test.isBlank()) {
+            log.info("DemoScenarioRunner skipped: HYDRA_DEMO_TEST asks for the company of the test.");
             return;
         }
         // 1. Organisation « HYDRA Démo » (fixed id, insert only if absent).

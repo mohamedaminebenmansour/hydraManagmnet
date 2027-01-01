@@ -19,7 +19,7 @@ export interface DayLine { kind: DayKind; resourceId: string; name: string; quan
   named?: boolean }
 export type ConditionFamily = 'GROUND' | 'WATER' | 'DEPTH' | 'ACCESS' | 'WEATHER';
 export interface SiteCondition { id: string; family: ConditionFamily; label: string }
-export interface DayWork { entryId: string; article: string | null; quantity: number | null; uom: string | null; status: 'PENDING' | 'ACCEPTED' | 'REFUSED' }
+export interface DayWork { entryId: string; article: string | null; quantity: number | null; uom: string | null; status: 'PENDING' | 'ACCEPTED' | 'REFUSED' | 'NOTED' }
 export interface DayRow {
   id: string; projectId: string; projectName: string; day: string; authorName: string; note: string | null; version: number; people: number; peopleHours: number;
   machines: number; machineHours: number; idle: number; articles: string | null; canChange: boolean;

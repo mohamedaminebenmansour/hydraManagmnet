@@ -125,7 +125,7 @@ class DemoPlaces {
     private static BigDecimal at(double start, double more) { return BigDecimal.valueOf(Math.round((start + more) * 1e6), 6); }
 
     /** A drawing that says it is one: ground, trench, pipe. */
-    private static MultipartFile photo(String what) {
+    static MultipartFile photo(String what) {
         BufferedImage img = new BufferedImage(640, 480, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = img.createGraphics();
         g.setColor(new Color(0xBFD9EA)); g.fillRect(0, 0, 640, 170);
@@ -134,6 +134,13 @@ class DemoPlaces {
         g.setColor(what.equals("Ferraillage") ? new Color(0x8A8F94) : new Color(0x1F5F8B)); g.fillPolygon(new int[] {305, 335, 400, 240}, new int[] {190, 190, 480, 480}, 4);
         g.setColor(Color.WHITE); g.fillRect(12, 12, 190, 26); g.setColor(Color.DARK_GRAY); g.drawString("Démo : " + what, 20, 30);
         g.dispose();
+        return jpeg(img);
+    }
+
+    /** T417: a photo taken in a pocket: nothing can be read on it, so the office refuses it. */
+    static MultipartFile darkPhoto() { return jpeg(new BufferedImage(640, 480, BufferedImage.TYPE_INT_RGB)); }
+
+    private static MultipartFile jpeg(BufferedImage img) {
         try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             ImageIO.write(img, "jpg", out);
             return new InMemoryMultipartFile("photo", "photo-demo.jpg", "image/jpeg", out.toByteArray());

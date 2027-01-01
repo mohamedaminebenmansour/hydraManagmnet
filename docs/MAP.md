@@ -301,6 +301,9 @@ V235 only_what_the_company_uses (T411: `org_module`, `module_part`, `organizatio
 V238 account_of_a_subcontractor (T381: `sub_door`, `sub_person`, `sub_code`, `sub_phone`, `hydra_sub_may_enter`; back `subaccess/` (`/api/sub/**` for him, `/api/sub-accounts` for the office); front `subcontract/sub-access`, `shared/code-shown`; phone `features/his/`; `docs/modules/subcontract/compte-du-sous-traitant.md` CS1 to CS8; test `SubAccountTest`; T383: `subcontract/HisAccount`, `GET /api/sub/work`, CS9 to CS13, `HisAccountTest`)
 V239 his_proposals (T384: `sub_proposal`, `sub_proposal_line`; back `subaccess/SubProposals`, `mobile/SubAnswers`; front `field/his-proposals`; phone `features/his/`, `home/sub_bar.dart`),
 V240 three_warnings (T385: `warning_word`; back `warning/`, `/api/warnings`; front `home/warnings-card`; phone `features/manage/warning_card.dart`; spec `docs/modules/platform/trois-alertes.md`),
+V242 a_refused_step_of_a_piece_is_not_done (T414: function `hydra_step_away`; `place/Pieces`, `docs/modules/place/pieces.md` PC10),
+V243 a_mark_of_rock_found_by_its_entry (T415: an index; `common/NotedEntry` = what of « Travail » waits for nobody),
+V244 the_office_moves_a_measure (T419: a missing grant; `AppRoleMayWriteTest` reads what the code writes and asks the right of `hydra_app`),
 V241 final_cost_in_four_parts (T413: `final_cost_word`, view `order_left`; back `cash/atend/`, `cash/forecast/OrdersToCome`, `/api/projects/{id}/final-cost`; front `features/costs/final-cost`; spec `docs/modules/cost/cout-a-la-fin.md`),
 V237 what_belongs_to_a_module_keeps_its_history (T411: `module_part` is recorded in the history like `permission`)
 V234 price_of_the_rock (T401: `lin_rock_price`, `lin_rock_paper`; back `place/RockDue`, `RockPrices`, `RockPriceController`, read by `market` and `subcontract`; front `shared/rock-price/`; `docs/modules/line/prix-du-rocher.md`)
@@ -413,7 +416,7 @@ Tests: `backend/src/test/java/tn/hydra/<package>/`. Test DB: `hydra_test` on
 - `core/DB-ROLES.md` — app role `hydra_app` vs owner (Flyway/system), SQL for the owner, system JdbcTemplate allow-list
 
 - `backend/docs/users.md` — user accounts: password policy, statuses, endpoints
-- `DEMO.md` — how to switch on the « HYDRA Démo » company + scenario pack
+- `DEMO.md` — how to switch on the « HYDRA Démo » company + scenario pack, and the small company of the test by three people, new again at each number (T417)
 - `TEST-CONTROLE.md` — manual test script for the Contrôle de trésorerie module
 - `controle/PLAN-V2.md` — Contrôle v2 plan: business rules, screens, phases
 - `controle/NOMS-PRIVES.md` — the private file of real names the Excel import needs, never in the repo (D235)
@@ -447,6 +450,8 @@ Tests: `backend/src/test/java/tn/hydra/<package>/`. Test DB: `hydra_test` on
 - `core/SCREEN-TESTS.md` — the robot that opens every page of the menu on GitHub (Playwright, job `screens`), and where its pictures are
 - `product/SCENARIOS-2.md` — every scenario of ROAD-2 played in the real application; programs in `frontend/e2e/stories/` (`lib.mjs` makes the invented company)
 - `product/TRY-BY-HAND.md` — for the owner: what only a person can prove, in order (T202)
+- `core/UPDATE-PROOF.md` — an old database becomes the last version: no line changes, every page opens (T416): `e2e/stories/upgrade.mjs`, `416-every-page.mjs`
+- `product/TEST-THREE-PEOPLE.md` — the kit of T231: five timed tasks for the chef de chantier, the office and the subcontractor, pages to print, table to fill in (T418)
 - `product/INVENTED-MONTH.md` — one company, two chantiers, 30 days, 38 mistakes, beside an invented Excel (T199): `e2e/stories/199-invented-month.mjs`, `clock.sh` moves the hour of the server, `month/compare.py` compares with `analyse.py`
 - `product/design-study-2026-12/FAULTS-SEEN.md` — design faults seen while playing, one line each, corrected later
 - `core/FRONT-COMPONENTS.md` — every shared component, the single money form, filters and default view per role

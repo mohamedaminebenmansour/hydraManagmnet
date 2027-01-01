@@ -12,6 +12,8 @@ After the merge of the pull requests 282 to 285, the whole of `main` was checked
 | ET6 | The sign-in and the home page on a cheap phone | `frontend/e2e/speed.spec.ts` | 2.2 s and 2.7 s (limit 3 s) |
 | ET7 | The phone app, branch `claude/project-thread-3mh7yj` of `hydra_v0` (not merged yet) against this server | stories 22 and 197 | 137 tests; its real outbox sends to this server |
 
+The same proof from V228 to V244, with every page opened: `UPDATE-PROOF.md` (T416).
+
 **No fault of the product was found.** Two faults of the stories themselves were corrected: story 24 could only stop a server of one name (`STOP` now says how), and two stories started at the same second could not both prepare the database.
 
 ## Update an old database (ET3)

@@ -4,6 +4,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tn.hydra.common.NotedEntry;
 import tn.hydra.common.PhotoProof;
 import tn.hydra.exception.ResourceNotFoundException;
 import tn.hydra.user.AppUser;
@@ -77,7 +78,8 @@ public class SiteMonth {
                 from site_entry e
                 left join lateral (select b.designation, b.quantity, b.sort_order, nullif(trim(b.article_no), '') as article_no from bordereau_line b join bordereau_version v on v.id = b.version_id and v.status = 'ACTIVE'
                                     where b.org_id = e.org_id and b.article_id = coalesce(e.article_id, e.asked_article_id) order by b.id limit 1) l on true
-               where e.org_id = ? and e.project_id = ? and e.status in ('ACCEPTED', 'PENDING')
+               where e.org_id = ? and e.project_id = ? and (e.status = 'ACCEPTED' or """ + NotedEntry.waits("e") + """
+                       )
             """ + LIVE + " and " + DAY + " <= ?) ";
 
     private final JdbcTemplate jdbc;

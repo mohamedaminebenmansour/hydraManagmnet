@@ -7,7 +7,7 @@ Update this file **in the same branch** as the work. Newest handoff note first.
 **Current phase (29/12/2026): the chain from the photo to the money, then the site mode, then three people.**
 **The order of work is `docs/product/ROAD-14.md`** (owner, 01/01/2027): thirty steps; 1 to 10 finish the chain, 11 to 16 are real people and one real month. ROAD-12 and ROAD-13 keep the detail of their tasks, no longer their order; the older ones are history.
 **Next**: the twenty steps of ROAD-14 that the owner ordered on 01/01/2027, in six stacked branches: `fix/solid-base`, `feature/reports-and-quantities`, `feature/month-money`, `feature/ready-for-one-company`, `feature/gestion-and-subcontractor`, `feature/real-cost`. Status in `docs/product/ROAD-14.md`. Steps 11, 13 and 16 are for the owner and real people: nobody else marks them done. For the owner at the same time: its §6.
-Next free on 01/01/2027: task **T414**, decision **D366**, migration **V242**.
+Next free on 01/01/2027: task **T421**, decision **D366**, migration **V245**.
 
 ## Road (what we build, and when; the detail is in each task)
 
@@ -317,16 +317,16 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T373 | Several photos in a row, then the voice (`docs/product/ROAD-12.md`, step 14) | claude | done | hydra_v0 `feature/site-mode` (PR 13) | — |
 | T374 | « Fin de journée » (`docs/product/ROAD-12.md`, step 15) | claude | done | `feature/site-mode` (PR 346) and hydra_v0 `feature/site-mode` (PR 13) | — |
 | T375 | The first minute of each role (`docs/product/ROAD-12.md`, step 16) | claude | done | `feature/site-mode` (PR 346) and hydra_v0 `feature/site-mode` (PR 13) | — |
-| T376 | Report of the day (`docs/product/ROAD-12.md`, step 17) | claude | review | `feature/reports-and-quantities` | T375 |
-| T377 | The report of the week and of the month (`rapport-du-mois.md`) in the order of columns of the company (`docs/product/ROAD-12.md`, step 18) | claude | review | `feature/reports-and-quantities` | — |
-| T378 | Trench quantities (`docs/product/ROAD-12.md`, step 19) | claude | review | `feature/reports-and-quantities` | — |
-| T379 | One page to accept or correct a stretch (`docs/product/ROAD-12.md`, step 20) | claude | review | `feature/reports-and-quantities` | — |
-| T380 | The drafts of the month (`docs/product/ROAD-12.md`, step 21) | claude | review | `feature/month-money` | — |
-| T381 | Account of a subcontractor (`docs/product/ROAD-12.md`, step 22) | claude | review | `feature/gestion-and-subcontractor` | T231 |
-| T382 | « Gestion » for the conducteur and the gérant (`docs/product/ROAD-12.md`, step 23) | claude | review | `feature/gestion-and-subcontractor` | T231 |
-| T383 | « Mon travail, mon argent » for the subcontractor (`docs/product/ROAD-12.md`, step 24) | claude | review | `feature/gestion-and-subcontractor` | T231 |
-| T384 | He proposes his people by trade, his machines, his problems (`docs/product/ROAD-12.md`, step 25) | claude | review | `feature/gestion-and-subcontractor` | T231 |
-| T385 | Three warnings at most, each with its reason (`docs/product/ROAD-12.md`, step 26) | claude | review | `feature/gestion-and-subcontractor` | T231 |
+| T376 | Report of the day (`docs/product/ROAD-12.md`, step 17) | claude | done | `feature/reports-and-quantities` | T375 |
+| T377 | The report of the week and of the month (`rapport-du-mois.md`) in the order of columns of the company (`docs/product/ROAD-12.md`, step 18) | claude | done | `feature/reports-and-quantities` | — |
+| T378 | Trench quantities (`docs/product/ROAD-12.md`, step 19) | claude | done | `feature/reports-and-quantities` | — |
+| T379 | One page to accept or correct a stretch (`docs/product/ROAD-12.md`, step 20) | claude | done | `feature/reports-and-quantities` | — |
+| T380 | The drafts of the month (`docs/product/ROAD-12.md`, step 21) | claude | done | `feature/month-money` | — |
+| T381 | Account of a subcontractor (`docs/product/ROAD-12.md`, step 22) | claude | done | `feature/gestion-and-subcontractor` | T231 |
+| T382 | « Gestion » for the conducteur and the gérant (`docs/product/ROAD-12.md`, step 23) | claude | done | `feature/gestion-and-subcontractor` | T231 |
+| T383 | « Mon travail, mon argent » for the subcontractor (`docs/product/ROAD-12.md`, step 24) | claude | done | `feature/gestion-and-subcontractor` | T231 |
+| T384 | He proposes his people by trade, his machines, his problems (`docs/product/ROAD-12.md`, step 25) | claude | done | `feature/gestion-and-subcontractor` | T231 |
+| T385 | Three warnings at most, each with its reason (`docs/product/ROAD-12.md`, step 26) | claude | done | `feature/gestion-and-subcontractor` | T231 |
 | T386 | The photo keeps the line of its entry (`docs/product/ROAD-12.md`, step 27) | — | todo | — | T231 |
 | T387 | Five filters (`docs/product/ROAD-12.md`, step 28) | — | todo | — | T231 |
 | T388 | The profile (`docs/product/ROAD-12.md`, step 29) | — | todo | — | T231 |
@@ -342,19 +342,26 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T398 | « Le rocher commence ici », « finit ici » (`docs/product/ROAD-13.md`, step 9) | claude | done | feature/rock | — |
 | T399 | Rock on the map and on the profile (`docs/product/ROAD-13.md`, step 10) | claude | done | feature/rock | — |
 | T400 | The proof of the rock before the pipe hides it (`docs/product/ROAD-13.md`, step 11) | claude | done | feature/rock | — |
-| T401 | The price of the rock (`docs/product/ROAD-13.md`, step 17) | claude | review | `feature/month-money` | — |
-| T402 | What the rock cost (`docs/product/ROAD-13.md`, step 18) | claude | review | `feature/real-cost` | — |
+| T401 | The price of the rock (`docs/product/ROAD-13.md`, step 17) | claude | done | `feature/month-money` | — |
+| T402 | What the rock cost (`docs/product/ROAD-13.md`, step 18) | claude | done | `feature/real-cost` | — |
 | T403 | The ground we met (`docs/product/ROAD-13.md`, step 19) | — | todo | — | — |
 | T404 | Help for an estimate (`docs/product/ROAD-13.md`, step 20) | — | todo | — | — |
 | T405 | Estimated beside real (`docs/product/ROAD-13.md`, step 21) | — | todo | — | — |
 | T406 | A refused entry takes its rock away; tests that pass on any day (`docs/product/ROAD-14.md`, step 1) | claude | done | `fix/solid-base` | — |
-| T407 | Faster checks on GitHub, the same tests (`docs/product/ROAD-14.md`, step 2) | claude | review | `fix/solid-base` | — |
-| T408 | « État du téléphone » (`docs/product/ROAD-14.md`, step 3) | claude | review | `fix/solid-base` | — |
-| T409 | One month played, from the photo to the payment (`docs/product/ROAD-14.md`, step 10) | claude | review | `feature/month-money` | — |
-| T410 | An ended paper is said when paying (`docs/product/ROAD-14.md`, step 15) | claude | review | `feature/ready-for-one-company` | — |
-| T411 | Modules on or off by company (`docs/product/ROAD-14.md`, step 12) | claude | review | `feature/ready-for-one-company` | — |
-| T412 | « Égal » or « pas égal » each month (`docs/product/ROAD-14.md`, step 14) | claude | review | `feature/ready-for-one-company` | — |
-| T413 | Final cost in four parts (`docs/product/ROAD-14.md`, step 22) | claude | review | `feature/real-cost` | — |
+| T407 | Faster checks on GitHub, the same tests (`docs/product/ROAD-14.md`, step 2) | claude | done | `fix/solid-base` | — |
+| T408 | « État du téléphone » (`docs/product/ROAD-14.md`, step 3) | claude | done | `fix/solid-base` | — |
+| T409 | One month played, from the photo to the payment (`docs/product/ROAD-14.md`, step 10) | claude | done | `feature/month-money` | — |
+| T410 | An ended paper is said when paying (`docs/product/ROAD-14.md`, step 15) | claude | done | `feature/ready-for-one-company` | — |
+| T411 | Modules on or off by company (`docs/product/ROAD-14.md`, step 12) | claude | done | `feature/ready-for-one-company` | — |
+| T412 | « Égal » or « pas égal » each month (`docs/product/ROAD-14.md`, step 14) | claude | done | `feature/ready-for-one-company` | — |
+| T413 | Final cost in four parts (`docs/product/ROAD-14.md`, step 22) | claude | done | `feature/real-cost` | — |
+| T414 | A refused step of a piece of a reservoir is not done any more (`docs/modules/place/pieces.md` PC10, V242) | claude | review | `fix/ready-for-people` | T406 |
+| T415 | The two marks of a rock wait for nobody (`docs/modules/place/rocher.md` RC17, V243) | claude | review | `fix/ready-for-people` | T398 |
+| T416 | The update proved, from V228 to the last version (`docs/core/UPDATE-PROOF.md`) | claude | review | `fix/ready-for-people` | — |
+| T417 | The demo company ready for three people, and put back as new (`docs/DEMO.md`, « The company of the test ») | claude | review | `fix/ready-for-people` | T411 |
+| T418 | The test kit of T231 (`docs/product/TEST-THREE-PEOPLE.md`) | claude | review | `fix/ready-for-people` | T417 |
+| T419 | The office may accept a stretch of a line with the limited user of the database (V244, found by T417; `AppRoleMayWriteTest` asks it for every table) | claude | review | `fix/ready-for-people` | T379 |
+| T420 | A correction sent by the phone no longer repeats the wrong place beside the right one (found by T418) | claude | review | `fix/ready-for-people` | T418 |
 | T42 | **Road step 34.** What is missing: before the work of a subcontractor (G0), before the month closes (G7) | claude | done | `feature/what-is-missing-before` | T200 |
 | T66 | **New « Prévision »**: picture of the 13 weeks, minimum and lowest week, a line tried in another week by drag or buttons, nothing stored (`docs/modules/cash/prevision-13-semaines.md` PV11, D186). No migration | claude | done (PR #176) | `claude/project-thread-b5p9kp` | T31, T45 |
 | T67 | **Design study, step 1**: menu that can be narrowed, « Bon de caisse » button on site, right main button for finance, header number (`docs/product/design-study-2026-12/README.md`). Front only. Left: the five pages of the site manager | account2 | done (PR #191) | `feature/design-step-1` | T56, T58, T60 |
@@ -552,6 +559,11 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 | 10 | The old sentence that quoted the decree beside the agreement of the public buyer is now a question | `contract-proofs.component.ts` |
 
 ## Handoff notes
+
+**01/01/2027, ready for three people (claude).** Branch `fix/ready-for-people` in both repositories, cut from `main` after PR 356 and `hydra_v0` PR 17. One pull request in each; **merge the server before the phone**. T414: a refused step of a piece of a reservoir is not done until it is corrected (V242). T415: the two marks of a rock wait for nobody, « Notée », and may still be refused (V243). T416: a V228 database of 13 companies updated to V244, no old line changed, every page opens (`docs/core/UPDATE-PROOF.md`). T417: the company of the test, new again at each number of `HYDRA_DEMO_TEST` (`docs/DEMO.md`). T418: the kit of T231 (`docs/product/TEST-THREE-PEOPLE.md`), its fifteen tasks played.
+Found on the way and corrected: T419 (V244), a missing grant stopped the office from accepting a stretch of a line when the server runs with the limited user of the database; the tests run as the owner of the tables and did not see it, so `AppRoleMayWriteTest` now asks the right for every table that the code writes. T420: a correction sent by the phone repeated the wrong place beside the right one.
+Choices the owner may change: a new number makes a new company and closes the one before, because HYDRA deletes nothing; five tasks for each person; the office person of the test is a « chef de projet », so the gérant shows the code of the subcontractor.
+Not tested: a real phone, a real person, the Arabic pages (a draft), the real data. Next, by the owner: the test itself (T231), then steps 11, 13 and 16 of ROAD-14, which stay « todo ». Next free: T421, D366, V245.
 
 **01/01/2027, ROAD-14 group F, steps 22 and 23 (claude).** Branch `feature/real-cost`, cut from `feature/gestion-and-subcontractor`; the phone does not change. T413: cost at the end in four parts, page `/couts/a-la-fin` from the chantier, and the signed orders in the 13 weeks (V241, `docs/modules/cost/cout-a-la-fin.md`). T402: « Ce que le rocher a pris » in « Avancement → Rocher », no migration (`docs/modules/line/cout-du-rocher.md`). **The twenty steps of the order are coded; all wait for the owner's merge, in this order: #351, hydra_v0 #16, #352, #353, #354, #355, hydra_v0 #17, then this branch.**
 Choices the owner may change: T413: said by who may assign costs and reads the contract, no new right; the work left on a signed subcontract counts as ordered; an extra work without answer counts as a cost at the asked price; what a person said is never lowered by HYDRA, « à redire » the next month; an order comes on its expected delivery plus the delay of the supplier (30 days without one); the subcontracts are not in the 13 weeks (they have no dates). T402: a metre belongs to the first day that said it; a day with rock and earth is apart, its hours are never shared; a machine on an article that no trench ever had is shown and not counted; no amount.

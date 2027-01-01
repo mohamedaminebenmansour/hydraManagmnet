@@ -69,9 +69,9 @@ public class Pieces {
                 select s.piece_id, s.id, s.step, s.done_on, coalesce(u.full_name, u.email), s.document_id, s.why, s.created_by = ?,
                        (select m.id from site_media m join document_revision r on r.document_id = m.document_id and r.mime_type like 'image/%' where m.org_id = s.org_id and m.entry_id = s.entry_id order by m.created_at limit 1),
                        s.document_id is not null or s.entry_id is not null from pce_step s join pce_piece i on i.id = s.piece_id join pce_plan p on p.id = i.plan_id
-                  join app_user u on u.id = s.created_by where s.org_id = ? and p.project_id = ? and s.cancelled_at is null order by array_position(array['STEEL','FORM','POUR','DONE'], s.step)
+                  join app_user u on u.id = s.created_by where s.org_id = ? and p.project_id = ? and s.cancelled_at is null and s.id not in (select hydra_step_away(?)) order by array_position(array['STEEL','FORM','POUR','DONE'], s.step)
                 """, (rs, i) -> new StepRow(rs.getObject(1, UUID.class), new Done(rs.getObject(2, UUID.class), rs.getString(3), rs.getDate(4).toLocalDate(), rs.getString(5), PlacePhotos.url(rs.getObject(6, UUID.class), rs.getObject(9, UUID.class)),
-                rs.getString(7), rs.getBoolean(8), rs.getBoolean(10))), me.getId(), org, site).stream().collect(Collectors.groupingBy(StepRow::piece, Collectors.mapping(StepRow::done, Collectors.toList())));
+                rs.getString(7), rs.getBoolean(8), rs.getBoolean(10))), me.getId(), org, site, org).stream().collect(Collectors.groupingBy(StepRow::piece, Collectors.mapping(StepRow::done, Collectors.toList())));
         record Row(UUID plan, Piece piece) {}
         Map<UUID, List<Piece>> pieces = jdbc.query("""
                 select i.plan_id, i.id, i.label, i.kind, i.level, i.steel_kg, i.form_m2, i.concrete_m3 from pce_piece i join pce_plan p on p.id = i.plan_id where i.org_id = ? and p.project_id = ? order by i.position
@@ -197,13 +197,20 @@ public class Pieces {
             throw new BadRequestException("ENTRY_NOT_FOUND", "Cette photo n'est pas sur ce chantier.");
         }
         UUID document = photos.keep(auth, h.project(), h.structure() + " — " + h.piece().label() + ", " + word(f.step()), photo);
+        jdbc.queryForList("select id from pce_step where piece_id = ? and step = ? and org_id = ? and cancelled_at is null", UUID.class, pieceId, f.step(), me.getOrgId()).forEach(old -> takeBack(me, old, f.step()));   // refused by the office: this one takes its place
         jdbc.update("insert into pce_step (id, org_id, piece_id, step, done_on, document_id, why, created_by, entry_id) values (?, ?, ?, ?, ?, ?, ?, ?, ?)", f.id(), me.getOrgId(), pieceId, f.step(), Date.valueOf(day), document,
                 why == null || why.length() < 3 ? null : why, me.getId(), f.entryId());
         audit.log("PIECE_STEP_DONE", "pce_step", f.id(), "{\"step\":\"" + f.step() + "\"}");
     }
 
-    /** Said by this person and not taken back. */
-    boolean said(AppUser me, UUID id) { return !jdbc.queryForList("select 1 from pce_step where id = ? and org_id = ? and created_by = ? and cancelled_at is null", id, me.getOrgId(), me.getId()).isEmpty(); }
+    /** A correction has come: what the entries before it said is no longer there, whatever stands on it. placed: the correction says a place too, so the piece that the office gave to the old photo goes as well. */
+    void replace(AppUser me, UUID corrected, boolean placed) {
+        record Old(UUID id, String step) {}
+        jdbc.query("""
+                with recursive up as (select ?::uuid as id union select e.corrects_id from up join site_entry e on e.id = up.id where e.corrects_id is not null)
+                select s.id, s.step from pce_step s where s.org_id = ? and s.cancelled_at is null and (s.id in (select id from up) and s.created_by = ? or ? and s.entry_id in (select id from up))
+                """, (rs, i) -> new Old(rs.getObject(1, UUID.class), rs.getString(2)), corrected, me.getOrgId(), me.getId(), placed).forEach(o -> takeBack(me, o.id(), o.step()));
+    }
 
     @Transactional
     public void cancel(AppUser me, UUID id) {
@@ -212,8 +219,12 @@ public class Pieces {
         Done d = h.piece().steps().stream().filter(s -> s.id().equals(id)).findFirst().orElseThrow(Pieces::gone);
         if (!d.mine() && !access.may(me, h.project(), PlaceAccess.PLAN)) throw new AccessDeniedException("Taken back by who said it, or by who checks the chantier");
         if ("POUR".equals(d.step()) && has(h.piece(), "DONE")) throw new BusinessRuleException("PIECE_FINISHED", "Ce morceau est noté « fini » : retirez d'abord cette étape.");
+        takeBack(me, id, d.step());
+    }
+
+    private void takeBack(AppUser me, UUID id, String step) {
         jdbc.update("update pce_step set cancelled_at = now(), cancelled_by = ? where id = ? and org_id = ? and cancelled_at is null", me.getId(), id, me.getOrgId());
-        audit.log("PIECE_STEP_CANCELLED", "pce_step", id, "{\"step\":\"" + d.step() + "\"}");
+        audit.log("PIECE_STEP_CANCELLED", "pce_step", id, "{\"step\":\"" + step + "\"}");
     }
 
     private Held held(AppUser me, UUID pieceId) {

@@ -66,7 +66,8 @@ public class PhoneWork {
         if (!noPlan && (p.lineId() == null) == (p.pieceId() == null) || p.step() == null && !rock) throw new BadRequestException("LINE_WHERE", "Dites jusqu'où le travail est arrivé.");
         if (!noPlan) access.require(me, e.projectId(), PlaceAccess.SAY);                      // without a plan it is a photo with two words: who may send an entry may say it
         String words = noPlan ? free.words(me, e.projectId(), p.workKind(), p.ouvrageId(), p.step()) : rock ? Rocks.words(line(me, e.projectId(), p), p.rock(), p.toPk()) : p.lineId() != null ? onLine(me, e.projectId(), p) : onPiece(me, e.projectId(), p);
-        NewEntry said = new NewEntry(e.id(), e.projectId(), e.kind(), e.capturedAt(), e.reportedBy(), e.note() == null || e.note().isBlank() ? words : words + "\n" + e.note().trim(), e.partyName(), e.paperRef(),
+        String own = access.own(me, e.note(), e.correctsId());
+        NewEntry said = new NewEntry(e.id(), e.projectId(), e.kind(), e.capturedAt(), e.reportedBy(), own == null ? words : words + "\n" + own, e.partyName(), e.paperRef(),
                 e.quantity(), e.uom(), e.amount(), e.correctsId(), e.articleId());
         if (!entries.receive(auth, said, from)) return false;
         LocalDate today = PlaceAccess.today(), day = e.capturedAt() == null ? today : LocalDate.ofInstant(e.capturedAt(), PlaceAccess.TUNIS);
@@ -74,7 +75,7 @@ public class PhoneWork {
         UUID photo = Boolean.TRUE.equals(p.pictured()) && from.files() > 0 ? e.id() : null;
         boolean placed = from.lat() != null && !from.mocked();
         if (e.correctsId() != null && work.said(me, e.correctsId())) work.cancel(me, e.correctsId());
-        if (e.correctsId() != null && pieces.said(me, e.correctsId())) pieces.cancel(me, e.correctsId());
+        if (e.correctsId() != null) pieces.replace(me, e.correctsId(), !noPlan);
         if (!rock && e.correctsId() != null) rocks.replace(me, e.correctsId());
         if (noPlan) free.say(me, e.projectId(), e.id(), p.workKind(), p.ouvrageId(), p.step());
         else if (rock) {

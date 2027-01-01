@@ -2,6 +2,7 @@ package tn.hydra.draft;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import tn.hydra.common.NotedEntry;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.common.DraftPaper;
 import tn.hydra.exception.BadRequestException;
@@ -59,7 +60,7 @@ public class MonthPapers {
 
     /** The work said by the chantier until this day, that nobody accepted or refused. */
     static int toVerify(JdbcTemplate jdbc, AppUser me, UUID at, LocalDate end) {
-        Integer waits = jdbc.queryForObject("select count(*) from site_entry where org_id = ? and project_id = ? and kind = 'WORK' and status = 'PENDING' and not exists (select 1 from lin_rock_mark k where k.entry_id = site_entry.id) and (captured_at at time zone 'Africa/Tunis')::date <= ?", Integer.class, me.getOrgId(), at, Date.valueOf(end));
+        Integer waits = jdbc.queryForObject("select count(*) from site_entry e where org_id = ? and project_id = ? and kind = 'WORK' and" + NotedEntry.waits("e") + "and (captured_at at time zone 'Africa/Tunis')::date <= ?", Integer.class, me.getOrgId(), at, Date.valueOf(end));
         return waits == null ? 0 : waits;
     }
 

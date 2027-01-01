@@ -1,5 +1,6 @@
 package tn.hydra.project;
 
+import tn.hydra.common.NotedEntry;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
@@ -79,7 +80,8 @@ public class SiteEndQuery {
                        (select count(*) from process_instance where project_id = p.id and status = 'RUNNING'),
                        (select count(*) from ticket where project_id = p.id and status in ('OPEN', 'IN_PROGRESS', 'DRAFT', 'IN_REVIEW')),
                        (select count(*) from site_request where project_id = p.id and status = 'PENDING'),
-                       (select count(*) from site_entry where project_id = p.id and status = 'PENDING'),
+                       (select count(*) from site_entry e where e.project_id = p.id and """ + NotedEntry.waits("e") + """
+                       ),
                        (select count(*) from bon_livraison where project_id = p.id and status = 'DRAFT'),
                        (select count(*) from mkt_decompte d join mkt_market m on m.id = d.market_id where m.project_id = p.id and d.status = 'DRAFT' and d.archived_at is null)
                   from project p where p.id = ?

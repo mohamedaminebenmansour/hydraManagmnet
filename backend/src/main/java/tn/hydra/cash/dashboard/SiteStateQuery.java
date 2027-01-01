@@ -4,6 +4,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tn.hydra.common.NotedEntry;
 import tn.hydra.market.MarketPosition.Position;
 import tn.hydra.user.AppUser;
 
@@ -110,7 +111,7 @@ public class SiteStateQuery {
 
     private Problem entries(AppUser me, UUID project) {
         return jdbc.queryForObject("""
-                select count(*), min((received_at at time zone 'Africa/Tunis')::date) from site_entry where org_id = ? and project_id = ? and status = 'PENDING'
+                select count(*), min((received_at at time zone 'Africa/Tunis')::date) from site_entry e where e.org_id = ? and e.project_id = ? and """ + NotedEntry.waits("e") + """
                 """, (rs, i) -> new Problem("ENTRIES", rs.getLong(1), 0, day(rs.getDate(2)), List.of()), me.getOrgId(), project);
     }
 

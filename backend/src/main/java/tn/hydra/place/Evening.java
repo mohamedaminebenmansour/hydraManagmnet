@@ -159,8 +159,8 @@ public class Evening {
         }));
         many("""
                 select p.project_id, o.name || ' — ' || i.label, array_to_string(array_agg(s.step order by array_position(array['STEEL', 'FORM', 'POUR', 'DONE'], s.step)), ',') from pce_step s join pce_piece i on i.id = s.piece_id join pce_plan p on p.id = i.plan_id join ouvrage o on o.id = p.ouvrage_id
-                 where s.org_id = ? and s.done_on = ? and s.cancelled_at is null group by p.project_id, o.name, i.id, i.label, i.position order by o.name, i.position
-                """, (rs, i) -> new Work(rs.getString(2) + " : " + java.util.Arrays.stream(rs.getString(3).split(",")).map(Pieces::word).collect(Collectors.joining(", ")), null, null, false), org, Date.valueOf(day))
+                 where s.org_id = ? and s.done_on = ? and s.cancelled_at is null and s.id not in (select hydra_step_away(?)) group by p.project_id, o.name, i.id, i.label, i.position order by o.name, i.position
+                """, (rs, i) -> new Work(rs.getString(2) + " : " + java.util.Arrays.stream(rs.getString(3).split(",")).map(Pieces::word).collect(Collectors.joining(", ")), null, null, false), org, Date.valueOf(day), org)
                 .forEach((site, list) -> out.computeIfAbsent(site, k -> new ArrayList<>()).addAll(list));
         return out;
     }

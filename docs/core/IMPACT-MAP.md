@@ -97,10 +97,10 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `lin_line` | V191 | place | config, field, ticket |  |
 | `lin_measure` | V191 | field | place |  |
 | `lin_point` | V191 | place | field |  |
-| `lin_rock_mark` | V227 | place | draft, mobile |  |
+| `lin_rock_mark` | V227 | place | common |  |
 | `lin_rock_paper` | V234 | place | — |  |
 | `lin_rock_price` | V234 | place | — |  |
-| `lin_seen` | V191 | place | field |  |
+| `lin_seen` | V191 | place | common, field |  |
 | `lin_special` | V193 | place | config |  |
 | `lin_special_need` | V193 | place | — |  |
 | `lin_trench_setting` | V232 | place | — |  |
@@ -154,7 +154,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `payment_withholding` | V116 | cash, withholding | purchase | ⚠ |
 | `pce_piece` | V192 | place | ticket |  |
 | `pce_plan` | V192 | place | ticket |  |
-| `pce_step` | V192 | place | — |  |
+| `pce_step` | V192 | place | common |  |
 | `period_close` | V65 | period | check |  |
 | `permission` | V1 | — | role, security |  |
 | `phone_code` | V143 | auth | — |  |
@@ -194,7 +194,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `site_day_line` | V126 | field | article, machine, mobile, place, subaccess, subcontract, warning |  |
 | `site_day_phone` | V138 | mobile | — |  |
 | `site_day_worker` | V182 | field | — |  |
-| `site_entry` | V76 | field | article, cash, dossier, draft, home, mobile, notice, period, place, process, project, proof, subcontract, ticket, trial |  |
+| `site_entry` | V76 | field | article, cash, config, dossier, draft, home, mobile, notice, period, place, process, project, proof, subcontract, ticket, trial |  |
 | `site_media` | V76 | field | cash, dossier, home, mobile, place, proof, ticket |  |
 | `site_meeting` | V185 | field | — |  |
 | `site_meeting_decision` | V185 | field | — |  |
@@ -247,14 +247,14 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `sub_contract_text` | V178 | subcontract | — |  |
 | `sub_day_added` | V173 | subcontract | — |  |
 | `sub_dispute` | V162 | subcontract | cash |  |
-| `sub_door` | V238 | subaccess | — |  |
+| `sub_door` | V238 | config, subaccess | — |  |
 | `sub_guarantee` | V156 | subcontract | cash, letter |  |
 | `sub_model` | V178 | subcontract | — |  |
 | `sub_model_version` | V178 | subcontract | — |  |
-| `sub_person` | V238 | subaccess | — |  |
+| `sub_person` | V238 | subaccess | config |  |
 | `sub_phone` | V238 | subaccess | — |  |
-| `sub_proposal` | V239 | mobile, subaccess | — | ⚠ |
-| `sub_proposal_line` | V239 | subaccess | — |  |
+| `sub_proposal` | V239 | config, mobile, subaccess | — | ⚠ |
+| `sub_proposal_line` | V239 | config, subaccess | — |  |
 | `sub_statement_answer` | V162 | subcontract | cash |  |
 | `sub_supply_term` | V155 | subcontract | — |  |
 | `sub_text_setting` | V178 | subcontract | — |  |
@@ -283,4 +283,4 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `warning_word` | V240 | warning | guard |  |
 | `withholding_certificate` | V116 | market, withholding | timeline | ⚠ |
 | `withholding_settlement` | V116 | withholding | cash |  |
-| `wrk_step` | V226 | place | — |  |
+| `wrk_step` | V226 | place | common |  |
