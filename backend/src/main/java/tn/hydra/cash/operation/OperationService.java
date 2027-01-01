@@ -15,6 +15,7 @@ import tn.hydra.cash.voucher.VoucherReplace;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.exception.ResourceNotFoundException;
+import tn.hydra.guard.Control;
 import tn.hydra.guard.ControlGate;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
@@ -143,12 +144,21 @@ public class OperationService {
                 id -> withhold(me, id, r, tax));
         sum.ifPresent(x -> jdbc.update("update payment_voucher set reckoning = ?::jsonb where movement_id = ? and org_id = ?", x, sent.movement().id(), me.getOrgId()));
         checks.pass(me, sent.movement().id(), project, odd, r.controlReason());
-        if (proof != null) cash.linkProof(sent.movement().id(), me.getOrgId(), proof);
+        if (proof != null) {
+            cash.linkProof(sent.movement().id(), me.getOrgId(), proof);
+            // OP3: the photo sent with the draft is the bon itself.
+            jdbc.update("update payment_voucher set proof_document_id = ?, proof_by = ?, proof_at = now() where movement_id = ? and org_id = ? and own_number is not null", proof, me.getId(), sent.movement().id(), me.getOrgId());
+        }
         if (r.redoes() != null) replaced.write(me, sent.movement().id(), r.redoes(), true);
         else if (r.replaces() != null) replaced.write(me, sent.movement().id(), r.replaces(), false);
         payFor(me, sent.movement().id(), r.forPartyId());
         deliveries.write(me.getOrgId(), sent.movement().id(), refs(r));
-        return new Result(sent.movement().id(), "SENT", sent.warnings());
+        return new Result(sent.movement().id(), "SENT", withPhoto(sent.warnings(), odd));
+    }
+
+    /** The one check that is repaired after the sending: the photo of the paper may still be added. The others were read before pressing. */
+    private static List<String> withPhoto(List<String> said, List<ControlGate.Found> odd) {
+        return java.util.stream.Stream.concat(said.stream(), odd.stream().filter(f -> f.control() == Control.PAY_HAND_PHOTO).map(ControlGate.Found::text)).toList();
     }
 
     private Result write(Authentication auth, AppUser me, String kind, Request r) {

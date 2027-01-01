@@ -39,9 +39,14 @@ public class PaymentModes {
 
     public record Mode(UUID id, String kind, String label, String proof, boolean active, List<Field> fields) {}
 
-    /** fields: asked for every mode. hidden: blocks the company does not want on its bon. */
+    /** own (T432): the company writes its own paper by hand; its number is the number of the bon. fields: asked for every mode. hidden: blocks the company does not want on its bon. */
     public record Settings(String title, String footer, String paper, List<String> hidden, List<Field> fields,
-                           List<Mode> modes, int version) {}
+                           List<Mode> modes, int version, Boolean own) {
+        /** HYDRA makes the bon: what a company that never chose has, and what an older page sends. */
+        public Settings(String title, String footer, String paper, List<String> hidden, List<Field> fields, List<Mode> modes, int version) {
+            this(title, footer, paper, hidden, fields, modes, version, null);
+        }
+    }
 
     /** What the person chose and typed on the payment. */
     public record Choice(UUID modeId, Map<String, String> details) {}
@@ -83,9 +88,14 @@ public class PaymentModes {
     public Settings settings(AppUser me) {
         List<Settings> look = jdbc.query("select * from payment_voucher_setting where org_id = ?", (rs, i) -> new Settings(
                 rs.getString("title"), rs.getString("footer"), rs.getString("paper"),
-                List.of((String[]) rs.getArray("hidden").getArray()), fields(rs), null, rs.getInt("version")), me.getOrgId());
-        Settings s = look.isEmpty() ? new Settings("BON POUR PAIEMENT", null, "A5", List.of(), List.of(), null, 0) : look.get(0);
-        return new Settings(s.title(), s.footer(), s.paper(), s.hidden(), s.fields(), modes(me), s.version());
+                List.of((String[]) rs.getArray("hidden").getArray()), fields(rs), null, rs.getInt("version"), rs.getBoolean("own_paper")), me.getOrgId());
+        Settings s = look.isEmpty() ? new Settings("BON POUR PAIEMENT", null, "A5", List.of(), List.of(), null, 0, false) : look.get(0);
+        return new Settings(s.title(), s.footer(), s.paper(), s.hidden(), s.fields(), modes(me), s.version(), s.own());
+    }
+
+    /** OP1: this company writes its bon by hand. */
+    public boolean own(UUID orgId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("select exists (select 1 from payment_voucher_setting where org_id = ? and own_paper)", Boolean.class, orgId));
     }
 
     private List<Mode> modes(AppUser me) {
@@ -130,10 +140,10 @@ public class PaymentModes {
         saveModes(me, req.modes());
         jdbc.update("""
                 update payment_voucher_setting set title = ?, footer = ?, paper = ?, hidden = string_to_array(?, ','),
-                       fields = ?::jsonb, version = version + 1, updated_by = ?, updated_at = now() where org_id = ?
-                """, title, footer, req.paper(), String.join(",", new HashSet<>(hidden)), JSON.writeValueAsString(common),
+                       fields = ?::jsonb, own_paper = coalesce(?, own_paper), version = version + 1, updated_by = ?, updated_at = now() where org_id = ?
+                """, title, footer, req.paper(), String.join(",", new HashSet<>(hidden)), JSON.writeValueAsString(common), req.own(),
                 me.getId(), me.getOrgId());
-        audit.log("PAYMENT_SETTINGS_SAVED", "organization", me.getOrgId(), "{\"modes\":" + req.modes().size() + "}");
+        audit.log("PAYMENT_SETTINGS_SAVED", "organization", me.getOrgId(), "{\"modes\":" + req.modes().size() + (req.own() == null ? "" : ",\"ownPaper\":" + req.own()) + "}");
         return settings(me);
     }
 

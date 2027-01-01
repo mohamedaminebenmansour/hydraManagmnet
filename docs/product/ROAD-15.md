@@ -31,8 +31,8 @@ What was found, and where each thing is repaired: [FINANCE-FAULTS.md](FINANCE-FA
 | # | Task | What | Finished when | Status |
 |---|---|---|---|---|
 | 11 | T431 | Every wrong amount, lost evidence or payment that passes without a word | Each fault of group B has its test | review |
-| 12 | T432 | The bon by hand is a choice of the company | Spec, its own paper and number, the same checks, the same place in « Le dossier » | todo |
-| 13 | T433 | Warn or block: three ready sets | The effect on the last 30 days is shown before saving; nothing changes alone | todo |
+| 12 | T432 | The bon by hand is a choice of the company | Spec, its own paper and number, the same checks, the same place in « Le dossier » | review |
+| 13 | T433 | Warn or block: three ready sets | The effect on the last 30 days is shown before saving; nothing changes alone | review |
 | 14 | T434 | The evidence of a line in 2 clicks at most | None: the line says so | todo |
 
 ### Group D — `feature/simple-screens`: less to read, less to press, no new look

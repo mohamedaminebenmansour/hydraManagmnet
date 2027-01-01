@@ -40,9 +40,10 @@ public class VoucherService {
     private static final String FOLDER = "06_FIN";
     private static final Set<String> PROOF_FILES = Set.of("pdf", "png", "jpg", "jpeg", "webp", "heic", "heif");
 
-    /** The bon as shown on the payment. missing: see payment_voucher_state. */
+    /** The bon as shown on the payment. ownPaper: the number is the one of the paper written by hand. missing: see payment_voucher_state. */
     public record Card(UUID movementId, String number, String state, String modeLabel, String proof,
-                       List<PaymentModes.Detail> details, List<String> missing, UUID documentId, UUID proofDocumentId, VoucherReplace.Links links, List<Reckoning.Said> reckoning) {}
+                       List<PaymentModes.Detail> details, List<String> missing, UUID documentId, UUID proofDocumentId, VoucherReplace.Links links, List<Reckoning.Said> reckoning,
+                       boolean ownPaper) {}
 
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
@@ -77,16 +78,17 @@ public class VoucherService {
         return modes.resolve(me, choice, kind, reference, bank);
     }
 
-    /** Last step of the request: the number is taken in its transaction, so a failed request uses none. */
+    /** Last step of the request: the number is taken in its transaction, so a failed request uses none. paper: the number typed; in a company that writes its own bon it is the number (OP2). */
     @Transactional(propagation = Propagation.MANDATORY)
-    public String open(AppUser me, UUID movementId, LocalDate date, PaymentModes.Resolved mode) {
-        String number = numbering.next(me.getOrgId(), "BP", date.getYear());
+    public String open(AppUser me, UUID movementId, LocalDate date, PaymentModes.Resolved mode, String paper) {
+        boolean own = paper != null && !paper.isBlank() && modes.own(me.getOrgId());
+        String number = own ? paper.trim() : numbering.next(me.getOrgId(), "BP", date.getYear());
         jdbc.update("""
-                insert into payment_voucher (org_id, movement_id, number, mode_id, mode_label, proof, details, created_by)
-                values (?, ?, ?, ?, ?, ?, ?::jsonb, ?)
-                """, me.getOrgId(), movementId, number, mode.modeId(), mode.label(), mode.proof(),
+                insert into payment_voucher (org_id, movement_id, number, own_number, mode_id, mode_label, proof, details, created_by)
+                values (?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?)
+                """, me.getOrgId(), movementId, own ? null : number, own ? number : null, mode.modeId(), mode.label(), own ? "SIGNED" : mode.proof(),
                 PaymentModes.json(mode.details()), me.getId());
-        audit.log("PAYMENT_VOUCHER_OPENED", "cash_movement", movementId, "{\"number\":\"" + number + "\"}");
+        audit.log("PAYMENT_VOUCHER_OPENED", "cash_movement", movementId, jdbc.queryForObject("select jsonb_build_object('number', ?::text, 'ownPaper', ?)::text", String.class, number, own));
         return number;
     }
 
@@ -96,7 +98,7 @@ public class VoucherService {
         return jdbc.query("select * from payment_voucher_state where movement_id = ? and org_id = ?", (rs, i) -> new Card(
                         movementId, rs.getString("number"), rs.getString("state"), rs.getString("mode_label"), rs.getString("proof"),
                         PaymentModes.details(rs.getString("details")), List.of((String[]) rs.getArray("missing").getArray()),
-                        rs.getObject("document_id", UUID.class), rs.getObject("proof_document_id", UUID.class), replace.of(me, movementId), reckoning(movementId)),
+                        rs.getObject("document_id", UUID.class), rs.getObject("proof_document_id", UUID.class), replace.of(me, movementId), reckoning(movementId), rs.getBoolean("own_paper")),
                 movementId, me.getOrgId()).stream().findFirst().orElseThrow(VoucherService::noVoucher);
     }
 
@@ -117,12 +119,12 @@ public class VoucherService {
         return draw(me(auth), movementId);
     }
 
-    /** Files the final PDF once. Its own transaction: a storage failure never touches the payment. */
+    /** OP4: nothing for a paper written by hand, it is its own photo. Files the final PDF once. Its own transaction: a storage failure never touches the payment. */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void file(Authentication auth, UUID movementId) {
         AppUser me = me(auth);
         List<UUID> open = jdbc.queryForList("""
-                select id from payment_voucher where movement_id = ? and org_id = ? and document_id is null for update
+                select id from payment_voucher where movement_id = ? and org_id = ? and document_id is null and own_number is null for update
                 """, UUID.class, movementId, me.getOrgId());
         if (open.isEmpty()) return;
         Map<String, Object> v = jdbc.queryForMap("""
@@ -159,7 +161,7 @@ public class VoucherService {
                 DocType.BON_PAIEMENT, file.getOriginalFilename(), content).id();
         jdbc.update("update payment_voucher set proof_document_id = ?, proof_by = ?, proof_at = now() where movement_id = ?",
                 doc, me.getId(), movementId);
-        audit.log("PAYMENT_VOUCHER_PROOF", "cash_movement", movementId, "{\"number\":\"" + c.number() + "\",\"document\":\"" + doc + "\"}");
+        audit.log("PAYMENT_VOUCHER_PROOF", "cash_movement", movementId, jdbc.queryForObject("select jsonb_build_object('number', ?::text, 'document', ?::text)::text", String.class, c.number(), doc.toString()));
         return card(auth, movementId);
     }
 
@@ -206,9 +208,9 @@ public class VoucherService {
         PaymentModes.Settings look = modes.settings(me);
         VoucherPdf.Company company = company(me.getOrgId());
         return VoucherPdf.write(jdbc.queryForObject("""
-                select s.number, s.state, s.mode_label, s.details, s.proof, m.movement_date, m.amount, m.label, m.note, array_to_string(m.delivery_refs, ', ') as deliveries,
+                select s.number, s.own_paper, s.state, s.mode_label, s.details, s.proof, m.movement_date, m.amount, m.label, m.note, array_to_string(m.delivery_refs, ', ') as deliveries,
                        w.settled, w.amount as withheld, w.rate as withheld_rate, w.base as withheld_base,
-                       old.number as old_number, om.amount as old_amount, n.replace_reason, n.reckoning::text as reckoning,
+                       coalesce(old.own_number, old.number) as old_number, om.amount as old_amount, n.replace_reason, n.reckoning::text as reckoning,
                        p.name as project, y.name as party, pot.name as pot, right(r.rib, 4) as rib_end
                   from payment_voucher_state s join cash_movement m on m.id = s.movement_id join payment_voucher n on n.id = s.voucher_id
                   left join payment_voucher old on old.id = n.replaces_id left join cash_movement om on om.id = old.movement_id
@@ -219,9 +221,14 @@ public class VoucherService {
                 """, (rs, i) -> new VoucherPdf.Data(look, company, rs.getString("number"), rs.getString("state"),
                 rs.getDate("movement_date").toLocalDate(), rs.getBigDecimal("amount"), rs.getString("project"),
                 rs.getString("label"), rs.getString("party"), rs.getString("mode_label"),
-                withReplaced(withDeliveries(withTax(PaymentModes.details(rs.getString("details")), rs), rs.getString("deliveries")),
+                withReplaced(withDeliveries(withTax(byHand(PaymentModes.details(rs.getString("details")), rs.getBoolean("own_paper")), rs), rs.getString("deliveries")),
                         rs.getString("old_number"), rs.getBigDecimal("old_amount"), rs.getString("replace_reason")), rs.getString("pot"), rs.getString("rib_end"), lots,
                 rs.getString("note"), invoices, visas, "SIGNED".equals(rs.getString("proof")), Reckoning.read(rs.getString("reckoning"))), movementId));
+    }
+
+    /** OP4: this page is a copy for reading, never a second bon. */
+    private static List<PaymentModes.Detail> byHand(List<PaymentModes.Detail> details, boolean own) {
+        return !own ? details : Stream.concat(Stream.of(new PaymentModes.Detail("Bon écrit à la main", "le papier signé de la société est la preuve, cette page n'en est que le résumé")), details.stream()).toList();
     }
 
     /** T101: the supplier reads why he receives less than his invoice. */

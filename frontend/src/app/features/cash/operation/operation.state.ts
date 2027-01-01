@@ -48,6 +48,8 @@ export class OperationState {
   readonly openInvoices = signal<OpenInvoice[]>([]);
   readonly label = signal('');
   readonly pay = signal<PayChoiceState | null>(null);
+  /** T432: this company writes its bon by hand, its number and its photo are asked with the payment. */
+  readonly ownBon = computed(() => this.kind() === 'OUT' && !!this.pay()?.own);
   readonly usualMode = signal<string | null>(null);
   readonly paymentRef = signal('');
   readonly claimed = signal<number | null>(null);

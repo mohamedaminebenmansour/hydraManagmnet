@@ -23,12 +23,13 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
       @let k = look(c.state);
       <section class="vc" aria-label="Bon pour paiement">
         <div class="top">
-          <strong><i class="pi pi-receipt" aria-hidden="true"></i> Bon pour paiement {{ c.number }}</strong>
+          <strong><i class="pi pi-receipt" aria-hidden="true"></i> Bon pour paiement {{ c.ownPaper ? 'n° ' : '' }}{{ c.number }}</strong>
+          @if (c.ownPaper) { <span>écrit à la main</span> }
           <span class="chip" [style.--c]="k.color" [style.--s]="k.soft"><i class="pi" [class]="k.icon" aria-hidden="true"></i> {{ k.label }}</span>
           <span class="btns">
-            <hydra-button label="Voir le bon" icon="pdf" kind="main" [busy]="opening()" (press)="open(c)" />
+            <hydra-button [label]="c.ownPaper ? 'Résumé en PDF' : 'Voir le bon'" icon="pdf" [kind]="c.ownPaper ? 'plain' : 'main'" [busy]="opening()" (press)="open(c)" />
             @if (canAttach && (c.state === 'PENDING' || c.state === 'PAID')) {
-              <hydra-button [label]="c.proofDocumentId ? 'Remplacer le justificatif' : c.proof === 'SIGNED' ? 'Joindre le bon signé' : 'Joindre le justificatif'" icon="document" [busy]="sending()" (press)="file.click()" />
+              <hydra-button [label]="c.ownPaper ? (c.proofDocumentId ? 'Remplacer la photo du bon' : 'Joindre la photo du bon') : c.proofDocumentId ? 'Remplacer le justificatif' : c.proof === 'SIGNED' ? 'Joindre le bon signé' : 'Joindre le justificatif'" icon="document" [busy]="sending()" (press)="file.click()" />
             }
             @if (canSubmit && c.links?.cancelledFor) {
               <hydra-button label="Refaire ce paiement" icon="redo" [params]="{ redo: c.movementId }" link="/tresorerie/operations/new" />
@@ -51,7 +52,7 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
           <p class="todo"><i class="pi pi-exclamation-circle" aria-hidden="true"></i> Il manque : {{ missing(c.missing) }}</p>
         }
         @if (c.proofDocumentId && canReadDocs) {
-          <p class="line">Justificatif : <app-document-file-actions [documentId]="c.proofDocumentId" [autoLoadLatest]="true" /></p>
+          <p class="line">{{ c.ownPaper ? 'Le bon signé' : 'Justificatif' }} : <app-document-file-actions [documentId]="c.proofDocumentId" [autoLoadLatest]="true" /></p>
         }
       </section>
     }

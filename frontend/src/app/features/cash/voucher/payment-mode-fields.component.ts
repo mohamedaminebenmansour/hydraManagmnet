@@ -76,7 +76,8 @@ export class PaymentModeFieldsComponent {
     }, { allowSignalWrites: true });
     effect(() => {
       const s = this.settings();
-      this.changed.emit(s ? toChoice(s, this.mode(), this.typed()) : null);
+      const now = s ? toChoice(s, this.mode(), this.typed()) : null;
+      this.changed.emit(now && s ? { ...now, own: !!s.own } : null);
     }, { allowSignalWrites: true });
   }
 

@@ -289,6 +289,7 @@ facture_id = Facture | ref:facture
 amount = Montant | money
 
 [payment_voucher] Bon pour paiement (title = number)
+own_number = N° du bon écrit à la main
 movement_id = -
 mode_id = -
 mode_label = Mode de paiement
@@ -1276,6 +1277,7 @@ fields = Champs demandés | changed
 sort_order = -
 
 [payment_voucher_setting] Bon pour paiement imprimé
+own_paper = L'entreprise écrit ses bons à la main | bool
 title = Titre
 footer = Bas de page
 paper = Papier | A5:A5, A4:A4

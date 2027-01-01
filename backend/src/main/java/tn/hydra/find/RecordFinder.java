@@ -39,7 +39,7 @@ public class RecordFinder {
 
     private static final List<Kind> KINDS = List.of(
             new Kind("Opération", Set.of("CASH_READ"), "/tresorerie/operations/", """
-                    select t.id, coalesce(t.number, t.label, 'Opération sans numéro'), concat_ws(', ', x.name, to_char(t.movement_date, 'DD/MM/YYYY'), case when t.payment_ref is not null then 'réf. ' || t.payment_ref end)
+                    select t.id, coalesce(t.number, t.label, 'Opération sans numéro'), concat_ws(', ', x.name, to_char(t.movement_date, 'DD/MM/YYYY'), case when t.voucher_no is not null then 'bon n° ' || t.voucher_no end, case when t.payment_ref is not null then 'réf. ' || t.payment_ref end)
                       from cash_movement t left join party x on x.id = t.party_id
                      where t.org_id = :org and (t.number ilike :q or t.payment_ref ilike :q or t.voucher_no ilike :q or t.invoice_ref ilike :q or t.label ilike :q or t.amount = :amount)
                        and hydra_sees_money(t.project_id, t.from_pot_id, t.to_pot_id, t.created_by, :me) order by t.movement_date desc, t.id"""),

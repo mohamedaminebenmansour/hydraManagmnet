@@ -89,6 +89,13 @@
         </hydra-field>
       }
 
+      @if (s.ownBon()) {
+        <hydra-field label="N° de votre bon" for="op-own" [optional]="true" help="Le numéro imprimé sur votre papier. Sans numéro, HYDRA fait le bon.">
+          <input #own id="op-own" class="hy-input" maxlength="60" autocomplete="off" [value]="s.voucherNo()" (input)="s.voucherNo.set(own.value)" />
+        </hydra-field>
+        <hydra-field label="Photo ou PDF de votre bon" for="op-own-file" [optional]="true"><hydra-file-input inputId="op-own-file" [(file)]="s.file" /></hydra-field>
+      }
+
       @if (s.kind() === 'OUT' && !s.invoice()) {
         @if (s.asksDelivery()) {
           <hydra-field label="N° du bon de livraison" for="op-bl" [optional]="!s.needsDelivery()"
@@ -103,7 +110,7 @@
                    [attr.aria-invalid]="errors().noInvoice ? true : null" (input)="s.noInvoice.set(why.value)" />
           </hydra-field>
         }
-        <hydra-field label="Justificatif" for="op-file" [optional]="true"><hydra-file-input inputId="op-file" [(file)]="s.file" /></hydra-field>
+        @if (!s.ownBon()) { <hydra-field label="Justificatif" for="op-file" [optional]="true"><hydra-file-input inputId="op-file" [(file)]="s.file" /></hydra-field> }
         @if (s.mayExplain()) { <app-source-reason inputId="op-source" [optional]="true" [(reason)]="s.noInvoice" /> }
       }
 

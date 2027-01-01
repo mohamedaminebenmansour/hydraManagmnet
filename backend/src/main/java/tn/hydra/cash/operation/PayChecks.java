@@ -5,6 +5,7 @@ import org.springframework.stereotype.Component;
 import tn.hydra.cash.alert.AlertRules;
 import tn.hydra.cash.operation.OperationPreview.Ask;
 import tn.hydra.cash.UsualAmounts;
+import tn.hydra.cash.voucher.PaymentModes;
 import tn.hydra.guard.Control;
 import tn.hydra.guard.ControlGate;
 import tn.hydra.guard.ControlGate.Found;
@@ -43,8 +44,10 @@ public class PayChecks {
     private final PaperNumber numbers;
     private final EndedPapers ended;
     private final HisMoney his;
+    private final PaymentModes modes;
 
-    PayChecks(JdbcTemplate jdbc, ControlRules rules, ControlGate gate, AlertRules alerts, SubcontractorPapers papers, UsualAmounts usual, PaperNumber numbers, EndedPapers ended, HisMoney his) {
+    PayChecks(JdbcTemplate jdbc, ControlRules rules, ControlGate gate, AlertRules alerts, SubcontractorPapers papers, UsualAmounts usual, PaperNumber numbers, EndedPapers ended, HisMoney his, PaymentModes modes) {
+        this.modes = modes;
         this.his = his;
         this.ended = ended;
         this.numbers = numbers;
@@ -72,6 +75,9 @@ public class PayChecks {
         if (a.partyId() != null) same(me, a, out);
         if ("CHEQUE".equals(a.paymentMode()) && a.fromPotId() != null && a.paymentRef() != null && !a.paymentRef().isBlank()) cheque(me, a, out);
         out.addAll(numbers.found(me, a.voucherNo(), a.projectId(), a.fromPotId(), a.partyId(), a.amount(), a.replaces()));
+        // OP3: HYDRA makes no bon for it, so without its photo nothing shows what he signed.
+        if (a.voucherNo() != null && !a.voucherNo().isBlank() && !a.paper() && modes.own(me.getOrgId()))
+            out.add(new Found(Control.PAY_HAND_PHOTO, a.amount(), "Le bon n° " + a.voucherNo().trim() + " est écrit à la main : joignez sa photo ou son PDF."));
         if ("ESPECE".equals(a.paymentMode())) cash(me, a, out);
         if (a.partyId() != null && a.factureId() == null && !"ADVANCE".equals(a.moneyKind())) withoutInvoice(me, a, out);
         if (a.factureId() == null) out.addAll(UsualAmounts.found(a.amount(), usual.ofPayment(me.getOrgId(), a.fromPotId(), a.partyId(), a.replaces(), a.amount())));

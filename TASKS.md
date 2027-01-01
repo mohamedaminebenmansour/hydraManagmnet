@@ -373,8 +373,8 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T429 | Twenty-four problems of a payment (`docs/product/ROAD-15.md`, step 9) | claude | review | `feature/finance-story` | T428 |
 | T430 | One pipe, from the order to the payment (`docs/product/ROAD-15.md`, step 10) | claude | review | `feature/finance-story` | T429 |
 | T431 | Repairs of what group B found (`docs/product/ROAD-15.md`, step 11) | claude | review | `fix/finance-repairs` | T430 |
-| T432 | The bon by hand is a choice of the company (`docs/product/ROAD-15.md`, step 12) | claude | todo | `fix/finance-repairs` | T431 |
-| T433 | Three ready sets of checks (`docs/product/ROAD-15.md`, step 13) | claude | todo | `fix/finance-repairs` | T432 |
+| T432 | The bon by hand is a choice of the company (`docs/product/ROAD-15.md`, step 12) | claude | review | `fix/finance-repairs` | T431 |
+| T433 | Three ready sets of checks (`docs/product/ROAD-15.md`, step 13) | claude | review | `fix/finance-repairs` | T432 |
 | T434 | The evidence of a line in 2 clicks (`docs/product/ROAD-15.md`, step 14) | claude | todo | `fix/finance-repairs` | T433 |
 | T435 | One box for the code of the phone (`docs/product/ROAD-15.md`, step 15) | claude | todo | `feature/simple-screens` | T434 |
 | T436 | Accept a stretch: the right page, several together (`docs/product/ROAD-15.md`, step 16) | claude | todo | `feature/simple-screens` | T435 |

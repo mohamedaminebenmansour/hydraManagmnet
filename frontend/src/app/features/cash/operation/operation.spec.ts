@@ -25,6 +25,8 @@ describe('T21: one form for all money', () => {
   /** D249: the checks that want a reason. */
   let points: unknown[];
   let missing: unknown;
+  /** T432: the company writes its bon by hand. */
+  let own: boolean;
 
   beforeEach(() => {
     may = new Set(['CASH_DRAFT', 'CASH_SUBMIT', 'CASH_POST']);
@@ -36,6 +38,7 @@ describe('T21: one form for all money', () => {
     withholding = null;
     points = [];
     missing = null;
+    own = false;
   });
 
   /** Answers every waiting request with what the test gives, else with nothing special. */
@@ -46,7 +49,7 @@ describe('T21: one form for all money', () => {
       const url = r.request.url;
       if (url === '/api/cash/pots') r.flush([{ id: 'b1', type: 'BANK', name: 'BQ-1', active: true }, { id: 'x1', type: 'PROJECT', projectId: 'p1', name: 'Caisse PRJ-A', active: true }]);
       else if (url === '/api/projects/options') r.flush([{ id: 'p1', name: 'PRJ-A' }, { id: 'p2', name: 'PRJ-B' }]);
-      else if (url.endsWith('/payment-settings')) r.flush(SETTINGS);
+      else if (url.endsWith('/payment-settings')) r.flush({ ...SETTINGS, own });
       else if (url.endsWith('/prepare')) r.flush(prepared);
       else if (url.endsWith('/check')) r.flush({ lines, canSend: !lines.some(l => (l as { level: string }).level === 'BLOCK'), canPost: true, withholding, points, missing, rules: withholding ? RULES : [] });
       else r.flush([]);
@@ -62,6 +65,18 @@ describe('T21: one form for all money', () => {
   };
   const main = () => f.nativeElement.querySelector('button.main') as HTMLButtonElement;
   const click = (b: HTMLElement) => { b.click(); f.detectChanges(); };
+
+  it('asks the number and the photo of the bon only in a company that writes its own (T432)', fakeAsync(() => {
+    open({}, PREPARED);
+    expect(f.nativeElement.querySelector('#op-own')).toBeNull();
+    expect(f.nativeElement.querySelector('#op-paper')).not.toBeNull();
+    f.destroy(); own = true;
+    open({}, PREPARED);
+    expect(f.nativeElement.querySelector('#op-own')).not.toBeNull();
+    expect(f.nativeElement.querySelector('#op-paper')).withContext('asked once').toBeNull();
+    expect(f.nativeElement.querySelectorAll('input[type=file]').length).withContext('one place for one photo').toBe(1);
+    flush();
+  }));
 
   it('from the bank a transfer is proposed first, from a box cash (T200)', fakeAsync(() => {
     open({}, PREPARED);

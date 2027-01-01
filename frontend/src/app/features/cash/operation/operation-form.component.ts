@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, ElementRef, OnInit, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
-import { Subject, catchError, debounceTime, of, switchMap, tap } from 'rxjs';
+import { Observable, Subject, catchError, debounceTime, of, switchMap, tap } from 'rxjs';
 import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
 import { CashService } from '@app/core/services/cash.service';
+import { VoucherService } from '@app/core/services/voucher.service';
 import { ControlPointsComponent, mayGoOn } from '@app/shared/control-points.component';
 import { ChoiceComponent, ChoiceOption } from '@app/shared/forms/choice.component';
 import { FieldComponent } from '@app/shared/forms/field.component';
@@ -56,6 +57,7 @@ export class OperationFormComponent implements OnInit {
   readonly s = inject(OperationState);
   private readonly api = inject(OperationApi);
   private readonly cash = inject(CashService);
+  private readonly vouchers = inject(VoucherService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly auth = inject(AuthService);
 
@@ -170,8 +172,10 @@ export class OperationFormComponent implements OnInit {
     const file = this.s.file();
     const end = (warnings: string[]) => { this.busy.set(false); this.s.dirty.set(false); this.done.emit({ ...r, warnings }); };
     if (!file) return end(r.warnings);
-    this.cash.uploadAttachment(r.id, file, this.s.label().trim() || file.name)
-      .subscribe(ok => end(ok ? r.warnings : [...r.warnings, "La pièce n'a pas été jointe : ajoutez-la depuis la fiche de l'opération."]));
+    // T432: the photo of the bon written by hand is the bon itself, not one paper more. A draft has no bon yet.
+    const sent: Observable<unknown> = this.s.ownBon() && this.s.voucherNo().trim() && r.state === 'SENT'
+      ? this.vouchers.attachProof(r.id, file).pipe(catchError(() => of(null))) : this.cash.uploadAttachment(r.id, file, this.s.label().trim() || file.name);
+    sent.subscribe(ok => end(ok ? r.warnings : [...r.warnings, "La pièce n'a pas été jointe : ajoutez-la depuis la fiche de l'opération."]));
   }
 
   private showFirst(css: string): void {

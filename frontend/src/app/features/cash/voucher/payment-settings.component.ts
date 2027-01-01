@@ -10,10 +10,11 @@ import { serverMessage } from '@app/core/services/bank.service';
 import { VoucherService } from '@app/core/services/voucher.service';
 import { FieldsEditorComponent } from './fields-editor.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
+import { ChoiceComponent, ChoiceOption } from '@app/shared/forms/choice.component';
 import { PageComponent } from '@app/shared/ui/page.component';
 
 /** An empty footer is the same as none. */
-const print = (s: PaySettings) => JSON.stringify({ ...s, footer: s.footer || null });
+const print = (s: PaySettings) => JSON.stringify({ ...s, footer: s.footer || null, own: !!s.own });
 
 /**
  * V1.9 (D150) — « Modes de paiement et modèle du bon », for who holds ORG_SETTINGS. HYDRA comes with the usual modes: a
@@ -22,7 +23,7 @@ const print = (s: PaySettings) => JSON.stringify({ ...s, footer: s.footer || nul
 @Component({
     selector: 'app-payment-settings',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [PageComponent, ButtonComponent, FormsModule, InputTextModule, SelectModule, FieldsEditorComponent],
+    imports: [PageComponent, ButtonComponent, ChoiceComponent, FormsModule, InputTextModule, SelectModule, FieldsEditorComponent],
     template: `
     <hydra-page class="page" title="Modes de paiement et modèle du bon" sub="Les bons déjà créés ne changent pas.">
         <ng-container ngProjectAs="[action]">
@@ -40,6 +41,10 @@ const print = (s: PaySettings) => JSON.stringify({ ...s, footer: s.footer || nul
       @if (s(); as x) {
         @if (dirty() && problem(); as p) { <p class="warn"><i class="pi pi-info-circle" aria-hidden="true"></i> {{ p }}</p> }
         @else if (dirty()) { <p class="muted">Modifications non enregistrées.</p> }
+
+        <h2>Qui écrit le bon ?</h2>
+        <hydra-choice label="Qui écrit le bon ?" [options]="writers" [value]="x.own ? 'OWN' : 'HYDRA'" (valueChange)="set({ own: $event === 'OWN' })" />
+        <p class="muted">{{ x.own ? 'Vous tapez le n° de votre papier et vous joignez sa photo : c\'est le n° du bon partout. Sans n°, HYDRA donne le sien.' : 'HYDRA donne le numéro et imprime le bon avec les visas.' }}</p>
 
         <h2>Modes de paiement</h2>
         @for (m of x.modes; track $index) {
@@ -126,6 +131,7 @@ export class PaymentSettingsComponent {
 
   readonly kinds = PAYMENT_MODE_OPTIONS;
   readonly proofs = PROOF_OPTIONS;
+  readonly writers: ChoiceOption[] = [{ value: 'HYDRA', label: 'HYDRA fait le bon', icon: 'pdf' }, { value: 'OWN', label: 'Nous écrivons notre bon', icon: 'sign' }];
   readonly blocks = BON_BLOCKS;
   s = signal<PaySettings | null>(null);
   private saved = signal('');

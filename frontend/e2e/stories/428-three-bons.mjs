@@ -29,6 +29,11 @@ way('A', 'the printed bon says the amount, what is kept for the State, and what 
 way('A', `the printed bon explains how ${fr(X.ttc)} became ${fr(X.left)}`, [X.ttc, X.kept, X.supplied, X.forHim, X.late].map(n => `${fr(n)} ${printed.includes(fr(n))}`).join(' ; '), [X.ttc, X.kept, X.supplied, X.forHim, X.late].every(n => printed.includes(fr(n))));
 
 // ── B. By hand: the paper of the company, n° 118, with its photo ───────────────────────────
+// T432: the company says once that it writes its own bons. A company that never chose keeps the bon of HYDRA (way A).
+await gerant.go('/tresorerie/reglages-paiement'); await gerant.quiet(); await gerant.page.getByText('Nous écrivons notre bon').click(); await gerant.shot('428-B0-reglage', SIZES);
+await gerant.page.getByRole('button', { name: 'Enregistrer' }).click(); await gerant.quiet();
+must(await gerant.get('/api/cash/payment-settings')).own || way('B', 'the gérant chooses « Nous écrivons notre bon »', 'not kept', false);
+await finance.go(`/tresorerie/operations/new?type=OUT&partyId=${co.st1}&projectId=${co.siteA}&amount=300`); await finance.quiet(); await finance.page.waitForTimeout(700); await finance.shot('428-B0-saisie', SIZES);
 const hand = must(await pay(w, { amount: 300, factureId: invoice, noInvoiceReason: null, voucherNo: '118', paymentRef: 'V-202', label: 'Bon 118, avance de la semaine' }), 'B').id;
 const photo = await finance.form(`/api/cash/vouchers/${hand}/proof`, 'nothing', {}, 'file', [await w.drawn('BON DE PAIEMENT n° 118\nST-1 Terrassement\n300,000 TND', true)]);
 way('B', 'adds the photo of the paper', `${photo.status} ${photo.says} ${photo.text.slice(0, 120)}`, photo.status < 300);
