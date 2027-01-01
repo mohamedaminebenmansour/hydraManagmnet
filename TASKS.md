@@ -6,7 +6,7 @@ Update this file **in the same branch** as the work. Newest handoff note first.
 
 **Current phase (29/12/2026): the chain from the photo to the money, then the site mode, then three people.**
 **The order of work is `docs/product/ROAD-14.md`** (owner, 01/01/2027): thirty steps; 1 to 10 finish the chain, 11 to 16 are real people and one real month. ROAD-12 and ROAD-13 keep the detail of their tasks, no longer their order; the older ones are history.
-**Next**: once PR 348 and 349 and hydra_v0 PR 14 and 15 are merged, the first `todo` of `docs/product/ROAD-14.md`. For the owner at the same time: its §6. No new module.
+**Next**: once the pull request of `feature/january-all-in-one` (it holds PR 348 and 349) and hydra_v0 PR 15 (it holds PR 14) are merged, the first `todo` of `docs/product/ROAD-14.md`. For the owner at the same time: its §6. No new module.
 Next free on 01/01/2027: task **T414**, decision **D366**, migration **V229**.
 
 ## Road (what we build, and when; the detail is in each task)
@@ -553,7 +553,7 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 
 ## Handoff notes
 
-**01/01/2027, ROAD-14 (claude account2, documents only).** PR 348, 349 and hydra_v0 PR 14, 15 were read: good to merge. `backend` is red on both for one old reason: `MachineTest.aBreakdown…` takes « 3 days ago » and « the year of today », so it fails from 1 to 3 January, on `main` too. Nothing of these branches is the cause. One doubt read in the code, not played: a refused entry keeps its rock (step 1). Branch `docs/road-14`, cut from `feature/rock`: merge it after PR 349.
+**01/01/2027, ROAD-14 (claude account2, documents only).** PR 348, 349 and hydra_v0 PR 14, 15 were read: good to merge. `backend` is red on both for one old reason: `MachineTest.aBreakdown…` takes « 3 days ago » and « the year of today », so it fails from 1 to 3 January, on `main` too. Nothing of these branches is the cause. One doubt read in the code, not played: a refused entry keeps its rock (step 1). The test now adds the days of the two years (owner's yes). Everything is in one branch, as the owner asked: `feature/january-all-in-one` = PR 348, PR 349, ROAD-14, `docs/price-recipe`, `docs/site-planning`, `docs/video-lessons`.
 
 **29/12/2026, ROAD-13 (claude account2, documents only).** Part B was read: no fault that loses data, five things to repair, in ROAD-13 §2. The owner asked for no typing, our camera only, the big work first, and rock with its beginning, end and price. Branch `docs/road-13`, cut from `feature/site-mode`: merge it after PR 346.
 

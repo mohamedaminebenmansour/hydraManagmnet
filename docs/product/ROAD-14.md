@@ -1,6 +1,6 @@
 # ROAD-14 — finish the chain, then real people, then real money (01/01/2027)
 
-> **The order of work once ROAD-13 parts 1 and 2 are merged** (PR 348 and 349, hydra_v0 PR 14 and 15). It takes the twenty steps of ROAD-13 that are left, in a better order, and adds ten. The status is written here only.
+> **The order of work once ROAD-13 parts 1 and 2 are merged** (one pull request, `feature/january-all-in-one`, then hydra_v0 PR 15). It takes the twenty steps of ROAD-13 that are left, in a better order, and adds ten. The status is written here only.
 > Asked by the owner on 01/01/2027: one plan, seen by an architect, a designer, a Flutter, a Spring Boot and an Angular developer, and a business person.
 
 ## 1. What each expert says
@@ -24,7 +24,7 @@
 ### Part 1 — finish the chain (steps 1 to 10, one session, no stop)
 | # | Task | Where | What | Finished when | Status |
 |---|---|---|---|---|---|
-| 1 | T406 new | O, S | **Small repairs of parts 1 and 2.** An entry refused by the office takes its stretch and its rock away until it is corrected. The tests that read the year of today pass on any day | A test refuses the end of a rock and finds no metre left; the classes that use `getYear()` were read for 31/12, 01/01 and 29/02 | todo |
+| 1 | T406 new | O, S | **Small repairs of parts 1 and 2.** An entry refused by the office takes its stretch and its rock away until it is corrected. The other tests that read the year of today pass on any day (`MachineTest` is repaired) | A test refuses the end of a rock and finds no metre left; the classes that use `getYear()` were read for 31/12, 01/01 and 29/02 | todo |
 | 2 | T407 new | O, M | **Faster checks**: the server tests in parts that run at the same time, the two slowest classes apart. One last job keeps the name `backend`, which the merge asks for | Same number of tests as before, none left out, and 12 minutes or less. A red part makes `backend` red | todo |
 | 3 | T408 new | P+O, M | **« État du téléphone »**: in « Moi », one button sends the version, the model, free space, rights given (camera, place, microphone), what waits and since when, the last failures. The office reads one line for each phone | A phone whose entries do not leave is seen at the office without calling. Never a photo, a text, a position or an amount in it | todo |
 | 4 | T376 | O, M | Report of the day: page, PDF, Excel | What waits for its check is said apart | todo |
