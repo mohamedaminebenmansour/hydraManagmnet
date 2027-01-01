@@ -20,12 +20,19 @@ permissions:
 jobs:
   # `needs.impact-map.outputs.…` says what the change needs (tools/checks/checks.py). Written « is not false » on purpose:
   # if that job fails or answers nothing, everything runs. A job that is not needed is « skipped », and GitHub accepts it.
-  backend:
+  # T407: the server tests in four parts at the same time; each class is in one part (tools/checks/parts.py). The job `backend` below counts them.
+  # One part that fails does not stop the others: the person sees all the failures at once.
+  backend-part:
     needs: impact-map
     if: ${{ !cancelled() && needs.impact-map.outputs.code != 'false' }}
+    name: backend part ${{ matrix.part }}
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     runs-on: ubuntu-latest
-    # 1,700 tests take 11 minutes on a fast GitHub computer, 20 on a slow one (26/12/2026). This limit only stops a run that hangs.
-    timeout-minutes: 35
+    # One part takes about 6 to 9 minutes. This limit only stops a run that hangs.
+    timeout-minutes: 20
     services:
       postgres:
         image: postgres:16
@@ -76,7 +83,10 @@ jobs:
           echo "::error::Maven could not be downloaded after 5 tries"; exit 1
       - name: Test
         working-directory: backend
-        run: ./mvnw -B test
+        run: |
+          python3 ../tools/checks/parts.py list ${{ matrix.part }} 4 > "$RUNNER_TEMP/part.txt"
+          wc -l < "$RUNNER_TEMP/part.txt"
+          ./mvnw -B test -Dsurefire.includesFile="$RUNNER_TEMP/part.txt"
       # A class whose database login fails skips itself and stays green: in CI that is a failure, not a skip.
       - name: No test class ran zero tests
         working-directory: backend
@@ -85,6 +95,34 @@ jobs:
           if [ -n "$EMPTY" ]; then
             echo "::error::These test classes ran zero tests (database login refused?):"; echo "$EMPTY"; exit 1
           fi
+      - name: Keep the reports for the count
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: server-tests-${{ matrix.part }}
+          path: backend/target/surefire-reports/TEST-*.xml
+          retention-days: 7
+
+  # The name that the merge asks for: keep it. « always » on purpose: a red or stopped part must make this job red, never « skipped », which GitHub accepts.
+  backend:
+    needs: [impact-map, backend-part]
+    if: ${{ always() && needs.impact-map.outputs.code != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every part is green
+        run: |
+          echo "parts: ${{ needs.backend-part.result }}"
+          test "${{ needs.backend-part.result }}" = success
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: server-tests-*
+          path: reports
+      - name: No class is left out, and how many tests ran
+        run: |
+          python3 tools/checks/test_parts.py
+          python3 tools/checks/parts.py check reports
 
   frontend:
     needs: impact-map
