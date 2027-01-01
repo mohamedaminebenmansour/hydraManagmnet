@@ -9,6 +9,7 @@ import { dateText } from '@app/shared/forms/date-text';
 import { GridColumn, GridComponent, StatusLook } from '@app/shared/list/grid.component';
 import { AskService } from '@app/shared/ui/ask.service';
 import { DossierLinkComponent, dossierLink } from '@app/shared/chain/dossier-link.component';
+import { RockPriceComponent } from '@app/shared/rock-price/rock-price.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { DocumentFileActionsComponent } from '@app/shared/document-file-actions.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
@@ -59,7 +60,7 @@ const ATT_LOOK: Record<string, StatusLook> = {
  */
 @Component({
   selector: 'app-contract',
-  imports: [LoadingComponent, ContractSiteComponent, ContractTextComponent, RemindComponent, DossierLinkComponent, StartMarkComponent, HistoryComponent, AmendmentFormComponent, AttachmentFormComponent, ButtonComponent, ChargeAddComponent, ContractFactsComponent, ContractFormComponent, ContractProofsComponent, ContractReadyComponent, DocumentFileActionsComponent, ErrorComponent, GridComponent, IconComponent,
+  imports: [RockPriceComponent, LoadingComponent, ContractSiteComponent, ContractTextComponent, RemindComponent, DossierLinkComponent, StartMarkComponent, HistoryComponent, AmendmentFormComponent, AttachmentFormComponent, ButtonComponent, ChargeAddComponent, ContractFactsComponent, ContractFormComponent, ContractProofsComponent, ContractReadyComponent, DocumentFileActionsComponent, ErrorComponent, GridComponent, IconComponent,
     OpeningFormComponent, ReleaseFormComponent, LawPapersComponent, ContractHandsComponent, StatementAnswerComponent, SubAdvanceComponent, SupplyTableComponent,
     MoneyComponent, PageComponent, StatusComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -134,12 +134,12 @@ export interface PreviewLine {
   contractLineId: string; designation: string; unit: string; unitPrice: number; contractQuantity: number; before: number; period: number; after: number;
   periodAmount: number; afterAmount: number; over: boolean;
   /** T114: the cumul accepted on site for this subcontractor; unnamed: accepted for the article, nobody said who did it. */
-  onSite?: number | null; unnamed?: number | null;
+  onSite?: number | null; /** T380: what this paper takes of the site; less than zero only for a rock paid before as a trench. */ toTake?: number | null; unnamed?: number | null;
   /** T285: the entries of the site that this paper would hold, and their quantity. */
   proofs?: number; proved?: number;
 }
 
-export interface Preview { lines: PreviewLine[]; periodAmount: number; afterAmount: number; warnings: string[]; errors: string[]; points?: ControlPoint[]; /** T287: what was corrected under the papers already validated. */ changes?: string[] }
+export interface Preview { lines: PreviewLine[]; periodAmount: number; afterAmount: number; warnings: string[]; errors: string[]; points?: ControlPoint[]; /** T287: what was corrected under the papers already validated. */ changes?: string[]; /** T401: what the rock of this contract waits for, in words. */ rock?: string[] }
 
 /** T97 (docs/modules/subcontract/contrat-signe.md): the papers of the contract. Prices without tax; max: what the rule or the client's price allows. */
 export interface Proofs {

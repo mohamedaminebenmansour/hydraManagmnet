@@ -29,6 +29,14 @@ describe('Papiers à renouveler', () => {
     expect(http.expectOne(r => r.method === 'PUT' && r.url === '/api/dated-papers/d1').request.body.version).toBe(2);
   });
 
+  /** T410: the exact name ties the paper to the one who is paid. */
+  it('proposes the suppliers and the subcontractors', () => {
+    const { f } = open(ROW);
+    f.componentInstance.show(ROW, [], ['ST-A', 'FOURNISSEUR-A']);
+    f.detectChanges();
+    expect(Array.from(document.querySelectorAll('#dp-names option')).map(o => (o as HTMLOptionElement).value)).toEqual(['ST-A', 'FOURNISSEUR-A']);
+  });
+
   it('a caution opens its market', () => {
     const { button } = open({ ...ROW, source: 'CAUTION', kind: 'CAUTION', targetId: 'm1', canWrite: false });
     expect(button('Enregistrer')).toBeUndefined();

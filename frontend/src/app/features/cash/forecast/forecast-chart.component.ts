@@ -69,7 +69,7 @@ export class ForecastChartComponent {
   protected pick(key: string): void { this.picked.set(key || null); }
 
   /** On a card there is room for « FA-101 », not for « Facture FA-101 »; the whole name is in its title. */
-  protected name(l: ForecastLine): string { return l.source === 'FACTURE' ? l.label.replace(/^Facture /, '') : l.label; }
+  protected name(l: ForecastLine): string { return l.source === 'FACTURE' ? l.label.replace(/^Facture /, '') : l.source === 'ORDER' ? l.label.replace(/ sans facture/, '') : l.label; }
 
   protected sayLine(l: ForecastLine): string {
     const note = lineNote(l);

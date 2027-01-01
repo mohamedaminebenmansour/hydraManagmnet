@@ -132,6 +132,51 @@ class RockMarksTest {
         assertThat(rock()).containsExactly(10.0);
     }
 
+    /** T406 (RC16): what the office refused is no longer on the line; the beginning waits for its end again. A correction without a place keeps the place. */
+    @Test
+    void refusedByTheOffice_theStretchAndItsRockGo_untilTheCorrection() {
+        UUID begin = UUID.randomUUID(), end = UUID.randomUUID(), earth = UUID.randomUUID();
+        Instant now = Instant.now();
+        send(begin(begin, 50, now.minusSeconds(900)), end(end, 90, begin, now.minusSeconds(600)));
+        refuse(end);
+        assertThat(rock()).as("no metre left").isEmpty();
+        assertThat(dug()).containsExactly(0.0);
+        assertThat(all(page(), "$.rocks[*].state")).as("it has no end any more").containsExactly("OPEN");
+        assertThat(all(places(), "$..rocks[*].id")).as("every phone is asked its end again").containsExactly(begin.toString());
+        send("{\"id\":\"" + UUID.randomUUID() + "\",\"projectId\":\"" + co.site + "\",\"kind\":\"WORK\",\"capturedAt\":\"" + now + "\",\"files\":0,\"note\":\"La photo est la bonne\",\"correctsId\":\"" + end + "\"}");
+        assertThat(rock()).as("corrected, the place was right").containsExactly(40.0);
+        assertThat(all(page(), "$.rocks")).isEmpty();
+        send("{\"id\":\"" + earth + "\",\"projectId\":\"" + co.site + "\",\"kind\":\"WORK\",\"capturedAt\":\"" + now + "\",\"files\":0,\"place\":{\"lineId\":\"" + line + "\",\"step\":\"Tranchée\",\"fromPk\":100,\"toPk\":180}}");
+        assertThat(dug()).containsExactly(120.0);
+        refuse(earth);
+        assertThat(dug()).as("the same for a stretch without rock").containsExactly(40.0);
+    }
+
+    @Test
+    void refusedBeginning_theEndStaysAlone_andTheNextBeginningTakesIt() {
+        UUID begin = UUID.randomUUID(), end = UUID.randomUUID();
+        Instant now = Instant.now();
+        send(begin(begin, 50, now.minusSeconds(900)), end(end, 90, begin, now.minusSeconds(600)));
+        refuse(begin);
+        assertThat(rock()).isEmpty();
+        assertThat(all(page(), "$.rocks[*].state")).containsExactly("ALONE");
+        send(begin(UUID.randomUUID(), 60, now.minusSeconds(800)));
+        assertThat(rock()).containsExactly(30.0);
+        assertThat(all(page(), "$.rocks")).isEmpty();
+    }
+
+    @Test
+    void refusedEnd_anotherEndMayCloseTheSameBeginning() {
+        UUID begin = UUID.randomUUID(), end = UUID.randomUUID();
+        Instant now = Instant.now();
+        send(begin(begin, 50, now.minusSeconds(900)), end(end, 90, begin, now.minusSeconds(600)));
+        refuse(end);
+        assertThat(send(end(UUID.randomUUID(), 70, begin, now))).containsExactly("created");
+        assertThat(rock()).containsExactly(20.0);
+    }
+
+    private List<Object> dug() { return all(page(), "$.lines[0].steps[?(@.label == 'Tranchée')].seen"); }
+
     /** The rough fifths of the day do not move what was marked at its beginning and its end (RC5). */
     @Test
     void theFifthsOfTheDay_doNotMoveTheMarks() {

@@ -7,6 +7,7 @@ import { ControlPointsComponent, mayGoOn } from '@app/shared/control-points.comp
 import { DateInputComponent } from '@app/shared/forms/date-input.component';
 import { dateText } from '@app/shared/forms/date-text';
 import { FieldComponent } from '@app/shared/forms/field.component';
+import { siteTake } from '@app/shared/forms/site-take';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { moneyText } from '@app/shared/ui/money.component';
@@ -60,6 +61,7 @@ import { qtyText, readNumber, typedQty } from './subcontract-words';
             </li>
           }
         </ol>
+        @for (n of preview()?.rock ?? []; track n) { <p class="hint"><hydra-icon name="info" /> {{ n }}</p> }
         @for (w of preview()?.warnings ?? []; track $index) { <p class="warn"><hydra-icon name="late" /> {{ w }}</p> }
         @if (tried()) { @for (e of preview()?.errors ?? []; track $index) { <p class="bad" role="alert"><hydra-icon name="refused" /> {{ e }}</p> } }
         @if (canValidate() && points().length) { <hydra-control-points title="Contrôles avant de valider" [points]="points()" [(reason)]="reason" /> }
@@ -169,11 +171,11 @@ export class AttachmentFormComponent {
     this.again();
   }
 
-  protected readonly site = computed(() => this.lines().filter(l => l.onSite != null && l.onSite > l.before));
+  protected readonly site = computed(() => this.lines().filter(l => siteTake(l) !== null));
 
   /** T114 (QT2): what the site accepted for this subcontractor, minus what is already validated. The person reads it again before saving. */
   protected takeSite(): void {
-    this.typed.update(t => ({ ...t, ...Object.fromEntries(this.site().map(l => [l.contractLineId, typedQty(l.onSite! - l.before)])) }));
+    this.typed.update(t => ({ ...t, ...Object.fromEntries(this.site().map(l => [l.contractLineId, typedQty(siteTake(l)!)])) }));
     this.dirty.set(true);
     this.again();
   }

@@ -9,6 +9,8 @@ import org.springframework.stereotype.Service;
 import tn.hydra.auth.phone.PhoneTokens;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.cash.request.MoneyRequestService;
+import tn.hydra.modules.Modules;
+import tn.hydra.tenant.TenantContext;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.exception.ResourceNotFoundException;
 import tn.hydra.field.SiteEntryIntake;
@@ -45,8 +47,12 @@ public class MobileIntake {
     private final MobileNeeds needs;
     private final MobileEvening evening;
     private final MobileArrivals arrivals;
+    private final Modules modules;
+    private final SubAnswers answers;
 
-    public MobileIntake(SiteEntryIntake entries, MobileProblems problems, MobileTeam team, MoneyRequestService money, VoicePhone voices, PhoneWork places, MobileNeeds needs, MobileEvening evening, MobileArrivals arrivals) {
+    public MobileIntake(SiteEntryIntake entries, MobileProblems problems, MobileTeam team, MoneyRequestService money, VoicePhone voices, PhoneWork places, MobileNeeds needs, MobileEvening evening, MobileArrivals arrivals, Modules modules, SubAnswers answers) {
+        this.answers = answers;
+        this.modules = modules;
         this.arrivals = arrivals;
         this.evening = evening;
         this.needs = needs;
@@ -78,6 +84,7 @@ public class MobileIntake {
         } catch (ResourceNotFoundException x) {
             return new Result(id, "rejected", x.getCode(), x.getMessage());
         } catch (AccessDeniedException x) {
+            if (modules.takes(TenantContext.orgId(), x.getMessage())) return new Result(id, "retry", "MODULE_OFF", "Votre entreprise n'utilise plus cette partie de HYDRA. La saisie reste dans votre téléphone.");   // T411: on again, it leaves alone
             return new Result(id, "rejected", "FORBIDDEN", "Vous n'avez plus le droit de faire cette saisie. Voyez avec le bureau.");
         } catch (DuplicateKeyException x) {          // the id of another company: it cannot be seen, and nothing more is said
             return new Result(id, "rejected", "ENTRY_ID_USED", "Cet identifiant est déjà utilisé.");
@@ -88,6 +95,7 @@ public class MobileIntake {
     }
 
     private boolean save(Authentication auth, Entry e, FromPhone from) {
+        if ("PROPOSAL".equals(e.kind())) return answers.answer(auth, e.id(), e.proposal(), from);       // its right is the one of what is proposed
         if ("PROBLEM".equals(e.kind())) {
             require(auth, "PERM_TICKET_WRITE");
             return problems.receive(auth, e, from);

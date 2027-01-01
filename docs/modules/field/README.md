@@ -49,7 +49,7 @@ Deliveries, work done and cash vouchers seen on site, with photos, checked once 
 13. `docs/modules/field/dire-telephone.md` — « Dire » in the phone app, without network: the message before its sound, the same voice twice, the question answered by voice (T183), DT-1 to DT-11, D298
 12. `docs/modules/field/ecouter-vite.md` — ten voices in ten minutes: the next message, keys, « Confier à… », known speakers, WhatsApp answer (T185), EV-1 to EV-11, D297
 17. `docs/modules/field/reunion.md` — `/reunion`, the meeting of the chantier, each decision a task (T229), RC-1 to RC-6
-18. `docs/modules/field/rapport-du-mois.md` — `/rapport/<chantier>/<mois>`, the month of a chantier on paper, no amount (T245), RM1 to RM8
+18. `docs/modules/field/rapport-du-mois.md` — `/rapport/<chantier>/<mois>`, the day, the week or the month of a chantier, page, PDF and Excel, columns of the company, no amount (T245, T376, T377), RM1 to RM17
 16. `docs/modules/field/semaine.md` — `/semaine`, the works of the week, what can stop them, what was done (T228, T234, T235), SW-1 to SW-8
 22. `docs/modules/field/planning.md` — idea for later, not approved: a plan from the bordereau, corrected by the real work, PG1 to PG10
 15. `docs/modules/field/pointage.md` — `/pointage`, who was there day by day, read from the sheets (T214), PT-1 to PT-4, and the names of our own people on a sheet (T215, T216), PT-5 to PT-13, the month of each person and the week that is checked (T217, T218), PT-14 to PT-16, D313
@@ -61,3 +61,4 @@ Deliveries, work done and cash vouchers seen on site, with photos, checked once 
 
 ## 5. State and next step
 Automatic test for accepting a cash voucher. Phone app: the server is ready for steps 0 to 4 (T128 to T130), with pictures and refusals for people who do not read (T140, T141).
+23. `docs/modules/gestion-telephone.md` — « Gestion » on the phone: decide in two touches (T382), GT1 to GT10

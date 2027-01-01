@@ -77,6 +77,11 @@ import { LINES, firstToDo, needView } from './start-words';
           <p>{{ p.simpleMenu ? 'Chaque menu montre les pages du début ; les autres sont sous « Plus ».' : 'Toutes les pages sont montrées, rangées par groupe.' }} Pour toute la société. Les droits ne changent pas.</p>
           <hydra-button [icon]="p.simpleMenu ? 'more' : 'narrow'" [label]="p.simpleMenu ? 'Montrer toutes les pages' : 'Revenir au menu simple'" [busy]="busy()" (press)="menu(p)" />
         </section>
+        <section>
+          <h2>Ce que vous n'utilisez pas</h2>
+          <p>Mettez-le de côté : moins de pages pour tout le monde, et rien n'est effacé.</p>
+          <hydra-button icon="pieces" label="Ce que nous utilisons" link="/entreprise/modules" />
+        </section>
         @if (p.done < p.lines.length) {
           <hydra-button kind="quiet" [icon]="p.onHome ? 'close' : 'home'" [label]="p.onHome ? 'Ne plus la montrer sur l\\'accueil' : 'La montrer sur l\\'accueil'" [busy]="busy()" (press)="home(p)" />
         }

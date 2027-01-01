@@ -96,7 +96,7 @@ public class SubcontractAccess {
         return header(me, found.get(0), perm);
     }
 
-    private static Header header(ResultSet rs) throws SQLException {
+    static Header header(ResultSet rs) throws SQLException {
         return new Header(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getObject(4, UUID.class), rs.getString(5),
                 rs.getObject(6, UUID.class), rs.getString(7), day(rs.getDate(8)), rs.getString(9), rs.getBigDecimal(10), rs.getBigDecimal(11),
                 rs.getBigDecimal(12), rs.getString(13), day(rs.getDate(14)), rs.getString(15), rs.getInt(16),

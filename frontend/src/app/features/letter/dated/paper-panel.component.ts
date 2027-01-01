@@ -31,7 +31,8 @@ import { ALL_KINDS, DatedPaper, KINDS, PaperApi, Site, leftText } from './papers
           <hydra-field label="Quel papier ?" for="dp-kind"><select id="dp-kind" class="hy-input" (change)="kind.set($any($event.target).value)">
             @if (!kind()) { <option value="">Choisir…</option> }
             @for (k of kinds; track k[0]) { <option [value]="k[0]" [selected]="k[0] === kind()">{{ k[1] }}</option> }</select></hydra-field>
-          <hydra-field label="De qui ?" for="dp-who" help="Votre entreprise, un sous-traitant, un engin."><input #w id="dp-who" class="hy-input" maxlength="120" [value]="who()" (input)="who.set(w.value)" /></hydra-field>
+          <hydra-field label="De qui ?" for="dp-who" help="Votre entreprise, un engin, un fournisseur ou un sous-traitant. Avec le nom exact d'un fournisseur ou d'un sous-traitant, HYDRA le dit avant de le payer."><input #w id="dp-who" class="hy-input" maxlength="120" list="dp-names" autocomplete="off" [value]="who()" (input)="who.set(w.value)" />
+            <datalist id="dp-names">@for (n of parties(); track n) { <option [value]="n"></option> }</datalist></hydra-field>
           <hydra-field [label]="row() ? 'Finit le (nouvelle date s\\'il est renouvelé)' : 'Finit le'" for="dp-end"><hydra-date-input inputId="dp-end" [value]="end()" (valueChange)="end.set($event ?? ''); dirty.set(true)" /></hydra-field>
           <hydra-field label="Chantier" for="dp-site" [optional]="true"><select id="dp-site" class="hy-input" (change)="site.set($any($event.target).value)">
             <option value="">Toute l'entreprise</option>
@@ -77,6 +78,7 @@ export class PaperPanelComponent {
   protected readonly row = signal<DatedPaper | null>(null);
   protected readonly reads = computed(() => !!this.row() && !this.row()!.canWrite);
   protected readonly sites = signal<Site[]>([]);
+  protected readonly parties = signal<string[]>([]);
   protected readonly site = signal('');
   protected readonly kind = signal('');
   protected readonly who = signal('');
@@ -88,7 +90,8 @@ export class PaperPanelComponent {
   private readonly http = inject(HttpClient);
   private id = '';
 
-  show(r: DatedPaper | null, sites: Site[]): void {
+  show(r: DatedPaper | null, sites: Site[], parties: string[] = []): void {
+    this.parties.set(parties);
     this.row.set(r);
     this.id = r?.id ?? crypto.randomUUID();
     this.sites.set(sites);

@@ -5,6 +5,7 @@ import tn.hydra.cash.forecast.ForecastQuery.Line;
 import tn.hydra.cash.forecast.ForecastQuery.Low;
 import tn.hydra.cash.forecast.ForecastQuery.Plan;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -24,6 +25,11 @@ public final class ForecastWords {
         if (p.late() > 0) words.add(many(p.late(), "facture ou paiement en retard, compté", "factures ou paiements en retard, comptés") + " cette semaine.");
         if (p.taxesWithoutAmount() > 0) words.add(many(p.taxesWithoutAmount(), "échéance fiscale sans montant, comptée", "échéances fiscales sans montant, comptées") + " 0 : à saisir.");
         if (p.assumed() > 0) words.add(many(p.assumed(), "montant à payer sans échéance", "montants à payer sans échéance") + " : date supposée à " + ForecastQuery.ASSUMED_DAYS + " jours.");
+        List<Line> orders = p.lines().stream().filter(l -> "ORDER".equals(l.source())).toList();
+        if (!orders.isEmpty()) {
+            words.add(many(orders.size(), "commande signée sans facture, comptée", "commandes signées sans facture, comptées") + " : " + DashboardWords.money(orders.stream().map(Line::out).reduce(BigDecimal.ZERO, BigDecimal::add))
+                    + " TND, à la date supposée du paiement.");
+        }
         if (p.pastTyped() > 0) words.add(many(p.pastTyped(), "ligne à la main dont la date est passée", "lignes à la main dont la date est passée") + " : à mettre à jour.");
         if (!p.undated().isEmpty()) {
             words.add(many(p.undated().size(), "somme attendue n'a pas de date", "sommes attendues n'ont pas de date") + " : "
@@ -52,6 +58,7 @@ public final class ForecastWords {
         return switch (code) {
             case "FACTURE" -> "Facture";
             case "SUBCONTRACT" -> "Travail d'un sous-traitant";
+            case "ORDER" -> "Commande sans facture";
             case "CIRCUIT" -> "Paiement en circuit";
             case "DATED" -> "Déjà saisi, daté plus tard";
             case "CLIENT" -> "Décompte client";

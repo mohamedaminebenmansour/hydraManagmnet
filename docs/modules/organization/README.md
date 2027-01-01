@@ -8,11 +8,11 @@ Legal identity, bank details and logo of the company; groupements with their sha
 ## 2. Where the code is
 | What | Where |
 |---|---|
-| Backend | `backend/src/main/java/tn/hydra/organization/` |
+| Backend | `backend/src/main/java/tn/hydra/organization/`, parts on or off: `tn/hydra/modules/` |
 | Screens | `frontend/src/app/features/entreprise/` |
-| Pages | `/entreprise` |
-| API | `/api/company` |
-| Tables | `company_profile`, `groupement`, `groupement_member` |
+| Pages | `/entreprise`, `/entreprise/modules` |
+| API | `/api/company`, `/api/modules` |
+| Tables | `company_profile`, `groupement`, `groupement_member`, `org_module`, `module_part` |
 | Permissions | `ORG_SETTINGS` |
 | Tests | `backend/src/test/java/tn/hydra/organization/` |
 
@@ -23,7 +23,8 @@ Legal identity, bank details and logo of the company; groupements with their sha
 
 ## 4. Read next, in this order
 1. `docs/plan-metier/27-FLEXIBILITE-STRATEGIES.md`
-2. `docs/TEST-ENTREPRISE.md` — hand test
+2. [`modules.md`](modules.md) — « Ce que nous utilisons » (T411)
+3. `docs/TEST-ENTREPRISE.md` — hand test
 
 ## 5. State and next step
 Dated shares of a groupement: when a flow needs them (D132).

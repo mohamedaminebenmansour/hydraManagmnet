@@ -10,7 +10,7 @@ Says where each expense belongs (lot, chantier, hors bordereau, Siège) and show
 |---|---|
 | Backend | `backend/src/main/java/tn/hydra/cost/` |
 | Screens | `frontend/src/app/features/costs/` |
-| Pages | `/couts`, `/couts/depenses` |
+| Pages | `/couts`, `/couts/depenses`, `/couts/marge`, `/couts/a-la-fin` (T413, back in `cash/atend/`) |
 | API | `/api/costs` |
 | Tables | `cost_key` |
 | Permissions | `COST_ASSIGN`, `COST_READ` |
@@ -24,7 +24,8 @@ Says where each expense belongs (lot, chantier, hors bordereau, Siège) and show
 
 ## 4. Read next, in this order
 1. `docs/modules/couts.md` — the full spec, rules R1–R10
-2. `docs/plan-metier/46-IMPUTATION-PROJET-SOCIETE-ARTICLE.md`
+2. `cout-a-la-fin.md`: the cost at the end, in four parts (T413)
+3. `docs/plan-metier/46-IMPUTATION-PROJET-SOCIETE-ARTICLE.md`
 
 ## 5. State and next step
 A real cost budget per lot: later (`12`, `40`).

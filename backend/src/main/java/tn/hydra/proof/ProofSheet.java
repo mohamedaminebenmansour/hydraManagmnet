@@ -158,7 +158,7 @@ public class ProofSheet {
     private Map<UUID, List<String>> photos(AppUser me, List<UUID> entries) {
         Map<UUID, List<String>> out = new HashMap<>();
         if (entries.isEmpty()) return out;
-        jdbc.query("select m.entry_id, m.id from site_media m join document_revision r on r.document_id = m.document_id and r.mime_type like 'image/%' where m.org_id = ? and m.entry_id = any (?) order by m.created_at, m.id", rs -> {
+        jdbc.query("select e.id, m.id from site_entry e join site_media m on m.entry_id = coalesce(e.beside_id, e.id) join document_revision r on r.document_id = m.document_id and r.mime_type like 'image/%' where e.org_id = ? and e.id = any (?) order by m.created_at, m.id", rs -> {
             List<String> his = out.computeIfAbsent(rs.getObject(1, UUID.class), k -> new ArrayList<>());
             if (his.size() < PHOTOS) his.add("/api/site-days/photos/" + rs.getString(2));
         }, me.getOrgId(), entries.toArray(UUID[]::new));

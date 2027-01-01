@@ -36,6 +36,7 @@ import { LoadingComponent } from '@app/shared/ui/loading.component';
     template: `
     <hydra-page class="page" title="Entreprise" sub="Vos papiers, vos règles et vos données.">
         <ng-container ngProjectAs="[action]">
+          <hydra-button icon="pieces" label="Ce que nous utilisons" link="/entreprise/modules" />
           @if (profile()) {
           <button class="completeness-chip" [class.complete]="profile()!.complet" (click)="goToFirstMissing()">
             @if (profile()!.complet) {

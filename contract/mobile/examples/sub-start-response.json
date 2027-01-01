@@ -1,0 +1,52 @@
+{
+  "personId": "00000000-0000-4000-8000-0000000000f2",
+  "personName": "Patron Exemple",
+  "firm": "Pose Exemple",
+  "company": "Société Exemple",
+  "contracts": [
+    {
+      "id": "00000000-0000-4000-8000-0000000000f3",
+      "siteId": "00000000-0000-4000-8000-0000000000a1",
+      "reference": "ST-1",
+      "title": "Pose de conduites",
+      "site": "Chantier A",
+      "signedOn": "2026-11-02"
+    }
+  ],
+  "words": {
+    "trades": [
+      {
+        "name": "Maçon",
+        "picture": "mason",
+        "ar": "بنّاء",
+        "en": "Mason"
+      },
+      {
+        "name": "Conducteur d'engin",
+        "picture": "digger",
+        "ar": "سائق آلة",
+        "en": "Machine operator"
+      },
+      {
+        "name": "Manœuvre",
+        "picture": "labour",
+        "ar": "عامل يومي",
+        "en": "Labourer"
+      }
+    ],
+    "machines": [
+      "Pelle",
+      "Camion"
+    ],
+    "problems": [
+      {
+        "code": "PANNE_ENGIN",
+        "label": "Panne engin"
+      },
+      {
+        "code": "AUTRE",
+        "label": "Autre"
+      }
+    ]
+  }
+}

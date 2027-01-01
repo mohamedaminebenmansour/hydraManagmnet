@@ -36,6 +36,7 @@ A person who sees only some accounts or chantiers reads the forecast **of that p
   | Déjà saisi | An operation posted with a date after today | Its date |
   | Décompte client (T65) | What is left on each issued décompte and on the advance | « Attendu le », else filing + real delay of this client |
   | Retenue ou caution (T65) | Retention kept by the client, money blocked for a caution | Date said, else final acceptance + 4 months |
+  | Commande sans facture (T413) | An order signed whose invoice has not come, TTC (PV12) | Expected delivery + delay of the supplier |
   | Impôts et CNSS | One date of the tax calendar (PV5) | The calendar day |
   | Prévu à la main | A line typed by a person: client money expected, salaries, a loan, a rent… | The date the person chose; monthly if asked |
 
@@ -73,6 +74,10 @@ A person who sees only some accounts or chantiers reads the forecast **of that p
   **stores nothing**: no invoice, no payment and no typed line changes, and the Excel, the dashboard, the PDF and the alerts keep the real forecast. A trial moves dates, never
   amounts, so the last balance does not change. Movable: invoices, payments waiting for their visa, single typed lines. Fixed: taxes, operations already entered with a later
   date, monthly lines (salaries, rent: change them in their form). A blue band says it is a trial, with « Annuler le dernier » and « Revenir à la prévision »; a line above the export says that the Excel is the real forecast.
+
+- **PV12 — A signed order is money that will leave (T413).** Ordered − validated invoices (`order_left`, the same figure as « Coût à la fin »), with the usual TVA of the supplier, else the one of the company, − what was paid on it before
+  any invoice. Day: the delivery expected (today when it is passed or missing) + the delay of the supplier, 30 days when nobody wrote it. Always « échéance supposée », movable in a trial, never in « À payer »: nothing is owed yet.
+  It leaves by itself when its invoice is validated or when the order is closed.
 
 Example (PV2–PV7). Monday 05/01, 100,000 in the banks and boxes. Invoice of 30,000 due 08/01 (week 1), a payment of 10,000 waiting for its visa dated 02/01
 (week 1, « en retard »), salaries 25,000 every month on the 30th (week 4), client money 60,000 expected on 20/01 (week 3), déclaration mensuelle 28/01 without

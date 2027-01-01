@@ -7,7 +7,7 @@ export const MARKET_MANIFEST: ModuleManifest = {
   label: 'Marchés clients',
   menu: [
     { label: 'Marchés clients', icon: 'pi-file-check', path: '/marches', perm: PERM.MARKET_READ, color: 'var(--hy-brand)', order: 71,
-      tab: { place: 'chantiers', group: 'Client', label: 'Marchés clients', order: 5 } },
+      tab: { place: 'chantiers', group: 'Client', label: 'Marchés clients', order: 5, also: ['/papiers-du-mois', '/egal'] } },
     { label: 'Arrêts de chantier', icon: 'pi-stop-circle', path: '/arrets', perm: PERM.STOP_DECLARE, color: 'var(--hy-brand)', order: 72,
       tab: { place: 'chantiers', group: 'Contrôler', label: 'Arrêts', order: 4.3 } },
     { label: 'Essais de qualité', icon: 'pi-verified', path: '/essais', perm: PERM.QUALITY_WRITE, color: 'var(--hy-brand)', order: 73,

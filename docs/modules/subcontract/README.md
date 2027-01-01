@@ -20,6 +20,9 @@ A contract already running starts with its « situation de départ » (T55, D190
 - (T55, V100) `OpeningService`, `OpeningQuery`: the starting position is `sub_attachment.opening`, already validated, with the money before HYDRA. `hydra_sub_covered(contract, day, known)`
   says which payments and stock exits are inside it: use it (`AccountQuery.COVERED_SQL`) in every new sum of payments of a contract.
 - (T97, V120, D230) `ContractProofs` (what the contract lacks), `ContractProofService` (sign, approval, clauses, payee), tables `sub_contract_check`, `sub_contract_clause`. Signed = lines frozen (`hydra_sub_signed_guard`). Spec `contrat-signe.md` (SG1–SG5).
+- (T412) « Égal ou pas ? »: `ContractWeigh` weighs the chantier, the attachements and the payments. Spec `docs/modules/market/egal.md`.
+- (T380) « Papiers du mois »: `ContractDraft`, one draft for each contract. Spec `docs/modules/market/papiers-du-mois.md`.
+- (T401, V234) The rock of his contract: `place/RockDue`, read by `SiteWorkQuery`, kept at the validation of the attachement. Spec `docs/modules/line/prix-du-rocher.md`.
 - Front `frontend/src/app/features/subcontract/`; « Situation de départ »: `opening-form.component.ts`.
 - Rights `SUBCONTRACT_READ`, `SUBCONTRACT_WRITE`, `SUBCONTRACT_VALIDATE`; paying needs the money right (`CASH_DRAFT`).
 
@@ -52,6 +55,9 @@ A contract already running starts with its « situation de départ » (T55, D190
 **Who waits for whom (T178, D302, V174).** `horloge-du-materiel.md`: the day he spoke + the notice of his contract = the last day to bring it. `MaterialClock` is the only calculation: the request, the contract and « À faire » read it. Days are proposed with the sheets, a person adds them.
 
 **What is missing before he works (T42, D306).** `docs/modules/period/ce-qui-manque.md`: `ContractReady` reads the contract, the answers, the papers and who brings what; the panel above the tabs, « Accueil » and the first attachement use it.
+
+**His own account (T381, V238).** `compte-du-sous-traitant.md`: `subaccess/`, closed by default, opened by the company. He is not an `app_user`; his token opens `/api/sub/**` and nothing else. `SubAccountTest` tries every address of the server. « Mon travail, mon argent » (T383): `HisAccount`, read from `AccountQuery`; a new row of the account must be added there, `HisAccountTest` says it.
+**What he proposes (T384, V239).** His people, machines and problems wait in `sub_proposal`; nothing counts before our foreman says yes, on the phone or on « Fiches du jour ». CS14 to CS20.
 
 **On the chantier (T352, T353).** `sur-le-chantier.md`: tab « Sur le chantier », read in the sheets of the day; `field/OtherTeams` says ours and his apart. Never an amount, never « absent ».
 

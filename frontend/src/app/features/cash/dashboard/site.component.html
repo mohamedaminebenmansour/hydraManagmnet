@@ -42,10 +42,11 @@
           @if (b.seesCost) {
             <app-dash-figure label="Marge HT" icon="money" [value]="c.margin?.amount" [signed]="true" absent="Pas encore" link="/couts/marge" [params]="{ projectId: b.id }" [note]="marginNote()" />
             @if (c.margin) {
-              <app-dash-figure label="À la fin (prévision)" icon="work" [value]="c.atEnd?.amount" [signed]="true" absent="Pas encore" [note]="endNote()" />
+              <app-dash-figure label="À la fin (prévision)" icon="work" [value]="c.atEnd?.amount" [signed]="true" absent="Pas encore" link="/couts/a-la-fin" [params]="{ projectId: b.id }" [note]="endNote()" />
             }
           }
         </div>
+        @if (b.seesCost) { <hydra-button icon="work" label="Coût à la fin, en quatre parts" link="/couts/a-la-fin" [params]="{ projectId: b.id }" /> }
       </section>
     }
     @if (b.seesMoney) {

@@ -235,7 +235,8 @@ public class FolderDefaults {
         if (written > 0) audit.log("FOLDER_ACCESS_SEEDED", "project", projectId, "{\"grants\":" + written + "}");
     }
 
-    /** Folders of the chantier that should have rows and have none yet: main folders, and the sub-folders with their own rights. */
+    /** Folders of the chantier that should have rows and have none yet: main folders, and the sub-folders with their own rights.
+     *  Always in the same order: two first visits at the same moment wait for each other, they never block each other. */
     int seed(UUID projectId) {
         List<UUID> org = jdbc.queryForList("select org_id from project where id = ?", UUID.class, projectId);
         if (org.isEmpty()) return 0;
@@ -243,6 +244,7 @@ public class FolderDefaults {
                 select f.id, f.code from doc_folder f
                  where f.project_id = ? and not exists (select 1 from folder_access a where a.folder_id = f.id)
                    and (f.parent_id is null or f.code = ? or f.code in (select folder_code from folder_access_default where org_id = ?))
+                 order by f.id
                 """, projectId, PRICES, org.getFirst());
         if (folders.isEmpty()) return 0;
         Map<String, List<Rights>> own = own(org.getFirst());

@@ -23,7 +23,9 @@ mkdirSync(OUT, { recursive: true });
 /** One value or many lines, as the owner of the tables. Only to prepare a story and to look behind the screen. */
 export function sql(text) { return execFileSync('psql', ['-d', DB, '-qAt', '-v', 'ON_ERROR_STOP=1', '-c', text], { encoding: 'utf8' }).trim(); }
 export const id = () => randomUUID();
-export const today = (plus = 0) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Tunis' }).format(new Date(Date.now() + plus * 86_400_000));
+/** T409: how far the clock of the server is from ours (clock.sh), in milliseconds. */
+export const clock = { shift: 0, now: () => Date.now() + clock.shift };
+export const today = (plus = 0) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Tunis' }).format(new Date(clock.now() + plus * 86_400_000));
 
 /** A company with two chantiers, three subcontractors, one supplier, a bank, and one person per role. */
 export function company(name = 'SOC-A Travaux') {

@@ -1,0 +1,96 @@
+{
+  "steps": [
+    {
+      "id": "00000000-0000-4000-8000-0000000000e1",
+      "type": "PAYMENT",
+      "who": "Fournisseur Exemple",
+      "amount": 1250.5,
+      "what": "Location camion",
+      "invoice": "F-12",
+      "site": "Chantier Exemple",
+      "askedBy": "Personne Exemple",
+      "since": "2026-12-30T08:10:00Z",
+      "late": true,
+      "looks": ["DELIVERY"],
+      "note": "Urgent",
+      "photo": true,
+      "paper": true,
+      "canApprove": true,
+      "seal": "a1b2c3d4e5f60718"
+    },
+    {
+      "id": "00000000-0000-4000-8000-0000000000e2",
+      "type": "ORDER",
+      "who": "Fournisseur Exemple",
+      "amount": 300,
+      "what": "BC-7",
+      "site": "Chantier Exemple",
+      "askedBy": "Personne Exemple",
+      "since": "2026-12-31T08:10:00Z",
+      "late": false,
+      "looks": [],
+      "lines": [{ "label": "Ciment", "quantity": 20, "unit": "sac", "price": 15 }],
+      "photo": false,
+      "paper": false,
+      "canApprove": true,
+      "seal": "b1b2c3d4e5f60718"
+    }
+  ],
+  "works": [
+    {
+      "id": "00000000-0000-4000-8000-000000000035",
+      "site": "Chantier Exemple",
+      "line": "Conduite A",
+      "step": "Tranchée",
+      "where": "entre P1 et P2",
+      "metres": 40,
+      "who": "Chef Exemple",
+      "at": "2026-12-31T15:50:00Z",
+      "note": "Conduite A",
+      "photos": ["00000000-0000-4000-8000-0000000000f1"],
+      "team": "Sous-traitant Exemple",
+      "articles": [{ "label": "3.1 Fouille en tranchée", "quantity": 34.8, "unit": "m3" }],
+      "says": [],
+      "seal": "c1b2c3d4e5f60718"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000036",
+      "site": "Chantier Exemple",
+      "line": "Conduite A",
+      "step": "Pose",
+      "where": "entre P2 et P3",
+      "metres": 20,
+      "who": "Chef Exemple",
+      "at": "2026-12-31T16:10:00Z",
+      "photos": [],
+      "articles": [],
+      "why": "TEAM",
+      "says": [],
+      "seal": "d1b2c3d4e5f60718"
+    }
+  ],
+  "office": 2,
+  "figures": [
+    { "code": "SILENT", "value": 1, "of": 3 },
+    { "code": "WORKS", "value": 2 },
+    { "code": "LATE", "value": 1, "of": 2 },
+    { "code": "BANKS", "value": 48200.25 }
+  ],
+  "photos": [
+    {
+      "id": "00000000-0000-4000-8000-0000000000f1",
+      "site": "Chantier Exemple",
+      "what": "3.1 Fouille en tranchée",
+      "who": "Chef Exemple",
+      "at": "2026-12-31T15:50:00Z"
+    }
+  ],
+  "warnings": [
+    { "kind": "STOCK_LOW", "projectId": "00000000-0000-4000-8000-0000000000a1", "site": "Chantier Exemple", "subjectId": "00000000-0000-4000-8000-0000000000e1", "what": "Tube DN 200", "mark": "2026-12-20",
+      "reason": "Reste 10 ML : un jour environ. Il en sort 9 ML par jour depuis 10 jours.", "left": 10, "perDay": 9, "unit": "ML", "days": 1 },
+    { "kind": "FUEL_GAP", "projectId": "00000000-0000-4000-8000-0000000000a1", "site": "Chantier Exemple", "subjectId": "00000000-0000-4000-8000-0000000000e2", "what": "Pelle 1", "mark": "2026-12-01",
+      "reason": "340 L pour 20 h : d'habitude 240 L.", "litres": 340, "expected": 240, "since": "2026-12-01" },
+    { "kind": "MACHINE_SILENT", "projectId": "00000000-0000-4000-8000-0000000000a1", "site": "Chantier Exemple", "subjectId": "00000000-0000-4000-8000-0000000000e3", "what": "Camion 1", "mark": "2026-12-19",
+      "reason": "Sur aucune fiche depuis 12 jours, et le chantier en a écrit d'autres. Dernière fois le 19/12.", "days": 12, "since": "2026-12-19" }
+  ]
+}

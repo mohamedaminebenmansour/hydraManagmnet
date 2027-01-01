@@ -11,7 +11,7 @@ export interface DatedPaper {
   remindDays: number; note: string | null; days: number; state: PaperState; canWrite: boolean; version: number; hasPaper?: boolean;
 }
 export interface Site { id: string; name: string }
-export interface PaperPage { items: DatedPaper[]; total: number; ended: number; soon: number; sites: Site[]; writes: Site[]; canAdd: boolean }
+export interface PaperPage { items: DatedPaper[]; total: number; ended: number; soon: number; sites: Site[]; writes: Site[]; canAdd: boolean; names?: string[] }
 export interface PaperWrite { id: string; projectId: string | null; kind: string; who: string; reference: string | null; endsOn: string; remindDays: number; note: string | null; version: number }
 
 /** The papers a person writes here; the two last ones come from the market and from the contract. */

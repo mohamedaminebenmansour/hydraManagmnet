@@ -1,7 +1,7 @@
 import { leaveGuard } from '@app/shared/forms/leave.guard';
 import { backGuard } from '@app/shared/forms/typing';
 import { Route, Routes } from '@angular/router';
-import { permGuard, ownerGuard } from '@app/core/perm.guard';
+import { partGuard, permGuard, ownerGuard } from '@app/core/perm.guard';
 import { PERM } from '@app/core/permissions';
 import { inPanel } from '@app/core/services/operation-panel.service';
 
@@ -53,6 +53,8 @@ export const PAGES: Routes = [
     loadComponent: () => import('./features/start/start.component').then(m => m.StartComponent) },
   { path: 'entreprise', canActivate: [permGuard(PERM.ORG_SETTINGS)],
     loadComponent: () => import('./features/entreprise/entreprise.component').then(m => m.EntrepriseComponent) },
+  { path: 'entreprise/modules', canActivate: [permGuard(PERM.ORG_SETTINGS)],
+    loadComponent: () => import('./features/entreprise/modules.component').then(m => m.ModulesComponent) },
   { path: 'audit', canActivate: [permGuard(PERM.AUDIT_VIEW)],
     loadComponent: () => import('./features/audit/audit.component').then(m => m.AuditComponent) },
   { path: 'evenements', canActivate: [ownerGuard],
@@ -93,7 +95,7 @@ export const PAGES: Routes = [
     loadComponent: () => import('./features/cash/payable/owed-to-us.component').then(m => m.OwedToUsComponent) },
   { path: 'tresorerie/bons', canActivate: [permGuard(PERM.CASH_READ)],
     loadComponent: () => import('./features/cash/voucher/vouchers.component').then(m => m.VouchersComponent) },
-  { path: 'tresorerie/reglages-paiement', canActivate: [permGuard(PERM.ORG_SETTINGS)],
+  { path: 'tresorerie/reglages-paiement', canActivate: [partGuard('CASH'), permGuard(PERM.ORG_SETTINGS)],
     loadComponent: () => import('./features/cash/voucher/payment-settings.component').then(m => m.PaymentSettingsComponent) },
   { path: 'tresorerie/comptages', canActivate: [permGuard(PERM.CASH_READ)],
     loadComponent: () => import('./features/cash/count/counts.component').then(m => m.CashCountsComponent) },
@@ -113,9 +115,12 @@ export const PAGES: Routes = [
     loadComponent: () => import('./features/market/markets.component').then(m => m.MarketsComponent) },
   { path: 'marches/:id', canActivate: [permGuard(PERM.MARKET_READ)],
     loadComponent: () => import('./features/market/market.component').then(m => m.MarketComponent) },
+  // T380: the drafts of the month
+  { path: 'papiers-du-mois', canActivate: [permGuard(PERM.SUBCONTRACT_WRITE, PERM.MARKET_WRITE)],
+    loadComponent: () => import('./features/draft/month-papers.component').then(m => m.MonthPapersComponent) },
   { path: 'arrets', canActivate: [permGuard(PERM.STOP_DECLARE)],
     loadComponent: () => import('./features/market/delay/stops.component').then(m => m.StopsComponent) },
-  { path: 'travaux-en-plus', canActivate: [permGuard(PERM.EXTRA_WRITE)],
+  { path: 'travaux-en-plus', canActivate: [permGuard(PERM.EXTRA_WRITE, PERM.MARKET_READ)],
     loadComponent: () => import('./features/market/extra/extras.component').then(m => m.ExtrasComponent) },
   { path: 'essais-chantier', canActivate: [permGuard(PERM.TEST_NOTE)],
     loadComponent: () => import('./features/market/site-test/site-tests.component').then(m => m.SiteTestsComponent) },
@@ -123,6 +128,8 @@ export const PAGES: Routes = [
     loadComponent: () => import('./features/market/tests-page.component').then(m => m.TestsPageComponent) },
   { path: 'a-reclamer', canActivate: [permGuard(PERM.MARKET_READ)],
     loadComponent: () => import('./features/market/claim/claims.component').then(m => m.ClaimsComponent) },
+  { path: 'egal', canActivate: [permGuard(PERM.SUBCONTRACT_READ, PERM.MARKET_READ)],
+    loadComponent: () => import('./features/draft/month-equal.component').then(m => m.MonthEqualComponent) },
   { path: 'papiers', canActivate: [permGuard(PERM.LETTER_READ)],
     loadComponent: () => import('./features/letter/dated/papers.component').then(m => m.DatedPapersComponent) },
   { path: 'courriers', canActivate: [permGuard(PERM.LETTER_READ)],
@@ -182,6 +189,9 @@ export const PAGES: Routes = [
     loadComponent: () => import('./features/place/evening.component').then(m => m.EveningComponent) },
   { path: 'avancement', canActivate: [permGuard(PERM.SITE_DAY_READ)],
     loadComponent: () => import('./features/place/places.component').then(m => m.PlacesComponent) },
+  // T379: one stretch of a line, all its articles
+  { path: 'morceau/:id', canActivate: [permGuard(PERM.FIELD_CHECK)],
+    loadComponent: () => import('./features/place/stretch-check.component').then(m => m.StretchCheckComponent) },
   { path: 'semaine', canActivate: [permGuard(PERM.SITE_DAY_READ)],
     loadComponent: () => import('./features/field/week/week.component').then(m => m.WeekComponent) },
   { path: 'reunion', canActivate: [permGuard(PERM.SITE_DAY_READ)],
@@ -197,13 +207,13 @@ export const PAGES: Routes = [
   { path: 'rapport/:projectId/:month', canActivate: [permGuard(PERM.SITE_DAY_READ)],
     loadComponent: () => import('./features/field/month-report.component').then(m => m.MonthReportComponent) },
   // T164: « J'ai besoin de… »
-  { path: 'besoins', canActivate: [permGuard(PERM.FIELD_CREATE, PERM.FIELD_CHECK, PERM.STOCK_MOVE, PERM.PURCHASE_WRITE, PERM.SITE_DAY_READ)],
+  { path: 'besoins', canActivate: [partGuard('SITE'), permGuard(PERM.FIELD_CREATE, PERM.FIELD_CHECK, PERM.STOCK_MOVE, PERM.PURCHASE_WRITE, PERM.SITE_DAY_READ)],
     loadComponent: () => import('./features/need/needs.component').then(m => m.NeedsComponent) },
   // T176: what the site says, by voice or by phone.
-  { path: 'a-ecouter', canActivate: [permGuard(PERM.FIELD_CREATE, PERM.VOICE_LISTEN, PERM.STOCK_MOVE, PERM.PURCHASE_WRITE)],
+  { path: 'a-ecouter', canActivate: [partGuard('SITE'), permGuard(PERM.FIELD_CREATE, PERM.VOICE_LISTEN, PERM.STOCK_MOVE, PERM.PURCHASE_WRITE)],
     loadComponent: () => import('./features/voice/voices.component').then(m => m.VoicesComponent) },
   // T68: the boxes this person holds, and nothing about another one.
-  { path: 'ma-caisse', canActivate: [permGuard(PERM.FIELD_CREATE)],
+  { path: 'ma-caisse', canActivate: [partGuard('CASH'), permGuard(PERM.FIELD_CREATE)],
     loadComponent: () => import('./features/field/my-box.component').then(m => m.MyBoxComponent) },
   // Coûts par lot (V75)
   { path: 'couts', canActivate: [permGuard(PERM.COST_READ)],
@@ -212,6 +222,8 @@ export const PAGES: Routes = [
     loadComponent: () => import('./features/costs/cost-parts.component').then(m => m.CostPartsComponent) },
   { path: 'couts/marge', canActivate: [permGuard(PERM.COST_READ), permGuard(PERM.MARKET_READ)],
     loadComponent: () => import('./features/costs/price-margin.component').then(m => m.PriceMarginComponent) },
+  { path: 'couts/a-la-fin', canActivate: [permGuard(PERM.COST_READ), permGuard(PERM.MARKET_READ), permGuard(PERM.CLIENT_PRICE_READ)],
+    loadComponent: () => import('./features/costs/final-cost.component').then(m => m.FinalCostComponent) },
   // Contrôle de trésorerie — archive of the company's cash Excel (V55)
   { path: 'controle', canActivate: [permGuard(PERM.CTL_READ)],
     loadComponent: () => import('./features/controle/controle-layout.component').then(m => m.ControleLayoutComponent),

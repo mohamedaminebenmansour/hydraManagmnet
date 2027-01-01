@@ -734,6 +734,7 @@ paper_ref = N° du papier
 quantity = Quantité | number
 amount = Montant | money
 corrects_id = -
+beside_id = -
 status = Statut | PENDING:À vérifier, ACCEPTED:Acceptée, REFUSED:Refusée
 refuse_reason = Raison du refus
 refuse_code = -
@@ -1348,7 +1349,7 @@ item = Ligne | RATES:Taux relus avec le comptable, MONEY:Rien à reprendre pour 
 reason = Texte
 
 [control_rule] Contrôle (title = code)
-code = Contrôle | TEST_MISSING:Essai manquant, ATTACHMENT_UNSIGNED:Attachement non signé, SIGNED_DIFFERENT:Quantité différente du papier signé, SIGNED_OTHER_NAME:Signé au nom d'une autre entreprise, SUB_NOT_SIGNED:Contrat pas signé, SUB_APPROVAL:Accord de l'acheteur public, SUB_CLAUSES:Clauses absentes, SUB_PAYEE_CERTIFIES:Celui qui est payé certifie, SUB_PRICE_RULE:Prix du sous-traitant, ORDER_SUPPLIER:Commande sans fournisseur, ORDER_PRICE:Ligne sans prix, ORDER_APPROVER:Commande sans visa, ORDER_PAST_DATE:Livraison dans le passé, ORDER_NOT_AGREED:Matériel pas accepté par le client, ORDER_DUPLICATE:Commande en double, ORDER_OVER_MARKET:Plus que le besoin du chantier, BILL_OVER:Plus que le marché, BILL_AFTER_ACCEPTANCE:Travaux après la réception, SUB_INVOICE_GAP:Facture différente de la situation, SUB_NO_INVOICE:Payer sans la facture, SUB_GUARANTEE:Payer sans réponse sur la garantie, SUB_WORKERS_PAID:Ses ouvriers sont-ils payés ?, DELIVERY_INVOICED:Réception annulée après la facture, DELIVERY_TO_CONFIRM:Livraison pas confirmée, INVOICE_CLOSED_MONTH:Facture d'un mois clôturé, PAY_SAME:Paiement qui ressemble à un autre, PAY_CHEQUE:Chèque déjà utilisé, PAY_PAPER:N° de bon papier déjà écrit, PAY_CASH:Trop d'espèces, SITE_OVER:Plus que le bordereau, SITE_TWICE:Saisie déjà faite, SITE_PLACE:Quantité et endroit, SITE_SELF:Vérifier sa propre saisie, SUB_CONTESTED:Il conteste une ligne, SUB_NOT_ANSWERED:Relevé sans réponse, SUB_MATERIAL_LEFT:Matériel pas expliqué, MACHINE_HOURS:Heures d'engin pas sur les fiches, MACHINE_NOT_NAMED:Engin loué pas nommé
+code = Contrôle | TEST_MISSING:Essai manquant, ATTACHMENT_UNSIGNED:Attachement non signé, SIGNED_DIFFERENT:Quantité différente du papier signé, SIGNED_OTHER_NAME:Signé au nom d'une autre entreprise, SUB_NOT_SIGNED:Contrat pas signé, SUB_APPROVAL:Accord de l'acheteur public, SUB_CLAUSES:Clauses absentes, SUB_PAYEE_CERTIFIES:Celui qui est payé certifie, SUB_PRICE_RULE:Prix du sous-traitant, ORDER_SUPPLIER:Commande sans fournisseur, ORDER_PRICE:Ligne sans prix, ORDER_APPROVER:Commande sans visa, ORDER_PAST_DATE:Livraison dans le passé, ORDER_NOT_AGREED:Matériel pas accepté par le client, ORDER_DUPLICATE:Commande en double, ORDER_OVER_MARKET:Plus que le besoin du chantier, BILL_OVER:Plus que le marché, BILL_AFTER_ACCEPTANCE:Travaux après la réception, SUB_INVOICE_GAP:Facture différente de la situation, SUB_NO_INVOICE:Payer sans la facture, SUB_GUARANTEE:Payer sans réponse sur la garantie, SUB_WORKERS_PAID:Ses ouvriers sont-ils payés ?, DELIVERY_INVOICED:Réception annulée après la facture, DELIVERY_TO_CONFIRM:Livraison pas confirmée, INVOICE_CLOSED_MONTH:Facture d'un mois clôturé, PAY_SAME:Paiement qui ressemble à un autre, PAY_CHEQUE:Chèque déjà utilisé, PAY_PAPER:N° de bon papier déjà écrit, PAY_CASH:Trop d'espèces, SITE_OVER:Plus que le bordereau, SITE_TWICE:Saisie déjà faite, SITE_PLACE:Quantité et endroit, SITE_STRETCH:Écart avec le chantier, SITE_SELF:Vérifier sa propre saisie, ROCK_SELF:Rocher, mesurer et répondre, SUB_CONTESTED:Il conteste une ligne, SUB_NOT_ANSWERED:Relevé sans réponse, SUB_MATERIAL_LEFT:Matériel pas expliqué, MACHINE_HOURS:Heures d'engin pas sur les fiches, MACHINE_NOT_NAMED:Engin loué pas nommé
 mode = Ce que fait HYDRA | OFF:Rien, WARN:Prévient, REASON:Demande un motif, BLOCK:Bloque
 from_amount = À partir de | money
 limit_value = Limite | number
@@ -1356,6 +1357,10 @@ limit_value = Limite | number
 [delivery_setting] Réponse aux livraisons
 answers = Répond en premier | ORDERER:La personne qui a commandé, STORE:Le magasinier du chantier
 tell_other = L'autre est prévenu aussi | bool
+
+[org_module] Partie de HYDRA utilisée
+module = Partie | SITE:Terrain, TICKET:Signalements, MACHINE:Engins, QUALITY:Essais, LETTER:Courriers et papiers, MARKET:Marchés clients, SUBCONTRACT:Sous-traitants, PURCHASE:Achats et factures, STOCK:Stock, CASH:Argent, COST:Coûts, CONTROLE:Ancien Excel de caisse
+enabled = Utilisée | bool
 
 [delivery_problem] Problème d'une livraison
 entry_id = Livraison | ref:site_entry
@@ -1601,6 +1606,81 @@ decided_by = Répondu par | ref:app_user
 decided_at = Répondu le | time
 refuse_reason = Raison du refus
 movement_id = -
+
+[sub_door] Accès au téléphone des sous-traitants
+open = Ouvert | bool
+updated_by = Changé par | ref:app_user
+
+[sub_person] Personne d'un sous-traitant
+party_id = Sous-traitant | ref:party
+opened_for = -
+name = Nom
+opened_by = Accès ouvert par | ref:app_user
+opened_at = Ouvert le | time
+closed_by = Accès fermé par | ref:app_user
+closed_at = Fermé le | time
+
+[sub_proposal] Envoi d'un sous-traitant
+project_id = Chantier | ref:project
+contract_id = Contrat | ref:sub_contract
+person_id = -
+kind = Sujet | TEAM:Personnes et engins, PROBLEM:Problème
+day = Jour
+captured_at = Dit le | time
+category = -
+note = Ce qu'il écrit
+status = Réponse | PENDING:Attend, ACCEPTED:Confirmé, REFUSED:Refusé, REPLACED:Remplacé
+refuse_code = Raison du refus | COUNT:Nombre pas juste, ABSENT:Pas vu sur le chantier, KNOWN:Déjà dit au bureau
+answer_id = -
+decided_by = Répondu par | ref:app_user
+decided_at = Répondu le | time
+
+[sub_proposal_line] Ligne d'un envoi
+proposal_id = -
+kind = Sorte | PEOPLE:Personnes, MACHINE:Engin
+name = Métier ou engin
+quantity = Combien
+hours = Heures
+idle_reason = Raison d'arrêt | BREAKDOWN:Panne, WAITING:Attente, RAIN:Pluie
+
+[final_cost_word] Coût à la fin, dit pour un mois
+project_id = Chantier | ref:project
+month = Mois | date
+left_to_buy = Reste à acheter | money
+note = Pour quoi
+why = Pourquoi il a changé
+spent = Dépensé ce jour-là | money
+ordered = Commandé, pas facturé | money
+extra = Travaux en plus sans réponse | money
+works = Travaux du marché | money
+rule_cost = Coût par la règle de trois | money
+created_by = Dit par | ref:app_user
+created_at = Dit le | time
+
+[warning_word] Alerte mise de côté
+project_id = Chantier | ref:project
+person_id = Par | ref:app_user
+kind = Alerte | STOCK_LOW:Stock bientôt fini, FUEL_GAP:Gasoil à expliquer, MACHINE_SILENT:Engin sans nouvelle
+subject_id = -
+mark = -
+reason = Ce qui était dit
+said_at = Dit le | time
+taken_back_at = Annulé le | time
+
+[sub_code] Code de téléphone d'un sous-traitant (title = person_id)
+person_id = -
+code_hash = -
+made_by = Fait par | ref:app_user
+made_at = Fait le | time
+expires_at = Bon jusqu'au | time
+used_at = Utilisé le | time
+
+[sub_phone] Téléphone d'un sous-traitant
+person_id = -
+name = Téléphone
+token_hash = -
+last_seen_at = -
+revoked_at = Arrêté le | time
 
 [site_day_phone] Équipe dite sur le téléphone
 day_id = -

@@ -24,41 +24,41 @@
 ### Part 1 — finish the chain (steps 1 to 10, one session, no stop)
 | # | Task | Where | What | Finished when | Status |
 |---|---|---|---|---|---|
-| 1 | T406 new | O, S | **Small repairs of parts 1 and 2.** An entry refused by the office takes its stretch and its rock away until it is corrected. The other tests that read the year of today pass on any day (`MachineTest` is repaired) | A test refuses the end of a rock and finds no metre left; the classes that use `getYear()` were read for 31/12, 01/01 and 29/02 | todo |
-| 2 | T407 new | O, M | **Faster checks**: the server tests in parts that run at the same time, the two slowest classes apart. One last job keeps the name `backend`, which the merge asks for | Same number of tests as before, none left out, and 12 minutes or less. A red part makes `backend` red | todo |
-| 3 | T408 new | P+O, M | **« État du téléphone »**: in « Moi », one button sends the version, the model, free space, rights given (camera, place, microphone), what waits and since when, the last failures. The office reads one line for each phone | A phone whose entries do not leave is seen at the office without calling. Never a photo, a text, a position or an amount in it | todo |
-| 4 | T376 | O, M | Report of the day: page, PDF, Excel | What waits for its check is said apart | todo |
-| 5 | T377 | O, M | Report of the week and of the month. `SiteMonth` exists: extend it | The sum of the days equals the month | todo |
-| 6 | T378 | O, L | Trench quantities, with rock apart | The worked example gives 96,00 · 19,30 · 3,92 · 90,07 m³; no levels: metres only | todo |
-| 7 | T379 | O, M | One page to accept or correct a stretch | 2 presses for all its articles; who sent it does not accept it | todo |
-| 8 | T401 | O, M | **The price of the rock**, one for the client, one for the subcontractor (§4) | Never paid twice with the ordinary trench | todo |
-| 9 | T380 | O, L | The drafts of the month: attachement of each subcontractor, décompte of the client | Nothing issued alone, nothing billed twice, the missing things are listed | todo |
-| 10 | T409 new | O+P, M | **One month played in the real application**: photos, rock over two days, a refusal, a correction, acceptance, both papers, payment, in French and at 390 and 1440 px | Every amount equals the one counted by hand in the test, to the millime. Each screen is captured | todo |
+| 1 | T406 new | O, S | **Small repairs of parts 1 and 2.** An entry refused by the office takes its stretch and its rock away until it is corrected. The other tests that read the year of today pass on any day (`MachineTest` is repaired) | A test refuses the end of a rock and finds no metre left; the classes that use `getYear()` were read for 31/12, 01/01 and 29/02 | done, PR of `fix/solid-base`: V229, RC16. 80 tests of the 11 classes pass with the clock on 31/12 (11 h and midnight), 01/01 and 29/02/2028 |
+| 2 | T407 new | O, M | **Faster checks**: the server tests in parts that run at the same time, the two slowest classes apart. One last job keeps the name `backend`, which the merge asks for | Same number of tests as before, none left out, and 12 minutes or less. A red part makes `backend` red | review, four equal parts, 2,136 tests before and after (+5 of T408); the time is read on GitHub |
+| 3 | T408 new | P+O, M | **« État du téléphone »**: in « Moi », one button sends the version, the model, free space, rights given (camera, place, microphone), what waits and since when, the last failures. The office reads one line for each phone | A phone whose entries do not leave is seen at the office without calling. Never a photo, a text, a position or an amount in it | review, « Saisies bloquées » at the office; not on a real phone yet |
+| 4 | T376 | O, M | Report of the day: page, PDF, Excel | What waits for its check is said apart | review, branch `feature/reports-and-quantities` |
+| 5 | T377 | O, M | Report of the week and of the month. `SiteMonth` exists: extend it | The sum of the days equals the month | review, branch `feature/reports-and-quantities` |
+| 6 | T378 | O, L | Trench quantities, with rock apart | The worked example gives 96,00 · 19,30 · 3,92 · 90,07 m³; no levels: metres only | review, branch `feature/reports-and-quantities` |
+| 7 | T379 | O, M | One page to accept or correct a stretch | 2 presses for all its articles; who sent it does not accept it | review |
+| 8 | T401 | O, M | **The price of the rock**, one for the client, one for the subcontractor (§4) | Never paid twice with the ordinary trench | review |
+| 9 | T380 | O, L | The drafts of the month: attachement of each subcontractor, décompte of the client | Nothing issued alone, nothing billed twice, the missing things are listed | review |
+| 10 | T409 new | O+P, M | **One month played in the real application**: photos, rock over two days, a refusal, a correction, acceptance, both papers, payment, in French and at 390 and 1440 px | Every amount equals the one counted by hand in the test, to the millime. Each screen is captured | review |
 
 ### Part 2 — real people, then a real month (steps 11 to 16)
 | # | Task | Where | What | Finished when | Status |
 |---|---|---|---|---|---|
 | 11 | T397 | P, M | What the real phone found: the twelve things of `hydra_v0/docs/TEST-VERSION.md` | The twelve pass, or are written here | todo |
-| 12 | T411 new | O+P, M | **Only what the company uses**: each module on or off by company (`docs/core/MODULE-RULES.md`, MOD-04). Off: out of the menu, of « À faire » and of the phone; its data stays | The first company sees at most the places it needs; on again, nothing is lost; the server refuses too | todo |
+| 12 | T411 new | O+P, M | **Only what the company uses**: each module on or off by company (`docs/core/MODULE-RULES.md`, MOD-04). Off: out of the menu, of « À faire » and of the phone; its data stays | The first company sees at most the places it needs; on again, nothing is lost; the server refuses too | review |
 | 13 | T231 | owner | Three people on a real phone, timed, without help | What each one could not do is written here, before any repair | todo |
-| 14 | T412 new | O, S | **« Égal » or « pas égal »** each month for a chantier: accepted work, papers, money paid, retention, with the line that makes the difference | The played month of step 10 says « égal »; one wrong line is found and named | todo |
-| 15 | T410 new | O, S | **An ended paper is said when paying** its supplier or subcontractor: nothing, a warning, or a reason, as the company chooses | `dated_paper` and the payment checks are joined; the default is a warning | todo |
+| 14 | T412 new | O, S | **« Égal » or « pas égal »** each month for a chantier: accepted work, papers, money paid, retention, with the line that makes the difference | The played month of step 10 says « égal »; one wrong line is found and named | review |
+| 15 | T410 new | O, S | **An ended paper is said when paying** its supplier or subcontractor: nothing, a warning, or a reason, as the company chooses | `dated_paper` and the payment checks are joined; the default is a warning | review |
 | 16 | T232 | owner | **One real month beside the Excel** | The same totals. Each difference is written with its cause | todo |
 
 ### Part 3 — decide and be paid from the phone (steps 17 to 21)
 | # | Task | Where | What | Finished when | Status |
 |---|---|---|---|---|---|
-| 17 | T382 | P, L | « Gestion » for the conducteur and the gérant | A decision in 2 touches, with network only | todo |
-| 18 | T381 | O, L | Account of a subcontractor, closed by default | For every address: « refused » or « his own » | todo |
-| 19 | T383 | O+P, M | « Mon travail, mon argent », with his rock | His total equals the page of the office, to the millime | todo |
-| 20 | T384 | O+P, M | He proposes his people, machines, problems | Nothing counts before our foreman confirms | todo |
-| 21 | T385 | O+P, M | Three warnings at most | « Pas utile » hides it and is counted | todo |
+| 17 | T382 | P, L | « Gestion » for the conducteur and the gérant | A decision in 2 touches, with network only | review |
+| 18 | T381 | O, L | Account of a subcontractor, closed by default | For every address: « refused » or « his own » | review |
+| 19 | T383 | O+P, M | « Mon travail, mon argent », with his rock | His total equals the page of the office, to the millime | review |
+| 20 | T384 | O+P, M | He proposes his people, machines, problems | Nothing counts before our foreman confirms | review |
+| 21 | T385 | O+P, M | Three warnings at most | « Pas utile » hides it and is counted | review |
 
 ### Part 4 — what the company learns (steps 22 to 30)
 | # | Task | Where | What | Finished when | Status |
 |---|---|---|---|---|---|
-| 22 | T413 new | O, M | **Final cost in four parts**: spent, ordered and not invoiced, still to buy (said by a person once a month), extra works waiting. Signed orders enter the 13-week forecast | The four parts open their papers; the old rule of three stays beside for comparison | todo |
-| 23 | T402 | O, M | What the rock cost | What was not said is « pas dit », never 0 | todo |
+| 22 | T413 new | O, M | **Final cost in four parts**: spent, ordered and not invoiced, still to buy (said by a person once a month), extra works waiting. Signed orders enter the 13-week forecast | The four parts open their papers; the old rule of three stays beside for comparison | review |
+| 23 | T402 | O, M | What the rock cost | What was not said is « pas dit », never 0 | review |
 | 24 | T403 | O, M | The ground we met | « Rocher sur 18 % de 2 400 m dits, 600 m pas dits » | todo |
 | 25 | T387 | O, M | Five filters | The number of the filter equals the list | todo |
 | 26 | T386 | O, M | Before and after, the story of a place | No other page needed | todo |
@@ -78,6 +78,8 @@
 | **RP6** | Rock refused by the client may still be owed to the subcontractor: said as a warning, decided by a person |
 
 ## 5. Stops
+> **The owner lifts two of these stops for one piece of work (01/01/2027)**: « the owner plays the month after step 10 » and « no part 3 before step 13 ». Steps 1 to 10, 12, 14, 15 and 17 to 23 are coded one after the other. Steps 11, 13 and 16 are not lifted: they need a real phone, real people and a real month, and stay « todo ».
+
 - **After step 10**: the owner plays the month. No part 3 before step 13.
 - **Before step 16**: every owner task of §6 is done. No real amount, name or paper before.
 - **After step 16**: parts 3 and 4 are ordered again with what the month showed.

@@ -10,6 +10,7 @@ import { PhoneCodeComponent } from '@app/shared/phone-code.component';
 import { AskService } from '@app/shared/ui/ask.service';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
+import { phoneState } from './phone-state';
 import { StatusComponent, Tone } from '@app/shared/ui/status.component';
 import { LoadingComponent } from '@app/shared/ui/loading.component';
 
@@ -66,13 +67,16 @@ const STATES: Record<SitePhone['state'], [Tone, string]> = {
           </select>
         </hydra-field>
         @if (quiet()) { <p>« Sans nouvelles » : appelez la personne. Ce qu'elle a saisi est peut-être encore sur son téléphone, et partira dès qu'il aura du réseau.</p> }
+        @if (stuck()) { <p>« Saisies bloquées » : quelque chose ne part pas de ce téléphone. Appelez la personne : elle ouvre « Mes envois » et appuie sur « Envoyer ».</p> }
         <ul>
           @for (p of s.items; track p.id) {
             <li>
               <span class="name"><strong>{{ p.personName }}</strong><small>{{ p.name }}, vu le {{ p.lastSeen | date: 'dd/MM/yyyy à HH:mm' }}</small></span>
               @if (p.quiet) { <hydra-status tone="bad" label="Sans nouvelles" /> }
+              @else if (p.state === 'ON' && p.told?.stuck) { <hydra-status tone="bad" label="Saisies bloquées" /> }
               @else { <hydra-status [tone]="states[p.state][0]" [label]="states[p.state][1]" /> }
               @if (p.state !== 'STOPPED') { <hydra-button label="Arrêter" kind="quiet" [busy]="stopping() === p.id" (press)="stop(p)" /> }
+              @if (p.state !== 'STOPPED' && p.told; as t) { <small class="told" [class.bad]="t.stuck">{{ phoneState(t) }}</small> }
             </li>
           } @empty { <li>Aucun téléphone connecté pour le moment.</li> }
         </ul>
@@ -87,7 +91,9 @@ const STATES: Record<SitePhone['state'], [Tone, string]> = {
     ul { margin: 0; padding: 0; list-style: none; }
     li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hy-3); min-height: var(--hy-touch); padding: var(--hy-2) 0; border-bottom: 1px solid var(--hy-line); }
     .name { display: grid; flex: 1; min-width: 140px; }
-    small { font-size: var(--hy-text-s); color: var(--hy-ink-2); }
+    small { font-size: var(--hy-text-s); color: var(--hy-ink-2); overflow-wrap: anywhere; }
+    .told { flex-basis: 100%; }
+    small.bad { color: var(--hy-bad); }
   `,
 })
 export class PhonesComponent {
@@ -107,6 +113,9 @@ export class PhonesComponent {
 
   protected readonly silence = computed(() => withOwn(SILENCE, this.saved()?.silentDays));
   protected readonly quiet = computed(() => this.saved()?.items.some(p => p.quiet) ?? false);
+
+  protected readonly stuck = computed(() => this.saved()?.items.some(p => p.state === 'ON' && p.told?.stuck) ?? false);
+  protected readonly phoneState = phoneState;
 
   constructor() { this.load(); }
 

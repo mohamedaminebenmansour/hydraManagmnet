@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
 /** T31 (docs/modules/cash/prevision-13-semaines.md): mirrors tn.hydra.cash.forecast. Dates are ISO days (Tunis). */
-export type Source = 'FACTURE' | 'SUBCONTRACT' | 'CIRCUIT' | 'DATED' | 'CLIENT' | 'GUARANTEE' | 'TAX' | 'TYPED';
+export type Source = 'FACTURE' | 'SUBCONTRACT' | 'ORDER' | 'CIRCUIT' | 'DATED' | 'CLIENT' | 'GUARANTEE' | 'TAX' | 'TYPED';
 export type LowState = 'OK' | 'NEAR' | 'BELOW';
 
 export interface ForecastLine {

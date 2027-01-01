@@ -145,11 +145,11 @@ public class SiteEntryQuery {
         args.add(id);
         EntryRow entry = read(me, where, args).stream().findFirst().orElseThrow(SiteEntryQuery::notFound);
         return new Detail(entry, jdbc.query("""
-                select m.id, m.imported, r.mime_type,""" + PhotoProof.entry("e", "m") + """
+                select m.id, m.imported, r.mime_type, m.entry_id,""" + PhotoProof.entry("e", "m") + """
                   from site_media m join site_entry e on e.id = m.entry_id join document_revision r on r.document_id = m.document_id
-                 where m.entry_id = ? and m.org_id = ? order by m.created_at, m.id
+                 where m.entry_id = (select coalesce(x.beside_id, x.id) from site_entry x where x.id = ?) and m.org_id = ? order by m.created_at, m.id
                 """, (rs, i) -> new Media(rs.getObject(1, UUID.class), rs.getBoolean(2), rs.getString(3),
-                "/api/field-entries/" + id + "/media/" + rs.getObject(1, UUID.class), PhotoProof.of(rs)), id, me.getOrgId()), "CASH".equals(entry.kind()) ? batch(me, id) : null, cancellable(me, entry), "WORK".equals(entry.kind()) && "PENDING".equals(entry.status()) ? checker(me, entry.projectId(), id) : null,
+                "/api/field-entries/" + rs.getObject(4, UUID.class) + "/media/" + rs.getObject(1, UUID.class), PhotoProof.of(rs)), id, me.getOrgId()), "CASH".equals(entry.kind()) ? batch(me, id) : null, cancellable(me, entry), "WORK".equals(entry.kind()) && "PENDING".equals(entry.status()) ? checker(me, entry.projectId(), id) : null,
                 "RECEPTION".equals(entry.kind()) ? arrivals.of(me, id) : null);
     }
 
@@ -310,7 +310,7 @@ public class SiteEntryQuery {
 
     private static final String COLUMNS = """
             select e.*, p.name as project_name, a.full_name as author_name, d.full_name as decided_name,
-                   (select count(*) from site_media m where m.entry_id = e.id and m.kind = 'PHOTO') as photos,
+                   (select count(*) from site_media m where m.entry_id = coalesce(e.beside_id, e.id) and m.kind = 'PHOTO') as photos,
                    av.content is not null as refuse_voice, av.erased_at is not null as refuse_voice_erased,
                    e.status = 'PENDING' and coalesce(may.ok and (e.author_id <> may.me or e.kind = 'PAPER' or may.own), false) as can_check,
                    coalesce(bl.reference, fc.reference, cm.number, cm.label) as result_ref, coalesce(bl.status, fc.status, cm.status) as result_status,
@@ -319,7 +319,7 @@ public class SiteEntryQuery {
                    exists (select 1 from site_entry c where c.corrects_id = e.id and c.cancels) as cancelled,
                    array_remove(array[
                      case when (select count(*) from site_media m where m.entry_id = e.id) < e.files_expected then 'FILES_COMING'
-                          when not e.cancels and not exists (select 1 from site_media m where m.entry_id = e.id and m.kind = 'PHOTO') then 'NO_PHOTO' end,
+                          when not e.cancels and not exists (select 1 from site_media m where m.entry_id = coalesce(e.beside_id, e.id) and m.kind = 'PHOTO') then 'NO_PHOTO' end,
                      case when exists (select 1 from site_media m
                                          join site_media o on o.org_id = m.org_id and o.sha256 = m.sha256 and o.entry_id <> m.entry_id
                                          join site_entry x on x.id = o.entry_id

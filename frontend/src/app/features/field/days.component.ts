@@ -16,6 +16,7 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { PageComponent } from '@app/shared/ui/page.component';
 import { DayFormComponent } from './day-form.component';
+import { HisProposalsComponent } from './his-proposals.component';
 import { DayPage, SiteDayApi } from './site-day.api';
 import { qty } from './site-day-words';
 import { SiteResourcesComponent } from './site-resources.component';
@@ -25,7 +26,7 @@ const KEYS = ['projectId', 'from', 'to'];
 /** T59 « Fiches du jour »: the sheets of the chantiers this person sees, with the total of their hours. A row opens the whole day of the chantier. */
 @Component({
   selector: 'app-days',
-  imports: [ButtonComponent, DayFormComponent, FilterBarComponent, GridComponent, IconComponent, PageComponent, SiteResourcesComponent],
+  imports: [ButtonComponent, DayFormComponent, FilterBarComponent, GridComponent, HisProposalsComponent, IconComponent, PageComponent, SiteResourcesComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page title="Fiches du jour" sub="Qui a travaillé, avec quels engins, et sur quel article.">
@@ -34,6 +35,7 @@ const KEYS = ['projectId', 'from', 'to'];
         @if (writes && sites().length) { <hydra-button kind="main" icon="add" label="Fiche du jour" (press)="form().show(sites())" /> }
       </div>
       <section class="stack">
+        @if (writes) { <app-his-proposals (counted)="load()" /> }
         @if (kept(); as k) {
           <p class="kept" role="status"><hydra-icon name="late" /> <span>Fiche du {{ date(k.sheet.day) }}, {{ k.projectName }} : non envoyée, gardée sur ce téléphone.</span>
             <hydra-button icon="send" label="Envoyer" [busy]="sending()" (press)="sendKept()" />

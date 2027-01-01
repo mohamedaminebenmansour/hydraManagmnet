@@ -105,6 +105,7 @@
               }
             </div>
             <hydra-grid [columns]="lineColumns" [rows]="lineRows()" [total]="d.lines.length" [size]="500" [totals]="lineTotals()" emptyText="Aucune ligne." />
+            @if (d.contract.projectId) { <hydra-rock-price [projectId]="d.contract.projectId" [book]="d.contract.id" [mark]="d" /> }
             @if (d.amendments.length) {
               <h2 class="sub">Avenants</h2>
               <ul class="cards">

@@ -25,7 +25,7 @@ import { LoadingComponent } from '@app/shared/ui/loading.component';
   template: `
     <hydra-page [title]="story()?.projectName ?? 'Journée du chantier'" [sub]="title()">
       <div action class="acts">
-        <hydra-button icon="document" label="Imprimer" (press)="print()" />
+        <hydra-button icon="document" label="Rapport du jour" [link]="'/rapport/' + site() + '/' + day()" />
         @if (mayWrite()) { <hydra-button kind="main" [icon]="mine() ? 'work' : 'add'" [label]="mine() ? 'Changer la fiche' : sheets().length ? 'Écrire une fiche' : 'Écrire la fiche'" link="/fiches" [params]="mine() ? write(sheets()[0]) : write()" /> }
       </div>
       <nav aria-label="Changer de jour">
@@ -171,5 +171,4 @@ export class DayPageComponent {
   protected look(w: DayWork): { tone: Tone; label: string } {
     return w.status === 'ACCEPTED' ? { tone: 'ok', label: 'Accepté' } : w.status === 'REFUSED' ? { tone: 'bad', label: 'Refusé' } : { tone: 'wait', label: 'À vérifier' };
   }
-  protected print(): void { window.print(); }
 }

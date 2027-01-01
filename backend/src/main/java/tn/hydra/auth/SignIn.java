@@ -27,6 +27,8 @@ import tn.hydra.cash.count.HeldMoney;
 import tn.hydra.security.HydraUserDetailsService;
 import tn.hydra.security.PasswordChangeRequiredFilter;
 import tn.hydra.security.PermissionService;
+import tn.hydra.modules.HydraModule;
+import tn.hydra.modules.Modules;
 import tn.hydra.security.SessionRules;
 import tn.hydra.tenant.TenantContext;
 import tn.hydra.user.AppUser;
@@ -63,10 +65,11 @@ public class SignIn {
     private final EventLogService audit;
     private final JdbcTemplate jdbc;
     private final HeldMoney held;
+    private final Modules modules;
     private final boolean httpsOnly;
 
     public SignIn(AppUserRepository users, HydraUserDetailsService accounts, PermissionService permissions, SecondStepService steps,
-                  LoginRateLimiter rateLimiter, EventLogService audit, JdbcTemplate jdbc, HeldMoney held,
+                  LoginRateLimiter rateLimiter, EventLogService audit, JdbcTemplate jdbc, HeldMoney held, Modules modules,
                   @Value("${server.servlet.session.cookie.secure:true}") boolean httpsOnly) {
         this.users = users;
         this.accounts = accounts;
@@ -76,6 +79,7 @@ public class SignIn {
         this.audit = audit;
         this.jdbc = jdbc;
         this.held = held;
+        this.modules = modules;
         this.httpsOnly = httpsOnly;
     }
 
@@ -145,11 +149,13 @@ public class SignIn {
         AppUser u = users.findByEmail(email).orElseThrow();
         boolean owner = Boolean.TRUE.equals(u.getIsOwner());
         Set<String> perms = owner ? permissions.allPermissions() : permissions.permissionsOf(u.getId());
+        Modules.Off off = modules.off(u.getOrgId());        // T411
+        perms.removeAll(off.authorities());
         return new MeResponse(u.getId(), u.getEmail(), u.getFullName(), owner, Boolean.TRUE.equals(u.getMustChangePassword()),
-                u.getPhone(), u.getJobTitle(), u.getLastLoginAt(), u.getPasswordChangedAt(), perms, held.holdsBox(u),
+                u.getPhone(), u.getJobTitle(), u.getLastLoginAt(), u.getPasswordChangedAt(), perms, held.holdsBox(u) && !off.modules().contains(HydraModule.CASH.name()),
                 session != null && Boolean.TRUE.equals(session.getAttribute(PasswordChangeRequiredFilter.SECOND_STEP_FLAG)),
                 session != null && session.getAttribute(SupportVisit.SESSION_KEY) instanceof SupportVisit v ? v : null,
-                jdbc.queryForList("select 1 from company_start_mark where org_id = ? and item = 'MENU_ALL'", Integer.class, u.getOrgId()).isEmpty());
+                jdbc.queryForList("select 1 from company_start_mark where org_id = ? and item = 'MENU_ALL'", Integer.class, u.getOrgId()).isEmpty(), off.modules());
     }
 
     private void remember(AppUser u, HttpServletResponse response) {

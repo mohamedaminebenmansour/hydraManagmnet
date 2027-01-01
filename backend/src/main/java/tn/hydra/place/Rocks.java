@@ -29,6 +29,10 @@ public class Rocks {
 
     static final String BEGIN = "BEGIN", END = "END";
 
+    /** A condition on the mark k: it stands, and its other side does not (not said, taken back, or refused by the office and not corrected: RC16). */
+    static final String ALONE = " not hydra_entry_away(k.entry_id) and case k.side when 'END' then k.begin_id is null or exists (select 1 from lin_rock_mark b where b.id = k.begin_id and hydra_entry_away(b.entry_id))"
+            + " else not exists (select 1 from lin_rock_mark x where x.begin_id = k.id and x.cancelled_at is null and not hydra_entry_away(x.entry_id)) end";
+
     /** side: BEGIN or END. names: the beginning that this end closes, when the phone knows it. found: the phone found the place on the line, the person confirmed it. */
     record Say(UUID entry, UUID site, UUID line, String side, BigDecimal pk, Instant at, UUID names, boolean found, BigDecimal accuracy) {}
 
@@ -94,6 +98,7 @@ public class Rocks {
     private void close(Authentication auth, AppUser me, Row begin, Row end) {
         BigDecimal from = begin.pk().min(end.pk()), to = begin.pk().max(end.pk());
         if (to.subtract(from).doubleValue() < 0.01) throw new BadRequestException("ROCK_SAME_PLACE", "Le rocher finit là où il commence : dites un autre endroit.");
+        letGo(me, begin.id(), end.id());
         UUID site = jdbc.queryForObject("select project_id from lin_rock_mark where id = ?", UUID.class, end.id()), seen = UUID.randomUUID();
         Lines.Step step = step(lines.of(me, site, end.line()).getFirst());
         LocalDate day = LocalDate.ofInstant(end.at(), PlaceAccess.TUNIS), today = PlaceAccess.today();
@@ -103,7 +108,7 @@ public class Rocks {
 
     /** The one it names; else the only one open and said before. Several: HYDRA does not choose. */
     private Row beginOf(AppUser me, Row end) {
-        List<Row> open = rows(me, "k.line_id = ? and k.side = 'BEGIN' and not exists (select 1 from lin_rock_mark x where x.begin_id = k.id and x.cancelled_at is null)", end.line());
+        List<Row> open = rows(me, "k.line_id = ? and k.side = 'BEGIN' and" + ALONE, end.line());
         if (end.names() != null) return open.stream().filter(b -> b.id().equals(end.names())).findFirst().orElse(null);
         List<Row> before = open.stream().filter(b -> !b.at().isAfter(end.at())).toList();
         return before.size() == 1 ? before.getFirst() : null;
@@ -111,7 +116,7 @@ public class Rocks {
 
     /** An end that came first: it names this beginning, or it is the only one that names none. */
     private Row endFor(AppUser me, Row begin) {
-        List<Row> alone = rows(me, "k.line_id = ? and k.side = 'END' and k.begin_id is null", begin.line());
+        List<Row> alone = rows(me, "k.line_id = ? and k.side = 'END' and" + ALONE, begin.line());
         Row named = alone.stream().filter(e -> begin.id().equals(e.names())).findFirst().orElse(null);
         List<Row> after = alone.stream().filter(e -> e.names() == null && !e.at().isBefore(begin.at())).toList();
         return named != null ? named : after.size() == 1 ? after.getFirst() : null;
@@ -122,9 +127,16 @@ public class Rocks {
     private Row row(AppUser me, UUID id) { return id == null ? null : rows(me, "k.id = ?", id).stream().findFirst().orElse(null); }
 
     private List<Row> rows(AppUser me, String which, UUID id) {
-        return jdbc.query("select k.id, k.line_id, k.side, k.pk, k.marked_at, k.begin_id, k.seen_id, k.names, k.entry_id, k.created_by from lin_rock_mark k where k.org_id = ? and k.cancelled_at is null and (k.id = ? or not exists (select 1 from site_entry e where e.id = k.entry_id and e.status = 'REFUSED')) and " + which + " order by k.marked_at",
+        return jdbc.query("select k.id, k.line_id, k.side, k.pk, k.marked_at, k.begin_id, k.seen_id, case when hydra_entry_away(k.names) then null else k.names end, k.entry_id, k.created_by from lin_rock_mark k where k.org_id = ? and k.cancelled_at is null and (k.id = ? or not exists (select 1 from site_entry e where e.id = k.entry_id and e.status = 'REFUSED')) and " + which + " order by k.marked_at",
                 (rs, i) -> new Row(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getBigDecimal(4), rs.getTimestamp(5).toInstant(), rs.getObject(6, UUID.class), rs.getObject(7, UUID.class), rs.getObject(8, UUID.class),
                         rs.getObject(9, UUID.class), rs.getObject(10, UUID.class)), me.getOrgId(), id, id);
+    }
+
+    /** RC16: an end that held a beginning, one of the two was refused, and another mark takes its place. */
+    private void letGo(AppUser me, UUID begin, UUID end) {
+        String held = " where org_id = ? and (begin_id = ? or id = ?) and begin_id is not null and cancelled_at is null";
+        jdbc.queryForList("select seen_id from lin_rock_mark" + held, UUID.class, me.getOrgId(), begin, end).stream().filter(java.util.Objects::nonNull).forEach(seen -> work.takeBack(me, seen));
+        jdbc.update("update lin_rock_mark set begin_id = null, seen_id = null" + held, me.getOrgId(), begin, end);
     }
 
     /** Its metres go with it; the other side stays, open or alone. */
@@ -159,7 +171,7 @@ public class Rocks {
                 select k.id, k.line_id, l.name, k.side, k.pk, k.marked_at, coalesce(u.full_name, u.email), m.id, k.created_by = ?,""" + PhotoProof.entry("e", "m") + """
                   from lin_rock_mark k join lin_line l on l.id = k.line_id and l.archived_at is null join app_user u on u.id = k.created_by join site_entry e on e.id = k.entry_id
                   left join lateral (select x.id, x.imported, x.created_at from site_media x join document_revision r on r.document_id = x.document_id and r.mime_type like 'image/%' where x.entry_id = e.id order by x.created_at limit 1) m on true
-                 where k.org_id = ? and k.project_id = ? and k.cancelled_at is null and e.status <> 'REFUSED' and case k.side when 'END' then k.begin_id is null else not exists (select 1 from lin_rock_mark x where x.begin_id = k.id and x.cancelled_at is null) end
+                 where k.org_id = ? and k.project_id = ? and k.cancelled_at is null and """ + ALONE + """
                  order by k.side, k.marked_at
                 """, (rs, i) -> {
             UUID line = rs.getObject(2, UUID.class), media = rs.getObject(8, UUID.class);

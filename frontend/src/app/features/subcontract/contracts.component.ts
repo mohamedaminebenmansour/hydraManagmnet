@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signa
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
+import { AuthService } from '@app/core/auth.service';
+import { PERM } from '@app/core/permissions';
 import { triggerBrowserDownload } from '@app/core/services/document.service';
 import { plain } from '@app/shared/forms/pick.component';
 import { FilterBarComponent, FilterDef } from '@app/shared/list/filter-bar.component';
@@ -13,6 +15,7 @@ import { ErrorComponent } from '@app/shared/ui/error.component';
 import { PageComponent } from '@app/shared/ui/page.component';
 import { ContractFormComponent } from './contract-form.component';
 import { ContractModelsComponent } from './contract-models.component';
+import { SubAccessComponent } from './sub-access.component';
 import { ContractRow, SubcontractApi } from './subcontract.api';
 import { STATES, stateLook } from './subcontract-words';
 import { LoadingComponent } from '@app/shared/ui/loading.component';
@@ -25,12 +28,15 @@ const KEYS = ['project', 'party', 'state'];
  */
 @Component({
   selector: 'app-contracts',
-  imports: [LoadingComponent, ButtonComponent, ContractFormComponent, ContractModelsComponent, EmptyComponent, ErrorComponent, FilterBarComponent, GridComponent, PageComponent],
+  imports: [LoadingComponent, ButtonComponent, ContractFormComponent, ContractModelsComponent, EmptyComponent, ErrorComponent, FilterBarComponent, GridComponent, PageComponent, SubAccessComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page title="Sous-traitants" sub="Ce que chaque sous-traitant a fait, ce qu'on lui a donné, ce qu'il a reçu, et ce qui reste à payer.">
       <div action class="acts">
         <hydra-button icon="document" label="Modèles de contrat" (press)="models().show()" />
+        @if (mayGive) { <hydra-button icon="key" label="Accès au téléphone" (press)="access().show()" /> }
+        <hydra-button icon="compare" label="Égal ou pas ?" link="/egal" />
+        @if (canWrite()) { <hydra-button icon="document" label="Papiers du mois" link="/papiers-du-mois" /> }
         @if (canWrite()) { <hydra-button kind="main" icon="add" label="Nouveau contrat" (press)="form().show(null)" /> }
       </div>
       @if (failed()) { <hydra-error text="Impossible de lire les sous-traitants." (retry)="load()" /> }
@@ -51,6 +57,7 @@ const KEYS = ['project', 'party', 'state'];
     </hydra-page>
     <app-contract-form (saved)="opened($event)" />
     <app-contract-models />
+    <app-sub-access />
   `,
   styles: `.stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hy-3); }
     .acts { display: flex; flex-wrap: wrap; gap: var(--hy-2); }`,
@@ -64,6 +71,8 @@ export class ContractsComponent {
   protected readonly form = viewChild.required(ContractFormComponent);
 
   protected readonly models = viewChild.required(ContractModelsComponent);
+  protected readonly access = viewChild.required(SubAccessComponent);
+  protected readonly mayGive = inject(AuthService).can(PERM.USER_UPDATE);
 
   protected readonly rows = signal<ContractRow[] | null>(null);
   protected readonly canWrite = signal(false);

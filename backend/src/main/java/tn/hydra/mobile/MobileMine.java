@@ -99,7 +99,7 @@ public class MobileMine {
                        null as step, e.refuse_code, v.content is not null as refuse_voice, v.erased_at is not null as voice_erased
                   from site_entry e left join answer_voice v on v.id = e.id left join app_user d on d.id = e.decided_by
                        left join site_entry x on x.corrects_id = e.id and x.cancels
-                 where e.org_id = ? and e.author_id = ? and not e.cancels and (e.status = 'PENDING' or coalesce(e.decided_at, e.received_at) > now() - make_interval(days => ?))
+                 where e.org_id = ? and e.author_id = ? and not e.cancels and e.beside_id is null and (e.status = 'PENDING' or coalesce(e.decided_at, e.received_at) > now() - make_interval(days => ?))
                 union all
                 select s.id, 'PROBLEM', t.project_id, t.status, t.status, s.captured_at, t.closed_at, null, null, null,
                        t.description, null, null, null, null, null, null, t.title, null,

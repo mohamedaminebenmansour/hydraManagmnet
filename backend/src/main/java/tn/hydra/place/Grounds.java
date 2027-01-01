@@ -58,9 +58,9 @@ public class Grounds {
         record Row(UUID line, String step, Ground ground) {}
         List<Row> rows = jdbc.query("""
                 select s.line_id, s.step, g.kind, g.from_pk, g.to_pk, g.over_from, g.over_to from lin_ground g join lin_seen s on s.id = g.seen_id
-                 where g.org_id = ? and s.project_id = ? and s.cancelled_at is null order by g.measured,""" + MARKED_LAST + ", s.seen_on, s.created_at, s.id, g.from_pk",
+                 where g.org_id = ? and s.project_id = ? and s.cancelled_at is null and s.id not in (select hydra_seen_away(?)) order by g.measured,""" + MARKED_LAST + ", s.seen_on, s.created_at, s.id, g.from_pk",
                 (rs, i) -> List.of(new Row(rs.getObject(1, UUID.class), rs.getString(2), new Ground(OVER, rs.getBigDecimal(6), rs.getBigDecimal(7))), new Row(rs.getObject(1, UUID.class), rs.getString(2), new Ground(rs.getString(3), rs.getBigDecimal(4), rs.getBigDecimal(5)))),
-                org, site).stream().flatMap(List::stream).filter(r -> r.ground().from() != null).toList();
+                org, site, org).stream().flatMap(List::stream).filter(r -> r.ground().from() != null).toList();
         return rows.stream().collect(Collectors.groupingBy(Row::line, TreeMap::new, Collectors.groupingBy(Row::step, Collectors.collectingAndThen(Collectors.mapping(Row::ground, Collectors.toList()), Grounds::said))));
     }
 

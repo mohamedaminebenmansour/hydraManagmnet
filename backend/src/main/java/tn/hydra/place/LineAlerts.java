@@ -38,11 +38,11 @@ public class LineAlerts {
     Map<UUID, List<Evening.Alert>> of(AppUser me, Set<UUID> sites, LocalDate today, SiteMap.Setting set) {
         List<Said> said = jdbc.query("""
                 select s.project_id, s.line_id, l.name, s.step, s.from_pk, s.to_pk, s.seen_on, s.why from lin_seen s join lin_line l on l.id = s.line_id and l.archived_at is null
-                 where s.org_id = ? and s.cancelled_at is null
+                 where s.org_id = ? and s.cancelled_at is null and s.id not in (select hydra_seen_away(?))
                 union all select e.project_id, m.line_id, l.name, m.step, m.from_pk, m.to_pk, (e.captured_at at time zone 'Africa/Tunis')::date, null from lin_measure m join site_entry e on e.id = m.entry_id join lin_line l on l.id = m.line_id and l.archived_at is null
                  where m.org_id = ? and e.status <> 'REFUSED' and not hydra_entry_cancelled(e.id)
                 """, (rs, i) -> new Said(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4),
-                new Lines.Part(null, "SEEN", rs.getBigDecimal(5), rs.getBigDecimal(6), rs.getDate(7).toLocalDate(), null, null, false, false, false, rs.getString(8))), me.getOrgId(), me.getOrgId())
+                new Lines.Part(null, "SEEN", rs.getBigDecimal(5), rs.getBigDecimal(6), rs.getDate(7).toLocalDate(), null, null, false, false, false, rs.getString(8))), me.getOrgId(), me.getOrgId(), me.getOrgId())
                 .stream().filter(s -> sites.contains(s.site())).toList();
         Map<UUID, List<Evening.Alert>> out = new HashMap<>();
         pieces(me, sites, out);
@@ -92,7 +92,8 @@ public class LineAlerts {
         record Mark(UUID site, UUID line, String name, boolean begins, double pk, LocalDate day) {}
         jdbc.query("""
                 select k.project_id, k.line_id, l.name, k.side = 'BEGIN', k.pk, (k.marked_at at time zone 'Africa/Tunis')::date from lin_rock_mark k join lin_line l on l.id = k.line_id and l.archived_at is null join site_entry e on e.id = k.entry_id
-                 where k.org_id = ? and k.cancelled_at is null and e.status <> 'REFUSED' and case k.side when 'END' then k.begin_id is null else not exists (select 1 from lin_rock_mark x where x.begin_id = k.id and x.cancelled_at is null) end order by k.marked_at
+                 where k.org_id = ? and k.cancelled_at is null and """ + Rocks.ALONE + """
+                 order by k.marked_at
                 """, (rs, i) -> new Mark(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getBoolean(4), rs.getDouble(5), rs.getDate(6).toLocalDate()), me.getOrgId()).stream()
                 .filter(k -> sites.contains(k.site()) && k.day().isBefore(today)).forEach(k -> out.computeIfAbsent(k.site(), s -> new ArrayList<>()).add(new Evening.Alert("ROCK", k.line(), (k.begins() ? "Rocher commencé, " : "Fin du rocher sans début, ") + k.name() + " "
                         + Rocks.spot(points(points, me, k.line()), k.pk()) + (k.begins() ? " : dites où il finit" : " : dites où il commence"), SpecialPlaces.days(k.day(), today), false)));

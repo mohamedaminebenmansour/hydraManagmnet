@@ -150,9 +150,9 @@ public class Evening {
                 """, (rs, i) -> new Work(rs.getString(2), rs.getBigDecimal(3), rs.getString(4), true), org, Date.valueOf(day));
         record Said(UUID line, String name, String step, LocalDate on, LineMath.Span span) {}
         Map<UUID, List<Said>> seen = many("""
-                select s.project_id, s.line_id, l.name, s.step, s.seen_on, s.from_pk, s.to_pk from lin_seen s join lin_line l on l.id = s.line_id where s.org_id = ? and s.cancelled_at is null and s.implied_by is null and s.seen_on <= ?
+                select s.project_id, s.line_id, l.name, s.step, s.seen_on, s.from_pk, s.to_pk from lin_seen s join lin_line l on l.id = s.line_id where s.org_id = ? and s.cancelled_at is null and s.implied_by is null and s.seen_on <= ? and s.id not in (select hydra_seen_away(?))
                    and exists (select 1 from lin_seen t where t.line_id = s.line_id and t.step = s.step and t.org_id = s.org_id and t.seen_on = ? and t.cancelled_at is null and t.implied_by is null) order by l.name, s.step
-                """, (rs, i) -> new Said(rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4), rs.getDate(5).toLocalDate(), new LineMath.Span(rs.getDouble(6), rs.getDouble(7))), org, Date.valueOf(day), Date.valueOf(day));
+                """, (rs, i) -> new Said(rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4), rs.getDate(5).toLocalDate(), new LineMath.Span(rs.getDouble(6), rs.getDouble(7))), org, Date.valueOf(day), org, Date.valueOf(day));
         seen.forEach((site, said) -> said.stream().collect(Collectors.groupingBy(x -> x.name() + " — " + x.step(), java.util.LinkedHashMap::new, Collectors.toList())).forEach((what, all) -> {
             double added = LineMath.added(all.stream().filter(x -> x.on().isBefore(day)).map(Said::span).toList(), all.stream().filter(x -> x.on().equals(day)).map(Said::span).toList());
             if (added >= 1) out.computeIfAbsent(site, k -> new ArrayList<>()).add(new Work(what, BigDecimal.valueOf(Math.round(added)), "m", false));

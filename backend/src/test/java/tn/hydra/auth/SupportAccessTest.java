@@ -154,6 +154,8 @@ class SupportAccessTest extends WebCompany {
         for (Addresses.Call c : addresses.calls(his.ids())) {
             if (c.pattern().startsWith("/api/mobile/") || c.pattern().startsWith("/api/auth/") || c.pattern().startsWith("/api/support/")) continue;
             HttpResponse<String> r = call(support, c);
+            // T381: the phone of a subcontractor has its own door; a session of the office, this one too, is nobody there.
+            if (c.pattern().startsWith("/api/sub/")) { if (r.statusCode() != 401 && r.statusCode() != 403) wrong.add(c.name() + " opened: " + r.statusCode()); continue; }
             if (!c.method().equals("GET") && !(r.statusCode() == 403 && r.body().contains("SUPPORT_READ_ONLY"))) wrong.add(c.name() + " wrote: " + r.statusCode());
             String type = r.headers().firstValue("content-type").orElse("");
             if (c.method().equals("GET") && r.statusCode() == 200 && !r.body().isEmpty() && !type.startsWith("application/json") && !type.startsWith("text/plain")) wrong.add(c.name() + " gave a file: " + type);

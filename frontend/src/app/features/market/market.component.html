@@ -88,6 +88,7 @@
             <hydra-grid [columns]="lineColumns" [rows]="lineRows()" [total]="d.lines.length" [size]="500" [totals]="lineTotals()"
                         emptyText="Le bordereau actif n'a aucune ligne avec un prix." />
             <p class="hint">Les quantités et les prix viennent du bordereau actif du chantier. Le cumul vient des décomptes émis. « Accepté sur chantier » : les travaux saisis puis acceptés dans les saisies de chantier ; « — » : rien de saisi.</p>
+            <hydra-rock-price [projectId]="d.market.projectId" [book]="d.market.id" [mark]="d" />
           </section>
         }
         @case ('decomptes') {

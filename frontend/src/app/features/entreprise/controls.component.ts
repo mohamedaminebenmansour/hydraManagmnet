@@ -11,7 +11,7 @@ import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 const GROUPS = [{ key: 'BILL', label: 'Avant de facturer le client' }, { key: 'SUB', label: 'Avant de valider le travail d\'un sous-traitant' }, { key: 'ORDER', label: 'Commande et réception du matériel' },
   { key: 'INVOICE', label: 'Avant de valider une facture fournisseur' }, { key: 'PAY', label: 'Avant d\'envoyer un paiement' }, { key: 'SITE', label: 'Avant d\'accepter une saisie du chantier' },
-  { key: 'MONTH', label: 'Avant de clôturer le mois' }] as const;
+  { key: 'MONTH', label: 'Avant de clôturer le mois' }, { key: 'WATCH', label: 'Avant que ça bloque (Accueil)' }] as const;
 const MODES: { value: ControlMode; label: string }[] = [{ value: 'OFF', label: 'Ne rien dire' }, { value: 'WARN', label: 'Prévenir' }, { value: 'REASON', label: 'Demander un motif' }, { value: 'BLOCK', label: 'Bloquer' }];
 const LISTS: { key: ListKind; label: string; help: string; add: string }[] = [
   { key: 'TEST', label: 'Essais', help: 'HYDRA propose un essai quand un de ses mots est dans le nom de l\'article (séparez-les par une virgule). Une personne confirme toujours.', add: 'Ajouter un essai' },
@@ -46,7 +46,7 @@ const SIZE = 10;
           <ul>
             @for (c of of(g.key); track c.code) {
               <li class="control">
-                <span class="what"><strong>{{ c.label }}</strong><small>{{ c.help }}</small></span>
+                <span class="what"><strong>{{ c.label }}</strong><small>{{ c.help }}</small>@if (c.useless) { <small>« Pas utile » : {{ c.useless }} fois en 90 jours.</small> }</span>
                 <label>Que fait HYDRA
                   <select #m class="hy-input" (change)="save(c, { mode: $any(m.value) })">@for (o of choices(c); track o.value) { <option [value]="o.value" [selected]="o.value === c.mode">{{ o.label }}</option> }</select></label>
                 @if (c.hasAmount !== false) {
@@ -161,7 +161,7 @@ export class ControlsComponent {
 
   protected of(group: string): ControlSetting[] { return this.byGroup()[group] ?? []; }
   /** A question for the company's adviser never stops anybody: only two choices. */
-  protected choices(c: ControlSetting) { return c.warnOnly ? MODES.slice(0, 2) : MODES; }
+  protected choices(c: ControlSetting) { return c.warnOnly ? MODES.slice(0, 2) : c.neverBlocks ? MODES.slice(0, 3) : MODES; }
   protected items(list: ListKind): ListItem[] { const p = this.page(); return (list === 'TEST' ? p?.tests : list === 'CLAUSE' ? p?.clauses : list === 'LINE_STEP' ? p?.lineSteps : list === 'LOSS_CAUSE' ? p?.lossCauses : list === 'EXTRA_CAUSE' ? p?.extraCauses : list === 'WEEK_CAUSE' ? p?.weekCauses : list === 'JUMP_REASON' ? p?.jumpReasons : list === 'PROBLEM_KIND' ? p?.problemKinds : list === 'SPECIAL_KIND' ? p?.specialKinds : list === 'TANK_STEP' ? p?.tankSteps : list === 'STATION_STEP' ? p?.stationSteps : list === 'OTHER_STEP' ? p?.otherSteps : p?.brandReasons) ?? []; }
   protected text(v: number): string { return String(v).replace('.', ','); }
   protected number(s: string): number { return Number(s.replace(/\s/g, '').replace(',', '.')); }

@@ -40,7 +40,7 @@ import java.util.stream.Collectors;
 @Service
 public class ForecastQuery {
 
-    /** PV3. source: FACTURE, SUBCONTRACT (work validated, invoice not come), CIRCUIT, DATED, CLIENT, GUARANTEE, TAX or TYPED. refId: the invoice, the movement, the client market or the typed line it opens; null for a tax date.
+    /** PV3. source: FACTURE, SUBCONTRACT (work validated, invoice not come), ORDER (signed, not invoiced: PV12), CIRCUIT, DATED, CLIENT, GUARANTEE, TAX or TYPED. refId: the invoice, the movement, the client market or the typed line it opens; null for a tax date.
      *  key names the line in a trial (PV11); movable: its date may be tried elsewhere; movedFrom: its real date, in a trial only.
      *  rule: how the date was found, for client money (T65, AA2); null otherwise. */
     public record Line(LocalDate date, int week, String source, String label, String who, BigDecimal in, BigDecimal out,
@@ -84,9 +84,11 @@ public class ForecastQuery {
     private final ForecastItems items;
     private final MarketComing markets;
     private final SubDues dues;
+    private final OrdersToCome orders;
 
-    public ForecastQuery(JdbcTemplate jdbc, AppUserRepository users, BalanceVisibility visibility, TaxCalendar taxes, ForecastItems items, MarketComing markets, WithholdingQuery withholdings, SubDues dues) {
+    public ForecastQuery(JdbcTemplate jdbc, AppUserRepository users, BalanceVisibility visibility, TaxCalendar taxes, ForecastItems items, MarketComing markets, WithholdingQuery withholdings, SubDues dues, OrdersToCome orders) {
         this.dues = dues;
+        this.orders = orders;
         this.withholdings = withholdings;
         this.jdbc = jdbc;
         this.users = users;
@@ -152,6 +154,11 @@ public class ForecastQuery {
 
         List<Line> lines = new ArrayList<>();
         BigDecimal[] owed = owed(me, owner, today, monday, end, lines);
+        // PV12: not owed yet, so never in « toPay ».
+        for (OrdersToCome.Order o : orders.of(me, today)) {
+            if (!o.day().isAfter(end)) lines.add(new Line(o.day(), week(o.day(), today, monday), "ORDER", "Commande sans facture " + o.reference(), who(o.supplier(), o.project()), null, o.ttc(), false, true, false, o.id(),
+                    "ORDER:" + o.id(), true, null, o.rule()));
+        }
         circuit(me, owner, today, monday, end, lines);
         dated(me, owner, today, monday, end, lines);
         YearMonth counted = YearMonth.of(2000, 1);
@@ -193,7 +200,7 @@ public class ForecastQuery {
             weeks.add(new Week(n, n == 1 ? today : monday.plusWeeks(n - 1), monday.plusWeeks(n).minusDays(1), in, out, running));
         }
         return new Plan(today, base.start(), base.countFirst(), base.oldestBank(), base.oldestStatement(), base.minimum(), weeks, lines, low(weeks, base.minimum()),
-                (int) lines.stream().filter(Line::noAmount).count(), (int) lines.stream().filter(Line::assumed).count(),
+                (int) lines.stream().filter(Line::noAmount).count(), (int) lines.stream().filter(l -> l.assumed() && !"ORDER".equals(l.source())).count(),
                 (int) lines.stream().filter(l -> l.late() && !"TYPED".equals(l.source())).count(),
                 (int) lines.stream().filter(l -> l.late() && "TYPED".equals(l.source())).count(),
                 lines.stream().anyMatch(l -> l.in() != null && l.in().signum() > 0), base.undated(), base.twice(), base.noMarkets(), base.toPay(), base.toPayLater());
@@ -349,7 +356,7 @@ public class ForecastQuery {
     }
 
     private static int order(String source) {
-        return List.of("DATED", "CIRCUIT", "CLIENT", "GUARANTEE", "FACTURE", "SUBCONTRACT", "TAX", "TYPED").indexOf(source);
+        return List.of("DATED", "CIRCUIT", "CLIENT", "GUARANTEE", "FACTURE", "SUBCONTRACT", "ORDER", "TAX", "TYPED").indexOf(source);
     }
 
     private static String who(String party, String project) {

@@ -3,8 +3,12 @@ package tn.hydra.process;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
+import tn.hydra.user.AppUser;
+
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Map;
+import java.util.HashMap;
 import java.util.List;
 import java.util.UUID;
 
@@ -21,6 +25,14 @@ public class WaitingFor {
     private final JdbcTemplate jdbc;
 
     WaitingFor(JdbcTemplate jdbc) { this.jdbc = jdbc; }
+
+    /** T411: how many lines wait in the whole company, by what they are about. */
+    public Map<String, Integer> ofCompany(AppUser me) {
+        List<Object> args = new ArrayList<>();
+        Map<String, Integer> out = new HashMap<>();
+        jdbc.query(MyActionsSql.company(me, args) + " select subject_type, count(*) from mine where bucket = 'TODO' group by 1", rs -> { out.put(rs.getString(1), rs.getInt(2)); }, args.toArray());
+        return out;
+    }
 
     /** Every step of every circuit, whatever it is about, and these other subjects. */
     public List<Wait> read(UUID org, UUID[] people, List<String> subjects) {

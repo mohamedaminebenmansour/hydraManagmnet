@@ -13,6 +13,7 @@ import tn.hydra.market.MarketAccess.Header;
 import tn.hydra.market.MarketQuery.DecompteRow;
 import tn.hydra.market.MarketQuery.Line;
 import tn.hydra.tax.TaxRates;
+import tn.hydra.place.RockDue;
 import tn.hydra.proof.PaperProofs;
 import tn.hydra.user.AppUser;
 
@@ -37,13 +38,13 @@ public class DecompteService {
     public record DecompteRequest(LocalDate periodEnd, String clientRef, String note, List<Qty> lines, Integer version) {}
 
     /** One line of the preview; over = cumul above the market quantity (W-05). */
-    /** onSite: the cumul accepted on site until the end of the period, null when the site said nothing (T114). proofs, proved: the entries of the site that this bill would hold, and their quantity (T286). */
+    /** onSite: the cumul accepted on site until the end of the period, null when the site said nothing (T114). proofs, proved: the entries of the site that this bill would hold, and their quantity (T286). toTake: what this bill takes of the site (T380), null = nothing. */
     public record PreviewLine(String key, String articleNo, String designation, String unit, BigDecimal unitPrice, BigDecimal marketQuantity,
                               BigDecimal before, BigDecimal period, BigDecimal after, BigDecimal periodAmount, BigDecimal afterAmount, boolean over,
-                              boolean gone, BigDecimal onSite, int proofs, BigDecimal proved) {}
+                              boolean gone, BigDecimal onSite, int proofs, BigDecimal proved, BigDecimal toTake) {}
 
     /** points: what is not proved yet, with what the company does about it (T96). changes: what was corrected under the bills already issued (T287). */
-    public record Preview(List<PreviewLine> lines, Decompte.Figures figures, List<String> warnings, List<String> errors, List<ControlGate.Point> points, List<String> changes) {}
+    public record Preview(List<PreviewLine> lines, Decompte.Figures figures, List<String> warnings, List<String> errors, List<ControlGate.Point> points, List<String> changes, List<String> rock) {}
 
     private static final BigDecimal MAX = new BigDecimal("1000000000");
 
@@ -56,7 +57,10 @@ public class DecompteService {
     private final ControlGate gate;
     private final PaperProofs papers;
 
-    public DecompteService(JdbcTemplate jdbc, MarketAccess access, MarketQuery query, EventLogService audit, TaxRates rates, BillingProofs proofs, ControlGate gate, PaperProofs papers) {
+    private final RockDue rocks;
+
+    public DecompteService(JdbcTemplate jdbc, MarketAccess access, MarketQuery query, EventLogService audit, TaxRates rates, BillingProofs proofs, ControlGate gate, PaperProofs papers, RockDue rocks) {
+        this.rocks = rocks;
         this.papers = papers;
         this.proofs = proofs;
         this.gate = gate;
@@ -92,6 +96,7 @@ public class DecompteService {
         List<Line> touched = new ArrayList<>();
         List<String> errors = new ArrayList<>();
         Map<String, BigDecimal> onSite = query.site(me, h, end);
+        RockDue.Due rock = query.rock(me, h, end);
         List<PaperProofs.Item> behind = papers.next(me, owner(h), wanted(lines), end);
         for (Line l : lines) {
             List<PaperProofs.Item> his = behind.stream().filter(i -> l.key().equals(i.line().key())).toList();
@@ -104,7 +109,7 @@ public class DecompteService {
             if (p.signum() > 0 && !l.gone()) moved.add(new MarketChecks.Cumul(l.key(), l.designation(), l.unit(), l.quantity(), after));
             out.add(new PreviewLine(l.key(), l.articleNo(), l.designation(), l.unit(), l.unitPrice(), l.quantity(), l.done(), p, after,
                     afterAmount.subtract(l.doneAmount()), afterAmount, over, l.gone(), onSite.get(l.key()),
-                    his.size(), his.stream().map(PaperProofs.Item::quantity).reduce(BigDecimal.ZERO, BigDecimal::add)));
+                    his.size(), his.stream().map(PaperProofs.Item::quantity).reduce(BigDecimal.ZERO, BigDecimal::add), l.gone() ? null : RockDue.take(rock, l.key(), onSite.get(l.key()), l.done())));
             parts.forEach(x -> works.add(new Decompte.Work(x.quantity(), x.price())));
         }
         if (period.values().stream().allMatch(v -> v.signum() == 0)) errors.add("Saisissez au moins une quantité.");
@@ -120,7 +125,7 @@ public class DecompteService {
             warnings.addAll("SITE".equals(c.code()) ? ControlGate.withoutSaid(List.of(c.text()), points, Control.BILL_ABOVE_SITE) : List.of(c.text()));
         }
         warnings.addAll(rateWarnings(h, changes, issued, end, period.values().stream().anyMatch(v -> v.signum() < 0)));
-        return new Preview(out, figures, warnings, errors, points, PaperProofs.changes(PaperProofs.Side.CLIENT, behind));
+        return new Preview(out, figures, warnings, errors, points, PaperProofs.changes(PaperProofs.Side.CLIENT, behind), rock.notes());
     }
 
     private static PaperProofs.Owner owner(Header h) { return new PaperProofs.Owner(PaperProofs.Side.CLIENT, h.id(), h.projectId()); }
@@ -192,6 +197,7 @@ public class DecompteService {
         gate.pass(me, "mkt_decompte", id, h.projectId(), proofs.of(me, h, query.lines(me, h), query.quantities(id), query.site(me, h, end), f.net(), end), reason);
         // MK11: the bordereau may have changed since the draft; the lines point to the prices just used, before they are frozen.
         writeLines(me, h, id, stored);
+        fixRock(me, h, id, stored, end);
         papers.fix(me, owner(h), id, papers.next(me, owner(h), wanted(query.lines(me, h)), end));
         jdbc.update("""
                 update mkt_decompte set status = 'ISSUED', works_ht = ?, previous_ht = ?, period_ht = ?, vat = ?, retention = ?, advance_repaid = ?, rs = ?,
@@ -202,6 +208,14 @@ public class DecompteService {
         audit.log("MARKET_DECOMPTE_ISSUED", "mkt_decompte", id, "{\"net\":\"" + f.net().toPlainString() + "\"}");
         return p.warnings();
     }
+
+    /** RP5: the answers of the client behind this bill no longer change. */
+    private void fixRock(AppUser me, Header h, UUID id, List<Qty> billed, LocalDate end) {
+        RockDue.Due due = query.rock(me, h, end);
+        if (due.price() != null) rocks.fix(me.getOrgId(), RockDue.Side.CLIENT, id, due, moves(billed, due.price().article()), moves(billed, due.price().dig()));
+    }
+
+    private static boolean moves(List<Qty> billed, UUID article) { return article != null && billed.stream().anyMatch(q -> q.key().equals(article.toString()) && q.quantity().signum() != 0); }
 
     /** D249: issued by mistake and still in the office. The bill is archived with its figures and its reason, and a draft with the same quantities takes its number. The guard
      *  hydra_mkt_guard refuses once the client has it, once money or a certificate points to it, or when another bill follows. */
@@ -222,6 +236,7 @@ public class DecompteService {
                  where id = ?
                 """, why, me.getId(), id);
         papers.release(me, id);
+        rocks.release(me.getOrgId(), id);
         UUID draft = jdbc.queryForObject("""
                 insert into mkt_decompte (org_id, market_id, number, client_ref, period_end, note, created_by)
                 select org_id, market_id, number, client_ref, period_end, note, ? from mkt_decompte where id = ? returning id

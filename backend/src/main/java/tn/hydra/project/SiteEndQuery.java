@@ -21,7 +21,7 @@ public class SiteEndQuery {
             w("purchase_order", "commande", "commandes"), w("bon_livraison", "livraison", "livraisons"), w("facture", "facture", "factures"),
             w("period_close", "mois clôturé", "mois clôturés"), w("bank_line", "ligne de banque", "lignes de banque"),
             w("cost_key", "coût réparti", "coûts répartis"), w("site_entry", "saisie du chantier", "saisies du chantier"),
-            w("cash_forecast_item", "prévision d'argent", "prévisions d'argent"), w("sub_contract", "contrat de sous-traitant", "contrats de sous-traitant"),
+            w("cash_forecast_item", "prévision d'argent", "prévisions d'argent"), w("sub_contract", "contrat de sous-traitant", "contrats de sous-traitant"), w("sub_proposal", "envoi d'un sous-traitant", "envois des sous-traitants"), w("final_cost_word", "montant dit pour la fin", "montants dits pour la fin"), w("warning_word", "réponse à une alerte", "réponses à des alertes"),
             w("cash_batch", "relevé de caisse", "relevés de caisse"), w("mkt_market", "marché", "marchés"), w("control_pass", "contrôle accepté", "contrôles acceptés"),
             w("article_test_need", "essai demandé", "essais demandés"), w("quality_test", "essai", "essais"), w("item_need", "besoin de matériel", "besoins de matériel"),
             w("mkt_stop", "arrêt de chantier", "arrêts de chantier"), w("let_letter", "courrier", "courriers"), w("site_day", "journée", "journées"),
@@ -34,7 +34,7 @@ public class SiteEndQuery {
             w("crew_week_check", "semaine d'équipe vérifiée", "semaines d'équipe vérifiées"), w("site_week_task", "tâche de la semaine", "tâches de la semaine"),
             w("site_meeting", "réunion", "réunions"), w("site_meeting_decision", "décision de réunion", "décisions de réunion"),
             w("material_approval", "matériau à agréer", "matériaux à agréer"), w("dated_paper", "papier avec une date", "papiers avec une date"),
-            w("ticket_spot", "endroit d'un signalement", "endroits de signalements"), w("lin_line", "conduite", "conduites"), w("wrk_step", "travail dit sans plan", "travaux dits sans plan"), w("lin_rock_mark", "limite de rocher", "limites de rocher"), w("lin_seen", "point lu sur la carte", "points lus sur la carte"),
+            w("ticket_spot", "endroit d'un signalement", "endroits de signalements"), w("lin_line", "conduite", "conduites"), w("lin_check", "morceau vérifié", "morceaux vérifiés"), w("wrk_step", "travail dit sans plan", "travaux dits sans plan"), w("lin_rock_mark", "limite de rocher", "limites de rocher"), w("lin_seen", "point lu sur la carte", "points lus sur la carte"),
             w("lin_special", "point particulier", "points particuliers"), w("pce_plan", "plan de pièces", "plans de pièces"), w("plc_problem", "problème sur la carte", "problèmes sur la carte"),
             w("paper_proof", "preuve sur papier", "preuves sur papier"), w("bordereau_version", "bordereau", "bordereaux"), w("project_article", "article", "articles"),
             w("groupement", "groupement", "groupements"), w("site_day_close", "journée fermée", "journées fermées"));

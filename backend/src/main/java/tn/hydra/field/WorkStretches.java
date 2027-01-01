@@ -66,11 +66,11 @@ public class WorkStretches {
                 rs -> { out.computeIfAbsent(rs.getObject(1, UUID.class), id -> line(id, rs, steps)).points().add(new Point(rs.getString(3), rs.getBigDecimal(4))); }, me.getOrgId(), site);
         if (out.isEmpty() || day == null) return List.copyOf(out.values());
         jdbc.query("""
-                select s.line_id, s.step, s.from_pk, s.to_pk from lin_seen s where s.org_id = ? and s.project_id = ? and s.seen_on = ? and s.cancelled_at is null and s.implied_by is null order by s.created_at
+                select s.line_id, s.step, s.from_pk, s.to_pk from lin_seen s where s.org_id = ? and s.project_id = ? and s.seen_on = ? and s.cancelled_at is null and s.implied_by is null and s.id not in (select hydra_seen_away(?)) order by s.created_at
                 """, rs -> {
             Line l = out.get(rs.getObject(1, UUID.class));
             if (l != null) l.seen().add(new Stretch(l.id(), rs.getString(2), rs.getBigDecimal(3), rs.getBigDecimal(4)));
-        }, me.getOrgId(), site, Date.valueOf(day));
+        }, me.getOrgId(), site, Date.valueOf(day), me.getOrgId());
         return List.copyOf(out.values());
     }
 
@@ -94,11 +94,17 @@ public class WorkStretches {
         jdbc.update("insert into lin_measure (entry_id, org_id, line_id, step, from_pk, to_pk) values (?, ?, ?, ?, ?, ?) on conflict (entry_id) do nothing", entry, me.getOrgId(), s.lineId(), s.step(), from, to);
     }
 
+    /** T379: the office accepts from here to there, and the site had said another place. What the site said stays in lin_check. */
+    public void move(AppUser me, UUID site, UUID entry, Stretch s) {
+        keep(me, site, entry, s);
+        jdbc.update("update lin_measure set from_pk = ?, to_pk = ? where entry_id = ? and org_id = ? and (from_pk <> ? or to_pk <> ?)", s.fromPk(), s.toPk(), entry, me.getOrgId(), s.fromPk(), s.toPk());
+    }
+
     /** One at a time on a line: two people who accept the same metres at the same moment do not both pass. */
     public void lock(UUID line) { jdbc.query("select pg_advisory_xact_lock(hashtextextended(?, 0))", rs -> null, "lin_measure:" + line); }
 
     /** Its own place: on the sheet, measured, or said by « Jusqu'où ? » with this entry; else the place of what it corrects (T367). Null: nobody said where. */
-    Stretch of(UUID org, UUID entry) {
+    public Stretch of(UUID org, UUID entry) {
         return jdbc.query("""
                 select m.line_id, m.step, m.from_pk, m.to_pk, case when m.entry_id = ? then 1 else 3 end as n from lin_measure m where m.org_id = ? and m.entry_id = hydra_entry_stretch(?)
                 union all select * from (select s.line_id, s.step, s.from_pk, s.to_pk, 2 from lin_seen s where s.org_id = ? and (s.id = ? or s.entry_id = ?) and s.cancelled_at is null and s.implied_by is null
@@ -124,6 +130,9 @@ public class WorkStretches {
     List<Held> held(UUID org, UUID entry, Stretch s, boolean waiting) {
         return jdbc.query(ROWS, (rs, i) -> new Held(rs.getString(1), rs.getBigDecimal(2), rs.getString(3)), entry, waiting, org, s.lineId(), s.step(), s.fromPk(), s.toPk(), s.fromPk(), s.toPk());
     }
+
+    /** Who said the metres already counted for this article (T379). */
+    public String by(UUID org, UUID entry, Stretch s, String article) { return held(org, entry, s, false).stream().filter(h -> h.articleKey().equals(article)).map(Held::by).findFirst().orElse(null); }
 
     /** For who checks. Null: nobody said where. */
     Place place(UUID org, UUID entry) {
@@ -159,7 +168,9 @@ public class WorkStretches {
         BigDecimal all = s.toPk().subtract(s.fromPk()), left = all.subtract(h.metres());
         if (left.compareTo(NOISE) < 0) throw new BusinessRuleException("STRETCH_COUNTED", "Ce morceau est déjà compté en entier (" + h.by() + ") : refusez cette saisie, un métrage ne se compte pas deux fois.");
         Map<String, Object> asked = jdbc.queryForMap("select quantity, coalesce(uom, '') as uom from site_entry where id = ?", entry);
-        BigDecimal most = most((BigDecimal) asked.get("quantity"), all, left, length(unit(me.getOrgId(), site, article, w.uom())));
+        String unit = unit(me.getOrgId(), site, article, w.uom()), said = (String) asked.get("uom");
+        boolean same = said.isBlank() || said.trim().equalsIgnoreCase(unit) || length(said) && length(unit);                 // 60 m said say nothing about 50 m³
+        BigDecimal most = most(same ? (BigDecimal) asked.get("quantity") : null, all, left, length(unit));
         if (most != null && w.quantity().subtract(most).compareTo(new BigDecimal("0.05")) > 0) {
             throw new BusinessRuleException("STRETCH_PART", SiteDayService.number(h.metres()) + " m de ce morceau sont déjà comptés (" + h.by() + ") : il reste " + SiteDayService.number(left) + " m, donc " + SiteDayService.number(most) + " au plus.");
         }
@@ -173,7 +184,7 @@ public class WorkStretches {
     }
 
     /** « ML », « ml », « m », « mètre linéaire »: a length. */
-    private static boolean length(String unit) { return unit != null && unit.trim().toLowerCase(java.util.Locale.ROOT).matches("m\\.?l?\\.?|m[eè]tres?( lin[eé]aires?)?"); }
+    public static boolean length(String unit) { return unit != null && unit.trim().toLowerCase(java.util.Locale.ROOT).matches("m\\.?l?\\.?|m[eè]tres?( lin[eé]aires?)?"); }
 
     private String unit(UUID org, UUID site, String article, String said) {
         return jdbc.queryForList("select min(unit) from bordereau_article where org_id = ? and project_id = ? and article_key = ?", String.class, org, site, article).stream().filter(java.util.Objects::nonNull).findFirst().orElse(said);

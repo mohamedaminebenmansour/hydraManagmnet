@@ -15,7 +15,7 @@ import { ALL_KINDS, DatedPaper, PAPER_LOOK, PaperApi, PaperPage, PaperState, lef
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page title="Papiers à renouveler" sub="Assurances, attestations, cautions, visites d'engins : HYDRA prévient avant la fin.">
-      @if (last()?.canAdd) { <hydra-button ngProjectAs="[action]" kind="main" icon="add" label="Ajouter un papier" (press)="panel().show(null, last()!.writes)" /> }
+      @if (last()?.canAdd) { <hydra-button ngProjectAs="[action]" kind="main" icon="add" label="Ajouter un papier" (press)="panel().show(null, last()!.writes, last()!.names)" /> }
       <section class="stack">
         @if (last(); as p) { @if (p.ended || p.soon) { <p class="sum">@if (p.ended) { <strong class="bad">{{ p.ended }} fini{{ p.ended > 1 ? 's' : '' }}</strong> } @if (p.ended && p.soon) { · }
           @if (p.soon) { <strong>{{ p.soon }} à renouveler bientôt</strong> }</p> } }
@@ -47,5 +47,5 @@ export class DatedPapersComponent {
     { key: 'kind', label: 'Papier', icon: 'pi-file', kind: 'select', options: Object.entries(ALL_KINDS).map(([value, label]) => ({ value, label })) },
     { key: 'projectId', label: 'Chantier', icon: 'pi-building', kind: 'select', options: (this.last()?.sites ?? []).map(s => ({ value: s.id, label: s.name })) },
   ]);
-  protected show(r: Record<string, unknown>): void { const row = this.list.items().find(x => x.id === r['id']); if (row) this.panel().show(row, this.last()?.writes ?? []); }
+  protected show(r: Record<string, unknown>): void { const row = this.list.items().find(x => x.id === r['id']); if (row) this.panel().show(row, this.last()?.writes ?? [], this.last()?.names); }
 }

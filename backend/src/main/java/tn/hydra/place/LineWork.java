@@ -207,6 +207,7 @@ public class LineWork {
                 (rs, i) -> new Mine(rs.getObject(1, UUID.class), rs.getBoolean(2)), me.getId(), id, me.getOrgId(), me.getId()).stream().findFirst().orElseThrow(LineWork::gone);
         if (!m.mine() && !access.may(me, m.project(), PlaceAccess.PLAN)) throw new AccessDeniedException("Taken back by who said it, or by who checks the chantier");
         if (!jdbc.queryForList("select 1 from lin_ground where seen_id = ? and org_id = ? and accepted", id, me.getOrgId()).isEmpty()) throw RockPieces.signed();
+        RockDue.free(jdbc, me.getOrgId(), id);
         takeBack(me, id);
     }
 
