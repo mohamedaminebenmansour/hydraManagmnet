@@ -553,6 +553,11 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 
 ## Handoff notes
 
+**01/01/2027, ROAD-14 group A, steps 1 to 3 (claude).** Branch `fix/solid-base` in both repositories, cut from `main`; merge the server before the phone. T406 (V229): the fault was real, three tests failed first. T407: four parts, `backend` counts them. T408 (V230): « État du téléphone ».
+Choices taken: a refused entry hides its stretch and its rock until it is corrected, nothing is deleted; the tests that read the year pass on 31/12, 01/01 and 29/02 (80 tests, the clock moved), nothing was changed; the phone says its state alone when something waits for more than one day or was refused, every 12 hours at most; only its last state is kept.
+Found and repaired: two first visits of a chantier at the same moment could block each other (`FolderDefaults`).
+Left: a refused « fini » on a piece of a reservoir stays shown as done (only the stretches of a line are taken away). Not tested: a real phone.
+
 **01/01/2027, ROAD-14 (claude account2, documents only).** PR 348, 349 and hydra_v0 PR 14, 15 were read: good to merge. `backend` is red on both for one old reason: `MachineTest.aBreakdown…` takes « 3 days ago » and « the year of today », so it fails from 1 to 3 January, on `main` too. Nothing of these branches is the cause. One doubt read in the code, not played: a refused entry keeps its rock (step 1). The test now adds the days of the two years (owner's yes). Everything is in one branch, as the owner asked: `feature/january-all-in-one` = PR 348, PR 349, ROAD-14, `docs/price-recipe`, `docs/site-planning`, `docs/video-lessons`.
 
 **29/12/2026, ROAD-13 (claude account2, documents only).** Part B was read: no fault that loses data, five things to repair, in ROAD-13 §2. The owner asked for no typing, our camera only, the big work first, and rock with its beginning, end and price. Branch `docs/road-13`, cut from `feature/site-mode`: merge it after PR 346.
