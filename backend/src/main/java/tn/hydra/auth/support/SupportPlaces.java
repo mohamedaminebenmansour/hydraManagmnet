@@ -13,7 +13,7 @@ final class SupportPlaces {
     private static final Map<String, String> WORDS = Map.ofEntries(
             entry("audit", "Historique"), entry("events", "Historique"), entry("history", "Historique"), entry("bank", "Banque"), entry("starting-balances", "Banque"), entry("blockers", "Qui bloque quoi"),
             entry("bons-livraison", "Livraisons"), entry("receptions", "Livraisons"), entry("cash", "Caisses et opérations"), entry("my-cash-boxes", "Caisses et opérations"), entry("chain", "De la commande au paiement"),
-            entry("checks", "Contrôles du mois"), entry("periods", "Mois et validation"), entry("dossiers", "Mois et validation"), entry("month-papers", "Mois et validation"), entry("claims", "Argent à réclamer"), entry("stops", "Arrêts et délais"),
+            entry("checks", "Contrôles du mois"), entry("periods", "Mois et validation"), entry("dossiers", "Mois et validation"), entry("month-papers", "Mois et validation"), entry("rock-prices", "Marchés clients"), entry("claims", "Argent à réclamer"), entry("stops", "Arrêts et délais"),
             entry("company", "Entreprise et réglages"), entry("company-start", "Entreprise et réglages"), entry("controls", "Entreprise et réglages"), entry("folder-defaults", "Entreprise et réglages"), entry("delivery-settings", "Entreprise et réglages"),
             entry("notices", "Entreprise et réglages"), entry("size-circuit", "Entreprise et réglages"), entry("second-step", "Entreprise et réglages"), entry("reminders", "Entreprise et réglages"),
             entry("tax-rates", "Entreprise et réglages"), entry("purchase-taxes", "Entreprise et réglages"), entry("trial", "Entreprise et réglages"), entry("imports", "Reprise des données"),
