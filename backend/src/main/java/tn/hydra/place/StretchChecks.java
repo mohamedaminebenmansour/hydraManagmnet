@@ -154,7 +154,8 @@ public class StretchChecks {
         Lines.Line line = lines.of(me, e.site(), said.lineId()).stream().findFirst().orElseThrow(() -> new ResourceNotFoundException("LINE_NOT_FOUND", "Cette ligne n'existe plus."));
         BigDecimal from = ask.fromPk() == null ? said.fromPk() : ask.fromPk().setScale(2, RoundingMode.HALF_UP), to = ask.toPk() == null ? said.toPk() : ask.toPk().setScale(2, RoundingMode.HALF_UP);
         if (from.compareTo(to) >= 0 || from.compareTo(line.from()) < 0 || to.compareTo(line.to()) > 0) throw new BadRequestException("LINE_WHERE", "La fin doit être plus loin que le début, sur la ligne.");
-        Map<String, SiteEntryQuery.Article> articles = options.articles().stream().collect(Collectors.toMap(SiteEntryQuery.Article::key, a -> a, (a, b) -> a, LinkedHashMap::new));
+        List<String> rock = jdbc.queryForList("select r.article_id::text from lin_rock_price r join project_article a on a.id = r.article_id where r.org_id = ? and a.project_id = ?", String.class, me.getOrgId(), e.site());      // RP3: it has its own door
+        Map<String, SiteEntryQuery.Article> articles = options.articles().stream().filter(a -> !rock.contains(a.key())).collect(Collectors.toMap(SiteEntryQuery.Article::key, a -> a, (a, b) -> a, LinkedHashMap::new));
         Last last = last(me, line.id(), e.site(), said.step());
         boolean ground = line.steps().stream().anyMatch(s -> s.asksGround() && s.label().equals(said.step()));
         List<Line> wanted = ask.lines() != null ? ask.lines() : usual(e, last, ground, articles);

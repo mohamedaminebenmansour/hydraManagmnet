@@ -31,7 +31,7 @@
 | 5 | T377 | O, M | Report of the week and of the month. `SiteMonth` exists: extend it | The sum of the days equals the month | review, branch `feature/reports-and-quantities` |
 | 6 | T378 | O, L | Trench quantities, with rock apart | The worked example gives 96,00 · 19,30 · 3,92 · 90,07 m³; no levels: metres only | review, branch `feature/reports-and-quantities` |
 | 7 | T379 | O, M | One page to accept or correct a stretch | 2 presses for all its articles; who sent it does not accept it | review |
-| 8 | T401 | O, M | **The price of the rock**, one for the client, one for the subcontractor (§4) | Never paid twice with the ordinary trench | todo |
+| 8 | T401 | O, M | **The price of the rock**, one for the client, one for the subcontractor (§4) | Never paid twice with the ordinary trench | review |
 | 9 | T380 | O, L | The drafts of the month: attachement of each subcontractor, décompte of the client | Nothing issued alone, nothing billed twice, the missing things are listed | todo |
 | 10 | T409 new | O+P, M | **One month played in the real application**: photos, rock over two days, a refusal, a correction, acceptance, both papers, payment, in French and at 390 and 1440 px | Every amount equals the one counted by hand in the test, to the millime. Each screen is captured | todo |
 

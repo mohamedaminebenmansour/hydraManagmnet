@@ -113,7 +113,7 @@ export interface PreviewLine {
 }
 
 /** points: what the company's checks say before « Émettre » (docs/modules/platform/controles.md). */
-export interface Preview { lines: PreviewLine[]; figures: Figures; warnings: string[]; errors: string[]; points?: ControlPoint[]; /** T287: what was corrected under the bills already issued. */ changes?: string[] }
+export interface Preview { lines: PreviewLine[]; figures: Figures; warnings: string[]; errors: string[]; points?: ControlPoint[]; /** T287: what was corrected under the bills already issued. */ changes?: string[]; /** T401: what the rock of this contract waits for, in words. */ rock?: string[] }
 
 export interface Option { id: string; label: string }
 

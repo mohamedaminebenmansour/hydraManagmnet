@@ -12,6 +12,7 @@ import { HistoryComponent } from '@app/shared/history/history.component';
 import { dateText } from '@app/shared/forms/date-text';
 import { GridColumn, GridComponent, StatusLook } from '@app/shared/list/grid.component';
 import { DossierLinkComponent } from '@app/shared/chain/dossier-link.component';
+import { RockPriceComponent } from '@app/shared/rock-price/rock-price.component';
 import { ProofSheetComponent } from '@app/shared/proof/proof-sheet.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
@@ -61,7 +62,7 @@ const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Africa/T
  */
 @Component({
   selector: 'app-market',
-  imports: [LoadingComponent, ClosingComponent, DossierLinkComponent, ProofSheetComponent, RemindComponent, StartMarkComponent, HistoryComponent, BillLifeComponent, ButtonComponent, ClientDelaysComponent, DecompteFormComponent, DelayTabComponent, ErrorComponent, GridComponent, IconComponent, MarketFormComponent, MarketOpeningFormComponent, MoneyComponent, MoneyToComeComponent, PageComponent,
+  imports: [RockPriceComponent, LoadingComponent, ClosingComponent, DossierLinkComponent, ProofSheetComponent, RemindComponent, StartMarkComponent, HistoryComponent, BillLifeComponent, ButtonComponent, ClientDelaysComponent, DecompteFormComponent, DelayTabComponent, ErrorComponent, GridComponent, IconComponent, MarketFormComponent, MarketOpeningFormComponent, MoneyComponent, MoneyToComeComponent, PageComponent,
     ReceiptPlacesComponent, RouterLink, SignedPaperComponent, StatusComponent, TestsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './market.component.html',

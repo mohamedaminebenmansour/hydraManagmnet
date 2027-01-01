@@ -54,6 +54,7 @@ import { figureLines, qtyText, readNumber, typedQty } from './market-words';
             </li>
           }
         </ol>
+        @for (n of preview()?.rock ?? []; track n) { <p class="hint"><hydra-icon name="info" /> {{ n }}</p> }
         @for (w of preview()?.warnings ?? []; track $index) { <p class="warn"><hydra-icon name="late" /> {{ w }}</p> }
         @if (tried()) { @for (e of preview()?.errors ?? []; track $index) { <p class="bad" role="alert"><hydra-icon name="refused" /> {{ e }}</p> } }
         @if (canIssue() && points().length) { <hydra-control-points title="Contrôles avant d'émettre" [points]="points()" [(reason)]="reason" /> }

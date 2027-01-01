@@ -7,11 +7,13 @@ import tn.hydra.common.ExcelTable;
 import tn.hydra.common.OncePerRead;
 import tn.hydra.market.MarketAccess.Header;
 import tn.hydra.market.delay.DelayClocks;
+import tn.hydra.place.RockDue;
 import tn.hydra.user.AppUser;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -61,8 +63,10 @@ public class MarketQuery {
     private final MarketAccess access;
     private final MarketOpeningQuery openings;
     private final DelayClocks delays;
+    private final RockDue rocks;
 
-    public MarketQuery(JdbcTemplate jdbc, MarketAccess access, MarketOpeningQuery openings, DelayClocks delays) {
+    public MarketQuery(JdbcTemplate jdbc, MarketAccess access, MarketOpeningQuery openings, DelayClocks delays, RockDue rocks) {
+        this.rocks = rocks;
         this.jdbc = jdbc;
         this.access = access;
         this.openings = openings;
@@ -186,8 +190,22 @@ public class MarketQuery {
                    and (?::date is null or (w.captured_at at time zone 'Africa/Tunis')::date <= ?::date)
                  group by w.article_key
                 """, rs -> { out.put(rs.getString(1), rs.getBigDecimal(2)); }, me.getOrgId(), h.projectId(), day, day, last, last);
-        if (start != null && !out.isEmpty()) quantities(start.id()).forEach((k, q) -> out.merge(k, q, BigDecimal::add));
+        Map<String, BigDecimal> opening = start == null ? Map.of() : quantities(start.id());
+        if (!out.isEmpty()) opening.forEach((k, q) -> out.merge(k, q, BigDecimal::add));
+        RockDue.Due rock = rock(me, h, until);
+        if (rock.price() != null) {
+            String key = rock.price().article().toString();
+            out.remove(key);                                             // RP3: only the rock that the client accepted
+            if (rock.rock() != null && (rock.rock().signum() > 0 || !out.isEmpty())) out.put(key, rock.rock().add(opening.getOrDefault(key, BigDecimal.ZERO)));
+            if (rock.price().dig() != null) out.computeIfPresent(rock.price().dig().toString(), (k, q) -> rock.off() == null ? null : q.subtract(rock.off()));
+        }
         return out;
+    }
+
+    /** T401: the rock that this market pays until this day, starting position left out. */
+    RockDue.Due rock(AppUser me, Header h, LocalDate until) {
+        MarketOpeningQuery.Opening start = openings.of(me, h.id());
+        return OncePerRead.list(Arrays.asList("rock", me.getId(), h.id(), until), () -> List.of(rocks.of(me.getOrgId(), h.projectId(), RockDue.Side.CLIENT, h.id(), start == null ? null : start.asOf(), until))).getFirst();
     }
 
     /** One stored quantity of a décompte, with the bordereau line that gave its price that day. */

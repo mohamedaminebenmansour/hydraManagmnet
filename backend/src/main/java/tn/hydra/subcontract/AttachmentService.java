@@ -11,6 +11,7 @@ import tn.hydra.guard.Control;
 import tn.hydra.guard.ControlGate;
 import tn.hydra.guard.ControlGate.Found;
 import tn.hydra.guard.ControlRules;
+import tn.hydra.place.RockDue;
 import tn.hydra.subcontract.AccountQuery.Line;
 import tn.hydra.subcontract.SubcontractAccess.Header;
 import tn.hydra.proof.PaperProofs;
@@ -52,7 +53,7 @@ public class AttachmentService {
                               BigDecimal onSite, BigDecimal unnamed, int proofs, BigDecimal proved) {}
 
     /** points: what the contract still lacks, with what the company does about it (T97). changes: what was corrected under the papers already validated (T287). */
-    public record Preview(List<PreviewLine> lines, BigDecimal periodAmount, BigDecimal afterAmount, List<String> warnings, List<String> errors, List<ControlGate.Point> points, List<String> changes) {}
+    public record Preview(List<PreviewLine> lines, BigDecimal periodAmount, BigDecimal afterAmount, List<String> warnings, List<String> errors, List<ControlGate.Point> points, List<String> changes, List<String> rock) {}
 
     private static final BigDecimal MAX = new BigDecimal("1000000000");
 
@@ -67,9 +68,11 @@ public class AttachmentService {
     private final ControlRules rules;
     private final ContractReady ready;
     private final PaperProofs papers;
+    private final RockDue rocks;
 
     public AttachmentService(JdbcTemplate jdbc, SubcontractAccess access, AccountQuery query, EventLogService audit, ContractProofs proofs, ControlGate gate,
-                             SiteWorkQuery site, ControlRules rules, ContractReady ready, PaperProofs papers) {
+                             SiteWorkQuery site, ControlRules rules, ContractReady ready, PaperProofs papers, RockDue rocks) {
+        this.rocks = rocks;
         this.papers = papers;
         this.ready = ready;
         this.rules = rules;
@@ -125,7 +128,7 @@ public class AttachmentService {
         }
         if (period.values().stream().allMatch(v -> v.signum() == 0)) errors.add("Saisissez au moins une quantité.");
         List<ControlGate.Point> points = gate.points(me.getOrgId(), found(me, h, out, periodAmount, Set.of(me.getId())));
-        return new Preview(out, periodAmount, afterAmount, ControlGate.withoutSaid(warnings, points, Control.SUB_OVER), errors, points, PaperProofs.changes(PaperProofs.Side.SUB, behind));
+        return new Preview(out, periodAmount, afterAmount, ControlGate.withoutSaid(warnings, points, Control.SUB_OVER), errors, points, PaperProofs.changes(PaperProofs.Side.SUB, behind), site.rock(me, h, end).notes());
     }
 
     /** T366: the entries that this draft would hold, for its paper and its proofs. */
@@ -215,11 +218,14 @@ public class AttachmentService {
         List<Qty> stored = jdbc.query("select contract_line_id, quantity from sub_attachment_line where attachment_id = ?",
                 (rs, n) -> new Qty(rs.getObject(1, UUID.class), rs.getBigDecimal(2)), id);
         LocalDate end = jdbc.queryForObject("select period_end from sub_attachment where id = ?", LocalDate.class, id);
+        List<Line> lines = query.lines(me, h.id());
         // « done » counts the validated attachements only: the preview of the stored quantities is the truth.
         Preview p = preview(me, h, stored, end);
         if (!p.errors().isEmpty()) throw new BusinessRuleException("SUB_ATTACHMENT_INVALID", String.join(" ", p.errors()));
         dateAfterLast(h.id(), end);
         gate.pass(me, "sub_attachment", id, h.projectId(), found(me, h, p.lines(), p.periodAmount(), hands(me, id)), reason);
+        RockDue.Due rock = site.rock(me, h, end);
+        if (rock.price() != null) rocks.fix(me.getOrgId(), RockDue.Side.SUB, id, rock, moves(p.lines(), lines, rock.price().article()), moves(p.lines(), lines, rock.price().dig()));
         papers.fix(me, owner(h), id, papers.next(me, owner(h), wanted(query.lines(me, h.id())), end));
         jdbc.update("""
                 update sub_attachment set status = 'VALIDATED', validated_by = ?, validated_at = now(), proofs_at = now(), version = version + 1, updated_by = ?, updated_at = now()
@@ -227,6 +233,11 @@ public class AttachmentService {
                 """, me.getId(), me.getId(), id);
         audit.log("SUB_ATTACHMENT_VALIDATED", "sub_attachment", id, "{}");
         return p.warnings();
+    }
+
+    /** RP5: does this paper have a quantity of this article? */
+    private static boolean moves(List<PreviewLine> paper, List<Line> lines, UUID article) {
+        return article != null && lines.stream().filter(l -> article.equals(l.articleId())).anyMatch(l -> paper.stream().anyMatch(x -> x.contractLineId().equals(l.id()) && x.period().signum() != 0));
     }
 
     /** SG4: who validates, and who typed or changed the quantities. */

@@ -12,6 +12,9 @@ import tn.hydra.common.PhotoProof;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.exception.ResourceNotFoundException;
 import tn.hydra.guard.CompanyLists.Nature;
+import tn.hydra.guard.Control;
+import tn.hydra.guard.ControlGate;
+import tn.hydra.guard.ControlGate.Found;
 import tn.hydra.place.LineMath.Point;
 import tn.hydra.place.LineMath.Span;
 import tn.hydra.user.AppUser;
@@ -48,8 +51,8 @@ public class RockPieces {
     /** piece: the one that this measure answers; null = rock that nobody had said. day null = today. */
     public record Measure(UUID id, UUID lineId, String piece, BigDecimal from, BigDecimal to, LocalDate day) {}
 
-    /** ids: the measured pieces of the page that came back signed. agent: who answered for the client. */
-    public record Answer(UUID projectId, List<UUID> ids, Boolean accepted, String agent, String reason) {}
+    /** ids: the measured pieces of the page that came back signed. agent: who answered for the client. self: why the same person measured and writes the answer, when the company asks it (RP4). */
+    public record Answer(UUID projectId, List<UUID> ids, Boolean accepted, String agent, String reason, String self) {}
 
     /** One piece before its names and its photos. */
     record Cut(Row row, Span span) {}
@@ -66,8 +69,10 @@ public class RockPieces {
     private final Lines lines;
     private final PlacePhotos photos;
     private final EventLogService audit;
+    private final ControlGate gate;
 
-    public RockPieces(JdbcTemplate jdbc, PlaceAccess access, Lines lines, PlacePhotos photos, EventLogService audit) {
+    public RockPieces(JdbcTemplate jdbc, PlaceAccess access, Lines lines, PlacePhotos photos, EventLogService audit, ControlGate gate) {
+        this.gate = gate;
         this.jdbc = jdbc;
         this.access = access;
         this.lines = lines;
@@ -184,6 +189,7 @@ public class RockPieces {
         List<Cut> now = cuts(rows(me.getOrgId(), site).stream().filter(r -> r.line().equals(m.lineId())).toList());
         Cut answers = m.piece() == null ? null : now.stream().filter(c -> m.piece().equals(c.row().seen() + ":" + LineMath.round(c.span().from()).toPlainString())).findFirst()
                 .orElseThrow(() -> new BusinessRuleException("ROCK_CHANGED", "Ce rocher vient de changer : rechargez la page."));
+        if (answers != null && answers.row().measured()) RockDue.free(jdbc, me.getOrgId(), answers.row().seen());
         if (answers != null && answers.row().state().equals(ACCEPTED)) throw signed();
         for (Cut c : now) {
             if (c.row().measured() && c != answers && common(c.span(), span) >= 0.01) throw new BusinessRuleException("ROCK_TWICE", "Du rocher est déjà mesuré ici, " + Lines.stretch(line.points(), c.span().from(), c.span().to()) + " : il ne se compte pas deux fois.");
@@ -206,6 +212,12 @@ public class RockPieces {
 
     static BusinessRuleException signed() { return new BusinessRuleException("ROCK_SIGNED", "Le client a accepté ce rocher : il ne change plus. Écrivez d'abord sa nouvelle réponse."); }
 
+    /** RP4: who measured and who writes the answer are two. The gérant may, as for his own entries (T350). */
+    private List<Found> own(AppUser me, List<UUID> ids) {
+        if (Boolean.TRUE.equals(me.getIsOwner()) || ids.stream().allMatch(id -> jdbc.queryForList("select 1 from lin_seen where id = ? and org_id = ? and created_by = ?", id, me.getOrgId(), me.getId()).isEmpty())) return List.of();
+        return List.of(new Found(Control.ROCK_SELF, null, "Vous avez mesuré ce rocher : une autre personne écrit la réponse du client, ou le gérant."));
+    }
+
     /** RC10: what the agent of the client wrote on the page. The same page answers several pieces. paper: its photo, signed. */
     @Transactional
     public void answer(Authentication auth, AppUser me, Answer a, MultipartFile paper) {
@@ -217,6 +229,8 @@ public class RockPieces {
         List<UUID> known = a.ids().stream().distinct().filter(id -> !jdbc.queryForList("select 1 from lin_ground g join lin_seen s on s.id = g.seen_id where g.seen_id = ? and g.org_id = ? and g.measured and s.project_id = ? and s.cancelled_at is null for update of g",
                 id, me.getOrgId(), a.projectId()).isEmpty()).toList();
         if (known.size() != a.ids().stream().distinct().count()) throw new ResourceNotFoundException("ROCK_NOT_FOUND", "Ce rocher n'est plus là : rechargez la page.");
+        known.forEach(id -> RockDue.free(jdbc, me.getOrgId(), id));
+        gate.pass(me, "lin_ground", known.getFirst(), a.projectId(), own(me, known), a.self());
         UUID document = photos.keep(auth, a.projectId(), "Rocher, constat signé par " + agent, paper);
         for (UUID id : known) {
             jdbc.update("update lin_ground set accepted = ?, agent = ?, reason = ?, paper_id = coalesce(?, paper_id), answered_by = ?, answered_at = now() where seen_id = ? and org_id = ? and measured", a.accepted(), agent, reason, document, me.getId(), id, me.getOrgId());

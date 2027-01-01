@@ -15,5 +15,6 @@ For who checks (conducteur, métreur, chef de projet, gérant). It answers: how 
 | TQ8 | Read: who reads the sheets of the chantier. A contract appears only for who reads this contract. Change: « Réglages » for the company, the right to write this contract for a contract. Journal: `TRENCH_SETTING_CHANGED`. |
 
 Code: `place/TrenchMath` (pure), `place/Trenches`, `place/TrenchSettings`, table `lin_trench_setting` (V232). Screen: `features/place/trench.component.ts`, `trench-settings.component.ts`.
+The unit of the rock of a contract is the one of its rock article, once the office said it (`prix-du-rocher.md`, T401): « Dimensions » no longer changes it.
 Not done (metre-tranchee §9): two pipes in one trench, manholes, bored crossings, another swelling for rock.
 Choices: one swelling for all the soil; the pipe level is the outside bottom; the unit paid is only shown here, T380 uses it.

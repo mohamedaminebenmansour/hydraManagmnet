@@ -7,7 +7,7 @@ Update this file **in the same branch** as the work. Newest handoff note first.
 **Current phase (29/12/2026): the chain from the photo to the money, then the site mode, then three people.**
 **The order of work is `docs/product/ROAD-14.md`** (owner, 01/01/2027): thirty steps; 1 to 10 finish the chain, 11 to 16 are real people and one real month. ROAD-12 and ROAD-13 keep the detail of their tasks, no longer their order; the older ones are history.
 **Next**: the twenty steps of ROAD-14 that the owner ordered on 01/01/2027, in six stacked branches: `fix/solid-base`, `feature/reports-and-quantities`, `feature/month-money`, `feature/ready-for-one-company`, `feature/gestion-and-subcontractor`, `feature/real-cost`. Status in `docs/product/ROAD-14.md`. Steps 11, 13 and 16 are for the owner and real people: nobody else marks them done. For the owner at the same time: its §6.
-Next free on 01/01/2027: task **T414**, decision **D366**, migration **V234**.
+Next free on 01/01/2027: task **T414**, decision **D366**, migration **V235**.
 
 ## Road (what we build, and when; the detail is in each task)
 
@@ -342,7 +342,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T398 | « Le rocher commence ici », « finit ici » (`docs/product/ROAD-13.md`, step 9) | claude | done | feature/rock | — |
 | T399 | Rock on the map and on the profile (`docs/product/ROAD-13.md`, step 10) | claude | done | feature/rock | — |
 | T400 | The proof of the rock before the pipe hides it (`docs/product/ROAD-13.md`, step 11) | claude | done | feature/rock | — |
-| T401 | The price of the rock (`docs/product/ROAD-13.md`, step 17) | — | todo | — | — |
+| T401 | The price of the rock (`docs/product/ROAD-13.md`, step 17) | claude | review | `feature/month-money` | — |
 | T402 | What the rock cost (`docs/product/ROAD-13.md`, step 18) | — | todo | — | — |
 | T403 | The ground we met (`docs/product/ROAD-13.md`, step 19) | — | todo | — | — |
 | T404 | Help for an estimate (`docs/product/ROAD-13.md`, step 20) | — | todo | — | — |

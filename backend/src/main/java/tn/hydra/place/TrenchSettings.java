@@ -33,7 +33,7 @@ public class TrenchSettings {
     public record Write(UUID projectId, UUID book, Sizes sizes) {}
 
     static final Sizes USUAL = new Sizes(new BigDecimal("0.60"), new BigDecimal("0.20"), new BigDecimal("0.10"), "ALL", new BigDecimal("0.10"), "ROCK", BigDecimal.ZERO, new BigDecimal("1.30"), null, null, null, null);
-    private static final String COLUMNS = "t.width_min, t.side_space, t.bed, t.bed_where, t.cover, t.sand_where, t.slope, t.swelling, t.dig_unit, t.rock_unit, t.sand_unit, t.fill_unit";
+    private static final String COLUMNS = "t.width_min, t.side_space, t.bed, t.bed_where, t.cover, t.sand_where, t.slope, t.swelling, t.dig_unit, coalesce((select r.unit from lin_rock_price r where r.org_id = t.org_id and coalesce(r.market_id, r.contract_id) = coalesce(t.market_id, t.contract_id)), t.rock_unit), t.sand_unit, t.fill_unit";
 
     private final JdbcTemplate jdbc;
     private final PlaceAccess access;
@@ -86,6 +86,8 @@ public class TrenchSettings {
         check("L'ouverture des côtés", s.slope(), "0", "3"); check("Le foisonnement", s.swelling(), "1", "3");
         if (!List.of("ALL", "ROCK").contains(String.valueOf(s.bedWhere())) || !List.of("ROCK", "ALL", "SAID").contains(String.valueOf(s.sandWhere()))) throw new BadRequestException("TRENCH_WHERE", "Dites où va le lit et où va le sable.");
         for (String unit : Arrays.asList(s.digUnit(), s.rockUnit(), s.sandUnit(), s.fillUnit())) if (unit != null && !List.of("M", "M3").contains(unit)) throw new BadRequestException("TRENCH_UNIT", "L'unité est le mètre ou le m³.");
+        if (book.id() != null && !java.util.Objects.equals(s.rockUnit(), book.sizes().rockUnit()) && !jdbc.queryForList("select 1 from lin_rock_price where org_id = ? and coalesce(market_id, contract_id) = ?", me.getOrgId(), book.id()).isEmpty())
+            throw new BadRequestException("TRENCH_ROCK_UNIT", "L'unité du rocher vient de son prix dans ce contrat : changez le prix du rocher.");
         jdbc.update("""
                 insert into lin_trench_setting (org_id, market_id, contract_id, width_min, side_space, bed, bed_where, cover, sand_where, slope, swelling, dig_unit, rock_unit, sand_unit, fill_unit, updated_by)
                 values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)

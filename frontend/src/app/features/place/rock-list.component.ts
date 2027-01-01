@@ -1,5 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal, viewChild } from '@angular/core';
+import { AuthService } from '@app/core/auth.service';
+import { PERM } from '@app/core/permissions';
 import { dateText } from '@app/shared/forms/date-text';
+import { RockPriceComponent } from '@app/shared/rock-price/rock-price.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { EmptyComponent } from '@app/shared/ui/empty.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
@@ -13,7 +16,7 @@ import { ROCK, mondays, rockStory, rockTotals } from './rock-words';
 /** T399 « Rocher » (docs/modules/place/rocher.md RC8 to RC12): each piece from where to where, in one state, with its photos and who said it. The metres are those of the map and of the line. */
 @Component({
   selector: 'app-rock-list',
-  imports: [ButtonComponent, EmptyComponent, IconComponent, RockAnswerComponent, RockMeasureComponent, StatusComponent],
+  imports: [ButtonComponent, EmptyComponent, IconComponent, RockAnswerComponent, RockMeasureComponent, RockPriceComponent, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (pieces().length) {
@@ -40,6 +43,7 @@ import { ROCK, mondays, rockStory, rockTotals } from './rock-words';
         </div>
       </article>
     } @empty { <hydra-empty icon="line" text="Pas de rocher sur ce chantier. Le chef touche « Le rocher commence ici » au téléphone, dans « Travail »." /> }
+    @if (prices) { <hydra-rock-price [projectId]="page().projectId!" [mark]="page()" /> }
     <app-rock-measure [page]="page()" (saved)="changed.emit()" /><app-rock-answer [projectId]="page().projectId!" (saved)="changed.emit()" />
   `,
   styleUrls: ['./rock.scss'],
@@ -62,6 +66,8 @@ export class RockListComponent {
   protected readonly weeks = mondays(todayInTunis(), 5);
   protected readonly week = signal(this.weeks[0]);
   protected readonly day = dateText;
+  /** Who reads no contract does not learn what it says. */
+  protected readonly prices = [PERM.MARKET_READ, PERM.SUBCONTRACT_READ].some(r => inject(AuthService).can(r));
   readonly page = input.required<PlacePage>();
   readonly changed = output<void>();
   protected readonly measure = viewChild.required(RockMeasureComponent);

@@ -2,6 +2,7 @@ package tn.hydra.subcontract;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
+import tn.hydra.place.RockDue;
 import tn.hydra.subcontract.AccountQuery.Line;
 import tn.hydra.subcontract.SubcontractAccess.Header;
 import tn.hydra.user.AppUser;
@@ -31,15 +32,17 @@ public class SiteWorkQuery {
     private record Accepted(UUID article, String unit, BigDecimal named, BigDecimal unnamed) {}
 
     private final JdbcTemplate jdbc;
+    private final RockDue rocks;
 
-    public SiteWorkQuery(JdbcTemplate jdbc) {
+    public SiteWorkQuery(JdbcTemplate jdbc, RockDue rocks) {
+        this.rocks = rocks;
         this.jdbc = jdbc;
     }
 
     /** Only the lines alone on their article, in the same unit: two lines on one article cannot be told apart (QT3). */
     Map<UUID, Site> of(AppUser me, Header h, List<Line> lines, LocalDate end) {
-        LocalDate start = jdbc.queryForObject("select max(period_end) from sub_attachment where org_id = ? and contract_id = ? and opening and archived_at is null",
-                LocalDate.class, me.getOrgId(), h.id());
+        LocalDate start = start(me, h);
+        RockDue.Due rock = rocks.of(me.getOrgId(), h.projectId(), RockDue.Side.SUB, h.id(), start, end);
         Date from = start == null ? null : Date.valueOf(start);
         List<Accepted> accepted = jdbc.query("""
                 select w.article_id, w.done_uom, sum(w.done_quantity) filter (where w.contract_id = ?), sum(w.done_quantity) filter (where w.contract_id is null)
@@ -50,7 +53,7 @@ public class SiteWorkQuery {
                  group by w.article_id, w.done_uom
                 """, (rs, n) -> new Accepted(rs.getObject(1, UUID.class), unit(rs.getString(2)), rs.getBigDecimal(3), rs.getBigDecimal(4)),
                 h.id(), me.getOrgId(), h.projectId(), me.getOrgId(), h.id(), Date.valueOf(end), from, from);
-        if (accepted.isEmpty()) return Map.of();
+        if (accepted.isEmpty() && (rock.price() == null || rock.rock() == null || rock.rock().signum() == 0)) return Map.of();
         Map<UUID, BigDecimal> opening = new HashMap<>();
         if (start != null) {
             jdbc.query("""
@@ -62,16 +65,31 @@ public class SiteWorkQuery {
         for (Line l : lines) {
             if (l.articleId() == null || lines.stream().filter(x -> l.articleId().equals(x.articleId())).count() > 1) continue;
             BigDecimal named = null, unnamed = null;
+            if (rock.price() != null && l.articleId().equals(rock.price().article())) {                  // T401: only the rock that the client accepted
+                if (rock.rock() != null) out.put(l.id(), new Site(rock.rock().add(opening.getOrDefault(l.id(), BigDecimal.ZERO)), null));
+                continue;
+            }
             for (Accepted a : accepted) {
                 if (!l.articleId().equals(a.article()) || !unit(l.unit()).equals(a.unit())) continue;
                 named = sum(named, a.named());
                 unnamed = sum(unnamed, a.unnamed());
+            }
+            if (named != null && rock.price() != null && l.articleId().equals(rock.price().dig())) {
+                if (rock.off() == null) continue;                                                           // no figure is better than the metres paid twice
+                named = named.subtract(rock.off());
             }
             if (named != null) named = named.add(opening.getOrDefault(l.id(), BigDecimal.ZERO));
             if (named != null || unnamed != null) out.put(l.id(), new Site(named, unnamed));
         }
         return out;
     }
+
+    private LocalDate start(AppUser me, Header h) {
+        return jdbc.queryForObject("select max(period_end) from sub_attachment where org_id = ? and contract_id = ? and opening and archived_at is null", LocalDate.class, me.getOrgId(), h.id());
+    }
+
+    /** T401: the rock that this contract pays until this day. */
+    RockDue.Due rock(AppUser me, Header h, LocalDate end) { return rocks.of(me.getOrgId(), h.projectId(), RockDue.Side.SUB, h.id(), start(me, h), end); }
 
     /** « ML », « ml » and « m » are the same; « M³ » and « m3 » too. */
     public static String unit(String u) {

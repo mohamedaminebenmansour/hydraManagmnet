@@ -155,7 +155,7 @@ export class PlaceApi {
   /** The page of the week, to sign. day: any day of that week. */
   rockPage(projectId: string, day: string): string { return `${this.base}/rocks/page?projectId=${projectId}&day=${day}`; }
   measureRock(body: { id: string; lineId: string; piece: string | null; from: number; to: number }): Observable<void> { return this.http.post<void>(`${this.base}/rocks/measures`, body); }
-  answerRock(body: { projectId: string; ids: string[]; accepted: boolean; agent: string; reason: string | null }, paper: File | null): Observable<void> {
+  answerRock(body: { projectId: string; ids: string[]; accepted: boolean; agent: string; reason: string | null; self: string | null }, paper: File | null): Observable<void> {
     const f = new FormData();
     f.append('answer', new Blob([JSON.stringify(body)], { type: 'application/json' }));
     if (paper) f.append('paper', paper);

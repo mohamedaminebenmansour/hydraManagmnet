@@ -22,6 +22,7 @@ the signed attachement; the server calculates the cumul, the lines A to J down t
 - (T88, V107, D213) The life of a bill: `BillLife` (pure: which money pays which bill, the state, the delay), `MarketBills` (reads it), `MarketLifeService` (what a person says). Use `MarketBills` whenever
   « what is left on this bill » or « how long this client takes » is asked; never sum receipts again. Rules CB1–CB11 (CB11: a bill to issue or to hand in waits in « Mes actions », T314): `vie-du-decompte.md`.
 - (T96, V119, D229) Proofs before a bill: `BillingProofs` (what is missing), `SignedAttachment` (the paper of the client, the reference), `quality/` (tests asked per article, PV). Spec `preuves-avant-facturation.md` (PF1–PF5).
+- (T401, V234) The rock has its own article and quantity: `place/RockDue` cuts the quantity of the site (`MarketQuery.site`), keeps it once issued, frees it when taken back. Spec `docs/modules/line/prix-du-rocher.md`.
 - (T102, V116, D228) `ClientCertificates`: the withholding certificate the client owes for each décompte paid. Shown in « Argent → Retenues à la source ».
 - (T114, D240) `PreviewLine.onSite`: the cumul accepted on site at the end of the period, proposed by a button. Rules QT1–QT4: `docs/modules/field/feuille-du-jour.md`.
 - (T113, D239) Page « Essais de qualité » (`/essais`, `QUALITY_WRITE`): the same tests as the tab of the market, for who has no access to the market.

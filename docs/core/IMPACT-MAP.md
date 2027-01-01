@@ -19,8 +19,8 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `bon_livraison` | V33 | field, purchase | article, cash, dossier, find, letter, mobile, need, period, place, project, stock, subcontract, trial | ⚠ |
 | `bon_livraison_line` | V33 | purchase | article, field, letter, need, place, stock, subcontract |  |
 | `bon_livraison_share` | V160 | purchase | — |  |
-| `bordereau_line` | V37 | config, project | article, cash, field, market, proof, quality, stock, subcontract, timeline |  |
-| `bordereau_version` | V37 | project | article, cash, config, cost, field, market, quality, stock, subcontract |  |
+| `bordereau_line` | V37 | config, project | article, cash, field, market, place, proof, quality, stock, subcontract, timeline |  |
+| `bordereau_version` | V37 | project | article, cash, config, cost, field, market, place, quality, stock, subcontract |  |
 | `cash_batch` | V88 | cash | field |  |
 | `cash_batch_document` | V88 | cash | — |  |
 | `cash_batch_line` | V88 | cash | field |  |
@@ -97,6 +97,8 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `lin_measure` | V191 | field | place |  |
 | `lin_point` | V191 | place | field |  |
 | `lin_rock_mark` | V227 | place | — |  |
+| `lin_rock_paper` | V234 | place | — |  |
+| `lin_rock_price` | V234 | place | — |  |
 | `lin_seen` | V191 | place | field |  |
 | `lin_special` | V193 | place | config |  |
 | `lin_special_need` | V193 | place | — |  |
@@ -109,7 +111,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `mkt_claim` | V124 | market | letter |  |
 | `mkt_claim_setting` | V124 | market | — |  |
 | `mkt_contract_card` | V122 | market | config, subcontract |  |
-| `mkt_decompte` | V91 | market | dossier, letter, opening, process, project, proof, start, tax |  |
+| `mkt_decompte` | V91 | market | dossier, letter, opening, place, process, project, proof, start, tax |  |
 | `mkt_decompte_line` | V91 | market | proof |  |
 | `mkt_delay_setting` | V122 | market | — |  |
 | `mkt_expected_date` | V110 | market | — |  |
@@ -166,7 +168,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `process_version` | V128 | — | process |  |
 | `process_version_step` | V128 | — | cash, process |  |
 | `project` | V5 | config, place, project | article, auth, cash, check, common, cost, document, dossier, event, field, find, guard, home, letter, machine, market, need, opening, organization, period, process, purchase, quality, security, start, stock, subcontract, takeout, tax, ticket, timeline, trial, user, voice, withholding | ⚠ |
-| `project_article` | V105 | project | article, market, mobile, need, purchase, quality, stock, subcontract |  |
+| `project_article` | V105 | project | article, market, mobile, need, place, purchase, quality, stock, subcontract |  |
 | `project_member` | V8 | auth, config, project | document, field, mobile, process, role, security, ticket, user, voice | ⚠ |
 | `project_process_template` | V18 | process | dossier |  |
 | `project_role_assignee` | V27 | process | — |  |
@@ -230,14 +232,14 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `sub_advance_word` | V158 | subcontract | — |  |
 | `sub_amendment` | V89 | subcontract | — |  |
 | `sub_amendment_line` | V89 | subcontract | article, cash, stock |  |
-| `sub_attachment` | V87 | subcontract | article, cash, dossier, opening, period, process, project, proof, purchase, start, stock, tax |  |
+| `sub_attachment` | V87 | subcontract | article, cash, dossier, opening, period, place, process, project, proof, purchase, start, stock, tax |  |
 | `sub_attachment_line` | V87 | subcontract | article, process, purchase, stock, tax |  |
 | `sub_charge` | V87 | subcontract | — |  |
 | `sub_contract` | V87 | subcontract | article, cash, config, dossier, field, find, letter, machine, market, mobile, need, opening, period, place, process, project, proof, purchase, start, stock, tax, voice |  |
 | `sub_contract_check` | V120 | subcontract | dossier |  |
 | `sub_contract_clause` | V120 | subcontract | — |  |
 | `sub_contract_fact` | V173 | subcontract | — |  |
-| `sub_contract_line` | V87 | subcontract | article, cash, config, field, process, proof, purchase, stock, tax |  |
+| `sub_contract_line` | V87 | subcontract | article, cash, config, field, place, process, proof, purchase, stock, tax |  |
 | `sub_contract_text` | V178 | subcontract | — |  |
 | `sub_day_added` | V173 | subcontract | — |  |
 | `sub_dispute` | V162 | subcontract | cash |  |

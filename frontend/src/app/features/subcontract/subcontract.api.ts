@@ -139,7 +139,7 @@ export interface PreviewLine {
   proofs?: number; proved?: number;
 }
 
-export interface Preview { lines: PreviewLine[]; periodAmount: number; afterAmount: number; warnings: string[]; errors: string[]; points?: ControlPoint[]; /** T287: what was corrected under the papers already validated. */ changes?: string[] }
+export interface Preview { lines: PreviewLine[]; periodAmount: number; afterAmount: number; warnings: string[]; errors: string[]; points?: ControlPoint[]; /** T287: what was corrected under the papers already validated. */ changes?: string[]; /** T401: what the rock of this contract waits for, in words. */ rock?: string[] }
 
 /** T97 (docs/modules/subcontract/contrat-signe.md): the papers of the contract. Prices without tax; max: what the rule or the client's price allows. */
 export interface Proofs {

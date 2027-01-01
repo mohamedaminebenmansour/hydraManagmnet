@@ -60,6 +60,7 @@ import { qtyText, readNumber, typedQty } from './subcontract-words';
             </li>
           }
         </ol>
+        @for (n of preview()?.rock ?? []; track n) { <p class="hint"><hydra-icon name="info" /> {{ n }}</p> }
         @for (w of preview()?.warnings ?? []; track $index) { <p class="warn"><hydra-icon name="late" /> {{ w }}</p> }
         @if (tried()) { @for (e of preview()?.errors ?? []; track $index) { <p class="bad" role="alert"><hydra-icon name="refused" /> {{ e }}</p> } }
         @if (canValidate() && points().length) { <hydra-control-points title="Contrôles avant de valider" [points]="points()" [(reason)]="reason" /> }

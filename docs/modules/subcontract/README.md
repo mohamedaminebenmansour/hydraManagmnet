@@ -20,6 +20,7 @@ A contract already running starts with its « situation de départ » (T55, D190
 - (T55, V100) `OpeningService`, `OpeningQuery`: the starting position is `sub_attachment.opening`, already validated, with the money before HYDRA. `hydra_sub_covered(contract, day, known)`
   says which payments and stock exits are inside it: use it (`AccountQuery.COVERED_SQL`) in every new sum of payments of a contract.
 - (T97, V120, D230) `ContractProofs` (what the contract lacks), `ContractProofService` (sign, approval, clauses, payee), tables `sub_contract_check`, `sub_contract_clause`. Signed = lines frozen (`hydra_sub_signed_guard`). Spec `contrat-signe.md` (SG1–SG5).
+- (T401, V234) The rock of his contract: `place/RockDue`, read by `SiteWorkQuery`, kept at the validation of the attachement. Spec `docs/modules/line/prix-du-rocher.md`.
 - Front `frontend/src/app/features/subcontract/`; « Situation de départ »: `opening-form.component.ts`.
 - Rights `SUBCONTRACT_READ`, `SUBCONTRACT_WRITE`, `SUBCONTRACT_VALIDATE`; paying needs the money right (`CASH_DRAFT`).
 
