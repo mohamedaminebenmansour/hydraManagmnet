@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import type { PictureName } from '@app/shared/ui/picture.component';
 
 /** docs/modules/platform/controles.md: mirrors tn.hydra.guard. What the company does when a check has something to say. */
 export type ControlMode = 'OFF' | 'WARN' | 'REASON' | 'BLOCK';
@@ -16,15 +17,15 @@ export interface ControlSetting {
   hasAmount?: boolean;
 }
 
-export type ListKind = 'TEST' | 'CLAUSE' | 'LOSS_CAUSE' | 'EXTRA_CAUSE' | 'BRAND_REASON' | 'WEEK_CAUSE' | 'LINE_STEP' | 'JUMP_REASON' | 'PROBLEM_KIND' | 'SPECIAL_KIND';
+export type ListKind = 'TEST' | 'CLAUSE' | 'LOSS_CAUSE' | 'EXTRA_CAUSE' | 'BRAND_REASON' | 'WEEK_CAUSE' | 'LINE_STEP' | 'JUMP_REASON' | 'PROBLEM_KIND' | 'SPECIAL_KIND' | 'TANK_STEP' | 'STATION_STEP' | 'OTHER_STEP';
 /** T265: what a step of a line is. A test is asked, never deduced; what covers hides the rest. */
 export type StepNature = 'WORK' | 'PROOF' | 'COVER';
 
-export interface ListItem { id: string; label: string; words: string | null; stopped: boolean; nature?: StepNature | null }
+export interface ListItem { id: string; label: string; words: string | null; stopped: boolean; nature?: StepNature | null; /** T394, a step only: chosen by the company, and what HYDRA shows without a choice. */ picture?: PictureName | null; byRule?: PictureName }
 
 export interface NumberLook { pattern: string; example: string; choices: string[] }
 
-export interface ControlPage { controls: ControlSetting[]; tests: ListItem[]; clauses: ListItem[]; lossCauses?: ListItem[]; extraCauses?: ListItem[]; brandReasons?: ListItem[]; weekCauses?: ListItem[]; lineSteps?: ListItem[]; jumpReasons?: ListItem[]; problemKinds?: ListItem[]; specialKinds?: ListItem[]; orderNumber: NumberLook }
+export interface ControlPage { controls: ControlSetting[]; tests: ListItem[]; clauses: ListItem[]; lossCauses?: ListItem[]; extraCauses?: ListItem[]; brandReasons?: ListItem[]; weekCauses?: ListItem[]; lineSteps?: ListItem[]; jumpReasons?: ListItem[]; problemKinds?: ListItem[]; specialKinds?: ListItem[]; tankSteps?: ListItem[]; stationSteps?: ListItem[]; otherSteps?: ListItem[]; orderNumber: NumberLook }
 
 export interface ControlPass { id: string; code: string | null; label: string; message: string; reason: string | null; by: string; at: string; project: string | null }
 
@@ -37,7 +38,7 @@ export class ControlService {
   change(code: string, body: { mode: ControlMode; fromAmount: number; limit: number | null }): Observable<void> { return this.http.put<void>(`${this.base}/${code}`, body); }
   addItem(list: ListKind, label: string, words: string | null): Observable<void> { return this.http.post<void>(`${this.base}/lists/${list}`, { label, words, stopped: false }); }
   changeItem(list: ListKind, item: ListItem): Observable<void> {
-    return this.http.put<void>(`${this.base}/lists/${list}/${item.id}`, { label: item.label, words: item.words, stopped: item.stopped, nature: item.nature ?? null });
+    return this.http.put<void>(`${this.base}/lists/${list}/${item.id}`, { label: item.label, words: item.words, stopped: item.stopped, nature: item.nature ?? null, picture: item.picture ?? '' });
   }
   raiseItem(list: ListKind, id: string): Observable<void> { return this.http.post<void>(`${this.base}/lists/${list}/${id}/up`, {}); }
   orderNumber(pattern: string): Observable<NumberLook> { return this.http.put<NumberLook>(`${this.base}/order-number`, { pattern }); }

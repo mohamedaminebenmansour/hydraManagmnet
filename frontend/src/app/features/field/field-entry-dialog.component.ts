@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, effect, inject, input, model, output, signal, untracked, viewChild } from '@angular/core';
-import { NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { catchError, debounceTime, of, switchMap } from 'rxjs';
 import { MessageService } from 'primeng/api';
@@ -37,7 +36,7 @@ const TITLE: Record<EntryKind, string> = { RECEPTION: 'Photo d\'une livraison', 
 @Component({
   selector: 'app-field-entry-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ControlPointsComponent, ButtonComponent, ChoiceComponent, DateInputComponent, FieldComponent, IconComponent, MoneyInputComponent, NgTemplateOutlet, PanelComponent, PhotosComponent],
+  imports: [ControlPointsComponent, ButtonComponent, ChoiceComponent, DateInputComponent, FieldComponent, IconComponent, MoneyInputComponent, PanelComponent, PhotosComponent],
   template: `
     <hydra-panel [title]="corrects() ? 'Corriger la saisie' : title()" [(open)]="visible" [dirty]="dirty()">
       <div class="form" (input)="dirty.set(true)" (change)="dirty.set(true)">
@@ -60,21 +59,20 @@ const TITLE: Record<EntryKind, string> = { RECEPTION: 'Photo d\'une livraison', 
           </hydra-field>
           <hydra-control-points [points]="odd()" (correct)="amount.set($event)" />
         }
-        @if (kind() === 'PAPER') {
-          <details><summary>Ajouter une précision <small>(facultatif)</small></summary><div class="form"><ng-container [ngTemplateOutlet]="more" /></div></details>
-        } @else { <ng-container [ngTemplateOutlet]="more" /> }
-        <ng-template #more>
+        @if (kind() === 'WORK') {
+          <div class="two">
+            <hydra-field label="Quantité" for="fe-q" [optional]="true"><input #q id="fe-q" class="hy-input num" inputmode="decimal" placeholder="0" [value]="quantity()" (input)="quantity.set(q.value)" /></hydra-field>
+            <hydra-field label="Unité" for="fe-u" [optional]="true"><input #u id="fe-u" class="hy-input" maxlength="20" placeholder="ML, M3, U…" [value]="uom()" (input)="uom.set(u.value)" /></hydra-field>
+          </div>
+        }
+        <!-- T390: a photo is enough. What a keyboard adds is on one closed line, the same as on the phone. -->
+        <details [open]="writes()" (toggle)="writes.set($any($event.target).open)"><summary>Écrire <small>(facultatif)</small></summary><div class="form">
         @if (kind() !== 'WORK') {
           <div class="two">
             <hydra-field [label]="kind() === 'CASH' ? 'Payé à' : 'Fournisseur'" for="fe-t" [optional]="true">
               <input #t id="fe-t" class="hy-input" maxlength="200" placeholder="Comme sur le papier" [value]="party()" (input)="party.set(t.value)" /></hydra-field>
             <hydra-field [label]="kind() === 'CASH' ? 'N° du bon papier' : kind() === 'PAPER' ? 'N° du papier' : 'N° du bon de livraison'" for="fe-r" [optional]="true">
               <input #r id="fe-r" class="hy-input" maxlength="100" [value]="paper()" (input)="paper.set(r.value)" /></hydra-field>
-          </div>
-        } @else {
-          <div class="two">
-            <hydra-field label="Quantité" for="fe-q" [optional]="true"><input #q id="fe-q" class="hy-input num" inputmode="decimal" placeholder="0" [value]="quantity()" (input)="quantity.set(q.value)" /></hydra-field>
-            <hydra-field label="Unité" for="fe-u" [optional]="true"><input #u id="fe-u" class="hy-input" maxlength="20" placeholder="ML, M3, U…" [value]="uom()" (input)="uom.set(u.value)" /></hydra-field>
           </div>
         }
         <hydra-field label="Note" for="fe-n" [optional]="true"><textarea #n id="fe-n" class="hy-input" rows="2" maxlength="1000" [value]="note()" (input)="note.set(n.value)"></textarea></hydra-field>
@@ -83,7 +81,7 @@ const TITLE: Record<EntryKind, string> = { RECEPTION: 'Photo d\'une livraison', 
           <hydra-field label="Heure" for="fe-h"><input #h id="fe-h" class="hy-input" type="text" inputmode="numeric" maxlength="5" placeholder="hh:mm" [value]="hour()" (input)="hour.set(h.value)" /></hydra-field>
         </div>
         <hydra-field label="Envoyé par" for="fe-w" [optional]="true" help="Seulement si ce n'est pas vous : le nom de la personne sur place."><input #w id="fe-w" class="hy-input" maxlength="120" [value]="reporter()" (input)="reporter.set(w.value)" /></hydra-field>
-        </ng-template>
+        </div></details>
         @if (said()) { <p #alert class="bad" role="alert"><hydra-icon name="refused" /> {{ said() }}</p> }
       </div>
       <hydra-button foot kind="main" icon="ok" [label]="kind() === 'PAPER' ? 'Envoyer le papier' : 'Enregistrer la saisie'" [busy]="saving()" (press)="save()" />
@@ -142,6 +140,8 @@ export class FieldEntryDialogComponent {
     ? `${this.day()}T${this.hour().trim().padStart(5, '0')}` : '');
   reporter = signal('');
   note = signal('');
+  /** « Écrire (facultatif) » is open: a correction, or something there to correct. */
+  writes = signal(false);
   dirty = signal(false);
   badAmount = signal(false);
   odd = signal<ControlPoint[]>([]);
@@ -187,6 +187,7 @@ export class FieldEntryDialogComponent {
   save(): void {
     if (this.saving()) return;
     const problem = this.problem();
+    if (problem && !this.when()) this.writes.set(true);                        // what is missing is never hidden
     this.say(problem ?? '');
     if (problem) return;
     this.saving.set(true);
@@ -215,6 +216,7 @@ export class FieldEntryDialogComponent {
   private reset(): void {
     const c = this.corrects();
     this.dirty.set(false);
+    this.writes.set(!!c);
     this.badAmount.set(false);
     this.said.set('');
     this.id = crypto.randomUUID();

@@ -34,7 +34,12 @@ public class SiteRequestAsk {
                              UUID partyId, String note, Instant capturedAt, UUID boxId, BigDecimal amount, byte[] voice) {}
 
     /** T371: what only the phone knows. files: how many photos and voices follow. taken: the material has already left the store. */
-    public record FromPhone(int files, boolean taken) {}
+    public record FromPhone(int files, boolean taken, Where where) {}
+
+    /** T392: where the phone was, and how far its clock is. Null lat: no position; never a reason to refuse. */
+    public record Where(BigDecimal lat, BigDecimal lng, BigDecimal accuracyM, Instant at, boolean mocked, Integer clockGap) {}
+
+    private static final Where NOWHERE = new Where(null, null, null, null, false, null);
 
     private record Named(String what, String unit) {}
 
@@ -67,7 +72,7 @@ public class SiteRequestAsk {
     }
 
     @Transactional
-    public void ask(Authentication auth, NewRequest r, List<MultipartFile> files) { ask(auth, r, files, new FromPhone(0, false)); }
+    public void ask(Authentication auth, NewRequest r, List<MultipartFile> files) { ask(auth, r, files, new FromPhone(0, false, NOWHERE)); }
 
     /** False: this person sent it before. Its photos and its voice come after it ({@link SiteRequestFiles}). */
     @Transactional
@@ -103,11 +108,14 @@ public class SiteRequestAsk {
         links(me, r);
         boolean urgent = Boolean.TRUE.equals(r.urgent());
         Instant captured = r.capturedAt() == null ? Instant.now() : r.capturedAt();
+        Where w = phone.where();
         jdbc.update("""
-                insert into site_request (id, org_id, project_id, kind, what, item_id, resource_id, quantity, unit, needed_on, urgent, article_id, party_id, note, asked_by, captured_at, taken, files_expected)
-                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, least(?, now()), ?, ?)
+                insert into site_request (id, org_id, project_id, kind, what, item_id, resource_id, quantity, unit, needed_on, urgent, article_id, party_id, note, asked_by, captured_at, taken, files_expected,
+                                          lat, lng, accuracy_m, position_at, position_mocked, clock_gap_seconds)
+                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, least(?, now()), ?, ?, ?, ?, ?, ?, ?, ?)
                 """, r.id(), me.getOrgId(), r.projectId(), r.kind(), n.what(), "MATERIAL".equals(r.kind()) ? r.itemId() : null, "MATERIAL".equals(r.kind()) ? null : r.resourceId(), quantity, n.unit(),
-                r.neededOn(), urgent, r.articleId(), r.partyId(), note, me.getId(), Timestamp.from(captured), phone.taken(), phone.files());
+                r.neededOn(), urgent, r.articleId(), r.partyId(), note, me.getId(), Timestamp.from(captured), phone.taken(), phone.files(), w.lat(), w.lng(), w.accuracyM(),
+                w.at() == null ? null : Timestamp.from(w.at()), w.mocked(), w.clockGap());
         audit.log("SITE_REQUEST_ASKED", "site_request", r.id(), "{\"kind\":\"" + r.kind() + "\",\"urgent\":" + urgent + "}");
         for (MultipartFile f : photos) {
             UUID doc = papers.keep(auth, r.projectId(), "03_EXEC.PHOTOS", "Demande du chantier : " + n.what(), DocType.PHOTO, f);

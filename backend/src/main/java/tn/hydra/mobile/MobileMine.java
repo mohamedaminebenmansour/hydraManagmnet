@@ -21,6 +21,7 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -40,13 +41,27 @@ public class MobileMine {
      * step: of the transfer of a MONEY (DRAFT, IN_TRANSIT, POSTED, VOID). reasonCode: a reason that the phone says in its language, reasonNote what was
      * added to it; reason: both in French, for an older app. reasonVoice: the office spoke, GET /api/mobile/answers/{id}/voice (T141); reasonVoiceErased: it spoke, and the delay of the company deleted the sound (T197).
      * NEED (T371): stateLabel is the line of « Besoins », step DECIDE, SERVE, ORDER_VISA, ORDERED or DONE; taken true for « J'ai pris ».
+     * answer (T391): RECEPTION where something was missing or damaged, who has it and what was answered.
      * message: MESSAGE only (T183), what the office did with it; partyName: who said it when it was shared.
      */
     public record Item(UUID id, String kind, UUID projectId, String state, String stateLabel, Instant capturedAt, Instant decidedAt,
                        String decidedBy, String reason, String result, String note, String partyName, String paperRef, BigDecimal quantity,
                        String uom, BigDecimal amount, UUID articleId, String article, UUID correctsId, List<UUID> files,
                        String step, String reasonCode, String reasonNote, boolean reasonVoice, boolean reasonVoiceErased, VoiceMine.Said message,
-                       @JsonInclude(JsonInclude.Include.NON_NULL) Boolean taken) {}
+                       @JsonInclude(JsonInclude.Include.NON_NULL) Boolean taken, @JsonInclude(JsonInclude.Include.NON_NULL) MobileArrivals.Answer answer) {
+
+        Item(UUID id, String kind, UUID projectId, String state, String stateLabel, Instant capturedAt, Instant decidedAt, String decidedBy, String reason, String result, String note, String partyName, String paperRef,
+             BigDecimal quantity, String uom, BigDecimal amount, UUID articleId, String article, UUID correctsId, List<UUID> files, String step, String reasonCode, String reasonNote, boolean reasonVoice, boolean reasonVoiceErased,
+             VoiceMine.Said message, Boolean taken) {
+            this(id, kind, projectId, state, stateLabel, capturedAt, decidedAt, decidedBy, reason, result, note, partyName, paperRef, quantity, uom, amount, articleId, article, correctsId, files, step, reasonCode, reasonNote,
+                    reasonVoice, reasonVoiceErased, message, taken, null);
+        }
+
+        private Item with(MobileArrivals.Answer a) {
+            return a == null ? this : new Item(id, kind, projectId, state, stateLabel, capturedAt, decidedAt, decidedBy, reason, result, note, partyName, paperRef, quantity, uom, amount, articleId, article, correctsId, files, step,
+                    reasonCode, reasonNote, reasonVoice, reasonVoiceErased, message, taken, a);
+        }
+    }
 
     public record Mine(List<Item> items) {}
 
@@ -57,8 +72,10 @@ public class MobileMine {
     private final TicketVoices map;
     private final MobileNeeds needs;
     private final MobileEvening evening;
+    private final MobileArrivals arrivals;
 
-    public MobileMine(JdbcTemplate jdbc, AppUserRepository users, AnswerVoice voices, VoiceMine messages, TicketVoices map, MobileNeeds needs, MobileEvening evening) {
+    public MobileMine(JdbcTemplate jdbc, AppUserRepository users, AnswerVoice voices, VoiceMine messages, TicketVoices map, MobileNeeds needs, MobileEvening evening, MobileArrivals arrivals) {
+        this.arrivals = arrivals;
         this.evening = evening;
         this.needs = needs;
         this.map = map;
@@ -107,6 +124,8 @@ public class MobileMine {
                  order by received_at desc, id limit ?
                 """, (rs, i) -> item(rs), me.getOrgId(), me.getId(), DAYS, me.getOrgId(), me.getId(), DAYS,
                 me.getOrgId(), me.getId(), DAYS, me.getOrgId(), me.getId(), DAYS, MAX));
+        Map<UUID, MobileArrivals.Answer> answers = arrivals.answers(me);
+        if (!answers.isEmpty()) items.replaceAll(i -> i.with(answers.get(i.id())));
         messages.read(me, DAYS, MAX).forEach(m -> items.add(new Item(m.id(), "MESSAGE", m.projectId(), m.state(), null, m.saidAt(), m.endedAt(), m.endedBy(), m.said().closed(), null, m.note(), m.speaker(),
                 null, null, null, null, null, null, null, m.files(), null, null, null, false, false, m.said(), null)));
         items.addAll(needs.mine(me));

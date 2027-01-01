@@ -43,11 +43,12 @@ public class ControlController {
     }
 
     public record Page(List<ControlRules.Setting> controls, List<CompanyLists.Item> tests, List<CompanyLists.Item> clauses, NumberFormats.Look orderNumber, List<CompanyLists.Item> lossCauses, List<CompanyLists.Item> extraCauses, List<CompanyLists.Item> brandReasons, List<CompanyLists.Item> weekCauses, List<CompanyLists.Item> lineSteps,
-                       List<CompanyLists.Item> jumpReasons, List<CompanyLists.Item> problemKinds, List<CompanyLists.Item> specialKinds) {}
+                       List<CompanyLists.Item> jumpReasons, List<CompanyLists.Item> problemKinds, List<CompanyLists.Item> specialKinds,
+                       List<CompanyLists.Item> tankSteps, List<CompanyLists.Item> stationSteps, List<CompanyLists.Item> otherSteps) {}
 
     public record RuleBody(Control.Mode mode, BigDecimal fromAmount, BigDecimal limit) {}
 
-    public record ItemBody(String label, String words, Boolean stopped, CompanyLists.Nature nature) {}
+    public record ItemBody(String label, String words, Boolean stopped, CompanyLists.Nature nature, String picture) {}
 
     public record PatternBody(String pattern) {}
 
@@ -58,7 +59,8 @@ public class ControlController {
         AppUser me = rules.me(auth);
         return new Page(rules.settings(me), lists.open(me.getOrgId(), CompanyLists.Kind.TEST), lists.open(me.getOrgId(), CompanyLists.Kind.CLAUSE), formats.look(me.getOrgId()),
                 lists.open(me.getOrgId(), CompanyLists.Kind.LOSS_CAUSE), lists.open(me.getOrgId(), CompanyLists.Kind.EXTRA_CAUSE), lists.open(me.getOrgId(), CompanyLists.Kind.BRAND_REASON), lists.open(me.getOrgId(), CompanyLists.Kind.WEEK_CAUSE), lists.open(me.getOrgId(), CompanyLists.Kind.LINE_STEP),
-                lists.open(me.getOrgId(), CompanyLists.Kind.JUMP_REASON), lists.open(me.getOrgId(), CompanyLists.Kind.PROBLEM_KIND), lists.open(me.getOrgId(), CompanyLists.Kind.SPECIAL_KIND));
+                lists.open(me.getOrgId(), CompanyLists.Kind.JUMP_REASON), lists.open(me.getOrgId(), CompanyLists.Kind.PROBLEM_KIND), lists.open(me.getOrgId(), CompanyLists.Kind.SPECIAL_KIND),
+                lists.open(me.getOrgId(), CompanyLists.Kind.TANK_STEP), lists.open(me.getOrgId(), CompanyLists.Kind.STATION_STEP), lists.open(me.getOrgId(), CompanyLists.Kind.OTHER_STEP));
     }
 
     @PutMapping("/{code}")
@@ -69,7 +71,7 @@ public class ControlController {
 
     @PostMapping("/lists/{list}")
     public ResponseEntity<Void> add(@PathVariable CompanyLists.Kind list, @RequestBody ItemBody body, Authentication auth) {
-        lists.save(rules.me(auth), list, null, body.label(), body.words(), false, body.nature());
+        lists.save(rules.me(auth), list, null, body.label(), body.words(), false, body.nature(), body.picture());
         return ResponseEntity.noContent().build();
     }
 
@@ -81,7 +83,7 @@ public class ControlController {
 
     @PutMapping("/lists/{list}/{id}")
     public ResponseEntity<Void> change(@PathVariable CompanyLists.Kind list, @PathVariable UUID id, @RequestBody ItemBody body, Authentication auth) {
-        lists.save(rules.me(auth), list, id, body.label(), body.words(), Boolean.TRUE.equals(body.stopped()), body.nature());
+        lists.save(rules.me(auth), list, id, body.label(), body.words(), Boolean.TRUE.equals(body.stopped()), body.nature(), body.picture());
         return ResponseEntity.noContent().build();
     }
 

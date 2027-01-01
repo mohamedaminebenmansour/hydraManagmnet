@@ -64,6 +64,7 @@ Règles :
   dans le temps → **courbe en S** des dépenses et des recettes.
 - Avis d'expert : un planning simple (tâches, durées, liens, mois) suffit ; on ne refait pas un
   logiciel de planification complet. Import et export Excel / MS Project pour ceux qui en ont un.
+- Idée étudiée le 31/12/2026, non approuvée : `docs/modules/field/planning.md` (ordre des tâches, deux équipes sur une ligne, ce qui prévient ou bloque).
 
 ## 4. Stock « type MES » relié au vrai travail
 

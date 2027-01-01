@@ -45,9 +45,10 @@ public class PlacePhotos {
     public DownloadFile read(AppUser me, UUID documentId) {
         return jdbc.query("""
                 select r.storage_key, r.file_name from (select s.document_id, s.project_id from lin_seen s where s.org_id = ? and s.document_id = ?
-                    union all select t.document_id, p.project_id from pce_step t join pce_piece i on i.id = t.piece_id join pce_plan p on p.id = i.plan_id where t.org_id = ? and t.document_id = ?) x
+                    union all select t.document_id, p.project_id from pce_step t join pce_piece i on i.id = t.piece_id join pce_plan p on p.id = i.plan_id where t.org_id = ? and t.document_id = ?
+                    union all select g.paper_id, s.project_id from lin_ground g join lin_seen s on s.id = g.seen_id where g.org_id = ? and g.paper_id = ?) x
                   join document_revision r on r.document_id = x.document_id where hydra_sees_project(x.project_id, ?, 'SITE_DAY_READ') order by r.id limit 1
-                """, (rs, i) -> new DownloadFile(storage.loadAsResource(rs.getString(1)), rs.getString(2)), me.getOrgId(), documentId, me.getOrgId(), documentId, me.getId())
+                """, (rs, i) -> new DownloadFile(storage.loadAsResource(rs.getString(1)), rs.getString(2)), me.getOrgId(), documentId, me.getOrgId(), documentId, me.getOrgId(), documentId, me.getId())
                 .stream().findFirst().orElseThrow(() -> new ResourceNotFoundException("PHOTO_NOT_FOUND", "Photo introuvable."));
     }
 

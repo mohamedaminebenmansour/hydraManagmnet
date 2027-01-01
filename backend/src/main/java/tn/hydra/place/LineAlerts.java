@@ -26,8 +26,10 @@ public class LineAlerts {
 
     private final JdbcTemplate jdbc;
     private final Lines lines;
+    private final RockPieces rockPieces;
 
-    public LineAlerts(JdbcTemplate jdbc, Lines lines) {
+    public LineAlerts(JdbcTemplate jdbc, Lines lines, RockPieces rockPieces) {
+        this.rockPieces = rockPieces;
         this.jdbc = jdbc;
         this.lines = lines;
     }
@@ -44,8 +46,10 @@ public class LineAlerts {
                 .stream().filter(s -> sites.contains(s.site())).toList();
         Map<UUID, List<Evening.Alert>> out = new HashMap<>();
         pieces(me, sites, out);
-        if (said.isEmpty()) return out;                                                      // no work said: nothing left behind, nothing that comes
         Map<UUID, List<Point>> points = new HashMap<>();
+        rocks(me, sites, today, points, out);
+        toSign(me, said, points, out, sites, today);
+        if (said.isEmpty()) return out;                                                      // no work said: nothing left behind, nothing that comes
         Map<String, Nature> order = lines.natures(me.getOrgId());
         said.stream().filter(s -> order.getOrDefault(s.step(), Nature.WORK) != Nature.PROOF).collect(Collectors.groupingBy(s -> s.line() + s.step())).values().forEach(all -> {
             Said one = all.getFirst();
@@ -81,6 +85,39 @@ public class LineAlerts {
             if (sites.contains(site)) out.computeIfAbsent(site, k -> new ArrayList<>()).add(new Evening.Alert("SPECIAL", rs.getObject(2, UUID.class), rs.getString(3) + ", " + rs.getString(4) + " : " + missing + (missing > 1 ? " choses à préparer" : " chose à préparer"),
                     there ? Integer.valueOf(0) : null, there));
         }, me.getOrgId());
+    }
+
+    /** T398: a rock begun before today and not ended, or an end that finds no beginning: nothing is counted before somebody says it. */
+    private void rocks(AppUser me, Set<UUID> sites, LocalDate today, Map<UUID, List<Point>> points, Map<UUID, List<Evening.Alert>> out) {
+        record Mark(UUID site, UUID line, String name, boolean begins, double pk, LocalDate day) {}
+        jdbc.query("""
+                select k.project_id, k.line_id, l.name, k.side = 'BEGIN', k.pk, (k.marked_at at time zone 'Africa/Tunis')::date from lin_rock_mark k join lin_line l on l.id = k.line_id and l.archived_at is null join site_entry e on e.id = k.entry_id
+                 where k.org_id = ? and k.cancelled_at is null and e.status <> 'REFUSED' and case k.side when 'END' then k.begin_id is null else not exists (select 1 from lin_rock_mark x where x.begin_id = k.id and x.cancelled_at is null) end order by k.marked_at
+                """, (rs, i) -> new Mark(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getBoolean(4), rs.getDouble(5), rs.getDate(6).toLocalDate()), me.getOrgId()).stream()
+                .filter(k -> sites.contains(k.site()) && k.day().isBefore(today)).forEach(k -> out.computeIfAbsent(k.site(), s -> new ArrayList<>()).add(new Evening.Alert("ROCK", k.line(), (k.begins() ? "Rocher commencé, " : "Fin du rocher sans début, ") + k.name() + " "
+                        + Rocks.spot(points(points, me, k.line()), k.pk()) + (k.begins() ? " : dites où il finit" : " : dites où il commence"), SpecialPlaces.days(k.day(), today), false)));
+    }
+
+    /** T400 (RC15): rock said and not measured, then rock measured and not signed, from the same day: the pipe may come tomorrow. One sentence for a chantier. late: something is already over it. */
+    private void toSign(AppUser me, List<Said> work, Map<UUID, List<Point>> points, Map<UUID, List<Evening.Alert>> out, Set<UUID> sites, LocalDate today) {
+        List<RockPieces.Row> rows = rockPieces.rows(me.getOrgId(), null).stream().filter(r -> sites.contains(r.site())).toList();
+        if (rows.isEmpty()) return;
+        List<String> steps = new ArrayList<>(lines.natures(me.getOrgId()).entrySet().stream().map(e -> Grounds.asked(e.getKey(), e.getValue()) ? "" : e.getValue() == Nature.PROOF ? "-" : e.getKey()).toList());
+        Set<String> hides = steps.contains("") ? Set.copyOf(steps.subList(steps.indexOf(""), steps.size()).stream().filter(s -> s.length() > 1).distinct().toList()) : Set.of();
+        rows.stream().collect(Collectors.groupingBy(RockPieces.Row::site)).forEach((site, its) -> {
+            List<RockPieces.Cut> cuts = its.stream().collect(Collectors.groupingBy(RockPieces.Row::line, java.util.LinkedHashMap::new, Collectors.toList())).values().stream().flatMap(l -> RockPieces.cuts(l).stream()).toList();
+            for (String state : List.of(RockPieces.SAID, RockPieces.MEASURED)) {
+                List<RockPieces.Cut> wait = cuts.stream().filter(c -> c.row().state().equals(state)).toList();
+                if (wait.isEmpty()) continue;
+                double metres = LineMath.round(wait.stream().mapToDouble(c -> c.span().to() - c.span().from()).sum()).doubleValue(), covered = wait.stream().mapToDouble(c -> LineMath.length(work.stream().filter(s -> s.line().equals(c.row().line()) && hides.contains(s.step()))
+                        .map(s -> new Span(Math.max(s.part().from().doubleValue(), c.span().from()), Math.min(s.part().to().doubleValue(), c.span().to()))).filter(s -> s.to() - s.from() >= 0.01).toList())).sum();
+                RockPieces.Cut first = wait.getFirst();
+                LocalDate since = wait.stream().map(c -> c.row().day()).min(LocalDate::compareTo).orElse(today);
+                out.computeIfAbsent(site, k -> new ArrayList<>()).add(new Evening.Alert("ROCK", first.row().line(), (state.equals(RockPieces.SAID) ? "Rocher à mesurer : " : "Rocher à faire signer : ") + Math.max(1, Math.round(metres)) + " m, "
+                        + work.stream().filter(s -> s.line().equals(first.row().line())).findFirst().map(s -> s.name() + " ").orElse("") + Lines.stretch(points(points, me, first.row().line()), first.span().from(), first.span().to()) + (wait.size() > 1 ? " et " + (wait.size() - 1) + (wait.size() > 2 ? " autres" : " autre") : "")
+                        + (covered >= 0.01 ? ", déjà couvert sur " + Math.max(1, Math.round(covered)) + " m" : ""), SpecialPlaces.days(since, today), covered >= 0.01));
+            }
+        });
     }
 
     /** Only those where something is not ready. */

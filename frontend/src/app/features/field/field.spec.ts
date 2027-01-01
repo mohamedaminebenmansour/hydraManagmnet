@@ -99,6 +99,18 @@ describe('« Saisies de terrain » (V1.8)', () => {
     expect(f.componentInstance.body()).withContext('another order: the office counts').toBeNull();
   });
 
+  it('the number of the paper is read on the photo and written by the office; what the site wrote is proposed (T390)', () => {
+    const shown = { orders: [order], locations: [{ id: 'd1', label: 'Dépôt' }] };
+    const { f } = decide({ kind: 'RECEPTION', paperKind: null, paperRef: 'BL-3' }, shown);
+    f.componentInstance.setOrder('o1');
+    f.componentInstance.patch(0, { quantity: 60 });
+    expect(f.componentInstance.body()?.reception?.reference).toBe('BL-3');
+    const field = f.nativeElement.querySelector('#fd-ref') as HTMLInputElement;
+    field.value = ' BL-31 ';
+    field.dispatchEvent(new Event('input'));
+    expect(f.componentInstance.body()?.reception?.reference).toBe('BL-31');
+  });
+
   it('a new chantier has no store: the one this delivery makes is chosen (T200)', () => {
     const { f } = decide({ paperKind: 'DELIVERY' }, { locations: [{ id: null, label: 'Dépôt du chantier' }, { id: 'd0', label: 'Magasin' }] });
     f.componentInstance.lines.set([{ bcLineId: null, itemId: 'i1', uom: 'ML', quantity: 3, left: null }]);

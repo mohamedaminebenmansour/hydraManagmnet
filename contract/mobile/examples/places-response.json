@@ -33,6 +33,7 @@
             {
               "label": "Tranchée",
               "nature": "WORK",
+              "picture": "dig",
               "next": 60,
               "done": [
                 {
@@ -46,6 +47,7 @@
             {
               "label": "Pose",
               "nature": "WORK",
+              "picture": "layPipe",
               "next": 60,
               "done": [
                 {
@@ -62,11 +64,13 @@
                   "from": 20,
                   "to": 40
                 }
-              ]
+              ],
+              "hidesRock": true
             },
             {
               "label": "Essai",
               "nature": "PROOF",
+              "picture": "test",
               "next": 0,
               "done": [],
               "holes": []
@@ -74,9 +78,11 @@
             {
               "label": "Remblai",
               "nature": "COVER",
+              "picture": "backfill",
               "next": 0,
               "done": [],
-              "holes": []
+              "holes": [],
+              "hidesRock": true
             }
           ]
         }
@@ -85,6 +91,7 @@
         {
           "id": "00000000-0000-4000-8000-0000000000e0",
           "name": "Réservoir exemple",
+          "kind": "TANK",
           "pieces": [
             {
               "id": "00000000-0000-4000-8000-0000000000e1",
@@ -171,7 +178,16 @@
           "text": "Rocher au fond",
           "solution": "Brise-roche le matin"
         }
-      ]
+      ],
+      "works": [
+        {
+          "id": "00000000-0000-4000-8000-0000000000e5",
+          "name": "Station exemple",
+          "kind": "STATION"
+        }
+      ],
+      "rocks": [],
+      "rockToMeasure": []
     }
   ],
   "messages": [
@@ -189,6 +205,124 @@
       "voice": true,
       "erased": false,
       "heard": false
+    }
+  ],
+  "bigWorks": [
+    {
+      "kind": "PIPE",
+      "steps": [
+        {
+          "label": "Tranchée",
+          "picture": "dig"
+        },
+        {
+          "label": "Pose",
+          "picture": "layPipe"
+        },
+        {
+          "label": "Essai",
+          "picture": "test"
+        },
+        {
+          "label": "Remblai",
+          "picture": "backfill"
+        }
+      ]
+    },
+    {
+      "kind": "TANK",
+      "steps": [
+        {
+          "label": "Terrassement",
+          "picture": "dig"
+        },
+        {
+          "label": "Ferraillage",
+          "picture": "mason"
+        },
+        {
+          "label": "Coffrage",
+          "picture": "mason"
+        },
+        {
+          "label": "Béton coulé",
+          "picture": "concrete"
+        },
+        {
+          "label": "Étanchéité",
+          "picture": "mason"
+        },
+        {
+          "label": "Essai d'étanchéité",
+          "picture": "test"
+        },
+        {
+          "label": "Finition",
+          "picture": "mason"
+        }
+      ]
+    },
+    {
+      "kind": "STATION",
+      "steps": [
+        {
+          "label": "Terrassement",
+          "picture": "dig"
+        },
+        {
+          "label": "Béton",
+          "picture": "concrete"
+        },
+        {
+          "label": "Maçonnerie",
+          "picture": "mason"
+        },
+        {
+          "label": "Pompes et équipement",
+          "picture": "pump"
+        },
+        {
+          "label": "Tuyauterie",
+          "picture": "layPipe"
+        },
+        {
+          "label": "Électricité",
+          "picture": "work"
+        },
+        {
+          "label": "Essai",
+          "picture": "test"
+        }
+      ]
+    },
+    {
+      "kind": "OTHER",
+      "steps": [
+        {
+          "label": "Terrassement",
+          "picture": "dig"
+        },
+        {
+          "label": "Béton",
+          "picture": "concrete"
+        },
+        {
+          "label": "Maçonnerie",
+          "picture": "mason"
+        },
+        {
+          "label": "Montage",
+          "picture": "work"
+        },
+        {
+          "label": "Essai",
+          "picture": "test"
+        },
+        {
+          "label": "Finition",
+          "picture": "mason"
+        }
+      ]
     }
   ]
 }

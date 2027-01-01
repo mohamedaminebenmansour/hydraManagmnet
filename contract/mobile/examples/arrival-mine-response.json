@@ -1,0 +1,30 @@
+{
+  "items": [
+    {
+      "id": "00000000-0000-4000-8000-000000000051",
+      "kind": "RECEPTION",
+      "projectId": "00000000-0000-4000-8000-0000000000a1",
+      "state": "PENDING",
+      "capturedAt": "2026-12-29T09:02:00Z",
+      "files": [],
+      "answer": {
+        "state": "OPEN",
+        "who": "Acheteur Exemple"
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000052",
+      "kind": "RECEPTION",
+      "projectId": "00000000-0000-4000-8000-0000000000a1",
+      "state": "PENDING",
+      "capturedAt": "2026-12-29T09:05:00Z",
+      "files": [],
+      "answer": {
+        "state": "SOLVED",
+        "who": "Acheteur Exemple",
+        "said": "Deux tuyaux d'essai arrivent demain",
+        "at": "2026-12-29T10:00:00Z"
+      }
+    }
+  ]
+}

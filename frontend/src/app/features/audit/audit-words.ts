@@ -166,7 +166,7 @@ export const ACTIONS: Record<string, string> = {
   SUB_CHARGE_DECIDED: 'Charge du sous-traitant décidée', SUB_CHARGE_LINKED: 'Charge liée au sous-traitant',
   SUB_CHARGE_UNLINKED: 'Charge retirée du sous-traitant', SUB_INVOICE_ANSWERED: 'Facture du sous-traitant rattachée',
   // contrôles avant une action (docs/modules/platform/controles.md)
-  CONTROL_RULE_CHANGED: 'Réglage d\'un contrôle modifié', FOLDER_DEFAULT_CHANGED: 'Accès aux dossiers de l\'entreprise modifié', COMPANY_LIST_CHANGED: 'Liste de l\'entreprise modifiée',
+  CONTROL_RULE_CHANGED: 'Réglage d\'un contrôle modifié', FOLDER_DEFAULT_CHANGED: 'Accès aux dossiers de l\'entreprise modifié', DELIVERY_SETTING: 'Qui répond pour une livraison : réglage modifié', COMPANY_LIST_CHANGED: 'Liste de l\'entreprise modifiée',
   MARKET_ATTACHMENT_SIGNED: 'Attachement signé saisi', MARKET_ATTACHMENT_SIGNATURE_CANCELLED: 'Attachement signé annulé',
   SITE_TEST_NOTED: 'Essai noté sur le chantier', SITE_TEST_CHANGED: 'Essai du chantier modifié', SITE_TEST_RESULT: 'Résultat d\'un essai écrit', SITE_TEST_FILE_ADDED: 'Fichier joint à un essai',
   SITE_TEST_ACCEPTED: 'Essai du chantier devenu PV', SITE_TEST_GIVEN_BACK: 'Essai du chantier à corriger', SITE_TEST_CANCELLED: 'Essai du chantier annulé', SITE_TEST_SETTINGS_CHANGED: 'Règles des essais modifiées', SITE_TEST_KIND_CHANGED: 'Mesures d\'un essai modifiées',
@@ -180,7 +180,7 @@ export const ACTIONS: Record<string, string> = {
   ITEM_NEED_ADDED: 'Besoin du chantier ajouté', ITEM_NEED_REMOVED: 'Besoin du chantier retiré',
   SITE_WEEK_WRITTEN: 'Semaine : travail écrit', SITE_WEEK_ANSWERED: 'Semaine : réponse donnée', SITE_WEEK_REMOVED: 'Semaine : travail retiré', SITE_WEEK_COPIED: 'Semaine : travaux repris',
   SITE_MEETING_WRITTEN: 'Réunion : notes écrites', SITE_MEETING_DECIDED: 'Réunion : décision prise', SITE_MEETING_DECISION_DONE: 'Réunion : décision faite',
-  LINE_PLANNED: 'Ligne de travaux enregistrée', LINE_ARCHIVED: 'Ligne de travaux retirée', LINE_SEEN: 'Avancement dit sur une ligne', LINE_SEEN_CANCELLED: 'Avancement retiré',
+  LINE_PLANNED: 'Ligne de travaux enregistrée', LINE_ARCHIVED: 'Ligne de travaux retirée', LINE_SEEN: 'Avancement dit sur une ligne', LINE_SEEN_CANCELLED: 'Avancement retiré', WORK_KEPT_WITHOUT_PLAN: 'Travail gardé sans plan', ROCK_MARKED: 'Début ou fin d\'un rocher dit sur la ligne', ROCK_MARK_REMOVED: 'Début ou fin d\'un rocher retiré', ROCK_MEASURED: 'Rocher mesuré', ROCK_ANSWERED: 'Réponse du client sur le rocher',
   PIECES_PLANNED: 'Morceaux d\'un ouvrage enregistrés', PIECE_STEP_DONE: 'Étape d\'un morceau terminée', PIECE_STEP_CANCELLED: 'Étape d\'un morceau retirée',
   PROBLEM_SAID: 'Problème signalé à son endroit', PROBLEM_SOLVED: 'Problème réglé', PROBLEM_COUNTED: 'Heures ou coût d\'un problème complétés',
   SPECIAL_PLANNED: 'Endroit difficile ajouté', SPECIAL_REMOVED: 'Endroit difficile retiré', SPECIAL_READY: 'Préparation d\'un endroit difficile cochée',
@@ -204,6 +204,9 @@ export const ENTITIES: Record<string, { icon: string; label: string }> = {
   lin_special: { icon: 'pi-flag', label: 'Endroit difficile' },
   lin_special_need: { icon: 'pi-check-square', label: 'À préparer' },
   lin_seen: { icon: 'pi-camera', label: 'Avancement d\'une ligne' },
+  lin_rock_mark: { icon: 'pi-map-marker', label: 'Début ou fin d\'un rocher' },
+  lin_ground: { icon: 'pi-map-marker', label: 'Rocher mesuré' },
+  wrk_step: { icon: 'pi-camera', label: 'Travail dit sans plan' },
   pce_plan: { icon: 'pi-th-large', label: 'Morceaux d\'un ouvrage' },
   pce_step: { icon: 'pi-check', label: 'Étape d\'un morceau' },
   place_setting: { icon: 'pi-map', label: 'Réglage de la carte' },
@@ -231,7 +234,7 @@ export const ENTITIES: Record<string, { icon: string; label: string }> = {
   mobile_phone: { icon: 'pi-mobile', label: 'Téléphone' }, mobile_setting: { icon: 'pi-cog', label: 'Règles des téléphones' },
   site_test: { icon: 'pi-verified', label: 'Essai du chantier' }, site_test_setting: { icon: 'pi-cog', label: 'Règles des essais' },
   extra_work: { icon: 'pi-plus-circle', label: 'Travail en plus' }, extra_work_setting: { icon: 'pi-cog', label: 'Règles des travaux en plus' },
-  mkt_stop: { icon: 'pi-pause', label: 'Arrêt de chantier' }, mkt_stop_cause: { icon: 'pi-pause', label: 'Cause d\'arrêt' }, mkt_delay_setting: { icon: 'pi-cog', label: 'Règles des délais' },
+  mkt_stop: { icon: 'pi-pause', label: 'Arrêt de chantier' }, mkt_stop_cause: { icon: 'pi-pause', label: 'Cause d\'arrêt' }, delivery_setting: { icon: 'pi-cog', label: 'Règle des livraisons' }, mkt_delay_setting: { icon: 'pi-cog', label: 'Règles des délais' },
   ctl_justification: { icon: 'pi-file-excel', label: 'Contrôle : justification' }, ctl_article_alias: { icon: 'pi-file-excel', label: 'Contrôle : article' },
 };
 

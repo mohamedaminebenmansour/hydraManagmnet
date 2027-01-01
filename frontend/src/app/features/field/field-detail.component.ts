@@ -11,6 +11,7 @@ import { PERM } from '@app/core/permissions';
 import { DossierLinkComponent } from '@app/shared/chain/dossier-link.component';
 import { HeldByComponent } from '@app/shared/proof/held-by.component';
 import { LoadErrorComponent } from '@app/shared/load-error.component';
+import { ArrivalProblemComponent } from './arrival-problem.component';
 import { FieldDecisionComponent } from './field-decision.component';
 import { FieldEntryDialogComponent } from './field-entry-dialog.component';
 import { serverMessage } from '@app/core/services/bank.service';
@@ -23,7 +24,7 @@ import { LoadingComponent } from '@app/shared/ui/loading.component';
 @Component({
     selector: 'app-field-detail',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [LoadingComponent, PageComponent, ButtonComponent, ReasonButtonComponent, EntryMediaComponent, HistoryComponent, RouterLink, LoadErrorComponent, FieldDecisionComponent, FieldEntryDialogComponent, DossierLinkComponent, HeldByComponent],
+    imports: [LoadingComponent, PageComponent, ButtonComponent, ReasonButtonComponent, ArrivalProblemComponent, EntryMediaComponent, HistoryComponent, RouterLink, LoadErrorComponent, FieldDecisionComponent, FieldEntryDialogComponent, DossierLinkComponent, HeldByComponent],
     template: `
         @if (data(); as d) {
       @let e = d.entry;
@@ -38,6 +39,7 @@ import { LoadingComponent } from '@app/shared/ui/loading.component';
       @if (e.warnings.length) {
         <p class="warn"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> À regarder : {{ words(e.warnings) }}</p>
       }
+      @if (d.arrival?.problem; as p) { <app-arrival-problem [problem]="p" /> }
       @if (e.kind === 'WORK' && !onlyPapers) { <app-held-by [entry]="e.id" [mark]="e" /> }
       <div class="two">
         <section class="card">
@@ -100,6 +102,7 @@ import { LoadingComponent } from '@app/shared/ui/loading.component';
     .chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: var(--hy-text-s); font-weight: 700; background: var(--s); color: var(--c); }
     .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--hy-4); align-items: start; }
     .card { background: var(--hy-surface); border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); padding: 18px; }
+    @media (min-width: 901px) { .two > .card:first-child { position: sticky; top: var(--hy-4); } } /* the photo stays beside the fields that are read on it */
     app-entry-media { margin-bottom: var(--hy-3); }
     audio { width: 100%; }
     dl { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } dt { color: var(--hy-ink-2); font-size: var(--hy-text-s); } dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }

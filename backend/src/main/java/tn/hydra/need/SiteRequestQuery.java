@@ -4,6 +4,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tn.hydra.common.PhotoProof;
 import tn.hydra.answer.AnswerVoice;
 import tn.hydra.common.ExcelTable;
 import tn.hydra.document.service.DownloadFile;
@@ -57,7 +58,10 @@ public class SiteRequestQuery {
     /** What this person may do now. */
     public record May(boolean give, boolean move, boolean order, boolean toBuy, boolean plan, boolean say, boolean refuse, boolean cancel, boolean explain, boolean decide) {}
 
-    public record Detail(Row row, String note, String article, UUID itemId, String item, BigDecimal left, UUID draftId, String endReason, String explanation, Instant explainBefore, List<UUID> photos,
+    /** id: its document. proof: T392. */
+    public record Photo(UUID id, String proof) {}
+
+    public record Detail(Row row, String note, String article, UUID itemId, String item, BigDecimal left, UUID draftId, String endReason, String explanation, Instant explainBefore, List<Photo> photos,
                          boolean voice, boolean voiceErased, List<Act> acts, List<SiteRequestAnswers.Answer> answers, List<Store> stores, May may, Visa visa) {}
 
     /** The step this person decides now: the addresses of /api/processes. Null when it is somebody else's. instead: the gérant may, in the place of the person asked. */
@@ -340,11 +344,16 @@ public class SiteRequestQuery {
                     serving && !material && serves, waits && serves, serving && serves, open && mine && row.stage() == null, mine && row.explain(), visa != null);
             boolean helps = open && (may.give() || may.order() || may.decide() || serves);
             return new Detail(row, rs.getString("note"), rs.getString("article"), item, rs.getString("item_name"), left, buy ? rs.getObject("draft_id", UUID.class) : null, rs.getString("end_reason"),
-                    rs.getString("explanation"), instant(rs, "explain_before"), jdbc.queryForList("select document_id from site_request_photo where request_id = ? order by document_id", UUID.class, id),
+                    rs.getString("explanation"), instant(rs, "explain_before"), photos(id),
                     rs.getBoolean("has_voice"), rs.getBoolean("voice_erased"), acts(id, buy),
                     open && row.stage() == null && material && (helps || mine) ? answers.facts(me, new SiteRequestAnswers.Ask(row.projectId(), item, left, rs.getObject("party_id", UUID.class), "MATERIAL")).answers() : List.of(),
                     may.give() ? stores(me, row.projectId(), item) : List.of(), may, visa);
         }, me.getId(), me.getId(), me.getId(), me.getId(), id, me.getOrgId());
+    }
+
+    private List<Photo> photos(UUID id) {
+        return jdbc.query("select x.document_id," + PhotoProof.columns("q", "x.media_id is null", "x.created_at") + "from site_request_photo x join site_request q on q.id = x.request_id where x.request_id = ? order by x.document_id",
+                (rs, i) -> new Photo(rs.getObject(1, UUID.class), PhotoProof.of(rs)), id);
     }
 
     private Visa visa(AppUser me, UUID id, UUID project) {

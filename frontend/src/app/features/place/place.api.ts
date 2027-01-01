@@ -18,7 +18,7 @@ export interface WorkLine { id: string; name: string; from: number; to: number; 
 
 /** What follows from « done from here to there », before « Enregistrer ». */
 export interface Missing { step: string; metres: number; where: string }
-export interface Look { from: number; to: number; added: number; before: Missing[]; tests: Missing[]; photos: Missing[]; hole: Hole | null; rule: 'WARN' | 'REASON' | null }
+export interface Look { from: number; to: number; added: number; before: Missing[]; tests: Missing[]; photos: Missing[]; hole: Hole | null; rule: 'WARN' | 'REASON' | null; /** T400: rock that nobody measured and that this hides: a reason is asked. */ rock?: Missing[] }
 
 export interface Need { id: string; label: string; ready: boolean; who: string | null }
 /** On a line (lineId, from, to) or on a piece of a structure (pieceId). */
@@ -26,7 +26,7 @@ export interface Special { id: string; lineId: string | null; pieceId?: string |
 export interface SpecialAsk { id: string; kind: string; fromPk: number | null; toPk: number | null; note: string | null; needs: string[] }
 
 export type EventKind = 'SEEN' | 'DEDUCED' | 'MEASURE' | 'PHOTO' | 'PROBLEM' | 'SOLVED' | 'SPECIAL' | 'READY';
-export interface PlaceEvent { kind: EventKind; at: string; dayOnly: boolean; title: string; detail: string | null; where: string; who: string; photo: string | null; link: string | null; accuracy: number | null }
+export interface PlaceEvent { kind: EventKind; at: string; dayOnly: boolean; title: string; detail: string | null; where: string; who: string; photo: string | null; link: string | null; accuracy: number | null; proof?: string | null }
 export interface PlaceStory { line: string; where: string; events: PlaceEvent[]; left: number }
 
 /** cost null: nobody wrote it, or this person does not see the costs. */
@@ -45,6 +45,9 @@ export interface ProblemSolve { solution: string | null; solvedAt: string | null
 /** What the company wrote in its lists. */
 export interface PlaceWords { jumps: string[]; problems: string[]; specials: { label: string; words: string | null }[]; parties: Choice[] }
 
+export type BigWork = 'PIPE' | 'TANK' | 'STATION' | 'OTHER';
+export interface FreeWork { entryId: string; kind: BigWork; ouvrageId: string | null; name: string; step: string; at: string; who: string; photo: string | null; proof: string | null; note: string | null }
+
 export type PieceStep = 'STEEL' | 'FORM' | 'POUR' | 'DONE';
 export type PieceKind = 'BASE' | 'WALL' | 'ROOF' | 'OTHER';
 export type Shape = 'ROUND' | 'SQUARE' | 'FREE';
@@ -53,7 +56,7 @@ export interface PieceSize { label: string; kind: PieceKind; level: number; stee
 export interface Piece extends PieceSize { id: string; steps: StepDone[]; below: string[] }
 export interface Structure { id: string; ouvrageId: string; name: string; shape: Shape; version: number; pieces: Piece[] }
 
-export interface MapPhoto extends Spot { entryId: string; url: string; title: string; who: string; at: string; accuracy: number | null }
+export interface MapPhoto extends Spot { entryId: string; url: string; title: string; who: string; at: string; accuracy: number | null; proof?: string }
 export interface MapMessage extends Spot { ticketId: string; title: string; type: string; status: string; open: boolean; forWhom: string | null; at: string; kind?: string | null; voice?: MapVoice | null; photo?: string | null }
 /** T276. heard: who played it. */
 export interface MapVoice { erased: boolean; heard: string[] }
@@ -65,14 +68,30 @@ export interface PlacePage {
   specials: Special[]; words: PlaceWords;
   /** How many problems are open on each piece. */
   stuck?: Record<string, number>;
+  /** T395: said on site without a plan, no place yet; and the works that nobody drew. */
+  waiting?: FreeWork[];
+  works?: (Choice & { kind: BigWork })[];
+  /** T398: begun and not ended, or an end alone. */
+  rocks?: RockMark[];
+  /** T399: the rock from where to where, each piece in one state. */
+  rockPieces?: RockPiece[];
 }
+export type RockState = 'SAID' | 'MEASURED' | 'ACCEPTED' | 'REFUSED';
+/** what: « Début », « Fin » or null. */
+export interface RockPhoto { url: string; what: string | null; proof: string }
+/** said: the metres said by the site, null when nobody had. covered: the pipe is said over it and the client has not signed. */
+export interface RockPiece {
+  id: string; seenId: string | null; lineId: string; line: string; state: RockState; from: number; to: number; metres: number; where: string; said: number | null; saidBy: string | null; saidOn: string | null; measuredBy: string | null; measuredOn: string | null;
+  agent: string | null; answeredOn: string | null; reason: string | null; paper: string | null; covered: boolean; why: string | null; photos: RockPhoto[];
+}
+export interface RockMark { id: string; lineId: string; line: string; state: 'OPEN' | 'ALONE'; pk: number; where: string; at: string; who: string; photo: string | null; proof: string | null; mine: boolean }
 export interface PointsRead { points: LinePoint[]; problems: string[]; notes: string[]; calculated: boolean }
 export interface Near { entryId: string | null; at: string; photo: string | null; note: string | null; pk: number; away: number; accuracy: number | null; words: string }
 export interface Seen { id: string; step: string; fromPk: number | null; toPk: number; day?: string; entryId: string | null; lat: number | null; lng: number | null; accuracyM: number | null; withBefore?: boolean; why?: string | null; grounds?: Ground[] }
 export interface Measure { id: string; step: string; fromPk: number; toPk: number; articleId: string; quantity: number; note: string | null }
 export interface ModelAsk { shape: Shape; length: number | null; width: number | null; height: number | null; wall: number | null; slab: number | null; roof: number | null; walls: number | null; lifts: number | null; steel: number | null }
 
-export type AlertKind = 'PROBLEM' | 'MACHINE' | 'STOP' | 'STOCK' | 'DELIVERY' | 'REQUEST' | 'HOLE' | 'SPECIAL';
+export type AlertKind = 'PROBLEM' | 'MACHINE' | 'STOP' | 'STOCK' | 'DELIVERY' | 'REQUEST' | 'HOLE' | 'SPECIAL' | 'ROCK';
 export interface EveningAlert { kind: AlertKind; id: string; what: string; days: number | null; late: boolean }
 export interface EveningWork { what: string; quantity: number | null; unit: string | null; exact: boolean }
 export interface EveningWait { id: string; who: string; what: string; asked: string; answered: string | null; needed: string | null; turn: 'DECIDE' | 'SERVE'; days: number }
@@ -121,7 +140,19 @@ export class PlaceApi {
 
   model(ask: ModelAsk): Observable<PieceSize[]> { return this.http.post<PieceSize[]>(`${this.base}/pieces/model`, ask); }
   structure(body: { id: string; ouvrageId: string; shape: Shape; version: number | null; pieces: (PieceSize & { id: string })[] }): Observable<void> { return this.http.put<void>(`${this.base}/pieces`, body); }
-  finish(piece: string, body: { id: string; step: PieceStep; day?: string; why: string | null }, photo: File | null): Observable<void> { return this.http.post<void>(`${this.base}/pieces/${piece}/steps`, form('done', body, photo)); }
+  finish(piece: string, body: { id: string; step: PieceStep; day?: string; why: string | null; entryId?: string }, photo: File | null): Observable<void> { return this.http.post<void>(`${this.base}/pieces/${piece}/steps`, form('done', body, photo)); }
+  /** « C'est bon ainsi »: no plan will come for this work. */
+  keep(entryId: string, ouvrageId: string | null): Observable<void> { return this.http.put<void>(`${this.base}/waiting/${entryId}`, { ouvrageId }); }
+  /** The page of the week, to sign. day: any day of that week. */
+  rockPage(projectId: string, day: string): string { return `${this.base}/rocks/page?projectId=${projectId}&day=${day}`; }
+  measureRock(body: { id: string; lineId: string; piece: string | null; from: number; to: number }): Observable<void> { return this.http.post<void>(`${this.base}/rocks/measures`, body); }
+  answerRock(body: { projectId: string; ids: string[]; accepted: boolean; agent: string; reason: string | null }, paper: File | null): Observable<void> {
+    const f = new FormData();
+    f.append('answer', new Blob([JSON.stringify(body)], { type: 'application/json' }));
+    if (paper) f.append('paper', paper);
+    return this.http.post<void>(`${this.base}/rocks/answers`, f);
+  }
+  removeRock(id: string): Observable<void> { return this.http.delete<void>(`${this.base}/rocks/${id}`); }
   undo(id: string): Observable<void> { return this.http.delete<void>(`${this.base}/steps/${id}`); }
 
   /** The articles of the bordereau, as the sheet of the day offers them. */

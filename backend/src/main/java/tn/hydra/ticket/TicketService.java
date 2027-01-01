@@ -785,7 +785,7 @@ public class TicketService {
         if (!canAssigneeOrCreator(me, t)) throw new AccessDeniedException(t.get("assigned_to") != null ? "Seul le responsable peut effectuer cette action" : "Seul le créateur peut effectuer cette action");
     }
 
-    private boolean checksProblem(AppUser me, Map<String, Object> t) { return "PROBLEME".equals(t.get("type")) && access.checks(me, (UUID) t.get("project_id")); }
+    private boolean checksProblem(AppUser me, Map<String, Object> t) { return "PROBLEME".equals(t.get("type")) && (access.checks(me, (UUID) t.get("project_id")) || access.told(me, (UUID) t.get("id"))); }
 
     private boolean canAssigneeOrCreator(AppUser me, Map<String, Object> t) {
         UUID assignedTo = (UUID) t.get("assigned_to");

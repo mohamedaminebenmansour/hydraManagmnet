@@ -18,9 +18,8 @@ import { IconComponent } from '@app/shared/ui/icon.component';
           <a [href]="m.url" target="_blank" rel="noopener" aria-label="Ouvrir la photo en grand"><img [src]="m.url" alt="Photo de la saisie" /></a>
         }
         <figcaption>
-          @if (m.imported) { <hydra-icon name="upload" /> Importée }
-          @else if (m.mimeType.startsWith('audio/')) { <hydra-icon name="voice" /> Dit sur place }
-          @else { <hydra-icon name="photo" /> Prise sur place }
+          @if (m.mimeType.startsWith('audio/')) { <hydra-icon name="voice" /> {{ m.imported ? 'Dit au bureau' : 'Dit sur place' }} }
+          @else { <hydra-icon [name]="m.imported ? 'upload' : 'photo'" /> {{ m.proof }} }
         </figcaption>
       </figure>
     } @empty { <p><hydra-icon name="photo" /> Aucune photo</p> }

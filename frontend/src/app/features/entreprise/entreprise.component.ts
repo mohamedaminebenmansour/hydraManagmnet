@@ -9,6 +9,7 @@ import { PERM } from '@app/core/permissions';
 import { CompanyService, CompanyProfile } from '@app/core/services/company.service';
 import { LoadErrorComponent } from '@app/shared/load-error.component';
 import { ControlsComponent } from './controls.component';
+import { DeliverySettingComponent } from './delivery-setting.component';
 import { FolderDefaultsComponent } from './folder-defaults.component';
 import { CompanyFormComponent } from './company-form.component';
 import { CompanyLogoComponent } from './company-logo.component';
@@ -30,7 +31,7 @@ import { LoadingComponent } from '@app/shared/ui/loading.component';
 @Component({
     selector: 'app-entreprise',
     imports: [LoadingComponent, PageComponent, ButtonComponent, HistoryComponent,
-        LoadErrorComponent, CompanyFormComponent, CompanyLogoComponent, CompanyPreviewComponent, GroupementsComponent, NoticeSettingsComponent, PayCircuitComponent, PushSettingsComponent, SizeCircuitComponent, SecondStepRuleComponent, SettingsNavComponent, SupportAccessComponent, TakeoutComponent, TaxRatesComponent, ControlsComponent, FolderDefaultsComponent
+        LoadErrorComponent, CompanyFormComponent, CompanyLogoComponent, CompanyPreviewComponent, GroupementsComponent, NoticeSettingsComponent, PayCircuitComponent, PushSettingsComponent, SizeCircuitComponent, SecondStepRuleComponent, SettingsNavComponent, SupportAccessComponent, TakeoutComponent, TaxRatesComponent, ControlsComponent, DeliverySettingComponent, FolderDefaultsComponent
     ],
     template: `
     <hydra-page class="page" title="Entreprise" sub="Vos papiers, vos règles et vos données.">
@@ -72,6 +73,7 @@ import { LoadingComponent } from '@app/shared/ui/loading.component';
         @if (tab() === 'controles') { <div class="tab-content"><app-controls /></div> }
         @if (tab() === 'commandes' && mayPay) { <div class="tab-content"><app-size-circuit /></div> }
         @if (tab() === 'paiements' && mayPay) { <div class="tab-content"><app-pay-circuit /></div> }
+        @if (tab() === 'livraisons') { <div class="tab-content"><app-delivery-setting /></div> }
         @if (tab() === 'dossiers') { <div class="tab-content"><app-folder-defaults /></div> }
         @if (tab() === 'emails') { <div class="tab-content"><app-push-settings /><app-notice-settings /></div> }
         @if (tab() === 'connexion') { <div class="tab-content"><app-second-step-rule /></div> }

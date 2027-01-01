@@ -79,7 +79,11 @@ class MachineTest extends WebCompany {
         refused(repaired(member("TEAM_LEAD", site), id.toString(), today, "Flexible changé"), 403, "");
         ok(repaired(mechanic, id.toString(), today.minusDays(1), "Flexible changé"));
         refused(repaired(mechanic, id.toString(), today, "Encore"), 409, "MACHINE_ALREADY_REPAIRED");
-        assertThat(num(ok(get(chef, "/api/machines/" + machine + "?year=" + today.getYear())), "$.breakdowns[0].days")).isEqualByComparingTo("2");
+        int lost = 0;                                                                    // the page is by year: in the first days of January the two days may be in two years
+        for (int year = day.getYear(); year <= today.getYear(); year++) {
+            lost += JsonPath.<List<Integer>>read(ok(get(chef, "/api/machines/" + machine + "?year=" + year)), "$.breakdowns[*].days").stream().mapToInt(Integer::intValue).sum();
+        }
+        assertThat(lost).isEqualTo(2);
         assertThat(ok(get(gerant, "/api/history/MACHINE?id=" + machine))).contains("Flexible changé");
         refused(get(stranger(), "/api/machines/" + machine), 404, "MACHINE_NOT_FOUND");
         refused(get(member("SOUS_TRAITANT", site), "/api/machines"), 403, "");

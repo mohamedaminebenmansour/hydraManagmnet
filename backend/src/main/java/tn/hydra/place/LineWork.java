@@ -56,8 +56,10 @@ public class LineWork {
     private final WorkStretches stretches;
     private final EventLogService audit;
     private final Grounds grounds;
+    private final RockPieces rocks;
 
-    public LineWork(JdbcTemplate jdbc, PlaceAccess access, Lines lines, PlacePhotos photos, SiteEntryIntake entries, WorkStretches stretches, EventLogService audit, Grounds grounds) {
+    public LineWork(JdbcTemplate jdbc, PlaceAccess access, Lines lines, PlacePhotos photos, SiteEntryIntake entries, WorkStretches stretches, EventLogService audit, Grounds grounds, RockPieces rocks) {
+        this.rocks = rocks;
         this.grounds = grounds;
         this.stretches = stretches;
         this.jdbc = jdbc;
@@ -154,10 +156,12 @@ public class LineWork {
         if (s.entryId() != null && jdbc.queryForList("select 1 from site_entry where id = ? and org_id = ? and project_id = ? and kind = 'WORK' and status <> 'REFUSED'", s.entryId(), me.getOrgId(), h.project()).isEmpty()) {
             throw new BadRequestException("ENTRY_NOT_FOUND", "Cette photo n'est pas sur ce chantier.");
         }
-        StepOrder.Look look = StepOrder.look(whole, step, span, rule(me));
+        StepOrder.Look look = StepOrder.look(whole, step, span, rule(me), rocks.toMeasure(me.getOrgId(), h.project(), line));
         String why = PlaceAccess.words(s.why(), 300);
         if (look.covers() && look.rule().equals("REASON") && why == null) why = unsaid;
         if (look.covers() && look.rule().equals("REASON") && why == null) throw new BusinessRuleException("COVER_REASON", "Avant de couvrir, dites pourquoi il manque un essai ou une photo.");
+        if (!look.rock().isEmpty() && why == null) why = unsaid;
+        if (!look.rock().isEmpty() && why == null) throw new BusinessRuleException("ROCK_NOT_MEASURED", "Il y a du rocher ici, " + look.rock().getFirst().where() + ", et personne ne l'a mesuré. Dites pourquoi vous le couvrez.");
         boolean placed = s.lat() != null && s.lng() != null && s.lat().abs().doubleValue() <= 90 && s.lng().abs().doubleValue() <= 180;
         UUID document = photos.keep(auth, h.project(), h.name() + " — " + step.label() + ", jusqu'à " + Lines.between(h.points(), span.to()).replaceFirst("^à ", ""), photo);
         jdbc.update("""
@@ -187,7 +191,7 @@ public class LineWork {
         if (to == null) throw new BadRequestException("LINE_WHERE", "Dites jusqu'où le travail est arrivé.");
         Lines.Line whole = lines.of(me, h.project(), line).getFirst();
         Lines.Step step = step(whole, label);
-        return StepOrder.look(whole, step, span(h, from == null ? step.next() : from, to), rule(me));
+        return StepOrder.look(whole, step, span(h, from == null ? step.next() : from, to), rule(me), rocks.toMeasure(me.getOrgId(), h.project(), line));
     }
 
     private String rule(AppUser me) { return jdbc.queryForList("select cover_rule from place_setting where org_id = ?", String.class, me.getOrgId()).stream().findFirst().orElse("WARN"); }
@@ -202,6 +206,12 @@ public class LineWork {
         Mine m = jdbc.query("select project_id, created_by = ? from lin_seen where id = ? and org_id = ? and cancelled_at is null and hydra_sees_project(project_id, ?, 'SITE_DAY_READ')",
                 (rs, i) -> new Mine(rs.getObject(1, UUID.class), rs.getBoolean(2)), me.getId(), id, me.getOrgId(), me.getId()).stream().findFirst().orElseThrow(LineWork::gone);
         if (!m.mine() && !access.may(me, m.project(), PlaceAccess.PLAN)) throw new AccessDeniedException("Taken back by who said it, or by who checks the chantier");
+        if (!jdbc.queryForList("select 1 from lin_ground where seen_id = ? and org_id = ? and accepted", id, me.getOrgId()).isEmpty()) throw RockPieces.signed();
+        takeBack(me, id);
+    }
+
+    /** The right is already checked. */
+    void takeBack(AppUser me, UUID id) {
         jdbc.update("update lin_seen set cancelled_at = now(), cancelled_by = ? where (id = ? or implied_by = ?) and org_id = ? and cancelled_at is null", me.getId(), id, id, me.getOrgId());
         audit.log("LINE_SEEN_CANCELLED", "lin_seen", id, "{}");
     }

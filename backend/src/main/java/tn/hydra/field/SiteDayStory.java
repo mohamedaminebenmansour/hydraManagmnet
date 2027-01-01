@@ -3,6 +3,7 @@ package tn.hydra.field;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tn.hydra.common.PhotoProof;
 import tn.hydra.document.service.DownloadFile;
 import tn.hydra.document.service.FileStorage;
 import tn.hydra.exception.ResourceNotFoundException;
@@ -23,7 +24,7 @@ import java.util.UUID;
 @Service
 public class SiteDayStory {
 
-    public record Photo(String url, String title) {}
+    public record Photo(String url, String title, String proof) {}
 
     public record Delivery(UUID id, String reference, String supplier, String items) {}
 
@@ -50,12 +51,13 @@ public class SiteDayStory {
                 projectId, me.getOrgId(), me.getId()).stream().findFirst().orElseThrow(() -> new ResourceNotFoundException("PROJECT_NOT_FOUND", "Chantier introuvable."));
         Date d = Date.valueOf(day);
         List<Photo> photos = jdbc.query("""
-                select m.id, coalesce(e.article_label, e.note, e.party_name, '') from site_entry e join site_media m on m.entry_id = e.id
+                select m.id, coalesce(e.article_label, e.note, e.party_name, ''),""" + PhotoProof.entry("e", "m") + """
+                  from site_entry e join site_media m on m.entry_id = e.id
                   join document_revision r on r.document_id = m.document_id and r.mime_type like 'image/%'
                  where e.org_id = ? and e.project_id = ? and e.status <> 'REFUSED' and e.kind not in ('CASH', 'PAPER') and (e.captured_at at time zone 'Africa/Tunis')::date = ?
                    and (e.kind = 'WORK' or e.author_id = ? or hydra_can_check_entry(e.project_id, e.kind, ?))
                  order by e.captured_at, m.created_at limit 40
-                """, (rs, i) -> new Photo("/api/site-days/photos/" + rs.getObject(1, UUID.class), rs.getString(2)),
+                """, (rs, i) -> new Photo("/api/site-days/photos/" + rs.getObject(1, UUID.class), rs.getString(2), PhotoProof.of(rs)),
                 me.getOrgId(), projectId, d, me.getId(), me.getId());
         List<Delivery> deliveries = !seesStock ? null : jdbc.query("""
                 select b.id, b.reference, t.name,

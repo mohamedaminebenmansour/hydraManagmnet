@@ -47,7 +47,7 @@ import { LoadingComponent } from '@app/shared/ui/loading.component';
             @if (d.voice) { <audio controls preload="none" [src]="'/api/site-requests/' + r.id + '/voice'" aria-label="Message vocal"></audio> }
             @if (d.voiceErased) { <p class="hint">Son supprimé, après le délai choisi par l'entreprise.</p> }
             <app-voice-origin [target]="r.id" />
-            @if (d.photos.length) { <div class="photos">@for (p of d.photos; track p) { <a [href]="photo(p)" target="_blank" rel="noopener"><img [src]="photo(p)" alt="Photo de la demande" loading="lazy" /></a> }</div> }
+            @if (d.photos.length) { <div class="photos">@for (p of d.photos; track p.id) { <a [href]="photo(p.id)" target="_blank" rel="noopener"><img [src]="photo(p.id)" alt="Photo de la demande" loading="lazy" /><small>{{ p.proof }}</small></a> }</div> }
             @if (d.answers.length) {
               <ul class="said" aria-label="Ce que HYDRA sait">@for (a of d.answers; track a.text) { <li [class.look]="a.tone === 'look'"><hydra-icon [name]="a.tone === 'look' ? 'late' : 'info'" /> {{ a.text }}</li> }</ul>
             }

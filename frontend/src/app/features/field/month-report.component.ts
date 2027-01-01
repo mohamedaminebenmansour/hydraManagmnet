@@ -20,7 +20,7 @@ export interface MonthReport {
   stops: { cause: string; from: string; to: string | null; place: string | null; days: number }[];
   tests: { name: string; article: string; day: string; conform: boolean }[] | null;
   materials: { item: string; unit: string; quantity: number }[] | null;
-  photos: { url: string; title: string; day: string }[];
+  photos: { url: string; title: string; day: string; proof?: string }[];
 }
 
 /** T245 « Rapport du mois » (docs/modules/field/rapport-du-mois.md): the month of a chantier on paper, for the client or the direction. Read only, no amount. */
@@ -67,7 +67,7 @@ export interface MonthReport {
           <section><h2>Matériel reçu</h2><ul class="two">@for (m of d.materials; track $index) { <li><span>{{ m.item }}</span><b>{{ num(m.quantity) }} {{ m.unit }}</b></li> }</ul></section>
         }
         @if (d.photos.length) {
-          <section><h2>Photos</h2><div class="photos">@for (p of d.photos; track p.url) { <figure><img [src]="p.url" [alt]="p.title || 'Photo du chantier'" /><figcaption>{{ day(p.day) }}{{ p.title ? ' · ' + p.title : '' }}</figcaption></figure> }</div></section>
+          <section><h2>Photos</h2><div class="photos">@for (p of d.photos; track p.url) { <figure><img [src]="p.url" [alt]="p.title || 'Photo du chantier'" /><figcaption>{{ day(p.day) }}{{ p.title ? ' · ' + p.title : '' }}@if (p.proof) { <small>{{ p.proof }}</small> }</figcaption></figure> }</div></section>
         }
       } @else { <hydra-loading shape="page" /> }
     </hydra-page>

@@ -13,6 +13,13 @@
         "kind": "MATERIAL",
         "itemId": "00000000-0000-4000-8000-0000000000f1",
         "words": "Tuyau d'essai"
+      },
+      "position": {
+        "lat": 36.806389,
+        "lng": 10.181667,
+        "accuracyM": 8.5,
+        "at": "2026-12-29T09:10:00Z",
+        "mocked": false
       }
     },
     {

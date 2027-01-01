@@ -58,6 +58,9 @@ public final class TicketAccess {
         return projectId != null && Boolean.TRUE.equals(jdbc.queryForObject("select hydra_sees_project(?, ?, 'FIELD_CHECK') and hydra_has_permission(?, 'FIELD_CHECK')", Boolean.class, projectId, me.getId(), me.getId()));
     }
 
+    /** T391: told of it beside its responsible person, so this person may answer too. */
+    boolean told(AppUser me, UUID ticket) { return !jdbc.queryForList("select 1 from ticket_told where ticket_id = ? and user_id = ? and org_id = ?", ticket, me.getId(), me.getOrgId()).isEmpty(); }
+
     boolean seesChantier(AppUser me, UUID projectId) {
         if (Boolean.TRUE.equals(me.getIsOwner())) return true;
         Integer cnt = jdbc.queryForObject(

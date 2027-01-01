@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { MessageService } from 'primeng/api';
 import { serverMessage } from '@app/core/services/bank.service';
 import { ControlMode, ControlPage, ControlPass, ControlService, ControlSetting, ListItem, ListKind, StepNature } from '@app/core/services/control.service';
+import { PhonePictureComponent, STEP_PICTURES } from '@app/shared/phone-picture.component';
 import { dateText } from '@app/shared/forms/date-text';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
@@ -19,6 +20,9 @@ const LISTS: { key: ListKind; label: string; help: string; add: string }[] = [
   { key: 'EXTRA_CAUSE', label: 'Causes d\'un travail en plus', help: 'Le chef de chantier en choisit une quand il note un travail qui n\'est pas dans le marché.', add: 'Ajouter une cause' },
   { key: 'WEEK_CAUSE', label: 'Causes d\'un travail pas fait', help: 'Demandées dans « La semaine » quand un travail promis n\'est pas fait, ou en partie.', add: 'Ajouter une cause' },
   { key: 'LINE_STEP', label: 'Étapes d\'une ligne', help: 'Dans l\'ordre du travail. Dire une étape faite dit aussi les travaux d\'avant, jamais les essais. Une étape arrêtée garde ce qui est déjà noté.', add: 'Ajouter une étape' },
+  { key: 'TANK_STEP', label: 'Étapes d\'un réservoir', help: 'Sur le téléphone, pour un réservoir sans plan ou un travail qui n\'est pas sur un morceau. Un morceau garde ferraillage, coffrage, béton, fini.', add: 'Ajouter une étape' },
+  { key: 'STATION_STEP', label: 'Étapes d\'une station', help: 'Sur le téléphone, quand le chantier choisit « Station ».', add: 'Ajouter une étape' },
+  { key: 'OTHER_STEP', label: 'Étapes d\'un autre ouvrage', help: 'Sur le téléphone, quand le chantier choisit « Autre ouvrage » : forage, clôture, ouvrage annexe…', add: 'Ajouter une étape' },
   { key: 'JUMP_REASON', label: 'Raisons de sauter un morceau', help: 'Proposées quand le chantier laisse un trou dans une ligne et continue plus loin.', add: 'Ajouter une raison' },
   { key: 'PROBLEM_KIND', label: 'Sortes de problème', help: 'La même liste partout : signalements, carte, messages vocaux et téléphone. Un ancien signalement garde son mot. Elles servent à compter ce qui revient.', add: 'Ajouter une sorte' },
   { key: 'SPECIAL_KIND', label: 'Endroits difficiles d\'une ligne', help: 'À droite, ce qu\'il faut préparer avant d\'y arriver, séparé par des virgules. HYDRA le propose, vous corrigez sur chaque ligne.', add: 'Ajouter un endroit' },
@@ -30,7 +34,7 @@ const SIZE = 10;
 /** docs/modules/platform/controles.md: « Contrôles » of the page Entreprise: what HYDRA does before a bill, a subcontractor's work or an order; the short lists; who went on and why. */
 @Component({
   selector: 'app-controls',
-  imports: [LoadingComponent, ButtonComponent, ErrorComponent, StatusComponent],
+  imports: [LoadingComponent, ButtonComponent, ErrorComponent, PhonePictureComponent, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (failed()) { <hydra-error text="Impossible de lire les contrôles." (retry)="load()" /> }
@@ -80,6 +84,9 @@ const SIZE = 10;
                 }
                 @if (l.key === 'LINE_STEP') {
                   <select #k class="hy-input nature" [attr.aria-label]="'Nature, ' + i.label" (change)="saveItem(l.key, { ...i, nature: $any(k.value) })">@for (o of natures; track o.value) { <option [value]="o.value" [selected]="o.value === i.nature">{{ o.label }}</option> }</select>
+                }
+                @if (l.key.endsWith('_STEP')) {
+                  <app-phone-picture [label]="'Image sur le téléphone, ' + i.label" [words]="pictures" [byRule]="i.byRule ?? 'work'" [chosen]="i.picture ?? null" (picked)="saveItem(l.key, { ...i, picture: $event })" />
                   @if (!top) { <hydra-button kind="quiet" icon="up" label="Monter" (press)="raise(l.key, i)" /> }
                 }
                 @if (i.stopped) { <hydra-status tone="off" label="Retiré" /> }
@@ -120,6 +127,7 @@ const SIZE = 10;
     .item { display: flex; flex-wrap: wrap; gap: var(--hy-2); align-items: center; padding: var(--hy-2) var(--hy-3); }
     .item input { flex: 1 1 200px; }
     .item .nature { flex: 0 1 200px; }
+    .item app-phone-picture { flex: 0 1 260px; }
     .item.off { background: var(--hy-ground); }
     .what { align-self: center; }
     small { display: block; color: var(--hy-ink-2); font-size: var(--hy-text-s); font-weight: 400; }
@@ -139,6 +147,7 @@ export class ControlsComponent {
   protected readonly groups = GROUPS;
   protected readonly lists = LISTS;
   protected readonly natures = NATURES;
+  protected readonly pictures = STEP_PICTURES;
   protected readonly size = SIZE;
   protected readonly min = Math.min;
   protected readonly day = dateText;
@@ -153,7 +162,7 @@ export class ControlsComponent {
   protected of(group: string): ControlSetting[] { return this.byGroup()[group] ?? []; }
   /** A question for the company's adviser never stops anybody: only two choices. */
   protected choices(c: ControlSetting) { return c.warnOnly ? MODES.slice(0, 2) : MODES; }
-  protected items(list: ListKind): ListItem[] { const p = this.page(); return (list === 'TEST' ? p?.tests : list === 'CLAUSE' ? p?.clauses : list === 'LINE_STEP' ? p?.lineSteps : list === 'LOSS_CAUSE' ? p?.lossCauses : list === 'EXTRA_CAUSE' ? p?.extraCauses : list === 'WEEK_CAUSE' ? p?.weekCauses : list === 'JUMP_REASON' ? p?.jumpReasons : list === 'PROBLEM_KIND' ? p?.problemKinds : list === 'SPECIAL_KIND' ? p?.specialKinds : p?.brandReasons) ?? []; }
+  protected items(list: ListKind): ListItem[] { const p = this.page(); return (list === 'TEST' ? p?.tests : list === 'CLAUSE' ? p?.clauses : list === 'LINE_STEP' ? p?.lineSteps : list === 'LOSS_CAUSE' ? p?.lossCauses : list === 'EXTRA_CAUSE' ? p?.extraCauses : list === 'WEEK_CAUSE' ? p?.weekCauses : list === 'JUMP_REASON' ? p?.jumpReasons : list === 'PROBLEM_KIND' ? p?.problemKinds : list === 'SPECIAL_KIND' ? p?.specialKinds : list === 'TANK_STEP' ? p?.tankSteps : list === 'STATION_STEP' ? p?.stationSteps : list === 'OTHER_STEP' ? p?.otherSteps : p?.brandReasons) ?? []; }
   protected text(v: number): string { return String(v).replace('.', ','); }
   protected number(s: string): number { return Number(s.replace(/\s/g, '').replace(',', '.')); }
 

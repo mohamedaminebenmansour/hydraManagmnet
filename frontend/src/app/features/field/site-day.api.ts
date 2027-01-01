@@ -39,7 +39,7 @@ export interface DayStart { today: DaySheet | null; before: DaySheet | null; res
   /** T360: the lines of the chantier, to say where a quantity is. */
   lines?: StretchLine[] }
 export interface DayStory {
-  projectId: string; projectName: string; day: string; sheet: DaySheet | null; others?: DaySheet[]; works: DayWork[]; photos: { url: string; title: string }[];
+  projectId: string; projectName: string; day: string; sheet: DaySheet | null; others?: DaySheet[]; works: DayWork[]; photos: { url: string; title: string; proof?: string }[];
   /** null: this person does not see the stock. */
   deliveries: { id: string; reference: string | null; supplier: string | null; items: string | null }[] | null;
   stops: { id: string; cause: string; from: string; to: string | null; place: string | null }[];

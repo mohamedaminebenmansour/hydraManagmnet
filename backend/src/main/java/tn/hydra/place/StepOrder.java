@@ -17,13 +17,14 @@ final class StepOrder {
 
     /**
      * before: work that must have been done here and that nobody said: HYDRA proposes to write it too. tests, photos: what will not be seen any more once it is covered. hole: what this leaves behind.
+     * rock (T400): what the site said is rock, that nobody measured, and that this step hides: it always asks a reason, and it never stops the work.
      * rule: OFF, WARN or REASON, only when tests or photos are missing.
      */
-    public record Look(BigDecimal from, BigDecimal to, BigDecimal added, List<Missing> before, List<Missing> tests, List<Missing> photos, Lines.Hole hole, String rule) {
+    public record Look(BigDecimal from, BigDecimal to, BigDecimal added, List<Missing> before, List<Missing> tests, List<Missing> photos, Lines.Hole hole, String rule, List<Missing> rock) {
         boolean covers() { return !tests.isEmpty() || !photos.isEmpty(); }
     }
 
-    static Look look(Lines.Line line, Lines.Step step, Span span, String rule) {
+    static Look look(Lines.Line line, Lines.Step step, Span span, String rule, List<Span> toMeasure) {
         List<Missing> before = new ArrayList<>(), tests = new ArrayList<>(), photos = new ArrayList<>();
         for (Lines.Step s : earlier(line, step)) {
             if (s.nature() == Nature.WORK) add(before, line, s.label(), LineMath.minus(span, all(s)));
@@ -33,8 +34,10 @@ final class StepOrder {
         if (step.nature() == Nature.COVER && !rule.equals("OFF")) {
             earlier(line, step).stream().filter(s -> s.nature() == Nature.WORK).reduce((a, b) -> b).ifPresent(s -> add(photos, line, s.label(), LineMath.minus(span, Lines.spans(s.parts(), Lines.Part::pictured))));
         }
+        List<Missing> rock = new ArrayList<>();
+        if (RockPieces.hides(line, step)) add(rock, line, "Rocher", toMeasure.stream().map(r -> new Span(Math.max(r.from(), span.from()), Math.min(r.to(), span.to()))).filter(r -> r.to() - r.from() >= 0.01).toList());
         boolean covers = !tests.isEmpty() || !photos.isEmpty();
-        return new Look(LineMath.round(span.from()), LineMath.round(span.to()), LineMath.round(LineMath.added(all(step), List.of(span))), before, tests, photos, left(step, span), covers ? rule : null);
+        return new Look(LineMath.round(span.from()), LineMath.round(span.to()), LineMath.round(LineMath.added(all(step), List.of(span))), before, tests, photos, left(step, span), covers ? rule : null, rock);
     }
 
     /** The work before that is missing, step by step, as parts to write. A proof is never in it (SQ4). */

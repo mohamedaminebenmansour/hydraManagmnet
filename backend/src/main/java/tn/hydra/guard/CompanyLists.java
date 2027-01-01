@@ -17,10 +17,17 @@ import java.util.UUID;
 @Service
 public class CompanyLists {
 
-    public enum Kind { TEST, CLAUSE, LOSS_CAUSE, EXTRA_CAUSE, BRAND_REASON, WEEK_CAUSE, LINE_STEP, JUMP_REASON, PROBLEM_KIND, SPECIAL_KIND }
+    public enum Kind { TEST, CLAUSE, LOSS_CAUSE, EXTRA_CAUSE, BRAND_REASON, WEEK_CAUSE, LINE_STEP, JUMP_REASON, PROBLEM_KIND, SPECIAL_KIND, TANK_STEP, STATION_STEP, OTHER_STEP }
 
-    /** id null: a value of the first day, before the company opened its list. code: a kind of problem of the first day. */
-    public record Item(UUID id, String label, String words, boolean stopped, Nature nature, String code) {}
+    /** T394: the steps of each big work, shown on the phone with a picture, in their order. */
+    public static final java.util.Set<Kind> STEPS = java.util.EnumSet.of(Kind.LINE_STEP, Kind.TANK_STEP, Kind.STATION_STEP, Kind.OTHER_STEP);
+
+    /** id null: a value of the first day, before the company opened its list. code: a kind of problem of the first day. picture: chosen by the company for a step; null = {@link #shown()}. */
+    public record Item(UUID id, String label, String words, boolean stopped, Nature nature, String code, String picture) {
+        /** What HYDRA shows on the phone when the company chooses nothing. */
+        public String getByRule() { return StepPictures.of(label); }
+        public String shown() { return picture != null ? picture : StepPictures.of(label); }
+    }
 
     /** SQ2 (LINE_STEP only): WORK is deduced from what follows it, PROOF never is, COVER hides the rest. */
     public enum Nature { WORK, PROOF, COVER }
@@ -49,6 +56,11 @@ public class CompanyLists {
     /** T253: the steps of a line of pipe or road, in their order. */
     private static final List<Item> LINE_STEPS = List.of(first("Tranchée", null), first("Pose", null), first("Essai", null), first("Remblai", null));
 
+    /** T394: when the office has drawn no piece, or for what is not concrete. The company adds its own. */
+    private static final List<Item> TANK_STEPS = List.of(first("Terrassement", null), first("Ferraillage", null), first("Coffrage", null), first("Béton coulé", null), first("Étanchéité", null), first("Essai d'étanchéité", null), first("Finition", null));
+    private static final List<Item> STATION_STEPS = List.of(first("Terrassement", null), first("Béton", null), first("Maçonnerie", null), first("Pompes et équipement", null), first("Tuyauterie", null), first("Électricité", null), first("Essai", null));
+    private static final List<Item> OTHER_STEPS = List.of(first("Terrassement", null), first("Béton", null), first("Maçonnerie", null), first("Montage", null), first("Essai", null), first("Finition", null));
+
     /** T266: why a piece of a line is left behind. */
     private static final List<Item> JUMP_REASONS = List.of(first("Rocher", null), first("Réseau existant", null), first("Traversée à préparer", null), first("Accès refusé ou fermé", null), first("Matériel manquant", null),
             first("Deux équipes", null), first("Demande du client", null));
@@ -76,8 +88,8 @@ public class CompanyLists {
 
     /** Reads only: safe anywhere. */
     public List<Item> read(UUID orgId, Kind kind) {
-        List<Item> own = jdbc.query("select id, label, words, stopped_at is not null, nature, code from company_list_item where org_id = ? and list = ? order by sort_order, label",
-                (rs, n) -> new Item(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getBoolean(4), kind == Kind.LINE_STEP ? nature(rs.getString(5), rs.getString(2)) : null, rs.getString(6)), orgId, kind.name());
+        List<Item> own = jdbc.query("select id, label, words, stopped_at is not null, nature, code, picture from company_list_item where org_id = ? and list = ? order by sort_order, label",
+                (rs, n) -> new Item(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getBoolean(4), kind == Kind.LINE_STEP ? nature(rs.getString(5), rs.getString(2)) : null, rs.getString(6), rs.getString(7)), orgId, kind.name());
         return own.isEmpty() ? firstDay(kind) : own;
     }
 
@@ -105,7 +117,7 @@ public class CompanyLists {
     }
 
     @Transactional
-    public void save(AppUser me, Kind kind, UUID id, String label, String words, boolean stopped) { save(me, kind, id, label, words, stopped, null); }
+    public void save(AppUser me, Kind kind, UUID id, String label, String words, boolean stopped) { save(me, kind, id, label, words, stopped, null, null); }
 
     /** SQ1: one place higher in the list. */
     @Transactional
@@ -119,22 +131,24 @@ public class CompanyLists {
         audit.log("COMPANY_LIST_CHANGED", "organization", me.getOrgId(), "{\"list\":\"" + kind + "\"}");
     }
 
-    /** id null: a new item. nature null: unchanged. */
+    /** id null: a new item. nature null: unchanged. picture (a step only): null = unchanged, empty = HYDRA chooses again. */
     @Transactional
-    public void save(AppUser me, Kind kind, UUID id, String label, String words, boolean stopped, Nature nature) {
+    public void save(AppUser me, Kind kind, UUID id, String label, String words, boolean stopped, Nature nature, String picture) {
         open(me.getOrgId(), kind);
         String is = nature == null || kind != Kind.LINE_STEP ? null : nature.name();
         String name = label == null ? "" : label.trim().replaceAll("\\s+", " "), w = words == null || words.isBlank() ? null : words.trim();
         if (name.length() < 2 || name.length() > 80) throw new BadRequestException("LIST_LABEL_INVALID", "Le nom a de 2 à 80 caractères.");
+        String pic = picture == null || !STEPS.contains(kind) ? null : picture.trim();
+        if (pic != null && !pic.isEmpty() && !StepPictures.KNOWN.contains(pic)) throw new BadRequestException("LIST_PICTURE", "Choisissez une image de la liste.");
         if (w != null && w.length() > 300) throw new BadRequestException("LIST_WORDS_TOO_LONG", "Les mots ont 300 caractères au plus.");
         if (stopped && kind == Kind.PROBLEM_KIND && active(me.getOrgId(), kind).stream().allMatch(i -> i.id().equals(id)))
             throw new BusinessRuleException("LIST_LAST_ITEM", "Gardez au moins une sorte : sans elle, personne ne peut signaler un problème.");
         try {
             if (id == null) {
-                jdbc.update("insert into company_list_item (org_id, list, label, words, sort_order, created_by, nature) values (?, ?, ?, ?, 1000, ?, ?)", me.getOrgId(), kind.name(), name, w, me.getId(), is);
+                jdbc.update("insert into company_list_item (org_id, list, label, words, sort_order, created_by, nature, picture) values (?, ?, ?, ?, 1000, ?, ?, nullif(?, ''))", me.getOrgId(), kind.name(), name, w, me.getId(), is, pic);
             } else if (jdbc.update("""
-                    update company_list_item set label = ?, words = ?, stopped_at = case when ? then coalesce(stopped_at, now()) end, nature = coalesce(?, nature) where id = ? and org_id = ? and list = ?
-                    """, name, w, stopped, is, id, me.getOrgId(), kind.name()) == 0) {
+                    update company_list_item set label = ?, words = ?, stopped_at = case when ? then coalesce(stopped_at, now()) end, nature = coalesce(?, nature), picture = nullif(coalesce(?, picture), '') where id = ? and org_id = ? and list = ?
+                    """, name, w, stopped, is, pic, id, me.getOrgId(), kind.name()) == 0) {
                 throw new ResourceNotFoundException("LIST_ITEM_NOT_FOUND", "Cette ligne n'existe plus : rechargez la page.");
             }
         } catch (DuplicateKeyException e) {
@@ -145,14 +159,14 @@ public class CompanyLists {
 
     private static List<Item> firstDay(Kind kind) {
         return switch (kind) { case TEST -> TESTS; case CLAUSE -> CLAUSES; case LOSS_CAUSE -> LOSS_CAUSES; case EXTRA_CAUSE -> EXTRA_CAUSES; case BRAND_REASON -> BRAND_REASONS; case WEEK_CAUSE -> WEEK_CAUSES; case LINE_STEP -> LINE_STEPS;
-            case JUMP_REASON -> JUMP_REASONS; case PROBLEM_KIND -> PROBLEM_KINDS; case SPECIAL_KIND -> SPECIAL_KINDS; };
+            case JUMP_REASON -> JUMP_REASONS; case PROBLEM_KIND -> PROBLEM_KINDS; case SPECIAL_KIND -> SPECIAL_KINDS; case TANK_STEP -> TANK_STEPS; case STATION_STEP -> STATION_STEPS; case OTHER_STEP -> OTHER_STEPS; };
     }
 
     private static Item first(String label, String words) {
-        return new Item(null, label, words, false, nature(null, label), null);
+        return new Item(null, label, words, false, nature(null, label), null, null);
     }
 
-    private static Item coded(String code, String label) { return new Item(null, label, null, false, null, code); }
+    private static Item coded(String code, String label) { return new Item(null, label, null, false, null, code, null); }
 
     /** The first word of a kind of problem, or null: a code added by nobody. */
     public static String firstWord(String code) {

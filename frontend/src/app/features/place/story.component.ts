@@ -25,7 +25,7 @@ import { Stretch } from './where.component';
         <p class="where"><strong>{{ s.where }}</strong></p>
         <ol>@for (e of s.events; track $index) {
           <li><hydra-icon [name]="look(e.kind).icon" /><div><b>{{ look(e.kind).say }}<hydra-ar [of]="look(e.kind).say" /> : {{ e.title }}</b>@if (e.detail) { <span>{{ e.detail }}</span> }
-            <small>{{ e.at | date: (e.dayOnly ? 'dd/MM/yyyy' : 'dd/MM/yyyy, HH:mm') }}{{ e.who ? ', ' + e.who : '' }} · {{ e.where }}{{ e.accuracy ? ' · position à ' + near(e.accuracy) + ' m près' : '' }}</small>
+            <small>{{ e.at | date: (e.dayOnly ? 'dd/MM/yyyy' : 'dd/MM/yyyy, HH:mm') }}{{ e.who ? ', ' + e.who : '' }} · {{ e.where }}{{ e.accuracy ? ' · position à ' + near(e.accuracy) + ' m près' : '' }}</small>@if (e.proof) { <small>{{ e.proof }}</small> }
             @if (e.link) { <a [routerLink]="e.link">Ouvrir</a> }</div>
             @if (e.photo) { <a class="photo" [href]="e.photo" target="_blank" rel="noopener"><img [src]="e.photo" [alt]="'Photo : ' + e.title" loading="lazy" /></a> }</li>
         } @empty { <li><span>Rien n'est encore noté ici.</span></li> }</ol>

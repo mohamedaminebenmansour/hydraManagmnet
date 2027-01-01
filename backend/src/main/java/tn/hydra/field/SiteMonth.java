@@ -4,6 +4,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tn.hydra.common.PhotoProof;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.exception.ResourceNotFoundException;
 import tn.hydra.user.AppUser;
@@ -35,7 +36,7 @@ public class SiteMonth {
 
     public record Material(String item, String unit, BigDecimal quantity) {}
 
-    public record Photo(String url, String title, LocalDate day) {}
+    public record Photo(String url, String title, LocalDate day, String proof) {}
 
     /** waiting: quantities sent and not accepted yet, so not counted. tests, materials: null = this person does not see them. */
     public record Page(String company, UUID projectId, String project, String client, String month, List<Work> works, long waiting, int sheets, BigDecimal peopleHours, BigDecimal machineHours, List<Hours> hours,
@@ -105,14 +106,14 @@ public class SiteMonth {
                  group by i.id, i.name, lower(trim(l.uom)) order by i.name
                 """, (rs, i) -> new Material(rs.getString(1), rs.getString(2), rs.getBigDecimal(3)), org, projectId, from, to);
         List<Photo> photos = jdbc.query("""
-                select id, title, day from (
-                  select m.id, coalesce(e.article_label, e.note, '') as title,\s""" + DAY + """
+                select * from (
+                  select m.id, coalesce(e.article_label, e.note, '') as title,""" + PhotoProof.entry("e", "m") + ", " + DAY + """
                          as day, row_number() over (partition by e.id order by m.created_at, m.id) as nth, row_number() over (partition by""" + " " + DAY + """
                          order by e.captured_at, m.created_at, m.id) as of_day
                     from site_entry e join site_media m on m.entry_id = e.id join document_revision r on r.document_id = m.document_id and r.mime_type like 'image/%'
                    where e.org_id = ? and e.project_id = ? and e.status = 'ACCEPTED'
                 """ + LIVE + " and " + DAY + " between ? and ?) x where nth = 1 order by of_day, day desc limit " + PHOTOS,
-                (rs, i) -> new Photo("/api/site-days/photos/" + rs.getObject(1, UUID.class), rs.getString(2), rs.getDate(3).toLocalDate()), org, projectId, from, to);
+                (rs, i) -> new Photo("/api/site-days/photos/" + rs.getObject(1, UUID.class), rs.getString(2), rs.getDate("day").toLocalDate(), PhotoProof.of(rs)), org, projectId, from, to);
         return new Page(h.company(), projectId, h.project(), h.client(), month.toString(), works, waiting == null ? 0 : waiting, sheets == null ? 0 : sheets, sum(hours, "PEOPLE"), sum(hours, "MACHINE"), hours, stops, lost == null ? 0 : lost, tests, materials,
                 photos.stream().sorted(java.util.Comparator.comparing(Photo::day)).toList());
     }

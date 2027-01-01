@@ -48,6 +48,7 @@ import { PanelComponent } from '@app/shared/ui/panel.component';
     }
     <hydra-panel title="Photo" [open]="!!shown()" (openChange)="!$event && shown.set(null)">
       <img class="large" [src]="shown()?.downloadUrl" alt="Photo du signalement" />
+      @if (shown()?.proof; as proof) { <p>{{ proof }}</p> }
     </hydra-panel>
   `,
   styles: `
