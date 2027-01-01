@@ -1,10 +1,13 @@
 package tn.hydra.modules;
 
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.hydra.audit.EventLogService;
 import tn.hydra.exception.BadRequestException;
+import tn.hydra.user.AppUser;
+import tn.hydra.user.AppUserRepository;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -33,11 +36,15 @@ public class Modules {
 
     private final JdbcTemplate jdbc;
     private final EventLogService audit;
+    private final AppUserRepository users;
 
-    public Modules(JdbcTemplate jdbc, EventLogService audit) {
+    public Modules(JdbcTemplate jdbc, EventLogService audit, AppUserRepository users) {
+        this.users = users;
         this.jdbc = jdbc;
         this.audit = audit;
     }
+
+    AppUser me(Authentication auth) { return users.findByEmail(auth.getName()).orElseThrow(); }
 
     /** Asked at each call of the server, so a change is true at once for everybody: nothing is kept in memory. */
     public Off off(UUID org) {

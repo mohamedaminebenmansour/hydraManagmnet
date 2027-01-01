@@ -66,7 +66,7 @@ const GROUPS: { state: EqualState; title: string; icon: IconName }[] = [
   `,
   styles: `
     .top { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 360px)); gap: var(--hy-3); align-items: start; } select { width: 100%; }
-    .verdict { display: flex; align-items: center; gap: var(--hy-4); margin-top: var(--hy-4); padding: var(--hy-4); border-radius: var(--hy-r-l); background: var(--hy-ground); } .verdict hydra-icon { font-size: 40px; }
+    .verdict { display: flex; align-items: center; gap: var(--hy-4); margin-top: var(--hy-4); padding: var(--hy-4); border-radius: var(--hy-r-l); background: var(--hy-ground); } .verdict hydra-icon { font-size: var(--hy-title-l); }
     .verdict h2 { margin: 0; font-size: var(--hy-title); } .verdict p { margin: var(--hy-1) 0 0; color: var(--hy-ink); }
     .verdict.EQUAL { background: var(--hy-ok-soft); color: var(--hy-ok); } .verdict.DIFFERENT { background: var(--hy-bad-soft); color: var(--hy-bad); } .verdict.PARTLY { background: var(--hy-wait-soft); color: var(--hy-wait); }
     .wait { display: flex; gap: var(--hy-2); margin: var(--hy-3) 0 0; color: var(--hy-wait); font-weight: 600; } .wait a { color: inherit; }

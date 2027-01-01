@@ -38,8 +38,8 @@ const PICTURE: Record<string, IconName> = {
                 @if (m.enabled && m.waits) { <p class="wait">{{ m.waits === 1 ? '1 ligne attend' : m.waits + ' lignes attendent' }} une personne.</p> }
                 @if (m.changedBy) { <p class="who">{{ m.enabled ? 'Remis' : 'Mis de côté' }} par {{ m.changedBy }}, le {{ day(m.changedAt) }}</p> }
               </div>
-              @if (m.enabled) { <hydra-button kind="quiet" icon="stop" label="Mettre de côté" [busy]="busy() === m.code" [disabled]="!!busy()" (press)="off(m)" /> }
-              @else { <hydra-button icon="redo" label="Remettre" [busy]="busy() === m.code" [disabled]="!!busy()" (press)="turn(m, true)" /> }
+              @if (m.enabled) { <hydra-button kind="quiet" icon="stop" label="Mettre de côté" [busy]="busy() === m.code" [disabled]="!!busy()" why="Le changement d'avant s'enregistre." (press)="off(m)" /> }
+              @else { <hydra-button icon="redo" label="Remettre" [busy]="busy() === m.code" [disabled]="!!busy()" why="Le changement d'avant s'enregistre." (press)="turn(m, true)" /> }
             </li>
           }
         </ul>
