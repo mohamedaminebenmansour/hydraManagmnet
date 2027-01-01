@@ -40,8 +40,10 @@ public class PayChecks {
     private final SubcontractorPapers papers;
     private final UsualAmounts usual;
     private final PaperNumber numbers;
+    private final EndedPapers ended;
 
-    PayChecks(JdbcTemplate jdbc, ControlRules rules, ControlGate gate, AlertRules alerts, SubcontractorPapers papers, UsualAmounts usual, PaperNumber numbers) {
+    PayChecks(JdbcTemplate jdbc, ControlRules rules, ControlGate gate, AlertRules alerts, SubcontractorPapers papers, UsualAmounts usual, PaperNumber numbers, EndedPapers ended) {
+        this.ended = ended;
         this.numbers = numbers;
         this.usual = usual;
         this.papers = papers;
@@ -69,6 +71,7 @@ public class PayChecks {
         if (a.partyId() != null && a.factureId() == null && !"ADVANCE".equals(a.moneyKind())) withoutInvoice(me, a, out);
         if (a.factureId() == null) out.addAll(UsualAmounts.found(a.amount(), usual.ofPayment(me.getOrgId(), a.fromPotId(), a.partyId(), a.replaces(), a.amount())));
         out.addAll(papers.found(me, a));
+        out.addAll(ended.found(me, a));
         return out;
     }
 

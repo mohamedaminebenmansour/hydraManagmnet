@@ -13,6 +13,8 @@ export interface ControlSetting {
   limit: number | null; changed: boolean;
   /** T166: only « ne rien dire » and « prévenir » exist for it. */
   warnOnly?: boolean;
+  /** T410: nothing, a warning or a reason, never « bloquer ». */
+  neverBlocks?: boolean;
   /** T346: false: it finds no amount in dinars, « À partir de » would do nothing. */
   hasAmount?: boolean;
 }

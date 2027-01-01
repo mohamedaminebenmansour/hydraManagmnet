@@ -61,6 +61,7 @@ public enum Control {
     PAY_CHEQUE(Group.PAY, "Chèque déjà utilisé", "Un autre paiement du même compte porte déjà ce numéro de chèque, pour une autre personne ou un autre jour.", Mode.REASON),
     PAY_PAPER(Group.PAY, "N° de bon papier déjà écrit", "Un autre paiement porte déjà ce numéro de bon papier : sur le même chantier, ou pour la même personne ou le même montant.", Mode.WARN),
     THOUSAND(Group.PAY, "Dinars ou millimes", "Un montant est bien plus grand que d'habitude, et redevient normal divisé par mille : 20 000 au lieu de 20.", Mode.WARN, "À partir de", "fois l'habitude", new BigDecimal("5")),
+    PAY_ENDED_PAPER(Group.PAY, "Papier fini", "Avant un paiement : un papier de ce fournisseur ou de ce sous-traitant est fini (assurance, attestation fiscale, CNSS…). Il se renouvelle dans « Papiers à renouveler ».", Mode.WARN),
     PAY_CASH(Group.PAY, "Trop d'espèces", "Le total payé en espèces sur une facture atteint la limite de votre entreprise.", Mode.WARN),
 
     SITE_OVER(Group.SITE, "Plus que le bordereau", "La quantité acceptée dépasse de beaucoup celle du bordereau : souvent un zéro de trop.", Mode.REASON, "Dépassement accepté", "%", new BigDecimal("20")),
@@ -93,6 +94,9 @@ public enum Control {
 
     /** T338 (MI2), T324: the questions about a thousand and about a paper number never stop anything either. T166 (D281): questions for the company's adviser. HYDRA reminds, it never stops a payment for them, whatever the settings. */
     public boolean warnOnly() { return this == SUB_GUARANTEE || this == SUB_WORKERS_PAID || this == THOUSAND || this == PAY_PAPER; }
+
+    /** T410: the company chooses nothing, a warning or a reason. A paper that ended never stops a payment: the money is owed all the same. */
+    public boolean neverBlocks() { return warnOnly() || this == PAY_ENDED_PAPER; }
 
     /** T346: these find no amount in dinars: « À partir de (TND) » would do nothing, so the settings do not offer it. ControlAmountTest reads the code of the modules. */
     static final java.util.Set<Control> WITHOUT_AMOUNT = java.util.EnumSet.of(SIGNED_DIFFERENT, SUB_TEXT_HOLES, SUB_FACTS_OPEN, SUB_FACT_SELF_READ, ORDER_PRICE, ORDER_DUPLICATE, ORDER_OVER_MARKET, ORDER_PAST_DATE,

@@ -351,7 +351,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T407 | Faster checks on GitHub, the same tests (`docs/product/ROAD-14.md`, step 2) | claude | review | `fix/solid-base` | — |
 | T408 | « État du téléphone » (`docs/product/ROAD-14.md`, step 3) | claude | review | `fix/solid-base` | — |
 | T409 | One month played, from the photo to the payment (`docs/product/ROAD-14.md`, step 10) | claude | review | `feature/month-money` | — |
-| T410 | An ended paper is said when paying (`docs/product/ROAD-14.md`, step 15) | — | todo | — | — |
+| T410 | An ended paper is said when paying (`docs/product/ROAD-14.md`, step 15) | claude | review | `feature/ready-for-one-company` | — |
 | T411 | Modules on or off by company (`docs/product/ROAD-14.md`, step 12) | claude | review | `feature/ready-for-one-company` | — |
 | T412 | « Égal » or « pas égal » each month (`docs/product/ROAD-14.md`, step 14) | claude | review | `feature/ready-for-one-company` | — |
 | T413 | Final cost in four parts (`docs/product/ROAD-14.md`, step 22) | — | todo | — | — |
@@ -552,6 +552,11 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 | 10 | The old sentence that quoted the decree beside the agreement of the public buyer is now a question | `contract-proofs.component.ts` |
 
 ## Handoff notes
+
+**01/01/2027, ROAD-14 group D, steps 12, 14 and 15 (claude).** Branch `feature/ready-for-one-company`, cut from `feature/month-money`; the phone does not change. T411: « Ce que nous utilisons » (V235, `docs/modules/organization/modules.md`). T412: « Égal ou pas ? » (`docs/modules/market/egal.md`), at the end of the month of T409. T410: an ended paper is said when paying (V236, `docs/modules/letter/papiers.md` DP9, DP10).
+Choices taken: twelve parts, all on by default; off takes the rights away from everybody, the gérant too, and the data stays; the chantiers, people, documents and history are always on; a phone keeps what it wrote for a part put aside and sends it when the part is back. « Égal » has no tolerance; what waits (left to pay, retention) is not a difference; what is not known is said and is not « égal ». An ended paper: a warning by default, a reason if the company wants, never a block (the server refuses it); a paper is tied by the exact name of the supplier, never when two have it.
+Found and repaired: eight pages asked a part that was closed (`411-only-what-we-use.mjs` opens 106 pages with each part aside). Not tested: a real phone. Steps 11, 13 and 16 stay « todo » (the owner). Next: group E, `feature/gestion-and-subcontractor`, step 17 (T382). Next free: T414, D366, V237.
+
 
 **01/01/2027, ROAD-14 group C, steps 8 to 10 (claude).** Branch `feature/month-money`, cut from `feature/reports-and-quantities`; the phone does not change. T401: the price of the rock (V234, `docs/modules/line/prix-du-rocher.md`). T380: « Papiers du mois », the drafts (`docs/modules/market/papiers-du-mois.md`). T409: November 2026 played with the clock moved, every amount equals the one counted by hand (`docs/modules/market/mois-joue.md`).
 Choices taken: the rock is a whole price or a supplement, said by contract; its unit is the one of its article; a rock that waits for the client is in no article, and it is said; who measured does not write the answer of the client (`ROCK_SELF`, blocked by default, a company may choose a reason); a draft already there is never overwritten; a rock paid before as an ordinary trench is taken back once, in the next paper; until the 10th the page proposes the last day of the month before; the page opens from « Marchés » and « Sous-traitants », it is not a tab more.

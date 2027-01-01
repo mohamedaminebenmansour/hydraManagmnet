@@ -161,7 +161,7 @@ export class ControlsComponent {
 
   protected of(group: string): ControlSetting[] { return this.byGroup()[group] ?? []; }
   /** A question for the company's adviser never stops anybody: only two choices. */
-  protected choices(c: ControlSetting) { return c.warnOnly ? MODES.slice(0, 2) : MODES; }
+  protected choices(c: ControlSetting) { return c.warnOnly ? MODES.slice(0, 2) : c.neverBlocks ? MODES.slice(0, 3) : MODES; }
   protected items(list: ListKind): ListItem[] { const p = this.page(); return (list === 'TEST' ? p?.tests : list === 'CLAUSE' ? p?.clauses : list === 'LINE_STEP' ? p?.lineSteps : list === 'LOSS_CAUSE' ? p?.lossCauses : list === 'EXTRA_CAUSE' ? p?.extraCauses : list === 'WEEK_CAUSE' ? p?.weekCauses : list === 'JUMP_REASON' ? p?.jumpReasons : list === 'PROBLEM_KIND' ? p?.problemKinds : list === 'SPECIAL_KIND' ? p?.specialKinds : list === 'TANK_STEP' ? p?.tankSteps : list === 'STATION_STEP' ? p?.stationSteps : list === 'OTHER_STEP' ? p?.otherSteps : p?.brandReasons) ?? []; }
   protected text(v: number): string { return String(v).replace('.', ','); }
   protected number(s: string): number { return Number(s.replace(/\s/g, '').replace(',', '.')); }

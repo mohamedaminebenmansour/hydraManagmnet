@@ -36,8 +36,8 @@ public class DatedPapers {
 
     public record Choice(UUID id, String name) {}
 
-    /** writes: the chantiers where this person may add a paper. canAdd: this person may also add a paper of the company. */
-    public record Page(List<Row> items, long total, long ended, long soon, List<Choice> sites, List<Choice> writes, boolean canAdd) {}
+    /** writes: the chantiers where this person may add a paper. canAdd: this person may also add a paper of the company. names: the suppliers and the subcontractors, for who writes: a paper with one of these names is said before this one is paid (T410). */
+    public record Page(List<Row> items, long total, long ended, long soon, List<Choice> sites, List<Choice> writes, boolean canAdd, List<String> names) {}
 
     public record Filter(UUID projectId, String kind, String state, String q) {}
 
@@ -103,7 +103,11 @@ public class DatedPapers {
                 (rs, i) -> new long[] {rs.getLong(1), rs.getLong(2), rs.getLong(3)}, args.toArray());
         String state = f.state() != null && STATES.containsKey(f.state()) ? f.state() : null;
         long total = state == null ? n[0] : "ENDED".equals(state) ? n[1] : "SOON".equals(state) ? n[2] : n[0] - n[1] - n[2];
-        return new Page(read(args, state, rows, (long) Math.max(page, 0) * rows), total, n[1], n[2], sites(me, "LETTER_READ"), sites(me, "LETTER_WRITE"), writes(me));
+        return new Page(read(args, state, rows, (long) Math.max(page, 0) * rows), total, n[1], n[2], sites(me, "LETTER_READ"), sites(me, "LETTER_WRITE"), writes(me), names(me));
+    }
+
+    private List<String> names(AppUser me) {
+        return writes(me) ? jdbc.queryForList("select distinct trim(name) from party where org_id = ? and merged_into is null and active and (type in ('SUB', 'SUPPLIER') or is_sub or is_supplier) order by 1", String.class, me.getOrgId()) : List.of();
     }
 
     @Transactional(readOnly = true)
@@ -135,8 +139,8 @@ public class DatedPapers {
         if (w == null || w.id() == null) throw new BadRequestException("PAPER_EMPTY", "Rien n'est écrit.");
         site(me, w.projectId());
         check(w);
-        int made = jdbc.update("insert into dated_paper (id, org_id, project_id, kind, who, reference, ends_on, remind_days, note, created_by) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) on conflict (id) do nothing",
-                w.id(), me.getOrgId(), w.projectId(), w.kind(), words(w.who(), 120), words(w.reference(), 60), Date.valueOf(w.endsOn()), remind(w), words(w.note(), 300), me.getId());
+        int made = jdbc.update("insert into dated_paper (id, org_id, project_id, kind, who, reference, ends_on, remind_days, note, created_by, party_id) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, hydra_party_named(?, ?)) on conflict (id) do nothing",
+                w.id(), me.getOrgId(), w.projectId(), w.kind(), words(w.who(), 120), words(w.reference(), 60), Date.valueOf(w.endsOn()), remind(w), words(w.note(), 300), me.getId(), me.getOrgId(), words(w.who(), 120));
         if (made > 0) audit.log("DATED_PAPER_ADDED", "dated_paper", w.id(), "{\"until\":\"" + w.endsOn() + "\"}");
     }
 
@@ -147,8 +151,8 @@ public class DatedPapers {
         if (w == null) throw new BadRequestException("PAPER_EMPTY", "Rien n'est écrit.");
         site(me, w.projectId());
         check(w);
-        int n = jdbc.update("update dated_paper set project_id = ?, kind = ?, who = ?, reference = ?, ends_on = ?, remind_days = ?, note = ?, updated_by = ?, updated_at = now(), version = version + 1 where id = ? and org_id = ? and version = ? and closed_at is null",
-                w.projectId(), w.kind(), words(w.who(), 120), words(w.reference(), 60), Date.valueOf(w.endsOn()), remind(w), words(w.note(), 300), me.getId(), id, me.getOrgId(), w.version());
+        int n = jdbc.update("update dated_paper set party_id = case when who = ? then party_id else hydra_party_named(org_id, ?) end, project_id = ?, kind = ?, who = ?, reference = ?, ends_on = ?, remind_days = ?, note = ?, updated_by = ?, updated_at = now(), version = version + 1 where id = ? and org_id = ? and version = ? and closed_at is null",
+                words(w.who(), 120), words(w.who(), 120), w.projectId(), w.kind(), words(w.who(), 120), words(w.reference(), 60), Date.valueOf(w.endsOn()), remind(w), words(w.note(), 300), me.getId(), id, me.getOrgId(), w.version());
         if (n == 0) throw stale();
         audit.log(w.endsOn().isAfter(old.endsOn()) ? "DATED_PAPER_RENEWED" : "DATED_PAPER_CHANGED", "dated_paper", id, "{\"until\":\"" + w.endsOn() + "\"}");
     }
