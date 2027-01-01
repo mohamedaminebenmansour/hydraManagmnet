@@ -167,7 +167,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `process_template_step` | V17 | cash, process | dossier, need, project | ⚠ |
 | `process_version` | V128 | — | process |  |
 | `process_version_step` | V128 | — | cash, process |  |
-| `project` | V5 | config, place, project | article, auth, cash, check, common, cost, document, dossier, event, field, find, guard, home, letter, machine, market, need, opening, organization, period, process, purchase, quality, security, start, stock, subcontract, takeout, tax, ticket, timeline, trial, user, voice, withholding | ⚠ |
+| `project` | V5 | config, place, project | article, auth, cash, check, common, cost, document, dossier, draft, event, field, find, guard, home, letter, machine, market, need, opening, organization, period, process, purchase, quality, security, start, stock, subcontract, takeout, tax, ticket, timeline, trial, user, voice, withholding | ⚠ |
 | `project_article` | V105 | project | article, market, mobile, need, place, purchase, quality, stock, subcontract |  |
 | `project_member` | V8 | auth, config, project | document, field, mobile, process, role, security, ticket, user, voice | ⚠ |
 | `project_process_template` | V18 | process | dossier |  |
@@ -191,7 +191,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `site_day_line` | V126 | field | article, machine, mobile, place, subcontract |  |
 | `site_day_phone` | V138 | mobile | — |  |
 | `site_day_worker` | V182 | field | — |  |
-| `site_entry` | V76 | field | article, cash, dossier, home, mobile, notice, period, place, process, project, proof, subcontract, ticket, trial |  |
+| `site_entry` | V76 | field | article, cash, dossier, draft, home, mobile, notice, period, place, process, project, proof, subcontract, ticket, trial |  |
 | `site_media` | V76 | field | cash, dossier, home, mobile, place, proof, ticket |  |
 | `site_meeting` | V185 | field | — |  |
 | `site_meeting_decision` | V185 | field | — |  |

@@ -2,7 +2,7 @@
  * T401 (docs/modules/line/prix-du-rocher.md): what each contract says about the rock, then the two papers, each with its price. Invented people and things only.
  *   node e2e/stories/401-price-of-the-rock.mjs   (settings: top of lib.mjs; SHOTS=no takes no picture). It ends with 1 when something is not as written.
  */
-import { Person, Phone, Table, company, done, id, must, sql } from './lib.mjs';
+import { Person, Phone, Table, company, done, id, must, sql, today } from './lib.mjs';
 
 const t = new Table('401-prix-rocher'), SHOTS = process.env.SHOTS !== 'no', SIZES = [390, 1440];
 const co = company('SOC-A'), { people } = co, site = co.siteA, line = id(), rock = id();
@@ -64,6 +64,18 @@ await boss.press('Prendre les quantités du chantier');
 await boss.see('966,825');
 good('Gérante', 'the attachement: 96,00 × 6,000 + 19,30 × 20,250', '966,825 TND', true);
 if (SHOTS) await boss.shot('401-attachement', SIZES);
+// ── The same two papers, prepared together (T380) ─────────────────────────────────────────
+await boss.go('/marches');
+await boss.page.getByRole('link', { name: 'Papiers du mois' }).or(boss.page.getByRole('button', { name: 'Papiers du mois' })).first().click();
+await boss.quiet();
+await boss.go(`/papiers-du-mois?chantier=${site}&au=${today()}`);
+says = await boss.text();
+good('Gérante', '« Papiers du mois »: each contract with its next paper', says.match(/[^\n]*966,825[^\n]*/)?.[0], says.includes('966,825') && says.includes('1 645,150'));
+if (SHOTS) await boss.shot('380-papiers-du-mois', SIZES);
+await boss.press(/Préparer les \d+ brouillons/);
+await boss.see('2 brouillons préparés');
+good('Gérante', 'two drafts in one press, nothing issued', sql(`select string_agg(status, ' ') from (select status from mkt_decompte where market_id = '${market}' union all select status from sub_attachment where contract_id = '${contract}') x`), sql(`select count(*) from mkt_decompte where market_id = '${market}' and status = 'DRAFT'`) === '1');
+if (SHOTS) await boss.shot('380-brouillons', SIZES, 'text=Ouvrir le brouillon');
 await boss.go(his_); await boss.page.getByRole('tab', { name: 'Travaux' }).click(); await boss.see('Prix du rocher');
 if (SHOTS) await boss.shot('401-contrat', SIZES, 'h2:has-text("Prix du rocher")');
 

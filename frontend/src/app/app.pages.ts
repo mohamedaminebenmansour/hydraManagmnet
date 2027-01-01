@@ -113,6 +113,9 @@ export const PAGES: Routes = [
     loadComponent: () => import('./features/market/markets.component').then(m => m.MarketsComponent) },
   { path: 'marches/:id', canActivate: [permGuard(PERM.MARKET_READ)],
     loadComponent: () => import('./features/market/market.component').then(m => m.MarketComponent) },
+  // T380: the drafts of the month
+  { path: 'papiers-du-mois', canActivate: [permGuard(PERM.SUBCONTRACT_WRITE, PERM.MARKET_WRITE)],
+    loadComponent: () => import('./features/draft/month-papers.component').then(m => m.MonthPapersComponent) },
   { path: 'arrets', canActivate: [permGuard(PERM.STOP_DECLARE)],
     loadComponent: () => import('./features/market/delay/stops.component').then(m => m.StopsComponent) },
   { path: 'travaux-en-plus', canActivate: [permGuard(PERM.EXTRA_WRITE)],

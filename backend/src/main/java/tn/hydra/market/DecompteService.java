@@ -38,10 +38,10 @@ public class DecompteService {
     public record DecompteRequest(LocalDate periodEnd, String clientRef, String note, List<Qty> lines, Integer version) {}
 
     /** One line of the preview; over = cumul above the market quantity (W-05). */
-    /** onSite: the cumul accepted on site until the end of the period, null when the site said nothing (T114). proofs, proved: the entries of the site that this bill would hold, and their quantity (T286). */
+    /** onSite: the cumul accepted on site until the end of the period, null when the site said nothing (T114). proofs, proved: the entries of the site that this bill would hold, and their quantity (T286). toTake: what this bill takes of the site (T380), null = nothing. */
     public record PreviewLine(String key, String articleNo, String designation, String unit, BigDecimal unitPrice, BigDecimal marketQuantity,
                               BigDecimal before, BigDecimal period, BigDecimal after, BigDecimal periodAmount, BigDecimal afterAmount, boolean over,
-                              boolean gone, BigDecimal onSite, int proofs, BigDecimal proved) {}
+                              boolean gone, BigDecimal onSite, int proofs, BigDecimal proved, BigDecimal toTake) {}
 
     /** points: what is not proved yet, with what the company does about it (T96). changes: what was corrected under the bills already issued (T287). */
     public record Preview(List<PreviewLine> lines, Decompte.Figures figures, List<String> warnings, List<String> errors, List<ControlGate.Point> points, List<String> changes, List<String> rock) {}
@@ -96,6 +96,7 @@ public class DecompteService {
         List<Line> touched = new ArrayList<>();
         List<String> errors = new ArrayList<>();
         Map<String, BigDecimal> onSite = query.site(me, h, end);
+        RockDue.Due rock = query.rock(me, h, end);
         List<PaperProofs.Item> behind = papers.next(me, owner(h), wanted(lines), end);
         for (Line l : lines) {
             List<PaperProofs.Item> his = behind.stream().filter(i -> l.key().equals(i.line().key())).toList();
@@ -108,7 +109,7 @@ public class DecompteService {
             if (p.signum() > 0 && !l.gone()) moved.add(new MarketChecks.Cumul(l.key(), l.designation(), l.unit(), l.quantity(), after));
             out.add(new PreviewLine(l.key(), l.articleNo(), l.designation(), l.unit(), l.unitPrice(), l.quantity(), l.done(), p, after,
                     afterAmount.subtract(l.doneAmount()), afterAmount, over, l.gone(), onSite.get(l.key()),
-                    his.size(), his.stream().map(PaperProofs.Item::quantity).reduce(BigDecimal.ZERO, BigDecimal::add)));
+                    his.size(), his.stream().map(PaperProofs.Item::quantity).reduce(BigDecimal.ZERO, BigDecimal::add), l.gone() ? null : RockDue.take(rock, l.key(), onSite.get(l.key()), l.done())));
             parts.forEach(x -> works.add(new Decompte.Work(x.quantity(), x.price())));
         }
         if (period.values().stream().allMatch(v -> v.signum() == 0)) errors.add("Saisissez au moins une quantité.");
@@ -124,7 +125,7 @@ public class DecompteService {
             warnings.addAll("SITE".equals(c.code()) ? ControlGate.withoutSaid(List.of(c.text()), points, Control.BILL_ABOVE_SITE) : List.of(c.text()));
         }
         warnings.addAll(rateWarnings(h, changes, issued, end, period.values().stream().anyMatch(v -> v.signum() < 0)));
-        return new Preview(out, figures, warnings, errors, points, PaperProofs.changes(PaperProofs.Side.CLIENT, behind), query.rock(me, h, end).notes());
+        return new Preview(out, figures, warnings, errors, points, PaperProofs.changes(PaperProofs.Side.CLIENT, behind), rock.notes());
     }
 
     private static PaperProofs.Owner owner(Header h) { return new PaperProofs.Owner(PaperProofs.Side.CLIENT, h.id(), h.projectId()); }

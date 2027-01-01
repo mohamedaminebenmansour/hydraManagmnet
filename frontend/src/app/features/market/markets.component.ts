@@ -29,6 +29,7 @@ const KEYS = ['project', 'party', 'state'];
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page title="Marchés clients" sub="Ce que chaque client doit : travaux décomptés, retenues, avance, argent reçu, reste à encaisser.">
+      @if (canWrite()) { <hydra-button action icon="document" label="Papiers du mois" link="/papiers-du-mois" /> }
       @if (canWrite()) { <hydra-button action kind="main" icon="add" label="Nouveau marché" (press)="form().show(null)" /> }
       @if (failed()) { <hydra-error text="Impossible de lire les marchés clients." (retry)="load()" /> }
       @else if (rows(); as all) {

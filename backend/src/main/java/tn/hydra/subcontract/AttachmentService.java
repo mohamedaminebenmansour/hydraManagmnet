@@ -46,11 +46,11 @@ public class AttachmentService {
     /**
      * One line of the preview: before, period, after, its amount; over = cumul above the contract quantity.
      * proofs, proved: the entries of the site that this paper would hold, and their quantity (T285).
-     * onSite: the cumul accepted on site for this subcontractor until the end of the period; unnamed: accepted without saying who did it (T114).
+     * onSite: the cumul accepted on site for this subcontractor until the end of the period; unnamed: accepted without saying who did it (T114). toTake: what this paper takes of the site (T380), null = nothing.
      */
     public record PreviewLine(UUID contractLineId, String designation, String unit, BigDecimal unitPrice, BigDecimal contractQuantity,
                               BigDecimal before, BigDecimal period, BigDecimal after, BigDecimal periodAmount, BigDecimal afterAmount, boolean over,
-                              BigDecimal onSite, BigDecimal unnamed, int proofs, BigDecimal proved) {}
+                              BigDecimal onSite, BigDecimal unnamed, int proofs, BigDecimal proved, BigDecimal toTake) {}
 
     /** points: what the contract still lacks, with what the company does about it (T97). changes: what was corrected under the papers already validated (T287). */
     public record Preview(List<PreviewLine> lines, BigDecimal periodAmount, BigDecimal afterAmount, List<String> warnings, List<String> errors, List<ControlGate.Point> points, List<String> changes, List<String> rock) {}
@@ -109,6 +109,7 @@ public class AttachmentService {
         List<String> warnings = new ArrayList<>(), errors = new ArrayList<>();
         BigDecimal periodAmount = BigDecimal.ZERO.setScale(3), afterAmount = BigDecimal.ZERO.setScale(3);
         Map<UUID, SiteWorkQuery.Site> onSite = site.of(me, h, lines, end);
+        RockDue.Due rock = site.rock(me, h, end);
         List<PaperProofs.Item> behind = papers.next(me, owner(h), wanted(lines), end);
         for (Line l : lines) {
             List<PaperProofs.Item> his = behind.stream().filter(i -> l.id().equals(i.line().id())).toList();
@@ -122,13 +123,13 @@ public class AttachmentService {
                         + qty(after) + " sur " + qty(l.quantity()) + "). Vérifiez le métré.");
             }
             out.add(new PreviewLine(l.id(), l.designation(), l.unit(), l.unitPrice(), l.quantity(), l.done(), p, after, pa,
-                    Account.money(after.multiply(l.unitPrice())), over, s.done(), s.unnamed(), his.size(), his.stream().map(PaperProofs.Item::quantity).reduce(BigDecimal.ZERO, BigDecimal::add)));
+                    Account.money(after.multiply(l.unitPrice())), over, s.done(), s.unnamed(), his.size(), his.stream().map(PaperProofs.Item::quantity).reduce(BigDecimal.ZERO, BigDecimal::add), RockDue.take(rock, String.valueOf(l.articleId()), s.done(), l.done())));
             periodAmount = periodAmount.add(pa);
             afterAmount = afterAmount.add(Account.money(after.multiply(l.unitPrice())));
         }
         if (period.values().stream().allMatch(v -> v.signum() == 0)) errors.add("Saisissez au moins une quantité.");
         List<ControlGate.Point> points = gate.points(me.getOrgId(), found(me, h, out, periodAmount, Set.of(me.getId())));
-        return new Preview(out, periodAmount, afterAmount, ControlGate.withoutSaid(warnings, points, Control.SUB_OVER), errors, points, PaperProofs.changes(PaperProofs.Side.SUB, behind), site.rock(me, h, end).notes());
+        return new Preview(out, periodAmount, afterAmount, ControlGate.withoutSaid(warnings, points, Control.SUB_OVER), errors, points, PaperProofs.changes(PaperProofs.Side.SUB, behind), rock.notes());
     }
 
     /** T366: the entries that this draft would hold, for its paper and its proofs. */

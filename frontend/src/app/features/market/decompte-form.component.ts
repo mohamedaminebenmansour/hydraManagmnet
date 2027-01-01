@@ -6,6 +6,7 @@ import { serverMessage } from '@app/core/services/bank.service';
 import { ControlPointsComponent, mayGoOn } from '@app/shared/control-points.component';
 import { DateInputComponent } from '@app/shared/forms/date-input.component';
 import { FieldComponent } from '@app/shared/forms/field.component';
+import { siteTake } from '@app/shared/forms/site-take';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { moneyText } from '@app/shared/ui/money.component';
@@ -191,11 +192,11 @@ export class DecompteFormComponent {
   }
 
   /** T114: the articles where the site accepted more than what is billed, until the last day of the period. */
-  protected readonly site = computed(() => this.lines().filter(l => l.onSite != null && l.onSite > l.before));
+  protected readonly site = computed(() => this.lines().filter(l => siteTake(l) !== null));
 
   /** T114 (QT1): proposed, then read again by the person; a line the site says nothing about keeps what is typed. */
   protected takeSite(): void {
-    this.typed.update(t => ({ ...t, ...Object.fromEntries(this.site().map(l => [l.key, typedQty(l.onSite! - l.before)])) }));
+    this.typed.update(t => ({ ...t, ...Object.fromEntries(this.site().map(l => [l.key, typedQty(siteTake(l)!)])) }));
     this.dirty.set(true);
     this.ask.next({ id: this.detail()!.market.id, lines: this.request(), end: this.end() });
   }

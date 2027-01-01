@@ -83,6 +83,18 @@ public class RockDue {
                 (rs, i) -> new Price(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4)), org, contract).stream().findFirst().orElse(null);
     }
 
+    /**
+     * PM2, PM4 (docs/modules/market/papiers-du-mois.md): what the next paper takes of an article. onSite: the cumul accepted, rock already cut; before: what the papers hold. Null = nothing to take.
+     * Less than before is taken back in one case only: this much rock was paid as an ordinary trench, and is now paid as rock.
+     */
+    public static BigDecimal take(Due rock, String article, BigDecimal onSite, BigDecimal before) {
+        if (onSite == null) return null;
+        BigDecimal more = onSite.subtract(before);
+        if (more.signum() > 0) return more;
+        boolean trench = rock.price() != null && rock.price().full() && rock.price().dig() != null && rock.price().dig().toString().equals(article) && rock.off() != null;
+        return more.signum() < 0 && trench && more.negate().compareTo(rock.off()) <= 0 ? more : null;
+    }
+
     /** after: the day of the starting position, already paid (null = none). until: the last day of the paper (null = today). The caller has checked who reads this contract. */
     public Due of(UUID org, UUID site, Side side, UUID contract, LocalDate after, LocalDate until) {
         Price price = price(org, side, contract);

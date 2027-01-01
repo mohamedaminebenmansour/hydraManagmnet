@@ -134,7 +134,7 @@ export interface PreviewLine {
   contractLineId: string; designation: string; unit: string; unitPrice: number; contractQuantity: number; before: number; period: number; after: number;
   periodAmount: number; afterAmount: number; over: boolean;
   /** T114: the cumul accepted on site for this subcontractor; unnamed: accepted for the article, nobody said who did it. */
-  onSite?: number | null; unnamed?: number | null;
+  onSite?: number | null; /** T380: what this paper takes of the site; less than zero only for a rock paid before as a trench. */ toTake?: number | null; unnamed?: number | null;
   /** T285: the entries of the site that this paper would hold, and their quantity. */
   proofs?: number; proved?: number;
 }
