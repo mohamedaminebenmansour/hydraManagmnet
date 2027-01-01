@@ -73,6 +73,7 @@ final class NoticeWords {
             word("EXTRA_PRICE", "Travail en plus sans prix", "Travaux en plus sans prix"),
             word("TROUBLE", "Souci dans HYDRA, à lire", "Soucis dans HYDRA, à lire"),
             word("SOUND_STUCK", "Voix du chantier qui ne va pas dans le stockage", "Voix du chantier qui ne vont pas dans le stockage"),
+            word("PHONE_STUCK", "Téléphone de chantier où des saisies ne partent pas", "Téléphones de chantier où des saisies ne partent pas"),
             word("PHONE_SILENT", "Téléphone de chantier sans nouvelles", "Téléphones de chantier sans nouvelles"),
             word("SITE_TEST_CHECK", "Essai du chantier à vérifier", "Essais du chantier à vérifier"),
             word("SITE_TEST_BACK", "Essai à corriger", "Essais à corriger"),

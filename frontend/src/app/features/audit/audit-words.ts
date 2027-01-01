@@ -231,7 +231,7 @@ export const ENTITIES: Record<string, { icon: string; label: string }> = {
   ctl_import: { icon: 'pi-file-excel', label: 'Contrôle : import' }, ctl_validation: { icon: 'pi-file-excel', label: 'Contrôle : validation' },
   mkt_claim: { icon: 'pi-wallet', label: 'Réclamation' }, mkt_claim_setting: { icon: 'pi-cog', label: 'Règles des réclamations' }, mkt_interest_rate: { icon: 'pi-percentage', label: 'Taux d\'intérêt de retard' },
   phone_code: { icon: 'pi-mobile', label: 'Code de téléphone' },
-  mobile_phone: { icon: 'pi-mobile', label: 'Téléphone' }, mobile_setting: { icon: 'pi-cog', label: 'Règles des téléphones' },
+  mobile_phone: { icon: 'pi-mobile', label: 'Téléphone' }, mobile_phone_state: { icon: 'pi-mobile', label: 'État du téléphone' }, mobile_setting: { icon: 'pi-cog', label: 'Règles des téléphones' },
   site_test: { icon: 'pi-verified', label: 'Essai du chantier' }, site_test_setting: { icon: 'pi-cog', label: 'Règles des essais' },
   extra_work: { icon: 'pi-plus-circle', label: 'Travail en plus' }, extra_work_setting: { icon: 'pi-cog', label: 'Règles des travaux en plus' },
   mkt_stop: { icon: 'pi-pause', label: 'Arrêt de chantier' }, mkt_stop_cause: { icon: 'pi-pause', label: 'Cause d\'arrêt' }, delivery_setting: { icon: 'pi-cog', label: 'Règle des livraisons' }, mkt_delay_setting: { icon: 'pi-cog', label: 'Règles des délais' },

@@ -605,6 +605,7 @@ E mkt_claim_setting = Règles des réclamations
 E mkt_interest_rate = Taux d'intérêt de retard
 E phone_code = Code de téléphone
 E mobile_phone = Téléphone
+E mobile_phone_state = État du téléphone
 E mobile_setting = Règles des téléphones
 E site_test = Essai du chantier
 E site_test_setting = Règles des essais

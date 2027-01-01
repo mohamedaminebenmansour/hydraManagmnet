@@ -928,6 +928,7 @@ PUT /api/material-approvals/{id} = ACHAT CHEF_PROJET OWNER
 PUT /api/me/absence = everybody
 PUT /api/me/profile = everybody
 PUT /api/mobile/media/{id} = ACHAT BUREAU CHEF_CHANTIER CHEF_PROJET CONDUCTEUR DIRECTION DOC_CTRL FINANCE HSE INGENIEUR MAGASIN MECHANIC METREUR OWNER QA TEAM_LEAD
+PUT /api/mobile/state = everybody
 PUT /api/notices/mine = everybody
 PUT /api/notices/push/settings = OWNER
 PUT /api/notices/settings = OWNER

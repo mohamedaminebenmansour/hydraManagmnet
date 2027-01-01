@@ -1,0 +1,18 @@
+{
+  "sentAt": "2026-12-28T16:30:00.000Z",
+  "byPerson": true,
+  "version": "2.0.0+20",
+  "model": "Samsung SM-A127F",
+  "system": "Android 11",
+  "freeMb": 812,
+  "camera": true,
+  "place": false,
+  "microphone": null,
+  "entries": 2,
+  "files": 3,
+  "since": "2026-12-26T09:10:00.000Z",
+  "stopped": 1,
+  "failures": [
+    { "what": "PHOTO", "why": "REFUSED", "at": "2026-12-28T16:20:00.000Z" }
+  ]
+}

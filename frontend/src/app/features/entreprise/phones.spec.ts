@@ -82,4 +82,20 @@ describe('PhonesComponent (T128)', () => {
     await page.whenStable();
     http.verify();
   });
+
+  it('says in one line what does not leave, and why (T408)', () => {
+    const { page, http } = open(false), el = page.nativeElement as HTMLElement;
+    expect(el.textContent).withContext('a phone that said nothing').not.toContain('À envoyer');
+    (page.componentInstance as unknown as { load(): void }).load();
+    http.expectOne('/api/phones').flush({ setting, silentDays: 2, people: [], items: [{ ...phone('a', 'ON'), told: {
+      at: '2026-12-28T16:30:00Z', byPerson: true, version: '2.0.0+20', model: 'Samsung', system: 'Android 11', freeMb: 1536, camera: true, place: false, microphone: null,
+      entries: 2, files: 1, since: '2026-12-26T09:10:00Z', stopped: 1, stuck: true, failures: [{ what: 'PHOTO', why: 'REFUSED', at: '2026-12-28T16:20:00Z' }] } }] });
+    page.detectChanges();
+    const text = el.querySelector('li')!.textContent!;
+    for (const part of ['Saisies bloquées', 'À envoyer : 2 saisies et 1 photo ou voix, depuis le 26/12/2026', '1 refusée en 7 jours', 'une photo, refusé par HYDRA', 'non autorisé : position', '1,5 Go libres', 'Android 11', 'version 2.0.0+20']) {
+      expect(text).toContain(part);
+    }
+    expect(text).withContext('what the phone does not know is not said').not.toContain('micro');
+    expect(el.textContent).toContain('elle ouvre « Mes envois »');
+  });
 });

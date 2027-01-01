@@ -22,6 +22,7 @@ import java.util.UUID;
  *   POST /api/mobile/sign-in     the phone: password (and code) or the code of the office, answers the token once
  *   POST /api/me/phone-code, POST /api/phones/codes     T142: the code to show, for me or for somebody
  *   POST /api/mobile/sign-out    the phone: this phone stops
+ *   PUT  /api/mobile/state       the phone: how it is (T408)
  *   GET  /api/phones, POST /api/phones/{id}/stop     the office: who manages the accounts
  *   PUT  /api/phones/setting     the office: how long a phone stays signed in
  *   PUT  /api/phones/silence     the office: after how many working days without news it is told (T146)
@@ -33,6 +34,7 @@ public class PhoneController {
     private final PhoneService phones;
     private final PhoneCodes codes;
     private final PhoneSilence silence;
+    private final PhoneStates states;
 
     /** person: whose phone it is. */
     public record CodeFor(@NotNull UUID person) {}
@@ -40,7 +42,8 @@ public class PhoneController {
     /** days: null = never. */
     public record SilenceRule(Integer days) {}
 
-    public PhoneController(PhoneSignIn signIn, PhoneService phones, PhoneCodes codes, PhoneSilence silence) {
+    public PhoneController(PhoneSignIn signIn, PhoneService phones, PhoneCodes codes, PhoneSilence silence, PhoneStates states) {
+        this.states = states;
         this.silence = silence;
         this.signIn = signIn;
         this.codes = codes;
@@ -56,6 +59,11 @@ public class PhoneController {
     @PreAuthorize("isAuthenticated()")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void signOut(Authentication auth) { phones.stop(auth, PhoneTokens.phoneOf(auth)); }
+
+    @PutMapping("/api/mobile/state")
+    @PreAuthorize("isAuthenticated()")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void state(@RequestBody PhoneStates.Sent body, Authentication auth) { states.keep(auth, body); }
 
     @GetMapping("/api/phones")
     @PreAuthorize("hasAuthority('PERM_USER_UPDATE')")

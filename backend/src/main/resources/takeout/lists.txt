@@ -22,6 +22,7 @@ party_rib = RIB des tiers
 company_list_item = Listes de l'entreprise
 known_device = Appareils reconnus
 mobile_phone = Téléphones de l'application
+mobile_phone_state = État des téléphones
 voice_phone = Numéros WhatsApp connus
 support_access = Accès du support
 support_view = Pages lues par le support

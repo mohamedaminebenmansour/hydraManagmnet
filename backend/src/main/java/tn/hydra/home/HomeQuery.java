@@ -6,6 +6,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.hydra.auth.phone.PhoneSilence;
+import tn.hydra.auth.phone.PhoneStates;
 import tn.hydra.cash.alert.AlertQuery;
 import tn.hydra.cash.bank.BankLineQuery;
 import tn.hydra.cash.count.HeldMoney;
@@ -76,7 +77,7 @@ public class HomeQuery {
     /** What matters first among lines equally late: decide, money I hold, redo, pay, bank, receive, check, the rest. */
     static final List<String> ORDER = List.of("CASH_MOVEMENT", "ROLE_TO_NAME", "PURCHASE_ORDER", "SITE_REQUEST", "SITE_NEED", "VOICE", "VOICE_REPLY", "BANK_APPROVAL", "MONEY_CHECK", "MONEY_REQUEST", "PARTY_RIB", "CASH_GAP",
             "CASH_TRANSIT", "CASH_COUNT", "BOX_LEFT", "CASH_SIGN", "CASH_TO_FIX", "ORDER_TO_FIX", "NEED_WHY", "BILL_ISSUE", "BILL_FILE", "INVOICE_LATE", "INVOICE_WEEK", "BANK",
-            "BANK_LINE", "BANK_REVIEW", "DELIVERY", "DELIVERY_CONFIRM", "DELIVERY_GAP", "DELIVERY_SURPLUS", "DELIVERY_BACK", "SUB_START", "SUB_ATTACHMENT", "SUB_CONTESTED", "SUB_DECIDE", "SUB_DAYS", "SUB_INVOICE", "ORDER_RESERVES", "CONTRACT_DELAY", "STOP_TODO", "MONEY_TO_CLAIM", "EXTRA_PRICE", "REMIND", "PAPER_ENDS", "LETTER_ANSWER", "LETTER_CHASE", "MARKET_CHECK", "CHECK_GAP", "START_CHECK", "SITE_ENTRY", "MACHINE_DOWN", "PHONE_SILENT", "SOUND_STUCK", "TROUBLE", "SITE_TEST_CHECK", "SITE_TEST_BACK", "SITE_TEST_RESULT", "TICKET_FREE", "MY_TICKETS", "TICKET", "INVOICE_DRAFT", "MONTH", "VOUCHER");
+            "BANK_LINE", "BANK_REVIEW", "DELIVERY", "DELIVERY_CONFIRM", "DELIVERY_GAP", "DELIVERY_SURPLUS", "DELIVERY_BACK", "SUB_START", "SUB_ATTACHMENT", "SUB_CONTESTED", "SUB_DECIDE", "SUB_DAYS", "SUB_INVOICE", "ORDER_RESERVES", "CONTRACT_DELAY", "STOP_TODO", "MONEY_TO_CLAIM", "EXTRA_PRICE", "REMIND", "PAPER_ENDS", "LETTER_ANSWER", "LETTER_CHASE", "MARKET_CHECK", "CHECK_GAP", "START_CHECK", "SITE_ENTRY", "MACHINE_DOWN", "PHONE_STUCK", "PHONE_SILENT", "SOUND_STUCK", "TROUBLE", "SITE_TEST_CHECK", "SITE_TEST_BACK", "SITE_TEST_RESULT", "TICKET_FREE", "MY_TICKETS", "TICKET", "INVOICE_DRAFT", "MONTH", "VOUCHER");
 
     private static final ZoneId TUNIS = ZoneId.of("Africa/Tunis");
 
@@ -108,6 +109,7 @@ public class HomeQuery {
     private final MyTicketsQuery myCash;
     private final StartingBalanceQuery starts;
     private final PhoneSilence phones;
+    private final PhoneStates phoneStates;
     private final CompanyStartService companyStart;
     private final TroubleService troubles;
     private final VoicePrivate sounds;
@@ -117,7 +119,7 @@ public class HomeQuery {
     public HomeQuery(MachineQuery machines, ToPriceQuery toPrice, DeliveryHome arrived, JdbcTemplate jdbc, AppUserRepository users, MyActionsService actions, FactureQuery invoices, PayableQuery owed, BankLineQuery bank,
                      PurchaseOrderListService orders, TicketService tickets, VoucherQuery vouchers, PeriodCloseService periods,
                      HomeMoneyQuery money, AlertQuery alerts, SubcontractHome subcontracts, MarketQuery markets, DelayHome delays, LetterHome letters, ClaimHome claims, SiteTestHome siteTests, CheckQuery checks, HeldMoney held,
-                     BlockersQuery blockers, CostQuery costs, MyTicketsQuery myCash, StartingBalanceQuery starts, PhoneSilence phones, CompanyStartService companyStart, TroubleService troubles, VoicePrivate sounds, DatedPapers papers, FolderDefaults folders) {
+                     BlockersQuery blockers, CostQuery costs, MyTicketsQuery myCash, StartingBalanceQuery starts, PhoneSilence phones, PhoneStates phoneStates, CompanyStartService companyStart, TroubleService troubles, VoicePrivate sounds, DatedPapers papers, FolderDefaults folders) {
         this.folders = folders;
         this.papers = papers;
         this.sounds = sounds;
@@ -126,6 +128,7 @@ public class HomeQuery {
         this.machines = machines;
         this.arrived = arrived;
         this.phones = phones;
+        this.phoneStates = phoneStates;
         this.starts = starts;
         this.blockers = blockers;
         this.costs = costs;
@@ -219,6 +222,8 @@ public class HomeQuery {
         if (can(auth, "USER_UPDATE") && can(auth, "ORG_SETTINGS")) {                 // T146: what was typed on site may still be on them
             List<PhoneSilence.Quiet> quiet = phones.quiet(me.getOrgId());
             add(lines, "PHONE_SILENT", quiet.size(), 0, quiet.isEmpty() ? null : quiet.getFirst().lastDay(), null);
+            List<LocalDate> unsent = phoneStates.stuck(me.getOrgId());                 // T408: the phone itself says that something does not leave
+            add(lines, "PHONE_STUCK", unsent.size(), 0, unsent.isEmpty() ? null : unsent.getFirst(), null);
         }
         if (can(auth, "PERIOD_CLOSE") && can(auth, "CASH_READ")) lastMonth(auth, me, lines);
         if (can(auth, "CASH_SUBMIT") && can(auth, "CASH_READ")) incompleteVouchers(me, lines);

@@ -13,6 +13,7 @@ import tn.hydra.user.AppUserRepository;
 import java.time.OffsetDateTime;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -24,8 +25,8 @@ public class PhoneService {
     private static final int MAX_DAYS = 90, MIN_VOICE = 15, MAX_VOICE = 180, FIRST_HOUR = 6, LAST_HOUR = 22;
     private static final Setting DEFAULT = new Setting(30, 60, false, 18);
 
-    /** state: ON, STOPPED (by a person) or SILENT (no contact for longer than the company allows). quiet: still connected, but no news (TP11). */
-    public record Phone(UUID id, String personName, String name, OffsetDateTime since, OffsetDateTime lastSeen, String state, boolean quiet) {}
+    /** state: ON, STOPPED (by a person) or SILENT (no contact for longer than the company allows). quiet: still connected, but no news (TP11). told: what this phone said of itself, null = nothing yet (TP12). */
+    public record Phone(UUID id, String personName, String name, OffsetDateTime since, OffsetDateTime lastSeen, String state, boolean quiet, PhoneStates.State told) {}
 
     /** reminderHour: « some entries have not left your phone »; null = never. */
     public record Setting(Integer signedInDays, Integer voiceSeconds, Boolean photosOnWifi, Integer reminderHour) {}
@@ -40,8 +41,10 @@ public class PhoneService {
     private final AppUserRepository users;
     private final EventLogService audit;
     private final PhoneSilence silence;
+    private final PhoneStates states;
 
-    public PhoneService(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit, PhoneSilence silence) {
+    public PhoneService(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit, PhoneSilence silence, PhoneStates states) {
+        this.states = states;
         this.silence = silence;
         this.jdbc = jdbc;
         this.users = users;
@@ -54,6 +57,7 @@ public class PhoneService {
         UUID org = me.getOrgId();
         Setting setting = setting(org);
         Set<UUID> quiet = silence.quiet(org).stream().map(PhoneSilence.Quiet::phone).collect(Collectors.toSet());
+        Map<UUID, PhoneStates.State> told = states.of(org);
         // The phones in use, and those stopped or silent since three months: older ones only fill the page.
         List<Phone> items = jdbc.query("""
                 select m.id, u.full_name, m.name, m.created_at, m.last_seen_at,
@@ -63,9 +67,9 @@ public class PhoneService {
                  where m.org_id = ? and coalesce(m.revoked_at, m.last_seen_at) > now() - interval '3 months'
                  order by state, m.last_seen_at desc limit 500
                 """, (rs, i) -> new Phone(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getObject(4, OffsetDateTime.class),
-                rs.getObject(5, OffsetDateTime.class), rs.getString(6), quiet.contains(rs.getObject(1, UUID.class))), setting.signedInDays(), org);
+                rs.getObject(5, OffsetDateTime.class), rs.getString(6), quiet.contains(rs.getObject(1, UUID.class)), told.get(rs.getObject(1, UUID.class))), setting.signedInDays(), org);
         // Who to call comes first; the rest keeps its order.
-        List<Phone> sorted = items.stream().sorted(Comparator.comparing(Phone::quiet).reversed()).toList();
+        List<Phone> sorted = items.stream().sorted(Comparator.comparing((Phone p) -> p.quiet() || "ON".equals(p.state()) && p.told() != null && p.told().stuck()).reversed()).toList();
         return new Phones(setting, silence.days(org), sorted, jdbc.query("""
                 select id, full_name from app_user where org_id = ? and is_active and not is_owner and id <> ? order by full_name
                 """, (rs, i) -> new Person(rs.getObject(1, UUID.class), rs.getString(2)), org, me.getId()));

@@ -122,6 +122,8 @@ export const KINDS: Record<string, Kind> = {
     date: 'Le plus ancien :', opens: () => ['/soucis', {}] },
   SOUND_STUCK: { icon: 'voice', one: 'Voix du chantier qui ne va pas dans le stockage', many: 'Voix du chantier qui ne vont pas dans le stockage',
     detail: () => 'Rien n\'est perdu : elles s\'écoutent', opens: () => ['/a-ecouter', { reglage: '1' }] },
+  PHONE_STUCK: { icon: 'late', one: 'Téléphone de chantier où des saisies ne partent pas', many: 'Téléphones de chantier où des saisies ne partent pas',
+    date: 'Depuis le', opens: () => ['/entreprise', { onglet: 'connexion' }] },
   PHONE_SILENT: { icon: 'late', one: 'Téléphone de chantier sans nouvelles', many: 'Téléphones de chantier sans nouvelles',
     date: 'Dernier contact le', opens: () => ['/entreprise', { onglet: 'connexion' }] },
   SITE_TEST_CHECK: { icon: 'test', one: 'Essai du chantier à vérifier', many: 'Essais du chantier à vérifier',
