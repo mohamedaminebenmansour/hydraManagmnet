@@ -13,6 +13,7 @@ import tn.hydra.place.Evening;
 import tn.hydra.process.DecisionQuery;
 import tn.hydra.process.DecisionQuery.Decision;
 import tn.hydra.user.AppUser;
+import tn.hydra.warning.WarningQuery;
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
@@ -46,8 +47,8 @@ public class ManageList {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record Figure(String code, BigDecimal value, Integer of) {}
 
-    /** office: how many more wait, that only the office can decide. */
-    public record Page(List<Step> steps, List<ManageWorks.Work> works, int office, List<Figure> figures, List<Photo> photos) {}
+    /** office: how many more wait, that only the office can decide. warnings (T385): three at most, the ones of « Accueil ». */
+    public record Page(List<Step> steps, List<ManageWorks.Work> works, int office, List<Figure> figures, List<Photo> photos, List<WarningQuery.Warning> warnings) {}
 
     /** What is decided where the work is, by a visa. To send a request or to pay stays at the office. */
     private static final String VISA = "APPROVE";
@@ -59,8 +60,10 @@ public class ManageList {
     private final ManageWorks works;
     private final Evening evening;
     private final HomeMoneyQuery money;
+    private final WarningQuery warnings;
 
-    public ManageList(JdbcTemplate jdbc, SiteEntryQuery people, DecisionQuery decisions, ManageWorks works, Evening evening, HomeMoneyQuery money) {
+    public ManageList(JdbcTemplate jdbc, SiteEntryQuery people, DecisionQuery decisions, ManageWorks works, Evening evening, HomeMoneyQuery money, WarningQuery warnings) {
+        this.warnings = warnings;
         this.jdbc = jdbc;
         this.people = people;
         this.decisions = decisions;
@@ -76,7 +79,7 @@ public class ManageList {
         List<Step> steps = all.items().stream().filter(d -> VISA.equals(d.act())).map(d -> step(me, d)).toList();
         ManageWorks.Waiting waiting = works.waiting(auth, me);
         int office = (int) all.total() - steps.size() + waiting.office();
-        return new Page(steps, waiting.works(), office, figures(auth, me, all, waiting), photos(me));
+        return new Page(steps, waiting.works(), office, figures(auth, me, all, waiting), photos(me), warnings.page(auth).items());
     }
 
     /** The step as it is now, or null when it does not wait for this person any more. */

@@ -21,7 +21,7 @@ public class SiteEndQuery {
             w("purchase_order", "commande", "commandes"), w("bon_livraison", "livraison", "livraisons"), w("facture", "facture", "factures"),
             w("period_close", "mois clôturé", "mois clôturés"), w("bank_line", "ligne de banque", "lignes de banque"),
             w("cost_key", "coût réparti", "coûts répartis"), w("site_entry", "saisie du chantier", "saisies du chantier"),
-            w("cash_forecast_item", "prévision d'argent", "prévisions d'argent"), w("sub_contract", "contrat de sous-traitant", "contrats de sous-traitant"), w("sub_proposal", "envoi d'un sous-traitant", "envois des sous-traitants"),
+            w("cash_forecast_item", "prévision d'argent", "prévisions d'argent"), w("sub_contract", "contrat de sous-traitant", "contrats de sous-traitant"), w("sub_proposal", "envoi d'un sous-traitant", "envois des sous-traitants"), w("warning_word", "réponse à une alerte", "réponses à des alertes"),
             w("cash_batch", "relevé de caisse", "relevés de caisse"), w("mkt_market", "marché", "marchés"), w("control_pass", "contrôle accepté", "contrôles acceptés"),
             w("article_test_need", "essai demandé", "essais demandés"), w("quality_test", "essai", "essais"), w("item_need", "besoin de matériel", "besoins de matériel"),
             w("mkt_stop", "arrêt de chantier", "arrêts de chantier"), w("let_letter", "courrier", "courriers"), w("site_day", "journée", "journées"),

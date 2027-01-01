@@ -166,6 +166,24 @@ class ManageTest extends TrenchCompany {
         assertThat(status(paid)).isNotEqualTo("POSTED");
     }
 
+    /** T385: the three warnings of « Accueil », put aside and taken back from the phone. */
+    @Test
+    void aWarning_isPutAside_fromThePhone() throws Exception {
+        UUID digger = id("insert into site_resource (org_id, kind, name, created_by) values (?, 'MACHINE', 'Pelle 1', ?) returning id", org, gerantId);
+        for (int ago : new int[] {10, 2, 1}) {
+            UUID day = id("insert into site_day (id, org_id, project_id, day, created_by) values (gen_random_uuid(), ?, ?, current_date - ?, ?) returning id", org, site, ago, gerantId);
+            if (ago == 10) id("insert into site_day_line (org_id, day_id, position, resource_id, quantity, hours) values (?, ?, 1, ?, 1, 8) returning id", org, day, digger);
+        }
+        String page = read(phone), sent = Files.readString(Path.of("../contract/mobile/examples/manage-warning-request.json"));
+        Map<String, Object> w = first(page, "warnings");
+        assertThat(w).containsEntry("kind", "MACHINE_SILENT").containsEntry("what", "Pelle 1").containsEntry("days", 10);
+        assertThat(JsonPath.<Map<String, Object>>read(Files.readString(Path.of("../contract/mobile/examples/manage-response.json")), "$.warnings[2]").keySet()).isEqualTo(w.keySet());
+        for (var e : Map.of("STOCK_LOW", w.get("kind"), "00000000-0000-4000-8000-0000000000a1", w.get("projectId"), "00000000-0000-4000-8000-0000000000e1", w.get("subjectId"), "2026-12-20", w.get("mark")).entrySet()) sent = sent.replace(e.getKey(), e.getValue().toString());
+        assertThat(JsonPath.<List<Object>>read(ok(app(phone, "POST", AT + "/warnings", sent)), "$.warnings")).isEmpty();
+        assertThat(JsonPath.<List<Object>>read(read(owner), "$.warnings")).as("the others still read it").hasSize(1);
+        assertThat(JsonPath.<List<Object>>read(ok(app(phone, "POST", AT + "/warnings", sent.replace("false", "true"))), "$.warnings")).hasSize(1);
+    }
+
     /** The same files are in hydra_v0. */
     @Test
     void theExamples_areWhatTheServerSaysAndReads() throws Exception {

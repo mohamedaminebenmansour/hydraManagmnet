@@ -54,6 +54,7 @@
 | SV29 | **A subcontractor has another door** (T381): `POST /api/sub/sign-in` with the code of the office (`HYDRA-ST-` and ten digits), `GET /api/sub/start`. His token opens nothing under `/api/mobile/`, and theirs nothing under `/api/sub/`. Closed by default: 401 | `subaccess/`, `docs/modules/subcontract/compte-du-sous-traitant.md` CS1 to CS8 |
 | SV30 | **His work and his money** (T383): `GET /api/sub/work`. Every figure is made by the server, with the sign of each row; the phone shows them behind its lock. Without this address (a server of before) the contract does not open | `subcontract/HisAccount`, CS9 to CS13 |
 | SV31 | **What he proposes** (T384): `POST /api/sub/entries`, same envelope as `/api/mobile/entries`, kinds `TEAM` and `PROBLEM` with `contractId`, no file. Our foreman reads `sites[].proposals` and answers with an entry of kind `PROPOSAL` `{proposal: {id, accepted, reason}}`. An older phone does not see them: « Fiches du jour » has them too | `SubProposals`, `SubAnswers`, CS14 to CS20 |
+| SV32 | **Three warnings** (T385) in `GET /api/mobile/manage`: figures, never a sentence to show; `reason` is for the office and for a kind that the phone does not know | `WarningQuery`, `platform/trois-alertes.md` |
 
 Settings of the company (« Entreprise », « Connexion », « Téléphones de chantier »): days signed in 30, voice 60 s, photos at once or on Wi-Fi, hour of the reminder 18 h.
 

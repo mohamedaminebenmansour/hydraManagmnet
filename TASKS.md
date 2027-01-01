@@ -326,7 +326,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T382 | « Gestion » for the conducteur and the gérant (`docs/product/ROAD-12.md`, step 23) | claude | review | `feature/gestion-and-subcontractor` | T231 |
 | T383 | « Mon travail, mon argent » for the subcontractor (`docs/product/ROAD-12.md`, step 24) | claude | review | `feature/gestion-and-subcontractor` | T231 |
 | T384 | He proposes his people by trade, his machines, his problems (`docs/product/ROAD-12.md`, step 25) | claude | review | `feature/gestion-and-subcontractor` | T231 |
-| T385 | Three warnings at most, each with its reason (`docs/product/ROAD-12.md`, step 26) | — | todo | — | T231 |
+| T385 | Three warnings at most, each with its reason (`docs/product/ROAD-12.md`, step 26) | claude | review | `feature/gestion-and-subcontractor` | T231 |
 | T386 | The photo keeps the line of its entry (`docs/product/ROAD-12.md`, step 27) | — | todo | — | T231 |
 | T387 | Five filters (`docs/product/ROAD-12.md`, step 28) | — | todo | — | T231 |
 | T388 | The profile (`docs/product/ROAD-12.md`, step 29) | — | todo | — | T231 |

@@ -52,7 +52,7 @@
 | 18 | T381 | O, L | Account of a subcontractor, closed by default | For every address: « refused » or « his own » | review |
 | 19 | T383 | O+P, M | « Mon travail, mon argent », with his rock | His total equals the page of the office, to the millime | review |
 | 20 | T384 | O+P, M | He proposes his people, machines, problems | Nothing counts before our foreman confirms | review |
-| 21 | T385 | O+P, M | Three warnings at most | « Pas utile » hides it and is counted | todo |
+| 21 | T385 | O+P, M | Three warnings at most | « Pas utile » hides it and is counted | review |
 
 ### Part 4 — what the company learns (steps 22 to 30)
 | # | Task | Where | What | Finished when | Status |

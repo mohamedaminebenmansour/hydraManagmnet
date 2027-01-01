@@ -173,6 +173,7 @@ export class NeedAskComponent {
   private id = '';
   private reading: Subscription | null = null;
   private wanted = '';
+  private wantedItem: string | null = null;
   private readonly look = new Subject<void>();
 
   constructor() {
@@ -183,11 +184,12 @@ export class NeedAskComponent {
     effect(() => { if (this.files().length) untracked(() => this.dirty.set(true)); });
   }
 
-  show(sites: Choice[], site = '', known: { kind?: NeedKind | null; urgent?: boolean; partyId?: string | null; before?: NeedBefore[] } = {}): void {
+  show(sites: Choice[], site = '', known: { kind?: NeedKind | null; urgent?: boolean; partyId?: string | null; itemId?: string | null; before?: NeedBefore[] } = {}): void {
     this.before.set(known.before ?? []);
     this.id = crypto.randomUUID();
     this.kind.set(known.kind ?? null);
     this.wanted = known.partyId ?? '';
+    this.wantedItem = known.itemId ?? null;
     this.sites.set(sites);
     this.noSite.set(!sites.length);
     this.clear();
@@ -206,9 +208,16 @@ export class NeedAskComponent {
     this.reading?.unsubscribe();
     if (!id) return;
     this.reading = this.api.start(id).pipe(takeUntilDestroyed(this.gone)).subscribe({
-      next: s => { this.start.set(s); this.box.set(s.boxes[0]?.id ?? ''); this.read.set(true); if (s.teams.some(t => t.id === this.wanted)) this.team.set(this.wanted); this.look.next(); },
+      next: s => { this.start.set(s); this.box.set(s.boxes[0]?.id ?? ''); this.read.set(true); if (s.teams.some(t => t.id === this.wanted)) this.team.set(this.wanted); this.pickWanted(); this.look.next(); },
       error: e => this.problem.set(serverMessage(e, 'Les listes ne se chargent pas. Vous pouvez écrire ce qu\'il vous faut.')),
     });
+  }
+
+  /** T385: the article of a warning, chosen once; nothing is written yet. */
+  private pickWanted(): void {
+    const item = this.start().items.find(i => i.id === this.wantedItem);
+    this.wantedItem = null;
+    if (item) { this.pick({ id: item.id, label: item.label }); this.dirty.set(false); }
   }
 
   protected choose(kind: NeedKind): void {

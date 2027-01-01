@@ -16,7 +16,9 @@ import tn.hydra.document.service.DownloadFile;
 import tn.hydra.document.service.RevisionService;
 import tn.hydra.field.SiteDayStory;
 import tn.hydra.field.SiteEntryQuery;
+import tn.hydra.guard.Control;
 import tn.hydra.process.DecisionQuery;
+import tn.hydra.warning.WarningWords;
 
 import java.util.UUID;
 
@@ -29,8 +31,10 @@ public class MobileManage {
     private final SiteDayStory story;
     private final SiteEntryQuery people;
     private final RevisionService papers;
+    private final WarningWords words;
 
-    public MobileManage(ManageList list, ManageDecide decide, SiteDayStory story, SiteEntryQuery people, RevisionService papers) {
+    public MobileManage(ManageList list, ManageDecide decide, SiteDayStory story, SiteEntryQuery people, RevisionService papers, WarningWords words) {
+        this.words = words;
         this.papers = papers;
         this.people = people;
         this.story = story;
@@ -46,6 +50,18 @@ public class MobileManage {
     @PreAuthorize("hasAuthority('PERM_FIELD_CHECK')")
     public ManageList.Page decide(Authentication auth, @RequestBody ManageDecide.Answer answer) {
         decide.decide(auth, answer);
+        return list.read(auth);
+    }
+
+    /** T385: « Pas utile » on a warning, and « Annuler »; back with the page as it is then. */
+    public record Word(boolean back, Control kind, UUID projectId, UUID subjectId, String mark) {}
+
+    @PostMapping("/api/mobile/manage/warnings")
+    @PreAuthorize("hasAuthority('PERM_FIELD_CHECK')")
+    public ManageList.Page word(Authentication auth, @RequestBody Word w) {
+        WarningWords.Said said = new WarningWords.Said(w.kind(), w.projectId(), w.subjectId(), w.mark());
+        if (w.back()) words.takeBack(auth, said);
+        else words.useless(auth, said);
         return list.read(auth);
     }
 

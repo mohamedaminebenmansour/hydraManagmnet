@@ -13,6 +13,7 @@ import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.Arrays;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -23,9 +24,9 @@ public class ControlRules {
 
     public record Rule(Control control, Control.Mode mode, BigDecimal fromAmount, BigDecimal limit) {}
 
-    /** One line of the settings screen. */
+    /** One line of the settings screen. useless (T385): how many times « Pas utile » was said in 90 days on the warning it makes. */
     public record Setting(Control code, Control.Group group, String label, String help, Control.Mode mode, BigDecimal fromAmount, String limitLabel, String limitUnit,
-                          BigDecimal limit, boolean changed, boolean warnOnly, boolean neverBlocks, boolean hasAmount) {}
+                          BigDecimal limit, boolean changed, boolean warnOnly, boolean neverBlocks, boolean hasAmount, int useless) {}
 
     /** CT4: somebody went on although a check had something to say. */
     public record Pass(UUID id, Control code, String label, String message, String reason, String by, OffsetDateTime at, String project) {}
@@ -78,10 +79,12 @@ public class ControlRules {
     @Transactional(readOnly = true)
     public List<Setting> settings(AppUser me) {
         Map<Control, Rule> rules = saved(me.getOrgId());
+        Map<String, Integer> useless = new HashMap<>();
+        jdbc.query("select kind, count(*) from warning_word where org_id = ? and taken_back_at is null and said_at > now() - interval '90 days' group by kind", rs -> { useless.put(rs.getString(1), rs.getInt(2)); }, me.getOrgId());
         return Arrays.stream(Control.values()).map(c -> {
             Rule r = rules.get(c);
             boolean changed = r.mode() != c.mode || r.fromAmount().compareTo(c.fromAmount) != 0 || (c.limit != null && r.limit().compareTo(c.limit) != 0);
-            return new Setting(c, c.group, c.label, c.help, r.mode(), r.fromAmount(), c.limitLabel, c.limitUnit, r.limit(), changed, c.warnOnly(), c.neverBlocks(), !Control.WITHOUT_AMOUNT.contains(c));
+            return new Setting(c, c.group, c.label, c.help, r.mode(), r.fromAmount(), c.limitLabel, c.limitUnit, r.limit(), changed, c.warnOnly(), c.neverBlocks(), !Control.WITHOUT_AMOUNT.contains(c), useless.getOrDefault(c.name(), 0));
         }).toList();
     }
 

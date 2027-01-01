@@ -18,6 +18,7 @@ import { HomeMoneyComponent } from './money-card.component';
 import { HomeShortcutsComponent } from './shortcuts.component';
 import { HomeTicketsComponent } from './tickets-card.component';
 import { HomeWatchComponent } from './watch-card.component';
+import { HomeWarningsComponent } from './warnings-card.component';
 import { HomeYesterdayComponent } from './yesterday-card.component';
 import { EveningCardComponent } from '@app/features/place/evening-card.component';
 import { ReachedCardComponent } from '@app/features/place/reached-card.component';
@@ -36,7 +37,7 @@ const FIRST = 5;
 @Component({
   selector: 'app-home',
   imports: [ButtonComponent, DecisionsComponent, FirstMinuteComponent, OrderLookComponent, EmptyComponent, ErrorComponent, ListRowComponent, LoadingComponent, PageComponent, HomeMoneyComponent, HomeShortcutsComponent, HomeTicketsComponent,
-    HomeWatchComponent, HomeYesterdayComponent, EveningCardComponent, ReachedCardComponent, WeekTodayComponent],
+    HomeWarningsComponent, HomeWatchComponent, HomeYesterdayComponent, EveningCardComponent, ReachedCardComponent, WeekTodayComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page title="À faire aujourd'hui" [sub]="day">
@@ -69,6 +70,7 @@ const FIRST = 5;
           }
         </section>
         <div class="side">
+          @if (warned) { @defer (on immediate) { <app-home-warnings /> } }
           @if (seesDays) { @defer (on immediate) { <app-week-today /> } }
           @if (seesSites()) { @defer (on immediate) { <app-evening-card /><app-home-yesterday /> } }
           @if (home()?.tickets; as t) { <app-home-tickets [tickets]="t" /> }
@@ -123,6 +125,8 @@ export class HomeComponent {
   protected readonly seesSites = computed(() => this.seesDays && (!!this.auth.me()?.isOwner || (!!this.home()?.sites && this.auth.can(PERM.FIELD_CHECK))));
   /** T375: who decides on the work of the chantiers; the server says if something real waits. */
   protected readonly first = this.seesDays && this.auth.can(PERM.FIELD_CHECK);
+  /** T385: the server says which of the three this person reads. */
+  protected readonly warned = this.auth.can(PERM.STOCK_VIEW) || this.auth.can(PERM.MACHINE_READ);
   protected readonly loading = signal(true);
   protected readonly error = signal(false);
   protected readonly all = signal(false);

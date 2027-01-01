@@ -86,6 +86,7 @@ export class NeedsComponent {
   });
   private request: Subscription | null = null;
   private asked: string | null = null;
+  private askedItem: string | null = null;
 
   constructor() {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(p => {
@@ -93,17 +94,17 @@ export class NeedsComponent {
       this.load();
       const id = p.get('demande');
       if (id) { afterNextRender(() => this.panel().show(id), { injector: this.injector }); this.go(this.query(), true); }
-      if (p.has('nouveau') && this.asks) { this.asked = p.get('nouveau') ?? ''; this.openAsked(); this.go(this.query(), true); }
+      if (p.has('nouveau') && this.asks) { this.asked = p.get('nouveau') ?? ''; this.askedItem = p.get('article'); this.openAsked(); this.go(this.query(), true); }
     });
     if (this.asks) this.entries.projects().pipe(takeUntilDestroyed()).subscribe({ next: s => { this.sites.set(s); this.openAsked(); }, error: () => { this.sites.set([]); this.openAsked(); } });
   }
 
-  /** `?nouveau=1`, or the id of a chantier, opens the form once the chantiers are read. */
+  /** `?nouveau=1`, or the id of a chantier (and `article`, T385), opens the form once the chantiers are read. */
   private openAsked(): void {
     const sites = this.sites(), site = this.asked;
     if (site == null || !sites) return;
     this.asked = null;
-    afterNextRender(() => this.form().show(sites, site), { injector: this.injector });
+    afterNextRender(() => this.form().show(sites, site, this.askedItem ? { kind: 'MATERIAL', itemId: this.askedItem } : {}), { injector: this.injector });
   }
 
   protected ask(): void { this.form().show(this.sites() ?? [], this.query().f['projectId']?.[0] ?? ''); }

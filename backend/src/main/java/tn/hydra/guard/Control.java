@@ -79,9 +79,13 @@ public enum Control {
     MONTH_ATTACHMENT(Group.MONTH, "Attachement pas validé", "L'attachement d'un sous-traitant, qui finit dans le mois, est encore en brouillon.", Mode.WARN),
     MONTH_MESSAGE(Group.MONTH, "Message pas fini", "Un message du chantier dit dans le mois n'est pas encore terminé.", Mode.WARN),
     MONTH_EXCEL(Group.MONTH, "Écart avec votre Excel", "Un écart entre HYDRA et votre Excel n'a pas de nom.", Mode.WARN),
-    FUEL_GAP(Group.MONTH, "Gasoil à expliquer", "Un engin a reçu plus de litres que ses heures n'en demandent, ou des litres sortis du dépôt ne sont sur aucune fiche.", Mode.WARN, "Écart accepté", "%", new BigDecimal("20"));
+    FUEL_GAP(Group.MONTH, "Gasoil à expliquer", "Un engin a reçu plus de litres que ses heures n'en demandent, ou des litres sortis du dépôt ne sont sur aucune fiche.", Mode.WARN, "Écart accepté", "%", new BigDecimal("20")),
 
-    public enum Group { BILL, SUB, ORDER, INVOICE, PAY, SITE, MONTH }
+    STOCK_LOW(Group.WATCH, "Stock bientôt fini", "Au rythme des 30 derniers jours, un article du dépôt d'un chantier sera fini dans moins de jours que cela. Rien n'est dit s'il est déjà demandé ou commandé.", Mode.WARN, "Prévenir à moins de", "jours", new BigDecimal("5")),
+    MACHINE_SILENT(Group.WATCH, "Engin sans nouvelle", "Un engin n'est plus sur aucune fiche du jour, alors que son chantier en écrit encore.", Mode.WARN, "Prévenir après", "jours", new BigDecimal("7"));
+
+    /** WATCH (T385): said on « Accueil » and in « Gestion », before nothing. */
+    public enum Group { BILL, SUB, ORDER, INVOICE, PAY, SITE, MONTH, WATCH }
 
     /** OFF: nothing is said. WARN: said, and recorded if the person goes on. REASON: a reason is needed. BLOCK: refused. */
     public enum Mode { OFF, WARN, REASON, BLOCK }
@@ -93,14 +97,14 @@ public enum Control {
     public Mode firstDay() { return mode; }
 
     /** T338 (MI2), T324: the questions about a thousand and about a paper number never stop anything either. T166 (D281): questions for the company's adviser. HYDRA reminds, it never stops a payment for them, whatever the settings. */
-    public boolean warnOnly() { return this == SUB_GUARANTEE || this == SUB_WORKERS_PAID || this == THOUSAND || this == PAY_PAPER; }
+    public boolean warnOnly() { return this == SUB_GUARANTEE || this == SUB_WORKERS_PAID || this == THOUSAND || this == PAY_PAPER || group == Group.WATCH; }
 
     /** T410: the company chooses nothing, a warning or a reason. A paper that ended never stops a payment: the money is owed all the same. */
     public boolean neverBlocks() { return warnOnly() || this == PAY_ENDED_PAPER; }
 
     /** T346: these find no amount in dinars: « À partir de (TND) » would do nothing, so the settings do not offer it. ControlAmountTest reads the code of the modules. */
     static final java.util.Set<Control> WITHOUT_AMOUNT = java.util.EnumSet.of(SIGNED_DIFFERENT, SUB_TEXT_HOLES, SUB_FACTS_OPEN, SUB_FACT_SELF_READ, ORDER_PRICE, ORDER_DUPLICATE, ORDER_OVER_MARKET, ORDER_PAST_DATE,
-            DELIVERY_INVOICED, MACHINE_HOURS, MACHINE_NOT_NAMED, SITE_OVER, SITE_TWICE, SITE_PLACE, SITE_STRETCH, ROCK_SELF, SITE_SELF, MONTH_DELIVERY, MONTH_ATTACHMENT, MONTH_MESSAGE, MONTH_EXCEL, FUEL_GAP);
+            DELIVERY_INVOICED, MACHINE_HOURS, MACHINE_NOT_NAMED, SITE_OVER, SITE_TWICE, SITE_PLACE, SITE_STRETCH, ROCK_SELF, SITE_SELF, MONTH_DELIVERY, MONTH_ATTACHMENT, MONTH_MESSAGE, MONTH_EXCEL, FUEL_GAP, STOCK_LOW, MACHINE_SILENT);
 
     final Group group;
     final String label;

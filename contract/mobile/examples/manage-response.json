@@ -84,5 +84,13 @@
       "who": "Chef Exemple",
       "at": "2026-12-31T15:50:00Z"
     }
+  ],
+  "warnings": [
+    { "kind": "STOCK_LOW", "projectId": "00000000-0000-4000-8000-0000000000a1", "site": "Chantier Exemple", "subjectId": "00000000-0000-4000-8000-0000000000e1", "what": "Tube DN 200", "mark": "2026-12-20",
+      "reason": "Reste 10 ML : un jour environ. Il en sort 9 ML par jour depuis 10 jours.", "left": 10, "perDay": 9, "unit": "ML", "days": 1 },
+    { "kind": "FUEL_GAP", "projectId": "00000000-0000-4000-8000-0000000000a1", "site": "Chantier Exemple", "subjectId": "00000000-0000-4000-8000-0000000000e2", "what": "Pelle 1", "mark": "2026-12-01",
+      "reason": "340 L pour 20 h : d'habitude 240 L.", "litres": 340, "expected": 240, "since": "2026-12-01" },
+    { "kind": "MACHINE_SILENT", "projectId": "00000000-0000-4000-8000-0000000000a1", "site": "Chantier Exemple", "subjectId": "00000000-0000-4000-8000-0000000000e3", "what": "Camion 1", "mark": "2026-12-19",
+      "reason": "Sur aucune fiche depuis 12 jours, et le chantier en a écrit d'autres. Dernière fois le 19/12.", "days": 12, "since": "2026-12-19" }
   ]
 }

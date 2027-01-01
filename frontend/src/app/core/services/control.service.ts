@@ -9,7 +9,7 @@ export type ControlMode = 'OFF' | 'WARN' | 'REASON' | 'BLOCK';
 export interface ControlPoint { code: string; mode: ControlMode; label: string; text: string; /** T338: the amount that was probably meant. */ instead?: number | null }
 
 export interface ControlSetting {
-  code: string; group: 'BILL' | 'SUB' | 'ORDER' | 'INVOICE' | 'PAY' | 'SITE' | 'MONTH'; label: string; help: string; mode: ControlMode; fromAmount: number; limitLabel: string | null; limitUnit: string | null;
+  code: string; group: 'BILL' | 'SUB' | 'ORDER' | 'INVOICE' | 'PAY' | 'SITE' | 'MONTH' | 'WATCH'; label: string; help: string; mode: ControlMode; fromAmount: number; limitLabel: string | null; limitUnit: string | null;
   limit: number | null; changed: boolean;
   /** T166: only « ne rien dire » and « prévenir » exist for it. */
   warnOnly?: boolean;
@@ -17,6 +17,8 @@ export interface ControlSetting {
   neverBlocks?: boolean;
   /** T346: false: it finds no amount in dinars, « À partir de » would do nothing. */
   hasAmount?: boolean;
+  /** T385: « Pas utile » said on the warning it makes, in 90 days. */
+  useless?: number;
 }
 
 export type ListKind = 'TEST' | 'CLAUSE' | 'LOSS_CAUSE' | 'EXTRA_CAUSE' | 'BRAND_REASON' | 'WEEK_CAUSE' | 'LINE_STEP' | 'JUMP_REASON' | 'PROBLEM_KIND' | 'SPECIAL_KIND' | 'TANK_STEP' | 'STATION_STEP' | 'OTHER_STEP';

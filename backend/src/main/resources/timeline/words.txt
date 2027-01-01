@@ -1643,6 +1643,16 @@ quantity = Combien
 hours = Heures
 idle_reason = Raison d'arrêt | BREAKDOWN:Panne, WAITING:Attente, RAIN:Pluie
 
+[warning_word] Alerte mise de côté
+project_id = Chantier | ref:project
+person_id = Par | ref:app_user
+kind = Alerte | STOCK_LOW:Stock bientôt fini, FUEL_GAP:Gasoil à expliquer, MACHINE_SILENT:Engin sans nouvelle
+subject_id = -
+mark = -
+reason = Ce qui était dit
+said_at = Dit le | time
+taken_back_at = Annulé le | time
+
 [sub_code] Code de téléphone d'un sous-traitant (title = person_id)
 person_id = -
 code_hash = -

@@ -7,8 +7,9 @@
 1. Four figures at most: chantiers without news, works to check, late decisions, money in the bank (only for who reads it at the office).
 2. « À décider »: payments, orders and requests that wait for **this** person, then the works of the site, the oldest first.
 3. « Encore N à voir au bureau »: what the phone cannot decide.
-4. Photos of the day, with chantier, person and hour.
-5. « Vu le … »: the hour of the copy that is read.
+4. « Avant que ça bloque »: three warnings at most, those of « Accueil » (T385, `platform/trois-alertes.md`).
+5. Photos of the day, with chantier, person and hour.
+6. « Vu le … »: the hour of the copy that is read.
 
 ## Rules
 | | Rule |
@@ -25,7 +26,7 @@
 | GT10 | A photo is read when it comes on the screen, never kept on the phone. Without internet: a grey square |
 
 ## Addresses (right `FIELD_CHECK`)
-`GET /api/mobile/manage` (ETag) · `POST /api/mobile/manage/decide` `{kind: STEP|WORK, id, yes, code, reason, seal}` · `GET /api/mobile/manage/photos/{id}` · `GET /api/mobile/manage/papers/{step}`.
+`GET /api/mobile/manage` (ETag) · `POST /api/mobile/manage/decide` `{kind: STEP|WORK, id, yes, code, reason, seal}` · `GET /api/mobile/manage/photos/{id}` · `GET /api/mobile/manage/papers/{step}` · `POST /api/mobile/manage/warnings` `{back, kind, projectId, subjectId, mark}`.
 Examples read by both repositories: `contract/mobile/examples/manage-response.json`, `manage-decide-request.json`.
 
 ## Not here, on purpose
