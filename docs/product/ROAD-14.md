@@ -48,7 +48,7 @@
 ### Part 3 — decide and be paid from the phone (steps 17 to 21)
 | # | Task | Where | What | Finished when | Status |
 |---|---|---|---|---|---|
-| 17 | T382 | P, L | « Gestion » for the conducteur and the gérant | A decision in 2 touches, with network only | todo |
+| 17 | T382 | P, L | « Gestion » for the conducteur and the gérant | A decision in 2 touches, with network only | review |
 | 18 | T381 | O, L | Account of a subcontractor, closed by default | For every address: « refused » or « his own » | todo |
 | 19 | T383 | O+P, M | « Mon travail, mon argent », with his rock | His total equals the page of the office, to the millime | todo |
 | 20 | T384 | O+P, M | He proposes his people, machines, problems | Nothing counts before our foreman confirms | todo |

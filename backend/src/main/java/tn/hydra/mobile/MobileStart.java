@@ -36,8 +36,9 @@ import java.util.UUID;
 @RestController
 public class MobileStart {
 
-    /** news: when the phone may say « le bureau a répondu » by itself, null = the company wants none (T184). things (T371): the materials of the company, always there, so that the app knows that this server reads NEED. machines (T355): the names of the machines of the company; always there, so that the app knows that this server reads machines. trades: the names, as an app of before T140 reads them; tradeLooks: the same trades with a picture and their name in Arabic and English. */
-    public record Start(UUID personId, String personName, List<String> rights, List<Site> sites, List<String> trades, List<Look> tradeLooks, List<Kind> problems, PhoneService.Setting setting, PushService.SiteHours news, List<String> machines, List<MobileNeeds.Thing> things) {}
+    /** manages (T382): this person may open « Gestion »; absent for everybody else. news: when the phone may say « le bureau a répondu » by itself, null = the company wants none (T184). things (T371): the materials of the company, always there, so that the app knows that this server reads NEED. machines (T355): the names of the machines of the company; always there, so that the app knows that this server reads machines. trades: the names, as an app of before T140 reads them; tradeLooks: the same trades with a picture and their name in Arabic and English. */
+    public record Start(UUID personId, String personName, List<String> rights, List<Site> sites, List<String> trades, List<Look> tradeLooks, List<Kind> problems, PhoneService.Setting setting, PushService.SiteHours news, List<String> machines, List<MobileNeeds.Thing> things,
+                        @JsonInclude(JsonInclude.Include.NON_NULL) Boolean manages) {}
 
     /** awaited (T372): the orders that still have something to come here, never a price.
      *  usual (T371): the materials asked or taken here most often, ids of things.
@@ -126,7 +127,7 @@ public class MobileStart {
             List<Kind> problems = kinds.offered(me.getOrgId()).stream().map(k -> new Kind(k.code(), k.label())).toList();
             return new Start(me.getId(), me.getFullName(), rights, sites, trades.stream().map(Look::name).toList(), trades, problems, phones.setting(me.getOrgId()), notices.siteHours(me),
                     jdbc.queryForList("select name from site_resource where org_id = ? and kind = 'MACHINE' and archived_at is null order by name", String.class, me.getOrgId()),
-                    asks ? needs.things(me) : List.of());
+                    asks ? needs.things(me) : List.of(), rights.contains("FIELD_CHECK") ? true : null);
         }
 
         private static Speaker speaker(VoiceQuery.Sender s) {

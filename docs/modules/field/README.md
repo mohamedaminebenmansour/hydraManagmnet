@@ -61,3 +61,4 @@ Deliveries, work done and cash vouchers seen on site, with photos, checked once 
 
 ## 5. State and next step
 Automatic test for accepting a cash voucher. Phone app: the server is ready for steps 0 to 4 (T128 to T130), with pictures and refusals for people who do not read (T140, T141).
+23. `docs/modules/gestion-telephone.md` — « Gestion » on the phone: decide in two touches (T382), GT1 to GT10

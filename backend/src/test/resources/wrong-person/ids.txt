@@ -76,6 +76,8 @@
 /api/markets/{id}/orders/{oid} = mkt_service_order
 /api/markets/{id}/receipts/{movement} = cash_movement
 /api/mobile/answers/{id} = site_entry
+/api/mobile/manage/papers/{step} = process_step_instance
+/api/mobile/manage/photos/{id} = site_media
 /api/mobile/media/{id} = site_media
 /api/modules/{code} = 'LETTER'
 /api/my-cash-boxes/{id} = cash_pot

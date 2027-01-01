@@ -61,7 +61,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `doc_folder_template` | V8 | — | config, document, project, security |  |
 | `doc_number_series` | V65 | letter | — |  |
 | `document` | V10 | config | cash, document, dossier, find, letter, market, process, project, purchase, security, stock, takeout, ticket, user |  |
-| `document_revision` | V10 | — | cash, document, dossier, field, letter, market, place, process, project, proof, takeout, ticket |  |
+| `document_revision` | V10 | — | cash, document, dossier, field, letter, market, mobile, place, process, project, proof, takeout, ticket |  |
 | `document_tag` | V10 | — | — | orpheline |
 | `domain_event` | V47 | event | — |  |
 | `event_log` | V1 | audit | cash, period, process, user |  |
@@ -96,7 +96,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `lin_line` | V191 | place | config, field, ticket |  |
 | `lin_measure` | V191 | field | place |  |
 | `lin_point` | V191 | place | field |  |
-| `lin_rock_mark` | V227 | place | draft |  |
+| `lin_rock_mark` | V227 | place | draft, mobile |  |
 | `lin_rock_paper` | V234 | place | — |  |
 | `lin_rock_price` | V234 | place | — |  |
 | `lin_seen` | V191 | place | field |  |
@@ -161,22 +161,22 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `plc_problem` | V193 | ticket | place |  |
 | `price_request` | V144 | purchase | — |  |
 | `price_request_line` | V144 | purchase | stock |  |
-| `process_instance` | V17 | cash, config, process, purchase | check, dossier, market, need, notice, period, project, subcontract, withholding | ⚠ |
-| `process_step_approval` | V40 | process | check, dossier |  |
+| `process_instance` | V17 | cash, config, process, purchase | check, dossier, market, mobile, need, notice, period, project, subcontract, withholding | ⚠ |
+| `process_step_approval` | V40 | process | check, dossier, mobile |  |
 | `process_step_document` | V17 | process | — |  |
-| `process_step_instance` | V17 | process, purchase | cash, check, config, dossier, need, notice, period | ⚠ |
+| `process_step_instance` | V17 | process, purchase | cash, check, config, dossier, mobile, need, notice, period | ⚠ |
 | `process_template` | V17 | cash, process | config, dossier, project | ⚠ |
 | `process_template_step` | V17 | cash, process | dossier, need, project | ⚠ |
 | `process_version` | V128 | — | process |  |
 | `process_version_step` | V128 | — | cash, process |  |
-| `project` | V5 | config, place, project | article, auth, cash, check, common, cost, document, dossier, draft, event, field, find, guard, home, letter, machine, market, need, opening, organization, period, process, purchase, quality, security, start, stock, subcontract, takeout, tax, ticket, timeline, trial, user, voice, withholding | ⚠ |
+| `project` | V5 | config, place, project | article, auth, cash, check, common, cost, document, dossier, draft, event, field, find, guard, home, letter, machine, market, mobile, need, opening, organization, period, process, purchase, quality, security, start, stock, subcontract, takeout, tax, ticket, timeline, trial, user, voice, withholding | ⚠ |
 | `project_article` | V105 | project | article, market, mobile, need, place, purchase, quality, stock, subcontract |  |
 | `project_member` | V8 | auth, config, project | document, field, mobile, process, role, security, ticket, user, voice | ⚠ |
 | `project_process_template` | V18 | process | dossier |  |
 | `project_role_assignee` | V27 | process | — |  |
 | `project_start_skip` | V108 | project | — |  |
 | `purchase_order` | V32 | purchase | cash, config, cost, dossier, field, find, letter, mobile, need, notice, period, process, project, subcontract |  |
-| `purchase_order_line` | V32 | — | config, cost, field, letter, need, purchase, stock, subcontract |  |
+| `purchase_order_line` | V32 | — | config, cost, field, letter, mobile, need, purchase, stock, subcontract |  |
 | `purchase_tax` | V114 | purchase | cash, withholding |  |
 | `purchase_tax_value` | V114 | purchase | — |  |
 | `push_device` | V171 | notice, security | — | ⚠ |

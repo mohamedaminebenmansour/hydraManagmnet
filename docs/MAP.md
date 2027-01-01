@@ -291,6 +291,7 @@ V226 work_without_a_plan (T395: `wrk_step`; back `place/FreeWorks`; front `place
 T393 to T395 the big works (back `place/WorkKind`; `docs/modules/place/grands-ouvrages.md`; phone `core/form/big_work.dart`)
 V227 rock_begins_rock_ends (T398: `lin_rock_mark`; back `place/Rocks`; front `place/rocks.component`; phone `core/form/rock_field.dart`, `rock_over.dart`; `docs/modules/place/rocher.md`)
 V228 rock_measured_and_signed (T399, T400: columns of `lin_ground`; back `place/RockPieces`, `place/RockPage`; front `place/rock-list`, `rock-measure`, `rock-answer`, `rock-words.ts`, `rock.scss`)
+T382 « Gestion » on the phone (no migration): back `mobile/manage/ManageList`, `ManageWorks`, `ManageDecide`, `MobileManage` (`/api/mobile/manage`); phone `features/manage/`; `docs/modules/gestion-telephone.md` GT1 to GT10; test `ManageTest`
 V230 phone_state (T408: `mobile_phone_state`; back `auth/phone/PhoneStates`, `PUT /api/mobile/state`, line `PHONE_STUCK` of `home/HomeQuery`; front `entreprise/phone-state.ts`; phone `core/sync/phone_state.dart`; `docs/modules/user/connexion-telephone.md` TP12)
 V229 a_refused_entry_takes_its_place_away (T406: functions `hydra_entry_away`, `hydra_seen_away`; no table; `docs/modules/place/rocher.md` RC16)
 V232 trench_settings (T378: `lin_trench_setting`, a copy for each contract; back `place/TrenchMath`, `Trenches`, `TrenchSettings`; front `place/trench.component`; `docs/modules/line/quantites.md`)
