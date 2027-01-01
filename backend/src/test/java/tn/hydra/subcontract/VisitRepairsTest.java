@@ -159,6 +159,8 @@ class VisitRepairsTest extends TrenchCompany {
         assertThat(JsonPath.<List<Object>>read(check("5761", firm, ""), "$.points[?(@.code == 'THOUSAND')]")).isEmpty();
 
         ok(send("576", firm, ""));
+        assertThat(lines(check("5760", firm, "")).toString() + JsonPath.<List<String>>read(check("5760", firm, ""), "$.points[?(@.code == 'THOUSAND')].text")).as("paid already: the same amount with its comma elsewhere")
+                .contains("10 fois un paiement déjà fait");
         assertThat(kept("PAY_NO_PAPER")).as("his work is the proof").isEmpty();
         assertThat(lines(check("40", firm, ""))).anyMatch(t -> t.startsWith("Aucun document lié"));
         ok(send("40", firm, ""));

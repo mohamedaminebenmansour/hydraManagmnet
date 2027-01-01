@@ -43,7 +43,7 @@ class HisMoney {
         BigDecimal left = ofSomethingElse(me, a) ? null : left(me, a);
         if (left != null) {
             Optional<Account.Lines> seen = due.account(me, a);
-            if (!unusual && a.factureId() == null && seen.isPresent()) comma(left, whole).ifPresent(out::add);
+            if (!unusual && a.factureId() == null && seen.isPresent()) comma(left, whole).or(() -> commaOfBefore(me, a, whole)).ifPresent(out::add);
             if (whole.compareTo(left) > 0) out.add(new Found(Control.PAY_OVER_DUE, whole.subtract(left.max(BigDecimal.ZERO)),
                     seen.map(x -> SubcontractorDue.line(x, whole).text()).orElse("Ce paiement dépasse ce qui reste dû à ce sous-traitant. Demandez son compte au bureau avant de payer.")));
         }
@@ -83,6 +83,16 @@ class HisMoney {
         if (left == null || left.signum() <= 0) return Optional.empty();
         return COMMAS.stream().filter(t -> left.multiply(t).compareTo(whole) == 0).findFirst().map(t -> new Found(Control.THOUSAND, whole,
                 tnd(whole) + " TND : c'est " + t.toPlainString() + " fois ce qui lui reste dû. Vérifiez la virgule, dinars ou millimes. Vouliez-vous dire " + tnd(left) + " TND ?", left));
+    }
+
+    /** FF9, when nothing is left: the same amount was just paid to him, and comes back with its comma elsewhere. Exact too. */
+    private Optional<Found> commaOfBefore(AppUser me, Ask a, BigDecimal whole) {
+        return jdbc.queryForList("""
+                select w.whole from cash_movement m cross join lateral (select m.amount + hydra_movement_withheld(m.id) as whole) w where m.org_id = ? and m.party_id = ? and m.project_id = hydra_cash_project(?, ?, null) and m.movement_type = 'OUT' and m.status <> 'VOID' and m.reverses_id is null and m.amount > 0
+                   and m.id is distinct from ? and not exists (select 1 from cash_movement r where r.reverses_id = m.id and r.status = 'POSTED') and ? in (w.whole * 10, w.whole * 100, w.whole * 1000)
+                 order by m.movement_date desc, m.created_at desc limit 1
+                """, BigDecimal.class, me.getOrgId(), a.partyId(), a.projectId(), a.fromPotId(), a.replaces(), whole).stream().findFirst()
+                .map(was -> new Found(Control.THOUSAND, whole, tnd(whole) + " TND : c'est " + whole.divide(was).toPlainString() + " fois un paiement déjà fait à ce sous-traitant (" + tnd(was) + " TND). Vérifiez la virgule, dinars ou millimes.", was));
     }
 
     /** FF10: his account is a proof while work is due to him. When nothing is due, it proves nothing. */

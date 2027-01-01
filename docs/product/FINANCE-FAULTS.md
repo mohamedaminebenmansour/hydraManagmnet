@@ -14,7 +14,7 @@ One invented subcontractor, ST-1, one contract, one month. Each amount was writt
 | FF6 | What he contested disappears from his phone, and he cannot contest from it | 426 | « Vous contestez… », and « Je ne suis pas d'accord » beside each line taken | T431, phone |
 | FF7 | The same payment twice is only a warning | 429 | It stays a warning until the gérant chooses; the ready sets of T433 ask a reason, and HYDRA advises it first | T433 |
 | FF8 | More than what is left to him: a warning that no company can change, written nowhere | 429 | A control, `PAY_OVER_DUE` | T431 |
-| FF9 | 27 116,410 in place of 2 711,641: nothing said, because HYDRA needs five older payments | 429 | For a subcontractor, compared with what is left to him | T431 |
+| FF9 | 27 116,410 in place of 2 711,641: nothing said, because HYDRA needs five older payments | 429 | For a subcontractor, compared with what is left to him, or with a payment already made to him | T431 |
 | FF10 | No document at all: the page says it, nothing is kept | 429 | A control, `PAY_NO_PAPER` | T431 |
 | FF11 | Paid to ST-2 « for ST-1 »: nothing warns that another person receives his money | 429 | A control, `PAY_OTHER_PERSON` | T431 |
 | FF12 | One person asks, approves and pays alone | 429 | A control, `PAY_ALONE`: warned on the first day, because a small company has one person | T431, T433 |
