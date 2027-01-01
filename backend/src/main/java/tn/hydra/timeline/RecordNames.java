@@ -21,7 +21,7 @@ public class RecordNames {
     private static final Map<String, String> NAME = Map.ofEntries(
             Map.entry("project", "t.name"),
             Map.entry("party", "t.name"),
-            Map.entry("app_user", "t.full_name"),
+            Map.entry("app_user", "t.full_name"), Map.entry("sub_person", "t.name"),
             Map.entry("stock_item", "t.name"),
             Map.entry("item_family", "t.name"),
             Map.entry("stock_location", "t.name"),

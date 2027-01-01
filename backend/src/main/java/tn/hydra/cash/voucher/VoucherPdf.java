@@ -44,7 +44,12 @@ final class VoucherPdf {
     record Data(PaymentModes.Settings look, Company company, String number, String state, LocalDate date, BigDecimal amount,
                 String project, String designation, String beneficiary, String mode, List<PaymentModes.Detail> details,
                 String potName, String ribEnd, String lots, String note, List<Invoice> invoices, List<Visa> visas,
-                boolean toSign) {}
+                boolean toSign, List<Reckoning.Said> reckoning) {
+        Data(PaymentModes.Settings look, Company company, String number, String state, LocalDate date, BigDecimal amount, String project, String designation, String beneficiary, String mode, List<PaymentModes.Detail> details,
+             String potName, String ribEnd, String lots, String note, List<Invoice> invoices, List<Visa> visas, boolean toSign) {
+            this(look, company, number, state, date, amount, project, designation, beneficiary, mode, details, potName, ribEnd, lots, note, invoices, visas, toSign, List.of());
+        }
+    }
 
     private static final BaseFont REGULAR = PdfFonts.REGULAR;
     private static final BaseFont BOLD = PdfFonts.BOLD;
@@ -66,6 +71,7 @@ final class VoucherPdf {
         doc.add(head(d, f));
         doc.add(money(d, f));
         doc.add(facts(d, f));
+        if (!d.reckoning().isEmpty()) doc.add(reckoning(d, f));
         if (!d.visas().isEmpty()) doc.add(visas(d, f));
         if (d.toSign()) doc.add(signature(f));
         if (d.look().footer() != null) {
@@ -138,6 +144,29 @@ final class VoucherPdf {
         if (value == null || value.isBlank()) return;
         t.addCell(cell(label, small(f), f));
         t.addCell(cell(value, strong ? bold(9 * f) : regular(9 * f), f));
+    }
+
+    /** FF15: from his work to this amount, line by line. */
+    private static PdfPTable reckoning(Data d, float f) {
+        PdfPTable t = table(f, 7, 72, 28);
+        t.setKeepTogether(true);
+        PdfPCell title = cell("Comment ce montant est calculé (TND)", bold(8.5f * f), f);
+        title.setColspan(2);
+        t.addCell(title);
+        for (Reckoning.Said r : d.reckoning()) {
+            Font font = r.sign() == 0 ? bold(8 * f) : regular(8 * f);
+            t.addCell(tight(r.label(), font, Element.ALIGN_LEFT, f));
+            t.addCell(tight((r.sign() < 0 ? "− " : "") + tnd(r.amount()), font, Element.ALIGN_RIGHT, f));
+        }
+        return t;
+    }
+
+    private static PdfPCell tight(String s, Font font, int align, float f) {
+        PdfPCell c = new PdfPCell(new Phrase(s, font));
+        c.setBorder(Rectangle.NO_BORDER);
+        c.setPadding(1.3f * f);
+        c.setHorizontalAlignment(align);
+        return c;
     }
 
     private static PdfPTable visas(Data d, float f) {

@@ -11,9 +11,10 @@ On the page of the contract, tab « Compte ». Code: `StatementAnswers`, `Statem
 | **RL5** Our decision | « On garde la ligne » or « Il a raison », always with an answer that he reads on the next statement. Deciding the deduction on its own page closes his question too. Work is corrected in the next attachement, a payment in « Argent » |
 | **RL6** Before paying | `SUB_CONTESTED` and `SUB_NOT_ANSWERED`: warn by default, or a reason; the company chooses |
 | **RL7** To do | `SUB_CONTESTED` on the home page of who has `SUBCONTRACT_VALIDATE` |
+| **RL8** From his phone (T431) | The same « no », said by him (`sub_dispute.said_by`, V245). The office reads « (lui-même, sur son téléphone) » |
 
 **Rights**: read `SUBCONTRACT_READ`, type his answer `SUBCONTRACT_WRITE`, decide `SUBCONTRACT_VALIDATE`.
 
 **What to know**: a deduction contested raises « Reste à payer » until it is decided. This is on purpose (he must not lose money without an answer), so decide before paying everything.
 
-**Left**: his own access to answer from his phone (when three of them say that they would use it); his signature on our screen.
+**Left**: his yes from his phone; his signature on our screen.

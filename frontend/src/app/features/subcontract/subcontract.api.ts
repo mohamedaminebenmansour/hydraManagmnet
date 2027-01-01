@@ -78,7 +78,9 @@ export interface Charge {
 }
 
 /** COVERED: inside the starting position, not counted again; OPENING: the total paid before HYDRA (T55); GIVEN_BACK: money he gave back, below zero (T295). */
-export interface Payment { id: string; number: string | null; date: string; label: string; amount: number; state: 'PAID' | 'IN_PROGRESS' | 'COVERED' | 'OPENING' | 'GIVEN_BACK' }
+export interface Payment { id: string; number: string | null; date: string; label: string; amount: number; state: 'PAID' | 'IN_PROGRESS' | 'COVERED' | 'OPENING' | 'GIVEN_BACK';
+  /** T431: how it was paid, its cheque or transfer number, and the tax kept for the State inside the amount. */
+  mode?: string | null; reference?: string | null; withheld?: number | null }
 
 /** T55 (docs/modules/subcontract/situation-de-depart.md): the starting position. editable: everything may still change (SD6). */
 export interface Opening {
@@ -188,8 +190,12 @@ export class SubcontractApi {
     return this.http.put<void>(`${this.base}/${id}/reception`, { receivedOn, version });
   }
   /** ST17: released at the réception définitive or against a bank guarantee. */
-  release(id: string, r: { receivedOn: string | null; basis: ReleaseBasis; reference: string | null; version: number }): Observable<void> {
+  release(id: string, r: { receivedOn: string | null; basis: ReleaseBasis; reference: string | null; version: number; reason: string | null }): Observable<void> {
     return this.http.put<void>(`${this.base}/${id}/reception`, r);
+  }
+  /** T431: what the company says of a release without its paper. */
+  releasePoints(id: string): Observable<ControlPoint[]> {
+    return this.http.get<ControlPoint[]>(`${this.base}/${id}/reception/points`);
   }
   amend(id: string, r: AmendmentRequest): Observable<{ id: string }> { return this.http.post<{ id: string }>(`${this.base}/${id}/amendments`, r); }
   statement(id: string): Observable<Blob> { return this.http.get(`${this.base}/${id}/statement.pdf`, { responseType: 'blob' }); }

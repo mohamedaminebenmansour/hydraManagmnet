@@ -28,11 +28,17 @@ class SubcontractorDue {
         this.accounts = accounts;
     }
 
+    /** T431: more than what is left is a control of the company (PAY_OVER_DUE, {@link HisMoney}), no longer a line of this page. */
     Optional<Line> before(AppUser me, Ask a) {
-        if (a.partyId() == null) return Optional.empty();
         boolean advance = "ADVANCE".equals(a.moneyKind());
+        return account(me, a).filter(x -> advance || x.left().compareTo(a.amount()) >= 0).map(x -> advance ? advance(x, a.amount()) : line(x, a.amount()));
+    }
+
+    /** His account before this payment, for who may read it. */
+    Optional<Account.Lines> account(AppUser me, Ask a) {
+        if (a.partyId() == null) return Optional.empty();
         UUID project = jdbc.queryForObject("select hydra_cash_project(?, ?, null)", UUID.class, a.projectId(), a.fromPotId());
-        return accounts.beforePaying(me, a.partyId(), project, a.replaces()).map(account -> advance ? advance(account, a.amount()) : line(account, a.amount()));
+        return accounts.beforePaying(me, a.partyId(), project, a.replaces());
     }
 
     /** T295 (AR5): he gives money back. What is due to him goes up by it, except when he gives back an advance that his work was to repay. */

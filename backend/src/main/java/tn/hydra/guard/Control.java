@@ -38,6 +38,7 @@ public enum Control {
     SUB_WORKERS_PAID(Group.SUB, "Ses ouvriers sont-ils payés ?", "Avant un paiement : personne n'a dit que ses ouvriers sont payés pour une situation, ou ils ne le sont pas.", Mode.WARN),
     SUB_CONTESTED(Group.SUB, "Il conteste une ligne", "Avant un paiement : le sous-traitant conteste une ligne de son relevé et personne n'a décidé.", Mode.WARN),
     SUB_NOT_ANSWERED(Group.SUB, "Relevé sans réponse", "Avant un paiement : le sous-traitant n'a pas dit oui à son relevé, ou son compte a changé depuis.", Mode.WARN),
+    SUB_RETENTION_FREE(Group.SUB, "Retenue rendue sans papier", "La retenue de garantie est libérée et personne n'a écrit le numéro du PV de réception.", Mode.WARN),
     SUB_MATERIAL_LEFT(Group.SUB, "Matériel pas expliqué", "Avant un paiement : le sous-traitant a reçu plus de matériel qu'il n'en a posé ou rendu.", Mode.WARN, "Écart accepté", "%", new BigDecimal("2")),
 
     ORDER_SUPPLIER(Group.ORDER, "Commande sans fournisseur", "Le bon de commande part sans fournisseur.", Mode.WARN),
@@ -62,6 +63,10 @@ public enum Control {
     PAY_PAPER(Group.PAY, "N° de bon papier déjà écrit", "Un autre paiement porte déjà ce numéro de bon papier : sur le même chantier, ou pour la même personne ou le même montant.", Mode.WARN),
     THOUSAND(Group.PAY, "Dinars ou millimes", "Un montant est bien plus grand que d'habitude, et redevient normal divisé par mille : 20 000 au lieu de 20.", Mode.WARN, "À partir de", "fois l'habitude", new BigDecimal("5")),
     PAY_ENDED_PAPER(Group.PAY, "Papier fini", "Avant un paiement : un papier de ce fournisseur ou de ce sous-traitant est fini (assurance, attestation fiscale, CNSS…). Il se renouvelle dans « Papiers à renouveler ».", Mode.WARN),
+    PAY_OVER_DUE(Group.PAY, "Plus que ce qui lui reste dû", "Avant de payer un sous-traitant : le montant dépasse le reste de son compte, et ce n'est pas une avance.", Mode.WARN),
+    PAY_NO_PAPER(Group.PAY, "Aucun papier derrière le paiement", "Ni facture, ni commande, ni livraison, ni photo, et personne n'a écrit pourquoi.", Mode.WARN),
+    PAY_OTHER_PERSON(Group.PAY, "Payé à une autre personne", "L'argent part chez une personne et compte sur le compte d'un sous-traitant. Il faut son accord écrit.", Mode.WARN),
+    PAY_ALONE(Group.PAY, "Une seule personne du début à la fin", "La même personne a demandé, approuvé et payé. « Demander un motif » lit le mot écrit au moment d'approuver.", Mode.WARN),
     PAY_CASH(Group.PAY, "Trop d'espèces", "Le total payé en espèces sur une facture atteint la limite de votre entreprise.", Mode.WARN),
 
     SITE_OVER(Group.SITE, "Plus que le bordereau", "La quantité acceptée dépasse de beaucoup celle du bordereau : souvent un zéro de trop.", Mode.REASON, "Dépassement accepté", "%", new BigDecimal("20")),

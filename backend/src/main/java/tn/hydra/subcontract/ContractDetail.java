@@ -59,9 +59,11 @@ public class ContractDetail {
     private final ContractDays days;
     private final StatementAnswers answers;
     private final tn.hydra.stock.holder.HandsQuery hands;
+    private final SiteWorkQuery site;
 
     public ContractDetail(JdbcTemplate jdbc, SubcontractAccess access, AccountQuery query, AmendmentService amendments, ChargeService charges,
-                          OpeningQuery openings, TaxRates rates, ContractService contracts, StatementAnswers answers, tn.hydra.stock.holder.HandsQuery hands, ContractFacts facts, ContractDays days) {
+                          OpeningQuery openings, TaxRates rates, ContractService contracts, StatementAnswers answers, tn.hydra.stock.holder.HandsQuery hands, ContractFacts facts, ContractDays days, SiteWorkQuery site) {
+        this.site = site;
         this.facts = facts;
         this.days = days;
         this.answers = answers;
@@ -135,9 +137,27 @@ public class ContractDetail {
         BigDecimal room = a.advanceCap().subtract(a.advancePaid());
         Bon advance = rights.pay() && a.left().signum() <= 0 && room.signum() > 0 ? new Bon(room, "Avance — " + h.reference() + " — " + h.partyName()) : null;
         List<ChargeService.Candidate> handed = a.handed() == 0 ? List.of() : this.charges.handed(me, h);
-        return new Detail(h, a, said(me, h, sentence(h, a, validated, handed, opening)), lines, atts, charges, pays, rights, bon, advance, validated, draft,
+        return new Detail(h, a, said(me, h, sentence(h, a, validated, handed, opening, waiting(me, h, lines), pays.stream().filter(p -> "IN_PROGRESS".equals(p.state())).map(Payment::amount).toList())), lines, atts, charges, pays, rights, bon, advance, validated, draft,
                 amendments.list(me.getOrgId(), h.id()), handed, opening, opening == null ? List.of() : openings.notices(me, h, opening, pays),
                 rights.validate() && opening == null && atts.isEmpty(), last, rates.of(me.getOrgId(), h.id()), contracts.signed(me, h.id()));
+    }
+
+    /** FF1: what the site accepted and no attachement counts yet, in the prices of the contract, before TVA. The same quantities as « Mon travail, mon argent ». */
+    record Waiting(BigDecimal amount, List<String> what, boolean ht) {
+        static final Waiting NOTHING = new Waiting(BigDecimal.ZERO, List.of(), true);
+    }
+
+    private Waiting waiting(AppUser me, Header h, List<Line> lines) {
+        Map<UUID, SiteWorkQuery.Site> onSite = site.of(me, h, lines, LocalDate.now(SubcontractAccess.TUNIS));
+        BigDecimal amount = BigDecimal.ZERO;
+        List<String> what = new ArrayList<>();
+        for (Line l : lines) {
+            BigDecimal more = SiteWorkQuery.more(onSite, l);
+            if (more == null) continue;
+            amount = amount.add(Account.money(l.done().add(more).multiply(l.unitPrice())).subtract(l.doneAmount()));
+            what.add(more.stripTrailingZeros().toPlainString().replace('.', ',') + " " + l.unit());
+        }
+        return what.isEmpty() ? Waiting.NOTHING : new Waiting(amount, what, "HT".equals(h.priceBasis()));
     }
 
     /** T177: the days of the contract after the money, on the page and on the relevé: he reads the same end day as we do. */
@@ -187,13 +207,22 @@ public class ContractDetail {
     }
 
     /** The account in two or three sentences, built by written rules (no model, D160). */
-    static List<String> sentence(Header h, Account.Lines a, int validated, List<ChargeService.Candidate> handed, OpeningQuery.Opening opening) {
+    static List<String> sentence(Header h, Account.Lines a, int validated, List<ChargeService.Candidate> handed, OpeningQuery.Opening opening, Waiting waiting, List<BigDecimal> onTheWay) {
         List<String> s = new ArrayList<>();
+        // FF1, FF2: what is not counted yet is said first. « Trop payé » is not true while work already accepted waits for its paper.
+        boolean more = !waiting.what().isEmpty();
+        if (more) {
+            s.add("Travail accepté sur le chantier, sans attachement : " + String.join(" + ", waiting.what()) + (waiting.amount().signum() > 0 ? ", soit " + Money.text(waiting.amount()) + (waiting.ht() ? " hors TVA" : "") : "")
+                    + ". L'attachement reste à faire : ce travail n'est pas encore dans le compte ci-dessous.");
+        }
+        if (onTheWay.size() == 1) s.add("Un paiement de " + Money.text(onTheWay.getFirst()) + " à " + h.partyName() + " attend sa validation : l'argent n'est pas encore parti.");
+        else if (onTheWay.size() > 1) s.add(onTheWay.size() + " paiements à " + h.partyName() + " attendent leur validation, " + Money.text(a.inCircuit()) + " en tout : l'argent n'est pas encore parti.");
         if (a.left().signum() > 0) s.add("Il reste " + Money.text(a.left()) + " à payer à " + h.partyName() + ".");
         else if (a.left().signum() < 0 && !a.aboveCap()) s.add(h.partyName() + " a reçu " + Money.text(a.left().negate())
-                + " d'avance, dans le plafond de " + Money.text(a.advanceCap()) + ". Les prochains attachements la couvriront. Pas de nouveau bon.");
-        else if (a.left().signum() < 0) s.add(h.partyName() + " a reçu " + Money.text(a.left().negate()) + " de plus que son dû. Pas de nouveau bon.");
-        else s.add(h.partyName() + " est payé de tout son dû.");
+                + " d'avance, dans le plafond de " + Money.text(a.advanceCap()) + ". Les prochains attachements la couvriront." + (more ? "" : " Pas de nouveau bon."));
+        else if (a.left().signum() < 0) s.add(h.partyName() + " a reçu " + Money.text(a.left().negate()) + (more ? " de plus que le travail déjà sur un attachement." : " de plus que son dû. Pas de nouveau bon."));
+        else if (!onTheWay.isEmpty()) s.add("Après cette validation, rien ne lui reste dû.");
+        else s.add(h.partyName() + (more ? " est payé de tout ce qui est sur un attachement." : " est payé de tout son dû."));
         if (a.advanceOpen().signum() > 0) s.add("Avance encore ouverte : " + Money.text(a.advanceOpen()) + ", " + SubcontractWords.way(h.advanceWay(), h.advanceShare(), h.advanceFixed()) + ".");
         int since = opening == null ? validated : validated - 1;
         String count = since + (since == 1 ? " attachement validé" : " attachements validés");

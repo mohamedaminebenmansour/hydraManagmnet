@@ -7,7 +7,7 @@ Update this file **in the same branch** as the work. Newest handoff note first.
 **Current phase (29/12/2026): the chain from the photo to the money, then the site mode, then three people.**
 **The order of work is `docs/product/ROAD-15.md`** (owner, 01/01/2027): twenty steps that need no real person, in five stacked branches: `fix/proved-base`, `feature/finance-story`, `fix/finance-repairs`, `feature/simple-screens`, `chore/hard-test`. ROAD-14 and the older ones are history; its steps 24 to 30 have no go.
 **Next for the owner and real people**: steps 11, 13 and 16 of ROAD-14 (T397 real phone, T231 three people, T232 one real month). Nobody else marks them done. For the owner at the same time: §6 of ROAD-14.
-Next free on 01/01/2027: task **T441** (T421 to T440 are ROAD-15), decision **D366**, migration **V245**.
+Next free on 01/01/2027: task **T441** (T421 to T440 are ROAD-15), decision **D366**, migration **V246**.
 
 ## Road (what we build, and when; the detail is in each task)
 
@@ -372,7 +372,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T428 | The bon de paiement three ways (`docs/product/ROAD-15.md`, step 8) | claude | review | `feature/finance-story` | T427 |
 | T429 | Twenty-four problems of a payment (`docs/product/ROAD-15.md`, step 9) | claude | review | `feature/finance-story` | T428 |
 | T430 | One pipe, from the order to the payment (`docs/product/ROAD-15.md`, step 10) | claude | review | `feature/finance-story` | T429 |
-| T431 | Repairs of what group B found (`docs/product/ROAD-15.md`, step 11) | claude | todo | `fix/finance-repairs` | T430 |
+| T431 | Repairs of what group B found (`docs/product/ROAD-15.md`, step 11) | claude | review | `fix/finance-repairs` | T430 |
 | T432 | The bon by hand is a choice of the company (`docs/product/ROAD-15.md`, step 12) | claude | todo | `fix/finance-repairs` | T431 |
 | T433 | Three ready sets of checks (`docs/product/ROAD-15.md`, step 13) | claude | todo | `fix/finance-repairs` | T432 |
 | T434 | The evidence of a line in 2 clicks (`docs/product/ROAD-15.md`, step 14) | claude | todo | `fix/finance-repairs` | T433 |

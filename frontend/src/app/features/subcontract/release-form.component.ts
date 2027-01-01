@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, output, signal } from '@angular/core';
 import { MessageService } from 'primeng/api';
 import { serverMessage } from '@app/core/services/bank.service';
+import { ControlPoint } from '@app/core/services/control.service';
+import { ControlPointsComponent, mayGoOn } from '@app/shared/control-points.component';
 import { ChoiceComponent, ChoiceOption } from '@app/shared/forms/choice.component';
 import { DateInputComponent } from '@app/shared/forms/date-input.component';
 import { FieldComponent } from '@app/shared/forms/field.component';
@@ -20,7 +22,7 @@ const BASES: ChoiceOption[] = [
  */
 @Component({
   selector: 'app-release-form',
-  imports: [ButtonComponent, ChoiceComponent, DateInputComponent, FieldComponent, PanelComponent],
+  imports: [ButtonComponent, ChoiceComponent, ControlPointsComponent, DateInputComponent, FieldComponent, PanelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-panel title="Libérer la retenue de garantie" [(open)]="open" [dirty]="dirty()">
@@ -40,6 +42,7 @@ const BASES: ChoiceOption[] = [
           <p class="hint">Marchés publics : la retenue est rendue quatre mois après la réception définitive, sauf caution (décret 2014-1039, art. 111–112).
             Votre contrat avec le sous-traitant peut dire autre chose.</p>
         }
+        @if (!ref().trim() && basis() === 'RECEPTION_DEFINITIVE') { <hydra-control-points [points]="points()" [(reason)]="reason" /> }
       </div>
       <hydra-button foot kind="main" icon="approve" label="Libérer la retenue" [busy]="busy()" (press)="save()" />
     </hydra-panel>
@@ -65,6 +68,9 @@ export class ReleaseFormComponent {
   protected readonly basis = signal<ReleaseBasis>('RECEPTION_DEFINITIVE');
   protected readonly on = signal('');
   protected readonly ref = signal('');
+  /** Without the number of the PV: what the company says of it. */
+  protected readonly points = signal<ControlPoint[]>([]);
+  protected readonly reason = signal('');
   protected readonly kept = computed(() => this.detail()?.account.retention ?? 0);
 
   show(d: Detail, today: string): void {
@@ -72,6 +78,9 @@ export class ReleaseFormComponent {
     this.basis.set(d.validatedCount ? 'RECEPTION_DEFINITIVE' : 'CAUTION');
     this.on.set(today);
     this.ref.set('');
+    this.reason.set('');
+    this.points.set([]);
+    this.api.releasePoints(d.contract.id).subscribe({ next: p => this.points.set(p), error: () => this.points.set([]) });
     this.tried.set(false);
     this.dirty.set(false);
     this.open.set(true);
@@ -83,8 +92,10 @@ export class ReleaseFormComponent {
     this.tried.set(true);
     const d = this.detail()!, ref = this.ref().trim();
     if (!this.on() || (this.basis() === 'CAUTION' && !ref)) return;
+    const bare = !ref && this.basis() === 'RECEPTION_DEFINITIVE';
+    if (bare && !mayGoOn(this.points(), this.reason())) return;
     this.busy.set(true);
-    this.api.release(d.contract.id, { receivedOn: this.on(), basis: this.basis(), reference: ref || null, version: d.contract.version }).subscribe({
+    this.api.release(d.contract.id, { receivedOn: this.on(), basis: this.basis(), reference: ref || null, version: d.contract.version, reason: bare ? this.reason().trim() || null : null }).subscribe({
       next: () => {
         this.busy.set(false);
         this.open.set(false);

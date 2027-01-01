@@ -15,6 +15,7 @@ import java.math.BigDecimal;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static tn.hydra.cash.operation.OperationPreview.tnd;
@@ -41,8 +42,10 @@ public class PayChecks {
     private final UsualAmounts usual;
     private final PaperNumber numbers;
     private final EndedPapers ended;
+    private final HisMoney his;
 
-    PayChecks(JdbcTemplate jdbc, ControlRules rules, ControlGate gate, AlertRules alerts, SubcontractorPapers papers, UsualAmounts usual, PaperNumber numbers, EndedPapers ended) {
+    PayChecks(JdbcTemplate jdbc, ControlRules rules, ControlGate gate, AlertRules alerts, SubcontractorPapers papers, UsualAmounts usual, PaperNumber numbers, EndedPapers ended, HisMoney his) {
+        this.his = his;
         this.ended = ended;
         this.numbers = numbers;
         this.usual = usual;
@@ -53,16 +56,18 @@ public class PayChecks {
         this.alerts = alerts;
     }
 
-    List<ControlGate.Point> points(AppUser me, Ask a) { return gate.points(me.getOrgId(), found(me, a)); }
+    List<ControlGate.Point> points(AppUser me, Ask a, BigDecimal whole) { return gate.points(me.getOrgId(), found(me, a, whole)); }
 
     /** T338: money sent to a box. Only said. */
     List<ControlGate.Point> toBox(AppUser me, Ask a) { return usual.forBox(me.getOrgId(), a.toPotId(), a.amount()); }
 
+    Optional<String> reckoning(AppUser me, Ask a, BigDecimal whole) { return his.reckoning(me, a, whole); }
+
     /** found: read before the payment was written, so that it does not see itself. */
     void pass(AppUser me, UUID movement, UUID project, List<Found> found, String reason) { gate.pass(me, "cash_movement", movement, project, found, reason); }
 
-    /** a.amount: the money that leaves, after the tax kept. */
-    List<Found> found(AppUser me, Ask a) {
+    /** a.amount: the money that leaves, after the tax kept. whole: with that tax, what this person is settled for (RS7). */
+    List<Found> found(AppUser me, Ask a, BigDecimal whole) {
         List<Found> out = new ArrayList<>();
         if (a.partyId() != null) same(me, a, out);
         if ("CHEQUE".equals(a.paymentMode()) && a.fromPotId() != null && a.paymentRef() != null && !a.paymentRef().isBlank()) cheque(me, a, out);
@@ -70,6 +75,7 @@ public class PayChecks {
         if ("ESPECE".equals(a.paymentMode())) cash(me, a, out);
         if (a.partyId() != null && a.factureId() == null && !"ADVANCE".equals(a.moneyKind())) withoutInvoice(me, a, out);
         if (a.factureId() == null) out.addAll(UsualAmounts.found(a.amount(), usual.ofPayment(me.getOrgId(), a.fromPotId(), a.partyId(), a.replaces(), a.amount())));
+        his.found(me, a, whole, out.stream().anyMatch(f -> f.control() == Control.THOUSAND), out);
         out.addAll(papers.found(me, a));
         out.addAll(ended.found(me, a));
         return out;

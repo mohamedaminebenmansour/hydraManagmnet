@@ -9,6 +9,7 @@ import { serverMessage } from '@app/core/services/bank.service';
 import { VoucherService } from '@app/core/services/voucher.service';
 import { DocumentFileActionsComponent } from '@app/shared/document-file-actions.component';
 import { moneyText } from '@app/shared/ui/money.component';
+import { SumLinesComponent } from '@app/shared/proof/sum-lines.component';
 import { DeliveriesComponent } from './deliveries.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 
@@ -16,7 +17,7 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
 @Component({
     selector: 'app-voucher-card',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [ButtonComponent, RouterLink, DeliveriesComponent, DocumentFileActionsComponent],
+    imports: [ButtonComponent, RouterLink, DeliveriesComponent, DocumentFileActionsComponent, SumLinesComponent],
     template: `
     @if (card(); as c) {
       @let k = look(c.state);
@@ -38,6 +39,7 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
         <p class="line">
           {{ c.modeLabel ?? 'Mode non précisé' }}@for (d of c.details; track d.label) { · {{ d.label }} : <b>{{ d.value }}</b> }
         </p>
+        <app-sum-lines [lines]="c.reckoning ?? []" />
         <app-deliveries [movementId]="c.movementId" />
         @if (c.links?.replaces; as old) {
           <p class="line">Remplace le bon <a [routerLink]="['/tresorerie/operations', old.movementId]">{{ old.number }}</a> de {{ money(old.amount) }}&nbsp;TND{{ change(old.difference) }}. Motif&nbsp;: «&nbsp;{{ old.reason }}&nbsp;»</p>

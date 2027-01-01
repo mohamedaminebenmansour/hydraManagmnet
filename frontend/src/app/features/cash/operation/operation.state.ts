@@ -280,7 +280,7 @@ export class OperationState {
       forPartyId: out && this.forParty() !== this.party()?.id ? this.forParty() : null,
       deliveryRefs: this.asksDelivery() ? text(this.deliveries()) : null, redoes: out ? this.redoes() : null,
       withholding: out && !this.advance() ? this.withheld() : null,
-      controlReason: out && this.preview().points?.length ? text(this.controlReason()) : null,
+      controlReason: out && this.preview().points?.length ? text(this.controlReason()) : null, paper: out && this.file() ? true : null,
     };
   }
 

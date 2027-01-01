@@ -68,6 +68,8 @@ export interface OperationBody {
   withholding: WithheldChoice | null;
   /** D249: why the person goes on although a check asked. */
   controlReason: string | null;
+  /** T431: a paper follows this request, so « aucun document » is not said. */
+  paper: boolean | null;
 }
 
 export interface OperationResult { id: string; state: 'DRAFT' | 'SENT' | 'DONE' | 'IN_TRANSIT' | 'CANCELLED'; warnings: string[] }

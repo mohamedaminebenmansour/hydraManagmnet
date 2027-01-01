@@ -1,6 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { SumLine } from '@app/core/models/voucher.model';
 import { DossierKind } from '@app/shared/chain/dossier-link.component';
 
 
@@ -9,7 +10,7 @@ export interface DossierAct { what: string; who: string | null; at: string; note
 export interface DossierPaper { id: string; name: string; type: string }
 export interface DossierStep {
   kind: DossierKind; id: string; title: string; ref: string | null; party: string | null; date: string | null; amount: number | null; state: 'DONE' | 'WAIT' | 'REFUSED'; acts: DossierAct[];
-  papers: DossierPaper[]; sounds: string[]; /** How many entries of the site are behind this paper (T285). */ proofs?: number | null; waited: number | null; after: number | null;
+  papers: DossierPaper[]; sounds: string[]; /** How many entries of the site are behind this paper (T285). */ proofs?: number | null; waited: number | null; after: number | null; /** How the amount of a payment was found (T431). */ sum?: SumLine[];
 }
 export interface DossierPage { kind: DossierKind; id: string; title: string; project: string | null; party: string | null; amount: number | null; steps: DossierStep[]; hidden: boolean }
 

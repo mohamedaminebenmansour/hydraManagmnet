@@ -29,6 +29,12 @@ public class SiteWorkQuery {
 
     static final Site NOTHING = new Site(null, null);
 
+    /** Accepted on site and on no validated attachement yet; null when nothing waits. */
+    static BigDecimal more(Map<UUID, Site> onSite, AccountQuery.Line l) {
+        BigDecimal seen = onSite.getOrDefault(l.id(), NOTHING).done(), more = seen == null ? BigDecimal.ZERO : seen.subtract(l.done());
+        return more.signum() > 0 ? more : null;
+    }
+
     private record Accepted(UUID article, String unit, BigDecimal named, BigDecimal unnamed) {}
 
     private final JdbcTemplate jdbc;

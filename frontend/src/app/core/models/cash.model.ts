@@ -641,6 +641,8 @@ export interface CashSummary {
   /** Which side its page shows, decided by the server: a client contract or a receipt; somebody we pay. */
   receives: boolean;
   pays: boolean;
+  /** T431: what is left due to him on his contracts; null without a contract that I may read. */
+  left: number | null;
 }
 
 /** Map a raw backend row into a CashSummary (with its recent lines). */
@@ -659,6 +661,7 @@ export function mapCashSummary(raw: any): CashSummary {
     lastReceiptDate: raw?.lastReceiptDate ?? null,
     receives: raw?.receives ?? false,
     pays: raw?.pays ?? true,
+    left: raw?.left ?? null,
     recent: recentRaw.map(r => ({
       id: String(r?.id ?? ''),
       movementDate: String(r?.movementDate ?? r?.movement_date ?? ''),

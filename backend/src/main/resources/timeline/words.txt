@@ -300,6 +300,7 @@ proof_by = Preuve jointe par | ref:app_user
 proof_at = Preuve jointe le | time
 replaces_id = Remplace | ref:payment_voucher
 replace_reason = Raison du remplacement
+reckoning = Calcul du montant | changed
 
 [cost_key] Imputation @COST_READ
 bc_id = -
@@ -1555,6 +1556,7 @@ charge_id = -
 movement_id = -
 line_text = Ligne
 amount = Montant | money
+said_by = Dit par, sur son téléphone | ref:sub_person
 reason = Ce qu'il dit
 document_id = Papier | file
 status = État | OPEN:À décider, KEPT:On garde la ligne, CORRECTED:Il a raison

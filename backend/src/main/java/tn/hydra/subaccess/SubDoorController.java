@@ -6,14 +6,17 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import tn.hydra.subcontract.HisAccount;
+import tn.hydra.subcontract.StatementAnswers;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
  * T381 (CS6): every address that a subcontractor may call. All of them are here or beside, under {@code /api/sub/}, and none takes the number of a firm: it is the one of his token.
@@ -30,8 +33,10 @@ public class SubDoorController {
     private final SubStart start;
     private final HisAccount account;
     private final SubProposals proposals;
+    private final StatementAnswers answers;
 
-    public SubDoorController(SubSignIn signIn, SubTokens tokens, SubStart start, HisAccount account, SubProposals proposals) {
+    public SubDoorController(SubSignIn signIn, SubTokens tokens, SubStart start, HisAccount account, SubProposals proposals, StatementAnswers answers) {
+        this.answers = answers;
         this.signIn = signIn;
         this.tokens = tokens;
         this.start = start;
@@ -59,6 +64,15 @@ public class SubDoorController {
     public Work work(Authentication auth) {
         SubPerson me = SubPerson.of(auth);
         return new Work(account.of(me.orgId(), me.partyId()));
+    }
+
+    /** T431 « Je ne suis pas d'accord »: one line of his account, with his reason. Twice the same id is once. */
+    @PostMapping("/contracts/{id}/answer")
+    @PreAuthorize(HIS)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void answer(@PathVariable UUID id, @RequestBody StatementAnswers.NewDispute no, Authentication auth) {
+        SubPerson me = SubPerson.of(auth);
+        answers.contestHimself(me.orgId(), me.partyId(), me.id(), id, no);
     }
 
     /** T384: what he proposes. Nothing counts before our foreman confirms. */

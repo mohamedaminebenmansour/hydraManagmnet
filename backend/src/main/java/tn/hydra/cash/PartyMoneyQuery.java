@@ -4,6 +4,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import tn.hydra.exception.ResourceNotFoundException;
+import tn.hydra.subcontract.AccountQuery;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 
@@ -21,8 +22,10 @@ public class PartyMoneyQuery {
 
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
+    private final AccountQuery accounts;
 
-    public PartyMoneyQuery(JdbcTemplate jdbc, AppUserRepository users) {
+    public PartyMoneyQuery(JdbcTemplate jdbc, AppUserRepository users, AccountQuery accounts) {
+        this.accounts = accounts;
         this.jdbc = jdbc;
         this.users = users;
     }
@@ -51,7 +54,8 @@ public class PartyMoneyQuery {
             int receiptCount,
             LocalDate lastReceiptDate,
             boolean receives,           // a client contract or a receipt: the page shows what it paid us, and « Encaisser »
-            boolean pays                // a supplier, a subcontractor, somebody we paid, or nobody known as a client: « Payer ce tiers »
+            boolean pays,               // a supplier, a subcontractor, somebody we paid, or nobody known as a client: « Payer ce tiers »
+            BigDecimal left             // T431: what is left due to him on his contracts, as on his account; null without a contract this person may read
     ) {}
 
     /** One line of the recent-movements list inside {@link CashSummary}. */
@@ -194,8 +198,15 @@ public class PartyMoneyQuery {
                 ((Number) agg.get("receipts")).intValue(),
                 day(agg.get("last_receipt")),
                 (Boolean) agg.get("receives"),
-                (Boolean) agg.get("pays")
+                (Boolean) agg.get("pays"),
+                left(me, partyId, projectId)
         );
+    }
+
+    /** The figure of his account (ST1), one contract after the other, never calculated here. */
+    private BigDecimal left(AppUser me, UUID partyId, UUID projectId) {
+        return accounts.standings(me).stream().filter(s -> s.head().partyId().equals(partyId) && (projectId == null || s.head().projectId().equals(projectId)))
+                .map(s -> s.account().left()).reduce(BigDecimal::add).orElse(null);
     }
 
     /** Mapper for CashSummaryLine. */

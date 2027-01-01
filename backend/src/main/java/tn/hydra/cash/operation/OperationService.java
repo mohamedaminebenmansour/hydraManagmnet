@@ -24,6 +24,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -43,7 +44,15 @@ public class OperationService {
                           UUID fromPotId, UUID toPotId, UUID projectId, UUID partyId, UUID factureId, UUID bcId,
                           String label, String note, BigDecimal claimedAmount, String varianceReason, String noInvoiceReason,
                           String nature, String moneyKind, String invoiceRef, String voucherNo, String paymentMode,
-                          String paymentRef, PaymentModes.Choice mode, UUID forPartyId, String deliveryRefs, UUID redoes, PaymentWithholding.Choice withholding, String controlReason) {
+                          String paymentRef, PaymentModes.Choice mode, UUID forPartyId, String deliveryRefs, UUID redoes, PaymentWithholding.Choice withholding, String controlReason, Boolean paper) {
+
+        /** paper: a file goes with this payment, right after it (T431). Before, the server could not know. */
+        public Request(UUID key, String kind, boolean send, UUID replaces, BigDecimal amount, LocalDate date, UUID fromPotId, UUID toPotId, UUID projectId, UUID partyId, UUID factureId, UUID bcId,
+                       String label, String note, BigDecimal claimedAmount, String varianceReason, String noInvoiceReason, String nature, String moneyKind, String invoiceRef, String voucherNo, String paymentMode,
+                       String paymentRef, PaymentModes.Choice mode, UUID forPartyId, String deliveryRefs, UUID redoes, PaymentWithholding.Choice withholding, String controlReason) {
+            this(key, kind, send, replaces, amount, date, fromPotId, toPotId, projectId, partyId, factureId, bcId, label, note, claimedAmount, varianceReason, noInvoiceReason, nature, moneyKind, invoiceRef, voucherNo,
+                    paymentMode, paymentRef, mode, forPartyId, deliveryRefs, redoes, withholding, controlReason, null);
+        }
 
         /** Without « Pour qui ? » (for us) and without a delivery note. */
         public Request(UUID key, String kind, boolean send, UUID replaces, BigDecimal amount, LocalDate date, UUID fromPotId, UUID toPotId,
@@ -123,12 +132,16 @@ public class OperationService {
         }
         PaymentWithholding.Proposal tax = tax(me, r, party);
         BigDecimal net = tax == null ? r.amount() : tax.net();
-        List<ControlGate.Found> odd = net == null ? List.of() : checks.found(me, new OperationPreview.Ask("OUT", net, r.fromPotId(), null, project, party, r.factureId(), r.nature(), r.paymentMode(),
-                r.replaces(), day(r), r.forPartyId(), r.deliveryRefs(), r.moneyKind(), bc != null, false, true, r.withholding(), r.paymentRef(), r.voucherNo()));
+        OperationPreview.Ask asked = net == null ? null : new OperationPreview.Ask("OUT", net, r.fromPotId(), null, project, party, r.factureId(), r.nature(), r.paymentMode(),
+                r.replaces(), day(r), r.forPartyId(), r.deliveryRefs(), r.moneyKind(), bc != null, Boolean.TRUE.equals(r.paper()) || proof != null, r.noInvoiceReason() != null && !r.noInvoiceReason().isBlank(),
+                r.withholding(), r.paymentRef(), r.voucherNo());
+        List<ControlGate.Found> odd = asked == null ? List.of() : checks.found(me, asked, r.amount());
+        Optional<String> sum = asked == null ? Optional.empty() : checks.reckoning(me, asked, r.amount());       // both before the payment is written: it must not see itself
         PaymentFacade.SubmitPaymentResponse sent = payments.submitPayment(auth, new PaymentFacade.SubmitPaymentRequest(
                 r.fromPotId(), net, day(r), project, party, r.label(), r.note(), claimed(r, net), net, r.varianceReason(),
                 r.paymentMode(), r.paymentRef(), r.voucherNo(), r.nature(), invoiceRef, bc, r.factureId(), r.noInvoiceReason(), r.mode(), r.moneyKind()),
                 id -> withhold(me, id, r, tax));
+        sum.ifPresent(x -> jdbc.update("update payment_voucher set reckoning = ?::jsonb where movement_id = ? and org_id = ?", x, sent.movement().id(), me.getOrgId()));
         checks.pass(me, sent.movement().id(), project, odd, r.controlReason());
         if (proof != null) cash.linkProof(sent.movement().id(), me.getOrgId(), proof);
         if (r.redoes() != null) replaced.write(me, sent.movement().id(), r.redoes(), true);

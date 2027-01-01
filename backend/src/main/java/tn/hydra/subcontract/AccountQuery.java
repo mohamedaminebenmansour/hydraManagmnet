@@ -41,8 +41,11 @@ public class AccountQuery {
     /**
      * A payment to the subcontractor: PAID (posted, not cancelled), IN_PROGRESS (in its approval circuit), COVERED (inside the starting position, not
      * counted again, SD3), OPENING (the total already paid before HYDRA; no id) or GIVEN_BACK (he gave money back, below zero: T295, AR1).
+     * T431 (FF4, FF5): mode and reference = how it was paid; withheld = the part of amount kept for the State, null when none.
      */
-    public record Payment(UUID id, String number, LocalDate date, String label, BigDecimal amount, String state) {}
+    public record Payment(UUID id, String number, LocalDate date, String label, BigDecimal amount, String state, String mode, String reference, BigDecimal withheld) {
+        Payment(UUID id, String number, LocalDate date, String label, BigDecimal amount, String state) { this(id, number, date, label, amount, state, null, null, null); }
+    }
 
     /** A row of the list « Sous-traitants ». */
     public record Row(UUID id, String reference, String title, UUID projectId, String projectName, UUID partyId, String partyName,
@@ -232,9 +235,9 @@ public class AccountQuery {
     /** A linked document (ST6). amount: stock and lent = quantity × price of the link; payment = its amount. cancelled: the payment was cancelled since.
      *  sheetNow: what the sheet of the day says today when it is no longer the quantity counted here, 0 = the sheet no longer says it (QA-10). */
     public record ChargeRow(UUID id, String source, UUID refId, LocalDate date, String label, String who, BigDecimal quantity, String unit,
-                            BigDecimal unitPrice, BigDecimal amount, String decision, String note, boolean cancelled, String decidedBy, int version, BigDecimal sheetNow) {}
+                            BigDecimal unitPrice, BigDecimal amount, String decision, String note, boolean cancelled, String decidedBy, int version, BigDecimal sheetNow, String nature) {}
 
-    /** Columns: id, contract, source, ref, date, label, who, quantity, amount, decision, note, unit price, cancelled, unit, decided by, version, sheet now. */
+    /** Columns: id, contract, source, ref, date, label, who, quantity, amount, decision, note, unit price, cancelled, unit, decided by, version, sheet now, nature of the payment. */
     static final String CHARGE_SQL = """
             select c.id, c.contract_id, c.source, coalesce(c.stock_move_id, c.movement_id, c.lent_ref), coalesce(sm.move_date, m.movement_date, c.lent_day),
                    coalesce(i.name || case when hq.q < 0 then ' (rendu)' else '' end, c.lent_name, m.label, m.number, 'Paiement'), coalesce(t.name, mt.name, a.full_name),
@@ -242,7 +245,7 @@ public class AccountQuery {
                    c.source = 'STOCK' and hq.q = 0 or c.source = 'PAYMENT' and not (m.status = 'POSTED' and m.reverses_id is null
                                                  and not exists (select 1 from cash_movement r where r.reverses_id = m.id and r.status = 'POSTED')),
                    coalesce(sm.uom, i.uom, c.unit), coalesce(u.full_name, u.email), c.version,
-                   case when c.source = 'LENT' and coalesce(sl.quantity, 0) <> c.quantity then coalesce(sl.quantity, 0) end
+                   case when c.source = 'LENT' and coalesce(sl.quantity, 0) <> c.quantity then coalesce(sl.quantity, 0) end, m.nature
               from sub_charge c
               left join stock_move sm on sm.id = c.stock_move_id left join lateral (select hydra_handed_qty(sm.id) as q offset 0) hq on true left join stock_item i on i.id = sm.item_id left join party t on t.id = sm.party_id
               left join cash_movement m on m.id = c.movement_id left join party mt on mt.id = m.party_id
@@ -255,7 +258,7 @@ public class AccountQuery {
         return jdbc.query(CHARGE_SQL + " and c.contract_id = ? order by 5, c.created_at", (rs, n) -> new ChargeRow(rs.getObject(1, UUID.class),
                 rs.getString(3), rs.getObject(4, UUID.class), SubcontractAccess.day(rs.getDate(5)), rs.getString(6), rs.getString(7), rs.getBigDecimal(8),
                 rs.getString(14), rs.getBigDecimal(12), rs.getBigDecimal(9), rs.getString(10), rs.getString(11), rs.getBoolean(13), rs.getString(15),
-                rs.getInt(16), rs.getBigDecimal(17)), me.getOrgId(), contractId);
+                rs.getInt(16), rs.getBigDecimal(17), rs.getString(18)), me.getOrgId(), contractId);
     }
 
     /** Same rule as payment_allocation_state (V70): PAID = posted and not cancelled; IN_PROGRESS = draft in a running circuit. */
@@ -314,12 +317,15 @@ public class AccountQuery {
                 select m.id, m.number, m.movement_date, coalesce(m.label, 'Paiement')
                        || case when hydra_movement_withheld(m.id) > 0 then ' (dont retenue à la source ' || replace(hydra_movement_withheld(m.id)::text, '.', ',') || ')' else '' end,
                        hydra_sub_counted(m.id, m.amount), """ + state + "\n" + """
-                  from cash_movement m join sub_contract c on c.id = ? cross join lateral (select """ + STATE_SQL + """
+                       , coalesce(v.mode_label, case m.payment_mode when 'ESPECE' then 'Espèces' when 'CHEQUE' then 'Chèque' when 'VIREMENT' then 'Virement' when 'VERSEMENT' then 'Versement' when 'MANDAT' then 'Mandat' when 'AUTRE' then 'Autre' end),
+                       nullif(trim(m.payment_ref), ''), nullif(hydra_movement_withheld(m.id), 0)
+                  from cash_movement m join sub_contract c on c.id = ? left join payment_voucher v on v.movement_id = m.id cross join lateral (select """ + STATE_SQL + """
                    as state) s
                  where m.org_id = ? and m.party_id = ? and m.project_id = ? and s.state <> 'NONE' and hydra_sub_counted(m.id, m.amount) > 0
                  order by m.movement_date, m.created_at
                 """, (rs, n) -> new Payment(rs.getObject(1, UUID.class), rs.getString(2), rs.getDate(3).toLocalDate(), rs.getString(4),
-                rs.getBigDecimal(5), rs.getString(6)), h.id(), me.getOrgId(), h.partyId(), h.projectId());
+                rs.getBigDecimal(5), rs.getString(6), rs.getString(7), rs.getString(8), rs.getBigDecimal(9)),
+                h.id(), me.getOrgId(), h.partyId(), h.projectId());
     }
 
     private static List<String> given(List<String> values) {

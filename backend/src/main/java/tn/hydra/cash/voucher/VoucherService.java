@@ -42,7 +42,7 @@ public class VoucherService {
 
     /** The bon as shown on the payment. missing: see payment_voucher_state. */
     public record Card(UUID movementId, String number, String state, String modeLabel, String proof,
-                       List<PaymentModes.Detail> details, List<String> missing, UUID documentId, UUID proofDocumentId, VoucherReplace.Links links) {}
+                       List<PaymentModes.Detail> details, List<String> missing, UUID documentId, UUID proofDocumentId, VoucherReplace.Links links, List<Reckoning.Said> reckoning) {}
 
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
@@ -96,8 +96,13 @@ public class VoucherService {
         return jdbc.query("select * from payment_voucher_state where movement_id = ? and org_id = ?", (rs, i) -> new Card(
                         movementId, rs.getString("number"), rs.getString("state"), rs.getString("mode_label"), rs.getString("proof"),
                         PaymentModes.details(rs.getString("details")), List.of((String[]) rs.getArray("missing").getArray()),
-                        rs.getObject("document_id", UUID.class), rs.getObject("proof_document_id", UUID.class), replace.of(me, movementId)),
+                        rs.getObject("document_id", UUID.class), rs.getObject("proof_document_id", UUID.class), replace.of(me, movementId), reckoning(movementId)),
                 movementId, me.getOrgId()).stream().findFirst().orElseThrow(VoucherService::noVoucher);
+    }
+
+    /** « Comment ce montant est calculé », for who reads this payment: he receives the same lines on his paper. */
+    public List<Reckoning.Said> reckoning(UUID movementId) {
+        return jdbc.queryForList("select reckoning::text from payment_voucher where movement_id = ? and reckoning is not null", String.class, movementId).stream().findFirst().map(Reckoning::read).orElse(List.of());
     }
 
     /** A paid bon is the filed page; any other one is drawn now, with its state written on it. */
@@ -203,7 +208,7 @@ public class VoucherService {
         return VoucherPdf.write(jdbc.queryForObject("""
                 select s.number, s.state, s.mode_label, s.details, s.proof, m.movement_date, m.amount, m.label, m.note, array_to_string(m.delivery_refs, ', ') as deliveries,
                        w.settled, w.amount as withheld, w.rate as withheld_rate, w.base as withheld_base,
-                       old.number as old_number, om.amount as old_amount, n.replace_reason,
+                       old.number as old_number, om.amount as old_amount, n.replace_reason, n.reckoning::text as reckoning,
                        p.name as project, y.name as party, pot.name as pot, right(r.rib, 4) as rib_end
                   from payment_voucher_state s join cash_movement m on m.id = s.movement_id join payment_voucher n on n.id = s.voucher_id
                   left join payment_voucher old on old.id = n.replaces_id left join cash_movement om on om.id = old.movement_id
@@ -216,7 +221,7 @@ public class VoucherService {
                 rs.getString("label"), rs.getString("party"), rs.getString("mode_label"),
                 withReplaced(withDeliveries(withTax(PaymentModes.details(rs.getString("details")), rs), rs.getString("deliveries")),
                         rs.getString("old_number"), rs.getBigDecimal("old_amount"), rs.getString("replace_reason")), rs.getString("pot"), rs.getString("rib_end"), lots,
-                rs.getString("note"), invoices, visas, "SIGNED".equals(rs.getString("proof"))), movementId));
+                rs.getString("note"), invoices, visas, "SIGNED".equals(rs.getString("proof")), Reckoning.read(rs.getString("reckoning"))), movementId));
     }
 
     /** T101: the supplier reads why he receives less than his invoice. */

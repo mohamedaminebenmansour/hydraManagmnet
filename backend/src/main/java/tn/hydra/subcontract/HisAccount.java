@@ -32,14 +32,20 @@ public class HisAccount {
     /** One line of the account, in the order of the page of the office. sign: 1 or -1 in the calculation, 0 for a total. */
     public record Row(String code, BigDecimal amount, int sign) {}
 
-    /** What was taken from him. kind: STOCK, LENT, PAYMENT, LATE or BEFORE (before HYDRA). what: the material or the machine, null for a payment. */
-    public record Taken(String kind, LocalDate day, String what, BigDecimal quantity, String unit, BigDecimal price, BigDecimal amount) {}
+    /** T431 (FF6): what he said of a line, and what the office answered. state: OPEN, KEPT or CORRECTED. */
+    public record Said(String state, String reason, String answer) {}
 
-    /** state: PAID, IN_PROGRESS, OPENING (before HYDRA) or GIVEN_BACK (below zero). */
-    public record Paid(LocalDate day, BigDecimal amount, String state) {}
+    /**
+     * What was taken from him. id: the line he may contest, null when it is inside the starting position. kind: STOCK, LENT, PAYMENT, LATE or BEFORE (before HYDRA).
+     * what: the material or the machine; for a payment made for him its nature (« Location »), never who was paid. counted: false while he contests it, or when he was right: it is not in the total.
+     */
+    public record Taken(UUID id, String kind, LocalDate day, String what, BigDecimal quantity, String unit, BigDecimal price, BigDecimal amount, boolean counted, Said said) {}
+
+    /** state: PAID, IN_PROGRESS, OPENING (before HYDRA) or GIVEN_BACK (below zero). withheld: the part of amount that we keep and pay to the State, null when none: he received the rest (FF5). how: « Virement », « Chèque ». */
+    public record Paid(UUID id, LocalDate day, BigDecimal amount, String state, BigDecimal withheld, String how, Said said) {}
 
     /** An attachement. state: VALIDATED, BEFORE (before HYDRA) or CHECKING, then without an amount: it counts nothing yet. */
-    public record Paper(int number, LocalDate day, String state, BigDecimal amount) {}
+    public record Paper(UUID id, int number, LocalDate day, String state, BigDecimal amount, Said said) {}
 
     /** What happens next, and who holds it: OFFICE, CLIENT or HIM. Never the name of a person. */
     public record Next(String code, String holder) {}
@@ -74,20 +80,20 @@ public class HisAccount {
         LocalDate today = LocalDate.now(SubcontractAccess.TUNIS);
         Map<UUID, SiteWorkQuery.Site> onSite = site.of(office, h, lines, today);
         List<Work> works = lines.stream().map(l -> {
-            BigDecimal seen = onSite.getOrDefault(l.id(), SiteWorkQuery.NOTHING).done();
-            BigDecimal more = seen == null ? BigDecimal.ZERO : seen.subtract(l.done());
-            return new Work(l.id(), l.designation(), l.unit(), l.quantity(), l.done(), l.unitPrice(), l.doneAmount(), more.signum() > 0 ? more : null);
+            return new Work(l.id(), l.designation(), l.unit(), l.quantity(), l.done(), l.unitPrice(), l.doneAmount(), SiteWorkQuery.more(onSite, l));
         }).toList();
+        Map<UUID, Said> said = said(h.id());
         RockDue.Due rock = site.rock(office, h, today);
         Rock his = rock.metres().none() ? null : new Rock(rock.price() != null, rock.metres().accepted(), rock.metres().waiting(), rock.metres().refused());
         Account.Lines a = query.account(office, h);
         Opening start = openings.of(office, h.id());
         List<Paper> papers = detail.attachments(h.id(), lines).stream().map(p -> {
             boolean open = "DRAFT".equals(p.status());
-            return new Paper(p.number(), p.periodEnd(), open ? "CHECKING" : start != null && start.id().equals(p.id()) ? "BEFORE" : "VALIDATED", open ? null : p.periodAmount());
+            boolean before = start != null && start.id().equals(p.id());
+            return new Paper(open || before ? null : p.id(), p.number(), p.periodEnd(), open ? "CHECKING" : before ? "BEFORE" : "VALIDATED", open ? null : p.periodAmount(), said.get(p.id()));
         }).toList();
         boolean ht = "HT".equals(h.priceBasis());
-        return new Contract(h.id(), h.reference(), h.title(), h.projectName(), ht, next(a, works, papers, his), works, his, papers, rows(a, ht), a.left(), taken(start, office, h), paid(query.payments(office, h)));
+        return new Contract(h.id(), h.reference(), h.title(), h.projectName(), ht, next(a, works, papers, his), works, his, papers, rows(a, ht), a.left(), taken(start, office, h, said), paid(query.payments(office, h), said));
     }
 
     /** The one that is nearest to his money. */
@@ -100,7 +106,8 @@ public class HisAccount {
         return new Next("WORK", "HIM");
     }
 
-    private static List<Row> rows(Account.Lines a, boolean ht) {
+    /** The lines that make the total, for his phone and for the bon that pays him (FF15). */
+    public static List<Row> rows(Account.Lines a, boolean ht) {
         List<Row> out = new ArrayList<>(List.of(new Row("WORKS", a.works(), 1)));
         if (ht) out.addAll(List.of(new Row("VAT", a.vat(), 1), new Row("WORKS_TTC", a.worksTtc(), 0)));
         add(out, "RETENTION", a.retention(), -1);
@@ -117,18 +124,31 @@ public class HisAccount {
 
     private static void add(List<Row> out, String code, BigDecimal amount, int sign) { if (amount.signum() != 0) out.add(new Row(code, amount, sign)); }
 
-    private List<Taken> taken(Opening start, AppUser office, Header h) {
+    /** The last word on each line: what he contested, by his phone or at the office. */
+    private Map<UUID, Said> said(UUID contract) {
+        Map<UUID, Said> out = new java.util.HashMap<>();
+        jdbc.query("select coalesce(attachment_id, charge_id, movement_id), status, reason, answer from sub_dispute where contract_id = ? and kind <> 'OTHER' order by created_at", rs -> {
+            out.put(rs.getObject(1, UUID.class), new Said(rs.getString(2), rs.getString(3), rs.getString(4)));
+        }, contract);
+        return out;
+    }
+
+    private List<Taken> taken(Opening start, AppUser office, Header h, Map<UUID, Said> said) {
         List<Taken> out = new ArrayList<>();
-        if (start != null) start.charges().stream().filter(c -> "DEDUCT".equals(c.decision()) && c.amount().signum() != 0).forEach(c -> out.add(new Taken("BEFORE", start.asOf(), null, null, null, null, c.amount())));
-        query.charges(office, h.id()).stream().filter(c -> !c.cancelled() && "DEDUCT".equals(c.decision())).forEach(c -> {
+        if (start != null) start.charges().stream().filter(c -> "DEDUCT".equals(c.decision()) && c.amount().signum() != 0).forEach(c -> out.add(new Taken(null, "BEFORE", start.asOf(), null, null, null, null, c.amount(), true, null)));
+        query.charges(office, h.id()).stream().filter(c -> !c.cancelled() && ("DEDUCT".equals(c.decision()) || answered(said.get(c.id()), c.decision()))).forEach(c -> {
             boolean thing = !"PAYMENT".equals(c.source()) && !"LATE".equals(c.source());
-            out.add(new Taken(c.source(), c.date(), thing ? c.label() : null, thing ? c.quantity() : null, thing ? c.unit() : null, thing ? c.unitPrice() : null, c.amount()));
+            out.add(new Taken(c.id(), c.source(), c.date(), thing ? c.label() : "PAYMENT".equals(c.source()) ? SubcontractWords.nature(c.nature()) : null, thing ? c.quantity() : null, thing ? c.unit() : null, thing ? c.unitPrice() : null,
+                    c.amount(), "DEDUCT".equals(c.decision()), said.get(c.id())));
         });
         return out;
     }
 
+    /** A line he contests waits (ASK), a line where he was right is given up (OFFERED): both stay on his phone, outside his total. Any other line not decided is not said (CS11). */
+    private static boolean answered(Said s, String decision) { return s != null && ("OPEN".equals(s.state()) && "ASK".equals(decision) || "CORRECTED".equals(s.state()) && "OFFERED".equals(decision)); }
+
     /** What is already inside the starting position is not said twice. */
-    private static List<Paid> paid(List<Payment> all) {
-        return all.stream().filter(p -> !"COVERED".equals(p.state())).map(p -> new Paid(p.date(), p.amount(), p.state())).toList();
+    private static List<Paid> paid(List<Payment> all, Map<UUID, Said> said) {
+        return all.stream().filter(p -> !"COVERED".equals(p.state())).map(p -> new Paid(AccountQuery.moved(p) ? p.id() : null, p.date(), p.amount(), p.state(), p.withheld(), p.mode(), said.get(p.id()))).toList();
     }
 }

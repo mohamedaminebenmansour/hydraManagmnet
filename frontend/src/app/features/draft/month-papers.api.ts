@@ -8,6 +8,8 @@ export interface PaperRef { id: string; number: number; end: string }
 export interface DraftPaper {
   id: string; client: boolean; name: string; reference: string; basis: 'HT' | 'TTC'; state: 'READY' | 'DRAFT' | 'NOTHING' | 'LATER';
   last: PaperRef | null; draft: PaperRef | null; lines: DraftLine[]; amount: number; missing: { text: string; stops: boolean }[];
+  /** T431: what is left due to him today, TTC, without this draft; null for the client. */
+  left?: number | null;
 }
 export interface MonthPapersPage {
   sites: { id: string; name: string }[]; projectId: string | null; end: string; today: string;

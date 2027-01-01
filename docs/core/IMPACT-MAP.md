@@ -149,7 +149,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `payment_allocation` | V70 | cash | check, dossier, period, subcontract, withholding |  |
 | `payment_mode_def` | V77 | cash | — |  |
 | `payment_reason` | V101 | cash | — |  |
-| `payment_voucher` | V77 | cash | dossier |  |
+| `payment_voucher` | V77 | cash | dossier, subcontract |  |
 | `payment_voucher_setting` | V77 | cash | — |  |
 | `payment_withholding` | V116 | cash, withholding | purchase | ⚠ |
 | `pce_piece` | V192 | place | ticket |  |
@@ -251,7 +251,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `sub_guarantee` | V156 | subcontract | cash, letter |  |
 | `sub_model` | V178 | subcontract | — |  |
 | `sub_model_version` | V178 | subcontract | — |  |
-| `sub_person` | V238 | subaccess | config |  |
+| `sub_person` | V238 | subaccess | config, subcontract |  |
 | `sub_phone` | V238 | subaccess | — |  |
 | `sub_proposal` | V239 | config, mobile, subaccess | — | ⚠ |
 | `sub_proposal_line` | V239 | config, subaccess | — |  |

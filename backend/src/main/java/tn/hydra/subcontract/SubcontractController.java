@@ -132,6 +132,11 @@ public class SubcontractController {
         return ResponseEntity.noContent().build();
     }
 
+    /** T431: what is said before the retention is given back without a PV. */
+    @GetMapping("/{id}/reception/points")
+    @PreAuthorize(VALIDATE)
+    public List<tn.hydra.guard.ControlGate.Point> beforeFreeing(@PathVariable UUID id, Authentication auth) { return contracts.beforeFreeing(access.me(auth), id); }
+
     @PutMapping("/{id}/reception")
     @PreAuthorize(VALIDATE)
     public ResponseEntity<Void> reception(@PathVariable UUID id, @RequestBody ContractService.ReceptionRequest body, Authentication auth) {

@@ -24,6 +24,11 @@ A company loses money when a bill, a subcontractor's work or an order leaves too
 | `PAY_PAPER` | warn | the number of the paper voucher is already used: on the same chantier always, on another one only for the same person or the same amount. Never a refusal: two chantiers may each have a voucher 63 |
 | `PAY_ENDED_PAPER` (T410) | warn, or a reason, never a block | a paper of this supplier or of this subcontractor ended before the day of the payment (« Papiers à renouveler », DP10) |
 | `PAY_CASH` | warn | cash above the limit of « Alertes » |
+| `PAY_OVER_DUE` (T431) | warn | a subcontractor: more than what is left due to him on his account. When the amount is exactly 10, 100 or 1 000 times what is left, the question « Vouliez-vous dire … ? » comes first |
+| `PAY_NO_PAPER` (T431) | warn | no paper at all with the request: no file, no invoice, no number |
+| `PAY_OTHER_PERSON` (T431) | warn | paid « pour » a subcontractor, but received by another subcontractor or a person. A supplier paid in his place is usual: nothing is said |
+| `PAY_ALONE` (T431) | warn | the same person asked, said every yes and pays. Seen at the last yes; the reason is the word written with it |
+| `SUB_RETENTION_FREE` (T431) | warn | the retention is given back without the number of the PV |
 | `SITE_OVER`, `BILL_OVER` | reason, 20 % | cumul far above the bordereau: often one zero too many |
 | `BILL_ABOVE_SITE` (T200) | reason, 20 % | a décompte: the cumul is far above what the site accepted. An article the site never enters is not compared |
 | `BILL_AFTER_ACCEPTANCE` (T349) | reason | a décompte adds works and its period ends after the réception provisoire |

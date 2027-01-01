@@ -9,6 +9,8 @@ import tn.hydra.cash.payable.AllocationService;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.event.DomainEventService;
 import tn.hydra.event.EventType;
+import tn.hydra.guard.Control;
+import tn.hydra.guard.ControlGate;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 
@@ -36,9 +38,11 @@ public class MovementApproval {
     private final AllocationService allocations;
     private final CashAccounts cashAccounts;
     private final ApprovalOfPayment approval;
+    private final ControlGate gate;
 
     public MovementApproval(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit, MovementRows movementRows,
-                            DomainEventService domainEvents, LedgerRules ledger, AllocationService allocations, CashAccounts cashAccounts, ApprovalOfPayment approval) {
+                            DomainEventService domainEvents, LedgerRules ledger, AllocationService allocations, CashAccounts cashAccounts, ApprovalOfPayment approval, ControlGate gate) {
+        this.gate = gate;
         this.approval = approval;
         this.jdbc = jdbc;
         this.users = users;
@@ -138,7 +142,21 @@ public class MovementApproval {
             throw new BusinessRuleException("PAYMENT_CHANGED",
                     "Ce paiement n'est plus celui qui a été demandé (montant, bénéficiaire ou chantier) : retirez la demande, corrigez, puis envoyez-la de nouveau.");
         }
+        alone(orgId, movementId, instanceId, by);
         return onProcessCompletedPostMovement(movementId, by);
+    }
+
+    /** T431 (FF12): the same person asked, said every yes and pays. A small company may have one person: what happens is its choice. The reason is the word written with the last yes. */
+    private void alone(UUID orgId, UUID movementId, UUID instanceId, UUID by) {
+        record Paid(BigDecimal amount, UUID project) {}
+        jdbc.query("""
+                select m.amount, m.project_id from cash_movement m where m.id = ? and m.org_id = ? and m.movement_type = 'OUT' and m.created_by = ?
+                   and not exists (select 1 from process_step_instance s where s.instance_id = ? and s.completed_by is not null and s.completed_by <> ?)
+                """, (rs, i) -> new Paid(rs.getBigDecimal(1), rs.getObject(2, UUID.class)), movementId, orgId, by, instanceId, by).stream().findFirst().ifPresent(p -> {
+            String why = jdbc.queryForList("select s.comment from process_step_instance s where s.instance_id = ? and s.comment is not null order by s.completed_at desc nulls last limit 1", String.class, instanceId).stream().findFirst().orElse(null);
+            gate.pass(users.findById(by).orElseThrow(), "cash_movement", movementId, p.project(), List.of(new ControlGate.Found(Control.PAY_ALONE, p.amount(),
+                    "La même personne a demandé, approuvé et payé. Une autre personne doit valider, ou un mot dit pourquoi.")), why);
+        });
     }
 
     /**

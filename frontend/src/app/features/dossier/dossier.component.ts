@@ -10,6 +10,7 @@ import { DossierKind, dossierKind } from '@app/shared/chain/dossier-link.compone
 import { dateText } from '@app/shared/forms/date-text';
 import { AttachmentPrintComponent } from '@app/shared/proof/attachment-print.component';
 import { ProofSheetComponent } from '@app/shared/proof/proof-sheet.component';
+import { SumLinesComponent } from '@app/shared/proof/sum-lines.component';
 import { ProofPaper } from '@app/shared/proof/proof.api';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
@@ -31,7 +32,7 @@ const PAGES: Record<DossierKind, { path: string; param?: string; perms: string[]
 /** T159 « Le dossier »: the whole story of one payment, invoice, order, delivery, contract or site paper: who, when, which paper, how long. It only reads. */
 @Component({
   selector: 'app-dossier',
-  imports: [AttachmentPrintComponent, LoadingComponent, ButtonComponent, ErrorComponent, IconComponent, PageComponent, ProofSheetComponent, RouterLink, StatusComponent, VoiceSoundComponent],
+  imports: [AttachmentPrintComponent, LoadingComponent, ButtonComponent, ErrorComponent, IconComponent, PageComponent, ProofSheetComponent, SumLinesComponent, RouterLink, StatusComponent, VoiceSoundComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page [title]="page() ? 'Le dossier : ' + page()!.title : 'Le dossier'" [sub]="sub()">
@@ -46,6 +47,7 @@ const PAGES: Record<DossierKind, { path: string; param?: string; perms: string[]
                 <hydra-status [tone]="s.state === 'DONE' ? 'ok' : s.state === 'REFUSED' ? 'bad' : 'wait'" [label]="wait(s)" />
               </div>
               <p class="facts">{{ facts(s) }}</p>
+              @if (s.sum?.length) { <app-sum-lines [lines]="s.sum!" [open]="s.id === p.id" /> }
               <div class="papers">
                 @for (x of s.papers; track x.id) {
                   <a [href]="file(x)" target="_blank" rel="noopener" [attr.aria-label]="'Ouvrir ' + x.name">

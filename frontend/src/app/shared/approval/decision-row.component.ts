@@ -40,6 +40,12 @@ import { ACT, NEED_REASONS, REASONS, fileLink, nameOf, rulesOf, sinceText } from
       <hydra-button [kind]="d.insteadOf ? 'plain' : 'main'" icon="approve" [label]="word()" [busy]="busy()" [disabled]="!d.canApprove" (press)="approve.emit()" />
     </div>
     @if (!d.canApprove) { <p class="note">Il faut un justificatif avant de valider.</p> }
+    @if (asksWord()) {
+      <div class="why" role="group" [attr.aria-label]="'Motif pour valider ' + name()">
+        <span class="free"><input class="hy-input" #because aria-label="Motif pour valider" placeholder="Motif pour valider" maxlength="500" (keydown.enter)="give(because.value)" />
+          <hydra-button kind="main" icon="approve" label="Valider avec ce motif" [disabled]="busy()" (press)="give(because.value)" /></span>
+      </div>
+    }
     @if (why()) {
       <div class="why" role="group" [attr.aria-label]="'Pourquoi refuser ' + name() + ' ?'">
         <b>Pourquoi ?</b>
@@ -89,6 +95,9 @@ export class DecisionRowComponent {
   readonly error = input('');
   /** T343: « Voir » opens what is decided here, not another page. */
   readonly peeks = input(false);
+  /** The company asks for a word before this yes (T431): asked only after the server said so. */
+  readonly asksWord = input(false);
+  readonly approveWith = output<string>();
   readonly approve = output<void>();
   readonly refuse = output<string>();
   readonly paper = output<void>();
@@ -111,5 +120,6 @@ export class DecisionRowComponent {
     return [...what, d.projectName, d.askedBy ? `demandé par ${d.askedBy}` : null, d.since ? `attend ${sinceText(d.since)}` : null].filter(Boolean).join(' · ');
   });
 
+  protected give(word: string): void { if (word.trim().length >= 3 && !this.busy()) this.approveWith.emit(word.trim()); }
   protected say(reason: string): void { if (reason.trim() && !this.busy()) this.refuse.emit(reason.trim()); }
 }

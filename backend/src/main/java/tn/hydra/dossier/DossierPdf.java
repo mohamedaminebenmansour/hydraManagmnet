@@ -12,6 +12,7 @@ import org.openpdf.text.pdf.PdfPCell;
 import org.openpdf.text.pdf.PdfPTable;
 import org.openpdf.text.pdf.PdfReader;
 import org.openpdf.text.pdf.PdfWriter;
+import tn.hydra.cash.voucher.Reckoning;
 import tn.hydra.document.service.DownloadFile;
 
 import java.awt.Color;
@@ -88,6 +89,7 @@ final class DossierPdf {
         if (s.date() != null) left.addElement(text("Du " + s.date().format(DAY), 8.5f, GREY, false, 1));
         if (s.amount() != null) left.addElement(text(tnd(s.amount()), 10, INK, true, 1));
         left.addElement(text(state(s), 8.5f, GREY, false, 0));
+        for (Reckoning.Said r : s.sum()) right.addElement(text(r.label() + " : " + (r.sign() < 0 ? "− " : "") + tnd(r.amount()), 9, INK, r.sign() == 0, 0));
         for (DossierQuery.Act a : s.acts()) {
             right.addElement(text(a.at().format(HOUR) + " — " + a.what() + (a.who() == null ? "" : " : " + a.who()), 9, INK, false, 0));
             if (a.note() != null) right.addElement(text(a.note(), 8.5f, GREY, false, 0));

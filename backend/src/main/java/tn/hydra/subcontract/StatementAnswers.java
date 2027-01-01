@@ -70,8 +70,8 @@ public class StatementAnswers {
         Header h = access.header(me, contractId, SubcontractAccess.READ);
         Account.Lines a = query.account(me, h);
         List<Dispute> all = jdbc.query("""
-                select d.id, d.kind, d.line_text, d.amount, d.reason, d.document_id, d.status, d.answer, coalesce(u.full_name, u.email), d.created_at, coalesce(v.full_name, v.email), d.decided_at
-                  from sub_dispute d join app_user u on u.id = d.created_by left join app_user v on v.id = d.decided_by
+                select d.id, d.kind, d.line_text, d.amount, d.reason, d.document_id, d.status, d.answer, coalesce(u.full_name, u.email, s.name || ' (lui-même, sur son téléphone)'), d.created_at, coalesce(v.full_name, v.email), d.decided_at
+                  from sub_dispute d left join app_user u on u.id = d.created_by left join sub_person s on s.id = d.said_by left join app_user v on v.id = d.decided_by
                  where d.contract_id = ? and d.org_id = ? order by d.status = 'OPEN' desc, d.created_at desc limit 100
                 """, (rs, n) -> new Dispute(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getBigDecimal(4), rs.getString(5), rs.getObject(6, UUID.class), rs.getString(7),
                 rs.getString(8), rs.getString(9), rs.getObject(10, OffsetDateTime.class), rs.getString(11), rs.getObject(12, OffsetDateTime.class)), contractId, me.getOrgId());
@@ -128,6 +128,25 @@ public class StatementAnswers {
     @Transactional
     public void contest(Authentication auth, AppUser me, UUID contractId, NewDispute r, MultipartFile paper) {
         Header h = access.header(me, contractId, SubcontractAccess.WRITE);
+        contest(me, h, r, me.getId(), null, () -> paper == null || paper.isEmpty() ? null : papers.keep(auth, h.projectId(), "01_ADMIN.MARCHE", "Contestation " + h.reference(), DocType.MARCHE, paper));
+    }
+
+    /**
+     * T431 (FF6, RL8): he says no from his own phone. org, firm and person: those of his token, never of the request. The same rules as at the office: a contested deduction waits for a person who decides (AS4),
+     * and the office reads it on « Accueil ». « Autre chose » is not a line of his account: he says it to the office.
+     */
+    @Transactional
+    public void contestHimself(UUID org, UUID firm, UUID person, UUID contractId, NewDispute r) {
+        Header h = jdbc.query(SubcontractAccess.HEADER_SQL + " and c.party_id = ? and c.id = ?", (rs, i) -> SubcontractAccess.header(rs), org, true, null, SubcontractAccess.READ, firm, contractId).stream().findFirst()
+                .orElseThrow(() -> new ResourceNotFoundException("SUB_DISPUTE_LINE", "Cette ligne n'est plus sur votre compte."));
+        if (r == null || !List.of("ATTACHMENT", "CHARGE", "PAYMENT").contains(String.valueOf(r.kind())) || r.refId() == null) throw new BadRequestException("SUB_ANSWER_INVALID", "Choisissez la ligne.");
+        AppUser office = new AppUser();                                          // these readings ask the company only, as in HisAccount
+        office.setOrgId(org);
+        contest(office, h, r, null, person, () -> null);
+    }
+
+    private void contest(AppUser me, Header h, NewDispute r, UUID typedBy, UUID saidBy, java.util.function.Supplier<UUID> page) {
+        UUID contractId = h.id();
         if (r == null || r.id() == null || r.kind() == null) throw new BadRequestException("SUB_ANSWER_INVALID", "Choisissez la ligne qu'il conteste.");
         String reason = r.reason() == null ? "" : r.reason().trim();
         if (reason.length() < 3 || reason.length() > 500) throw new BadRequestException("SUB_DISPUTE_REASON", "Écrivez ce qu'il dit : 3 à 500 lettres.");
@@ -136,20 +155,20 @@ public class StatementAnswers {
         Choice line = "OTHER".equals(r.kind()) ? new Choice("OTHER", null, null, "Autre chose", null)
                 : choices(me, h).stream().filter(c -> c.kind().equals(r.kind()) && c.refId().equals(r.refId())).findFirst()
                 .orElseThrow(() -> new ResourceNotFoundException("SUB_DISPUTE_LINE", "Cette ligne n'est plus sur son relevé. Rechargez la page."));
-        UUID document = paper == null || paper.isEmpty() ? null : papers.keep(auth, h.projectId(), "01_ADMIN.MARCHE", "Contestation " + h.reference(), DocType.MARCHE, paper);
+        UUID document = page.get();
         String text = line.text().length() > 300 ? line.text().substring(0, 300) : line.text();
         try {
             jdbc.update("""
-                    insert into sub_dispute (id, org_id, contract_id, kind, attachment_id, charge_id, movement_id, line_text, amount, reason, document_id, created_by)
-                    values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    """, r.id(), me.getOrgId(), contractId, line.kind(), ref(line, "ATTACHMENT"), ref(line, "CHARGE"), ref(line, "PAYMENT"), text, line.amount(), reason, document, me.getId());
+                    insert into sub_dispute (id, org_id, contract_id, kind, attachment_id, charge_id, movement_id, line_text, amount, reason, document_id, created_by, said_by)
+                    values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """, r.id(), me.getOrgId(), contractId, line.kind(), ref(line, "ATTACHMENT"), ref(line, "CHARGE"), ref(line, "PAYMENT"), text, line.amount(), reason, document, typedBy, saidBy);
         } catch (DuplicateKeyException e) {
             throw new BusinessRuleException("SUB_DISPUTE_TWICE", "Cette ligne est déjà contestée. Rechargez la page.");
         }
         if ("CHARGE".equals(line.kind())) {                                       // AS4: visible, and not deducted until a person decides
             jdbc.update("update sub_charge set decision = 'ASK', decided_by = null, decided_at = now(), version = version + 1 where id = ? and org_id = ?", line.refId(), me.getOrgId());
         }
-        audit.log("SUB_LINE_CONTESTED", "sub_contract", contractId, "{\"kind\":\"" + line.kind() + "\"}");
+        audit.logAs(me.getOrgId(), typedBy, "SUB_LINE_CONTESTED", "sub_contract", contractId, "{\"kind\":\"" + line.kind() + "\",\"himself\":" + (saidBy != null) + "}");
     }
 
     /** KEPT: the line was right, a deduction counts again. CORRECTED: he is right, a deduction is given up; work and payments are corrected where they were typed. */

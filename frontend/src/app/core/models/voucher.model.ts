@@ -37,7 +37,11 @@ export interface VoucherCard {
   documentId: string | null;
   proofDocumentId: string | null;
   links?: VoucherLinks;
+  /** T431: how the amount was found, the day it was asked; empty when nothing was calculated. sign 0: a total. */
+  reckoning?: SumLine[];
 }
+
+export interface SumLine { label: string; amount: number; sign: number }
 
 /** T37 A6 (D178): the bon this one replaces, and the one that replaces it. difference: new amount − old amount. */
 export interface VoucherLink { movementId: string; number: string; amount: number; difference: number; reason: string }

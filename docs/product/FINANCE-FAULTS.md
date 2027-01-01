@@ -12,7 +12,7 @@ One invented subcontractor, ST-1, one contract, one month. Each amount was writt
 | FF4 | The way a payment was made is not on his account at the office | 426 | The mode and its reference beside the payment | T431 |
 | FF5 | The bank gave him less than the payment says: the part kept for the State is not on his phone | 426 | « Retenue pour l'État » and the net under the payment | T431, phone |
 | FF6 | What he contested disappears from his phone, and he cannot contest from it | 426 | « Vous contestez… », and « Je ne suis pas d'accord » beside each line taken | T431, phone |
-| FF7 | The same payment twice is only a warning | 429 | A reason on the first day: see FF12 | T433 |
+| FF7 | The same payment twice is only a warning | 429 | It stays a warning until the gérant chooses; the ready sets of T433 ask a reason, and HYDRA advises it first | T433 |
 | FF8 | More than what is left to him: a warning that no company can change, written nowhere | 429 | A control, `PAY_OVER_DUE` | T431 |
 | FF9 | 27 116,410 in place of 2 711,641: nothing said, because HYDRA needs five older payments | 429 | For a subcontractor, compared with what is left to him | T431 |
 | FF10 | No document at all: the page says it, nothing is kept | 429 | A control, `PAY_NO_PAPER` | T431 |
@@ -27,6 +27,8 @@ One invented subcontractor, ST-1, one contract, one month. Each amount was writt
 | FF19 | No line of his account opens its paper: 13 lines, 13 dead ends | 427 | « Voir la preuve » on each line, or « Pas de papier » | T434 |
 | FF20 | From the delivery note, no road to who received the pipe | 427 | « Le dossier » of a delivery goes on to the exits of the same article and site | T434 |
 | FF21 | « Tiers » and « Papiers du mois » do not say what is left to him | 430 | The same amount as his account | T431 |
+
+Every new control **warns on the first day**: nothing that passed yesterday is stopped tomorrow without a choice of the gérant.
 
 Already right, and kept so by the stories: the cheque used twice (reason), the invoice of another subcontractor (refused), the invoice that is not the attachement (reason), the delivery signed by him alone (reason), a cancelled payment (reason, his account goes back), too much cash, a payment cut into small ones (the total decides who approves), an ended insurance, no signed contract, no invoice, a contested line, pipe not explained, fuel on no sheet (all warned).
 He never sees the price of the client, our margin, the price of a supplier, another subcontractor or the name of a person of the office.

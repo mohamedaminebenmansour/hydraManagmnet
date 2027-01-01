@@ -303,6 +303,7 @@ V239 his_proposals (T384: `sub_proposal`, `sub_proposal_line`; back `subaccess/S
 V240 three_warnings (T385: `warning_word`; back `warning/`, `/api/warnings`; front `home/warnings-card`; phone `features/manage/warning_card.dart`; spec `docs/modules/platform/trois-alertes.md`),
 V242 a_refused_step_of_a_piece_is_not_done (T414: function `hydra_step_away`; `place/Pieces`, `docs/modules/place/pieces.md` PC10),
 V243 a_mark_of_rock_found_by_its_entry (T415: an index; `common/NotedEntry` = what of « Travail » waits for nobody),
+V245 his_no_and_the_sum (T431: `sub_dispute.said_by`, `payment_voucher.reckoning`; back `cash/operation/HisMoney`, `cash/voucher/Reckoning`, `subcontract/HisAccount`; front `shared/proof/sum-lines`; test `VisitRepairsTest`),
 V244 the_office_moves_a_measure (T419: a missing grant; `AppRoleMayWriteTest` reads what the code writes and asks the right of `hydra_app`),
 V241 final_cost_in_four_parts (T413: `final_cost_word`, view `order_left`; back `cash/atend/`, `cash/forecast/OrdersToCome`, `/api/projects/{id}/final-cost`; front `features/costs/final-cost`; spec `docs/modules/cost/cout-a-la-fin.md`),
 V237 what_belongs_to_a_module_keeps_its_history (T411: `module_part` is recorded in the history like `permission`)

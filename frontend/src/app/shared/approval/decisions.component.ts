@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, TemplateRef, computed, contentChild, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription } from 'rxjs';
-import { serverMessage } from '@app/core/services/bank.service';
+import { serverCode, serverMessage } from '@app/core/services/bank.service';
 import { Decision, DecisionPage, DecisionsService } from '@app/core/services/decisions.service';
 import { roleLabel } from '@app/core/models/process.model';
 import { DocumentService } from '@app/core/services/document.service';
@@ -36,7 +36,7 @@ import { ACT, nameOf, said, sumText } from './decision-words';
           <div class="card" [attr.aria-busy]="busy() !== null">
             @for (d of g.items; track d.stepInstanceId) {
               <hydra-decision-row [item]="d" [busy]="busy() === d.stepInstanceId || busy() === ALL" [error]="errors()[d.stepInstanceId] ?? ''"
-                                  (approve)="approve(d)" (refuse)="refuse(d, $event)" (paper)="open(d)"
+                                  (approve)="approve(d)" [asksWord]="asked().has(d.stepInstanceId)" (approveWith)="approve(d, $event)" (refuse)="refuse(d, $event)" (paper)="open(d)"
                                   [peeks]="!!look() && d.subjectType === 'PURCHASE_ORDER'" (see)="seen.set(d)" />
             }
           </div>
@@ -91,6 +91,8 @@ export class DecisionsComponent {
   protected readonly error = signal(false);
   protected readonly busy = signal<string | null>(null);
   protected readonly errors = signal<Record<string, string>>({});
+  /** The lines where the company wants a word with the yes (T431). */
+  protected readonly asked = signal<ReadonlySet<string>>(new Set());
   protected readonly said = signal('');
   private readonly names = signal<Record<string, string>>({});
   /** T314: somebody else decided first and the line left: its sentence is said above the list, never lost with it. */
@@ -122,15 +124,15 @@ export class DecisionsComponent {
     });
   }
 
-  protected async approve(d: Decision): Promise<void> {
+  protected async approve(d: Decision, word?: string): Promise<void> {
     if (this.busy()) return;                                    // a double click sends one request
     if (d.insteadOf && d.act === 'EXECUTE' && !(await this.asker.ask({ title: 'Dire que ce paiement est fait ?', yes: 'Oui, il est fait',
       text: `${nameOf(d)} : ${sumText([d])}. C'est l'étape de : ${roleLabel(d.insteadOf)}. L'argent sortira du compte dans HYDRA.` }) && !this.busy())) return;
     this.start(d.stepInstanceId);
-    this.api.approve(d).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.api.approve(d, word).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: r => this.finish([d.stepInstanceId], r.newStatus === 'PENDING' ? `Votre accord est noté pour ${nameOf(d)}. Une autre personne doit aussi valider.`
         : `${ACT[d.act].done} : ${said(d)}`),
-      error: e => this.failed({ [d.stepInstanceId]: serverMessage(e, 'Pas validé. Vérifiez la connexion, puis réessayez.') }),
+      error: e => (serverCode(e) === 'CONTROL_REASON_NEEDED' && this.asked.update(a => new Set(a).add(d.stepInstanceId)), this.failed({ [d.stepInstanceId]: serverMessage(e, 'Pas validé. Vérifiez la connexion, puis réessayez.') })),
     });
   }
 

@@ -67,7 +67,7 @@ public class MarketDraft {
         }
         outside(me, h, site, end, missing);
         List<DraftPaper.Line> lines = p.lines().stream().filter(l -> l.period().signum() != 0).map(l -> new DraftPaper.Line(label(l), l.unit(), l.before(), l.period(), l.after(), l.unitPrice(), l.periodAmount())).toList();
-        return new DraftPaper(h.id(), true, h.partyName(), h.reference(), "HT", DraftPaper.state(last, draft, end, !lines.isEmpty()), last, draft, lines, p.figures().periodHt(), missing);
+        return new DraftPaper(h.id(), true, h.partyName(), h.reference(), "HT", DraftPaper.state(last, draft, end, !lines.isEmpty()), last, draft, lines, p.figures().periodHt(), missing, null);
     }
 
     private static List<Qty> take(List<PreviewLine> site) { return site.stream().filter(l -> l.toTake() != null).map(l -> new Qty(l.key(), l.toTake())).toList(); }

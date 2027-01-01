@@ -170,9 +170,10 @@ export class ContractComponent {
   protected readonly attTotals = computed(() => ({ periodAmount: this.data()!.attachments.filter(a => a.status === 'VALIDATED').reduce((n, a) => n + a.periodAmount, 0) }));
   protected readonly payColumns: GridColumn[] = [
     { key: 'state', label: 'État', kind: 'status' }, { key: 'date', label: 'Date', kind: 'date' }, { key: 'label', label: 'Libellé', sub: 'numberText' },
-    { key: 'amount', label: 'Montant', kind: 'money' },
+    { key: 'modeText', label: 'Payé par', sub: 'withheldText' }, { key: 'amount', label: 'Montant', kind: 'money' },
   ];
-  protected readonly payRows = computed(() => this.data()!.payments.map(p => ({ ...p, numberText: p.state === 'OPENING' ? 'Total payé avant HYDRA' : p.number ?? 'Pas encore de numéro' }) as Record<string, unknown>));
+  protected readonly payRows = computed(() => this.data()!.payments.map(p => ({ ...p, modeText: [p.mode, p.reference].filter(Boolean).join(' ') || '—',
+    withheldText: p.withheld ? `dont ${moneyText(p.withheld)} retenus pour l'État` : '', numberText: p.state === 'OPENING' ? 'Total payé avant HYDRA' : p.number ?? 'Pas encore de numéro' }) as Record<string, unknown>));
   protected readonly payTotals = computed(() => ({ amount: this.data()!.payments.filter(p => p.state !== 'COVERED').reduce((n, p) => n + p.amount, 0) }));
   /** The money form, filled (ST8). */
   protected readonly bonParams = computed(() => this.params(this.data()?.bon ?? null));
