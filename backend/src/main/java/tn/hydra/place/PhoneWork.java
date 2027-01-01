@@ -74,7 +74,7 @@ public class PhoneWork {
         UUID photo = Boolean.TRUE.equals(p.pictured()) && from.files() > 0 ? e.id() : null;
         boolean placed = from.lat() != null && !from.mocked();
         if (e.correctsId() != null && work.said(me, e.correctsId())) work.cancel(me, e.correctsId());
-        if (e.correctsId() != null && pieces.said(me, e.correctsId())) pieces.cancel(me, e.correctsId());
+        if (e.correctsId() != null) pieces.replace(me, e.correctsId(), !noPlan);
         if (!rock && e.correctsId() != null) rocks.replace(me, e.correctsId());
         if (noPlan) free.say(me, e.projectId(), e.id(), p.workKind(), p.ouvrageId(), p.step());
         else if (rock) {

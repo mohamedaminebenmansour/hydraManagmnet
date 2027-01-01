@@ -47,6 +47,4 @@ Touches: begins 4 (Travail, photo, « Le rocher commence ici », Envoyer). Ends 
 - The client does not sign on a screen: a name, a signature on paper, and its photo.
 - An older server says no `rocks`: the phone offers nothing.
 
-A refused « fini » on a piece of a reservoir (`pce_step`) is not taken away yet: only the stretches of a line are (T406).
-
 Tests: `RockMarksTest`, `RockStatesTest`; front `rocks.spec.ts`, `rock-list.spec.ts`; phone `rock_test.dart`. Contract: `rock-entries-request.json`, `places-response.json` (`rocks`, `rockToMeasure`, `hidesRock`).

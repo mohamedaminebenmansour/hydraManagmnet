@@ -73,7 +73,7 @@ public class LineAlerts {
     private void pieces(AppUser me, Set<UUID> sites, Map<UUID, List<Evening.Alert>> out) {
         jdbc.query("""
                 select * from (select s.project_id, s.piece_id, s.kind, o.name || ' — ' || i.label as name, (select count(*) from lin_special_need n where n.special_id = s.id and n.ready_at is null) as missing,
-                              exists (select 1 from pce_step x where x.piece_id = i.id and x.cancelled_at is null) as there, u.level is null or exists (select 1 from pce_piece j join pce_step x on x.piece_id = j.id and x.cancelled_at is null
+                              exists (select 1 from pce_step x where x.piece_id = i.id and x.cancelled_at is null and x.id not in (select hydra_step_away(?))) as there, u.level is null or exists (select 1 from pce_piece j join pce_step x on x.piece_id = j.id and x.cancelled_at is null and x.id not in (select hydra_step_away(?))
                                 where j.plan_id = i.plan_id and j.level = u.level) as soon, s.created_at
                          from lin_special s join pce_piece i on i.id = s.piece_id join pce_plan p on p.id = i.plan_id join ouvrage o on o.id = p.ouvrage_id
                          left join lateral (select max(j.level) as level from pce_piece j where j.plan_id = i.plan_id and j.level < i.level) u on true
@@ -84,7 +84,7 @@ public class LineAlerts {
             boolean there = rs.getBoolean(6);
             if (sites.contains(site)) out.computeIfAbsent(site, k -> new ArrayList<>()).add(new Evening.Alert("SPECIAL", rs.getObject(2, UUID.class), rs.getString(3) + ", " + rs.getString(4) + " : " + missing + (missing > 1 ? " choses à préparer" : " chose à préparer"),
                     there ? Integer.valueOf(0) : null, there));
-        }, me.getOrgId());
+        }, me.getOrgId(), me.getOrgId(), me.getOrgId());
     }
 
     /** T398: a rock begun before today and not ended, or an end that finds no beginning: nothing is counted before somebody says it. */

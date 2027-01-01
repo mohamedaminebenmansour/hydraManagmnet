@@ -76,13 +76,13 @@ public class PlaceStory {
                 select s.step, s.done_on, s.created_at, s.why, coalesce(u.full_name, u.email), s.document_id, s.entry_id, m.id,""" + PhotoProof.columns("e", "s.document_id is not null", "coalesce(m.created_at, s.created_at)") + """
                   from pce_step s join app_user u on u.id = s.created_by left join site_entry e on e.id = s.entry_id
                   left join lateral (select x.id, x.created_at from site_media x join document_revision r on r.document_id = x.document_id and r.mime_type like 'image/%' where x.entry_id = e.id order by x.created_at limit 1) m on true
-                 where s.org_id = ? and s.piece_id = ? and s.cancelled_at is null
+                 where s.org_id = ? and s.piece_id = ? and s.cancelled_at is null and s.id not in (select hydra_step_away(?))
                 """, (rs, i) -> {
             boolean same = Lines.day(rs.getTimestamp(3)).equals(rs.getDate(2).toLocalDate());
             String word = Pieces.word(rs.getString(1)), entry = rs.getString(7), photo = PlacePhotos.url(rs.getObject(6, UUID.class), rs.getObject(8, UUID.class));
             return new Event("SEEN", same ? rs.getTimestamp(3).toInstant() : rs.getDate(2).toLocalDate().atTime(12, 0).atZone(PlaceAccess.TUNIS).toInstant(), !same, Character.toUpperCase(word.charAt(0)) + word.substring(1), rs.getString(4), h.label(),
                     rs.getString(5), photo, entry == null ? null : "/terrain/" + entry, null, photo == null ? null : PhotoProof.of(rs));
-        }, me.getOrgId(), piece));
+        }, me.getOrgId(), piece, me.getOrgId()));
         all.addAll(jdbc.query("select s.kind, s.created_at, s.note, coalesce(u.full_name, u.email) from lin_special s join app_user u on u.id = s.created_by where s.org_id = ? and s.piece_id = ? and s.archived_at is null",
                 (rs, i) -> new Event("SPECIAL", rs.getTimestamp(2).toInstant(), false, rs.getString(1), rs.getString(3), h.label(), rs.getString(4), null, null, null, null), me.getOrgId(), piece));
         all.addAll(jdbc.query("select n.label, n.ready_at, s.kind, coalesce(u.full_name, u.email) from lin_special_need n join lin_special s on s.id = n.special_id join app_user u on u.id = n.ready_by where n.org_id = ? and s.piece_id = ? and s.archived_at is null and n.ready_at is not null",
