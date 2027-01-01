@@ -357,7 +357,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T413 | Final cost in four parts (`docs/product/ROAD-14.md`, step 22) | claude | review | `feature/real-cost` | — |
 | T414 | A refused step of a piece of a reservoir is not done any more (`docs/modules/place/pieces.md` PC10, V242) | claude | review | `fix/ready-for-people` | T406 |
 | T415 | The two marks of a rock wait for nobody (`docs/modules/place/rocher.md` RC17, V243) | claude | review | `fix/ready-for-people` | T398 |
-| T416 | The update proved, from V228 to the last version | claude | todo | `fix/ready-for-people` | — |
+| T416 | The update proved, from V228 to the last version (`docs/core/UPDATE-PROOF.md`) | claude | review | `fix/ready-for-people` | — |
 | T417 | The demo company ready for three people, and put back as new | claude | todo | `fix/ready-for-people` | T411 |
 | T418 | The test kit of T231 (`docs/product/TEST-THREE-PEOPLE.md`) | claude | todo | `fix/ready-for-people` | T417 |
 | T42 | **Road step 34.** What is missing: before the work of a subcontractor (G0), before the month closes (G7) | claude | done | `feature/what-is-missing-before` | T200 |
