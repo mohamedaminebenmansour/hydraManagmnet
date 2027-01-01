@@ -1,6 +1,7 @@
 /**
  * T429 (ROAD-15 step 9): twenty-four things that go wrong when a subcontractor is paid. For each one: one picture before, one after, what HYDRA does (nothing, warning, reason, block), its exact words, who can go on, and what stays written.
  *   node e2e/stories/429-twenty-four.mjs        (settings: top of lib.mjs). « wanted » was written before the first run; it ends with 1 while HYDRA does less.   ONLY=1,4,9 plays some of them.
+ * 3 and 5 stay red, and it is known: one paper may pay several lines (D359) and « dinars ou millimes » is a guess (T338), so these two only warn.
  */
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -58,6 +59,8 @@ const paying = (more, seen = {}) => ({ said: () => ask({ ...more, ...seen }), ac
 
 await settled(w);
 w.boots = await Person.signIn(co.people.chefChantier);
+// T433: the gérant chooses the ready set of a large company, as the levels wanted below ask. SET=none plays the first day, where nearly everything only warns.
+if (process.env.SET !== 'none') must(await gerant.post(`/api/controls/sets/${process.env.SET ?? 'GRANDE'}`, {}), 'the ready set');
 
 // ── The same paper, twice ───────────────────────────────────────────────────────────────────
 await problem(1, 'The same payment twice', 'reason', { page: form(X.left), about: /Même bénéficiaire|déjà (payé|réglé)/, ...paying({ amount: X.left, paymentRef: 'V-103', label: 'Situation 1, CT-F1' }), after: async r => (await cancel(r), '/tresorerie/bons') });

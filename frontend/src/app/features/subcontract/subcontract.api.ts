@@ -121,6 +121,11 @@ export interface Candidate {
   doubt?: string | null;
 }
 
+/** T434 (preuve-de-ligne.md): what is behind one line of his account. key: « WORK:<line> », « CHARGE:<charge> », « PAYMENT:<payment> », TAX, GUARANTEE. more: entries of the site not listed here. */
+export interface EvidenceFile { name: string; url: string; image: boolean }
+export interface EvidenceItem { what: string; who: string | null; day: string | null; note: string | null; files: EvidenceFile[] }
+export interface Evidence { key: string; papers: number; missing: string | null; more: number; items: EvidenceItem[] }
+
 export interface LineRequest { id: string | null; code: string | null; designation: string; unit: string; quantity: number | null; unitPrice: number | null; articleId?: string | null }
 
 export interface ContractRequest {
@@ -231,6 +236,7 @@ export class SubcontractApi {
   /** T42: what is missing before he works. */
   ready(id: string): Observable<ReadyPage> { return this.http.get<ReadyPage>(`${this.base}/${id}/proofs/ready`); }
   proofs(id: string): Observable<Proofs> { return this.http.get<Proofs>(`${this.base}/${id}/proofs`); }
+  evidence(id: string): Observable<Evidence[]> { return this.http.get<Evidence[]>(`${this.base}/${id}/evidence`); }
   invoices(id: string): Observable<InvoiceBoard> { return this.http.get<InvoiceBoard>(`${this.base}/${id}/invoices`); }
   saveProofs(id: string, r: ProofsRequest): Observable<void> { return this.http.put<void>(`${this.base}/${id}/proofs`, r); }
   sign(id: string, signedOn: string, version: number, reason: string | null = null): Observable<void> { return this.http.post<void>(`${this.base}/${id}/proofs/sign`, { signedOn, version, reason }); }

@@ -71,4 +71,6 @@ T26 (account with the main contractor) and T27 (client décompte) reuse `Account
 
 **The entries behind an attachement (T285, T287, V195, D344).** `docs/modules/proof/README.md`: fixed at « Valider », a correction goes in the next one. `AttachmentService.validate` calls `PaperProofs.fix` while the paper is still a draft.
 
+**« Voir la preuve » (T434).** `preuve-de-ligne.md`: PL1 to PL5. A new kind of line on his account needs its evidence in `LineEvidence`, or the words that say there is none.
+
 **Far above the contract or the site (T200, D305).** `SUB_OVER`, `SUB_ABOVE_SITE`: more than 20 % above asks a reason (`AttachmentService.tooMuch`). What a control asks is not said a second time as a warning (`ControlGate.withoutSaid`).

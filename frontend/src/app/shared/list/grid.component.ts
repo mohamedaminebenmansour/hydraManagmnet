@@ -3,11 +3,14 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
 
 export type CardPlace = 'title' | 'amount' | 'state' | 'date' | 'place';
 
-/** How a cell is shown. 'status' uses the list's statusVisual (colour + icon + word, DESIGN-RULES §4). */
+/** T434: what a 'door' cell holds: a button that opens something about the row, or only the words (open = false). note: small, under it. */
+export interface Door { label: string; open: boolean; note?: string }
+
+/** How a cell is shown. 'status' uses the list's statusVisual (colour + icon + word, DESIGN-RULES §4). 'door' holds a `Door`; a press goes out by `door`, not by `rowClick`. */
 export interface GridColumn {
   key: string;
   label: string;
-  kind?: 'text' | 'mono' | 'date' | 'num' | 'money' | 'status';
+  kind?: 'text' | 'mono' | 'date' | 'num' | 'money' | 'status' | 'door';
   /** Text columns: a second value, small, under the first one. Two facts that belong together use one column. */
   sub?: string;
   /** T70, phone: the place of this column in the card, when the usual one is wrong (see `cardOf`). */
@@ -120,11 +123,18 @@ export interface StatusLook { label: string; icon: string; color: string; soft: 
                     @case ('date') { <td [class]="card()[c.key] ?? 'rest'" [attr.data-label]="c.label">{{ frDate(r[c.key]) }}</td> }
                     @case ('money') { <td class="num" [class]="card()[c.key] ?? 'rest'" [attr.data-label]="c.label">{{ money(r[c.key]) }}</td> }
                     @case ('num') { <td class="num" [class]="card()[c.key] ?? 'rest'" [attr.data-label]="c.label">{{ r[c.key] ?? 0 }}</td> }
+                    @case ('door') {
+                      <td class="door" [attr.data-label]="c.label" (click)="$event.stopPropagation()" (keydown.enter)="$event.stopPropagation()">
+                        @if (doorOf(r[c.key]); as d) {
+                          @if (d.open) { <button type="button" (click)="door.emit(r)">{{ d.label }}</button> } @else { <span>{{ d.label }}</span> }
+                          @if (d.note) { <small>{{ d.note }}</small> }
+                        }</td>
+                    }
                     @case ('mono') { <td class="mono" [class]="card()[c.key] ?? 'rest'" [attr.data-label]="c.label">{{ r[c.key] || '—' }}</td> }
                     @default { <td [class]="card()[c.key] ?? 'rest'" [class.two]="c.sub" [attr.data-label]="c.label"><span><bdi>{{ r[c.key] || '—' }}</bdi>@if (c.sub && r[c.sub]) { <small>{{ r[c.sub] }}</small> }</span></td> }
                   }
                 }
-                @if (columns().length > cardSize()) {
+                @if (foldable()) {
                   <td class="see" (click)="$event.stopPropagation()" (keydown.enter)="$event.stopPropagation()">
                     <button type="button" [attr.aria-expanded]="full().has(i)" (click)="unfold(i)">{{ full().has(i) ? 'Voir moins' : 'Tout voir' }}</button></td>
                 }
@@ -207,6 +217,8 @@ export interface StatusLook { label: string; icon: string; color: string; soft: 
     .blank .outside { font-weight: 600; color: var(--hy-ink); }
     .pager { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--hy-2); margin-top: var(--hy-2); font-size: var(--hy-text-s); color: var(--hy-ink-2); }
     .see { display: none; }
+    .door button { min-height: var(--hy-touch); padding: 0; border: 0; background: none; color: var(--hy-brand-strong); font: inherit; text-align: start; text-decoration: underline; cursor: pointer; }
+    .door button:focus-visible { outline: 3px solid var(--hy-focus); outline-offset: 2px; }
     /* On a phone each row is a card of four lines at most (T70): name and amount, state and date, site and « Tout voir », which opens the rest. */
     @media (max-width: 640px) {
       thead { display: none; }
@@ -232,6 +244,7 @@ export interface StatusLook { label: string; icon: string; color: string; soft: 
       .see button { min-height: var(--hy-touch); margin: calc(-1 * var(--hy-2)) 0; padding: 0; border: 0; background: none; color: var(--hy-brand); font: 600 var(--hy-text-s)/1.2 var(--hy-font); }
       .see button:focus-visible { outline: 3px solid var(--hy-focus); outline-offset: 2px; }
       tbody .rest { display: none; }
+      tbody td.door { grid-column: 1 / -1; }
       tbody .full .rest { display: flex; grid-column: 1 / -1; }
       .two { min-width: 0; }
       .pager { justify-content: center; }
@@ -260,6 +273,7 @@ export class GridComponent {
   statusVisual = input<(status: string) => StatusLook>(s => ({ label: s, icon: 'pi-circle', color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)' }));
 
   rowClick = output<Record<string, unknown>>();
+  door = output<Record<string, unknown>>();
   sortChange = output<string>();
   pageChange = output<number>();
   retry = output<void>();
@@ -283,6 +297,8 @@ export class GridComponent {
 
   readonly card = computed(() => cardOf(this.columns()));
   readonly cardSize = computed(() => Object.keys(this.card()).length);
+  /** A door is always seen on a phone: it does not count among what « Tout voir » opens. */
+  readonly foldable = computed(() => this.columns().filter(c => c.kind !== 'door').length > this.cardSize());
   /** Phone: the cards opened with « Tout voir ». */
   readonly full = signal<ReadonlySet<number>>(new Set());
 
@@ -307,6 +323,8 @@ export class GridComponent {
   pageCount = computed(() => Math.max(1, Math.ceil(this.total() / this.size())));
   firstRow = computed(() => (this.total() === 0 ? 0 : this.page() * this.size() + 1));
   lastRow = computed(() => Math.min(this.total(), (this.page() + 1) * this.size()));
+
+  doorOf(v: unknown): Door | null { return (v as Door | null) ?? null; }
 
   look(v: unknown): StatusLook | null {
     return typeof v === 'string' && v ? this.statusVisual()(v) : null;
