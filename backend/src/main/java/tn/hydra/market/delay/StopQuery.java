@@ -107,7 +107,15 @@ public class StopQuery {
         return files.open(me.getOrgId(), doc.stream().findFirst().orElseThrow(() -> new ResourceNotFoundException("FILE_NOT_FOUND", "Fichier introuvable.")));
     }
 
-    private List<Row> read(AppUser me, UUID projectId, UUID id) {
+    private List<Row> read(AppUser me, UUID projectId, UUID id) { return read(me, projectId, id, true); }
+
+    /** together: also the other stops of the same days. Each stop then reads all those of its chantier, so « Accueil », which does not show them, does not ask (T431). */
+    private static final String TOGETHER = """
+                       (select string_agg(c2.label || ', du ' || to_char(s2.started_on, 'DD/MM/YYYY') || coalesce(' au ' || to_char(s2.ended_on, 'DD/MM/YYYY'), ', encore arrêté'), ' ; ' order by s2.started_on)
+                          from mkt_stop s2 join mkt_stop_cause c2 on c2.id = s2.cause_id where s2.org_id = s.org_id and s2.project_id = s.project_id and s2.id <> s.id and s2.cancelled_at is null
+                           and s2.started_on <= coalesce(s.ended_on, 'infinity') and s.started_on <= coalesce(s2.ended_on, 'infinity'))""";
+
+    private List<Row> read(AppUser me, UUID projectId, UUID id, boolean together) {
         DelaySettings.Settings s = settings.of(me.getOrgId());
         LocalDate today = Words.today();
         Map<UUID, List<StopFile>> papers = new HashMap<>();
@@ -123,9 +131,7 @@ public class StopQuery {
                        (select string_agg(case o.paper when 'AVENANT' then 'Avenant' else 'OS' end || coalesce(' n°' || o.number, '') || ' du ' || to_char(o.dated_on, 'DD/MM/YYYY'), ', ' order by o.dated_on)
                           from mkt_service_order o where o.stop_id = s.id and o.cancelled_at is null),
                        p.may_declare, p.may_write, m.id,
-                       (select string_agg(c2.label || ', du ' || to_char(s2.started_on, 'DD/MM/YYYY') || coalesce(' au ' || to_char(s2.ended_on, 'DD/MM/YYYY'), ', encore arrêté'), ' ; ' order by s2.started_on)
-                          from mkt_stop s2 join mkt_stop_cause c2 on c2.id = s2.cause_id where s2.org_id = s.org_id and s2.project_id = s.project_id and s2.id <> s.id and s2.cancelled_at is null
-                           and s2.started_on <= coalesce(s.ended_on, 'infinity') and s.started_on <= coalesce(s2.ended_on, 'infinity'))
+                       %s
                   from mkt_stop s
                   -- T187: the rights are the ones of the chantier: asked once per chantier, never once per line
                   join (with once as materialized (select r.id, r.name, ? or hydra_sees_project(r.id, ?, 'STOP_DECLARE') or hydra_sees_project(r.id, ?, 'MARKET_READ') as may_read,
@@ -136,7 +142,7 @@ public class StopQuery {
                   left join mkt_market m on m.project_id = s.project_id and m.archived_at is null left join mkt_contract_card k on k.market_id = m.id
                  where s.org_id = ? and s.cancelled_at is null and p.may_read %s %s
                  order by (s.ended_on is null) desc, s.started_on desc, s.created_at desc
-                """.formatted(projectId == null ? "" : "and s.project_id = '" + projectId + "'", id == null ? "" : "and s.id = '" + id + "'"), (rs, n) -> {
+                """.formatted(together ? TOGETHER : "null::text", projectId == null ? "" : "and s.project_id = '" + projectId + "'", id == null ? "" : "and s.id = '" + id + "'"), (rs, n) -> {
             UUID stop = rs.getObject(1, UUID.class);
             List<StopFile> mine = papers.getOrDefault(stop, List.of());
             LocalDate first = rs.getObject(9, LocalDate.class), last = rs.getObject(10, LocalDate.class), asked = rs.getObject(15, LocalDate.class), refused = rs.getObject(17, LocalDate.class);
@@ -162,7 +168,7 @@ public class StopQuery {
 
     /** T94, « À faire »: the stops this person follows and that ask for something: to request, no answer in time, or a proof that is missing. */
     public List<Row> toDo(AppUser me) {
-        return read(me, null, null).stream().filter(Row::canWrite)
+        return read(me, null, null, false).stream().filter(Row::canWrite)
                 .filter(r -> r.state() == StopRules.State.TO_REQUEST || (r.state() == StopRules.State.WAITING && (r.late() || r.proof() != null))).toList();
     }
 

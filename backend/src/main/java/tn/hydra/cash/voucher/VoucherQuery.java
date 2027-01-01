@@ -45,6 +45,13 @@ public class VoucherQuery {
         this.jdbc = jdbc;
     }
 
+    /** How many, without reading a line: « Accueil » shows a count only. */
+    public long count(AppUser me, Filter f) {
+        List<Object> args = new ArrayList<>();
+        String sql = sql(me, f, args);
+        return jdbc.queryForObject("select count(*) from (" + sql + ") x", Long.class, args.toArray());
+    }
+
     public Page list(AppUser me, Filter f, int page, int size) {
         List<Object> args = new ArrayList<>();
         String sql = sql(me, f, args);

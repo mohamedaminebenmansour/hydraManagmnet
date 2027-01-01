@@ -169,7 +169,7 @@ public class HomeQuery {
         if (can(auth, "INVOICE_READ") && can(auth, "INVOICE_WRITE")) drafts(me, lines);
         if (can(auth, "PURCHASE_READ") && can(auth, "PURCHASE_WRITE")) withoutPrice(me, lines);
         if (can(auth, "COST_ASSIGN") && can(auth, "COST_READ")) {                    // T60: an expense without a lot makes each margin wrong
-            add(lines, "TO_CLASS", costs.parts(me, new CostQuery.Filter(null, "TODO", null, null, null, null), 0, 1).total(), 0, null, null);
+            add(lines, "TO_CLASS", costs.count(me, new CostQuery.Filter(null, "TODO", null, null, null, null)), 0, null, null);
         }
         TroubleService.Todo trouble = troubles.todo(me);                                // T189
         add(lines, "TROUBLE", trouble.count(), 0, trouble.oldest(), null);
@@ -269,9 +269,9 @@ public class HomeQuery {
     }
 
     private void drafts(AppUser me, List<Line> lines) {
-        FactureQuery.FacturePage p = invoices.list(me, "INVOICE_READ",
-                new FactureQuery.Filter(null, null, "DRAFT", null, null, null, null, false), 0, 1);
-        add(lines, "INVOICE_DRAFT", p.total(), 0, null, p.total() == 1 ? text(p.items().getFirst().id()) : null);
+        FactureQuery.Filter drafts = new FactureQuery.Filter(null, null, "DRAFT", null, null, null, null, false);
+        long count = invoices.count(me, "INVOICE_READ", drafts);
+        add(lines, "INVOICE_DRAFT", count, 0, null, count == 1 ? text(invoices.list(me, "INVOICE_READ", drafts, 0, 1).items().getFirst().id()) : null);
     }
 
     /** T37 A8: delivered, no price, not invoiced. Never late: nothing says by when. */
@@ -305,7 +305,7 @@ public class HomeQuery {
     }
 
     private void incompleteVouchers(AppUser me, List<Line> lines) {
-        add(lines, "VOUCHER", vouchers.list(me, new VoucherQuery.Filter("TODO", null, null, null, null, null, null), 0, 1).total(), 0, null, null);
+        add(lines, "VOUCHER", vouchers.count(me, new VoucherQuery.Filter("TODO", null, null, null, null, null, null)), 0, null, null);
     }
 
     private List<Site> sites(AppUser me) {

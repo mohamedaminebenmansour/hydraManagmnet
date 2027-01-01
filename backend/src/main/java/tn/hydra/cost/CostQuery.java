@@ -106,6 +106,13 @@ public class CostQuery {
                 "Marché − engagé", "% du marché engagé", "Documents"}, rows);
     }
 
+    /** How many, without the sums and without a line: « Accueil » shows a count only. */
+    public long count(AppUser me, Filter f) {
+        List<Object> args = new ArrayList<>();
+        String where = where(me, f, args);
+        return jdbc.queryForObject("select count(*) " + FROM + where, Long.class, args.toArray());
+    }
+
     public PartPage parts(AppUser me, Filter f, int page, int size) {
         if (page < 0) page = 0;
         if (size <= 0 || size > 200) size = 50;
