@@ -359,7 +359,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T415 | The two marks of a rock wait for nobody (`docs/modules/place/rocher.md` RC17, V243) | claude | review | `fix/ready-for-people` | T398 |
 | T416 | The update proved, from V228 to the last version (`docs/core/UPDATE-PROOF.md`) | claude | review | `fix/ready-for-people` | — |
 | T417 | The demo company ready for three people, and put back as new (`docs/DEMO.md`, « The company of the test ») | claude | review | `fix/ready-for-people` | T411 |
-| T418 | The test kit of T231 (`docs/product/TEST-THREE-PEOPLE.md`) | claude | todo | `fix/ready-for-people` | T417 |
+| T418 | The test kit of T231 (`docs/product/TEST-THREE-PEOPLE.md`) | claude | review | `fix/ready-for-people` | T417 |
 | T419 | The office may accept a stretch of a line with the limited user of the database (V244, found by T417; `AppRoleMayWriteTest` asks it for every table) | claude | review | `fix/ready-for-people` | T379 |
 | T420 | A correction sent by the phone no longer repeats the wrong place beside the right one (found by T418) | claude | review | `fix/ready-for-people` | T418 |
 | T42 | **Road step 34.** What is missing: before the work of a subcontractor (G0), before the month closes (G7) | claude | done | `feature/what-is-missing-before` | T200 |
