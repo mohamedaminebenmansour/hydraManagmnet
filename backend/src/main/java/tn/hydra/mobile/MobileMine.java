@@ -5,6 +5,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tn.hydra.common.NotedEntry;
 import tn.hydra.answer.AnswerVoice;
 import tn.hydra.answer.RefuseReason;
 import tn.hydra.ticket.TicketStatus;
@@ -38,7 +39,7 @@ public class MobileMine {
      * state: PENDING, ACCEPTED or REFUSED; for a PROBLEM the state of its ticket, with its words in stateLabel.
      * MONEY: ACCEPTED when somebody sends the money, stateLabel says where it is. TEAM: ACCEPTED, the sheet of the day is written.
      * files: the ids already received. result: what the office kept (« 38 ML »). article: null while the entry waits, the phone knows the name of articleId.
-     * step: of the transfer of a MONEY (DRAFT, IN_TRANSIT, POSTED, VOID). reasonCode: a reason that the phone says in its language, reasonNote what was
+     * step: of the transfer of a MONEY (DRAFT, IN_TRANSIT, POSTED, VOID); NOTED for the mark of a rock (T415): PENDING, and nobody has to answer. reasonCode: a reason that the phone says in its language, reasonNote what was
      * added to it; reason: both in French, for an older app. reasonVoice: the office spoke, GET /api/mobile/answers/{id}/voice (T141); reasonVoiceErased: it spoke, and the delay of the company deleted the sound (T197).
      * NEED (T371): stateLabel is the line of « Besoins », step DECIDE, SERVE, ORDER_VISA, ORDERED or DONE; taken true for « J'ai pris ».
      * answer (T391): RECEPTION where something was missing or damaged, who has it and what was answered.
@@ -96,10 +97,12 @@ public class MobileMine {
                        e.note, e.party_name, e.paper_ref, e.quantity, e.uom, e.amount, coalesce(e.article_id, e.asked_article_id) as article_id,
                        e.article_label as article, e.corrects_id,
                        (select array_agg(m.id order by m.created_at, m.id) from site_media m where m.entry_id = e.id) as files, e.received_at,
-                       null as step, e.refuse_code, v.content is not null as refuse_voice, v.erased_at is not null as voice_erased
+                       case when e.status = 'PENDING' and""" + NotedEntry.is("e") + """
+                            then 'NOTED' end as step, e.refuse_code, v.content is not null as refuse_voice, v.erased_at is not null as voice_erased
                   from site_entry e left join answer_voice v on v.id = e.id left join app_user d on d.id = e.decided_by
                        left join site_entry x on x.corrects_id = e.id and x.cancels
-                 where e.org_id = ? and e.author_id = ? and not e.cancels and e.beside_id is null and (e.status = 'PENDING' or coalesce(e.decided_at, e.received_at) > now() - make_interval(days => ?))
+                 where e.org_id = ? and e.author_id = ? and not e.cancels and e.beside_id is null and (""" + NotedEntry.waits("e") + """
+                       or coalesce(e.decided_at, e.received_at) > now() - make_interval(days => ?))
                 union all
                 select s.id, 'PROBLEM', t.project_id, t.status, t.status, s.captured_at, t.closed_at, null, null, null,
                        t.description, null, null, null, null, null, null, t.title, null,

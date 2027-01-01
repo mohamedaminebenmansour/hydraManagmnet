@@ -2,6 +2,7 @@ package tn.hydra.period;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
+import tn.hydra.common.NotedEntry;
 import tn.hydra.cash.bank.BankLineQuery;
 import tn.hydra.cash.bank.BankUnseenQuery;
 import tn.hydra.cash.count.CashCountRules;
@@ -189,7 +190,7 @@ public class MonthChecks {
         // V1.8 (D148): what happened on site this month and is not in the books yet.
         money(out, "FIELD_TODO", " saisie(s) de terrain du mois à vérifier", """
                 select count(*), coalesce(sum(e.amount), 0) from site_entry e
-                 where e.org_id = ? and e.captured_at >= ? and e.captured_at < ? and e.status = 'PENDING'
+                 where e.org_id = ? and e.captured_at >= ? and e.captured_at < ? and """ + NotedEntry.waits("e") + """
                    and (?::uuid is null or e.project_id = ?::uuid)
                 """, orgId, month, next, projectId);
         // V1.7 (D147): the money is right without it, the costs by lot are not.

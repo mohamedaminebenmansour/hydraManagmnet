@@ -12,6 +12,7 @@ import { DossierLinkComponent } from '@app/shared/chain/dossier-link.component';
 import { HeldByComponent } from '@app/shared/proof/held-by.component';
 import { LoadErrorComponent } from '@app/shared/load-error.component';
 import { ArrivalProblemComponent } from './arrival-problem.component';
+import { Refusal, RefusalComponent } from '@app/shared/refusal.component';
 import { FieldDecisionComponent } from './field-decision.component';
 import { FieldEntryDialogComponent } from './field-entry-dialog.component';
 import { serverMessage } from '@app/core/services/bank.service';
@@ -24,7 +25,7 @@ import { LoadingComponent } from '@app/shared/ui/loading.component';
 @Component({
     selector: 'app-field-detail',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [LoadingComponent, PageComponent, ButtonComponent, ReasonButtonComponent, ArrivalProblemComponent, EntryMediaComponent, HistoryComponent, RouterLink, LoadErrorComponent, FieldDecisionComponent, FieldEntryDialogComponent, DossierLinkComponent, HeldByComponent],
+    imports: [RefusalComponent, LoadingComponent, PageComponent, ButtonComponent, ReasonButtonComponent, ArrivalProblemComponent, EntryMediaComponent, HistoryComponent, RouterLink, LoadErrorComponent, FieldDecisionComponent, FieldEntryDialogComponent, DossierLinkComponent, HeldByComponent],
     template: `
         @if (data(); as d) {
       @let e = d.entry;
@@ -48,7 +49,7 @@ import { LoadingComponent } from '@app/shared/ui/loading.component';
             @for (f of facts(); track f.label) { <div><dt>{{ f.label }}</dt><dd>{{ f.value }}</dd></div> }
           </dl>
         </section>
-        <section class="card" [class.answer]="e.status !== 'PENDING'">
+        <section class="card" [class.answer]="e.status !== 'PENDING' && e.status !== 'NOTED'">
           @if (d.batch?.id && d.batch?.status === 'DRAFT') {
             <h2>Dans un relevé</h2>
             <p>Ce ticket se vérifie avec les autres tickets de la caisse « {{ d.batch?.potName }} ».</p>
@@ -64,6 +65,13 @@ import { LoadingComponent } from '@app/shared/ui/loading.component';
           } @else if (e.status === 'PENDING') {
             <h2>En attente</h2>
             <p>@if (e.kind === 'PAPER') { Le papier est arrivé. Cette page vous dira ce qu'il est devenu. } @else { Cette saisie attend {{ d.checker ? 'la vérification de ' + d.checker.name : e.mine ? 'une autre personne : on ne vérifie pas sa propre saisie' : 'la vérification du bureau' }}. Elle ne change encore rien. }</p>
+          } @else if (e.status === 'NOTED') {
+            <h2>Rien à vérifier</h2>
+            <p>Le chantier dit où le rocher commence ou finit. Ce repère n'a pas de quantité : personne n'a à l'accepter. Le rocher se mesure dans « <a routerLink="/avancement" [queryParams]="{ chantier: e.projectId, vue: 'rocher' }">Avancement, Rocher</a> ».</p>
+            @if (e.canCheck) {
+              @if (refusing()) { <app-refusal to="entry" [busy]="cancelling()" (refused)="refuse($event)" (back)="refusing.set(false)" /> }
+              @else { <hydra-button label="Refuser…" icon="close" (press)="refusing.set(true)" /> }
+            }
           } @else {
             <h2>Décision</h2>
             <p>{{ e.cancels ? 'Annulée' : e.status === 'ACCEPTED' ? 'Acceptée' : 'Refusée' }} par {{ e.decidedByName }}, le {{ at(e.decidedAt) }}.
@@ -126,6 +134,7 @@ export class FieldDetailComponent {
   data = signal<SiteEntryDetail | null>(null);
   error = signal(false);
   correcting = signal(false);
+  readonly refusing = signal(false);
   readonly cancelling = signal(false);
   /** The usual reasons, one press. */
   readonly why = ['Saisie en double', 'Mauvais chantier'];
@@ -183,6 +192,18 @@ export class FieldDetailComponent {
       error: err => {
         this.cancelling.set(false);
         this.msgs.add({ severity: 'error', summary: 'Quantité non annulée', detail: serverMessage(err, 'Réessayez dans un instant.'), life: 8000 });
+      },
+    });
+  }
+
+  /** T415: the mark of a rock is accepted by nobody; a wrong one is refused here. */
+  refuse(why: Refusal): void {
+    this.cancelling.set(true);
+    this.entries.refuse(this.id, why).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: d => { this.cancelling.set(false); this.refusing.set(false); this.data.set(d); },
+      error: err => {
+        this.cancelling.set(false);
+        this.msgs.add({ severity: 'error', summary: 'Repère non refusé', detail: serverMessage(err, 'Réessayez dans un instant.'), life: 8000 });
       },
     });
   }

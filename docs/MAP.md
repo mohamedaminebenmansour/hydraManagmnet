@@ -302,6 +302,7 @@ V238 account_of_a_subcontractor (T381: `sub_door`, `sub_person`, `sub_code`, `su
 V239 his_proposals (T384: `sub_proposal`, `sub_proposal_line`; back `subaccess/SubProposals`, `mobile/SubAnswers`; front `field/his-proposals`; phone `features/his/`, `home/sub_bar.dart`),
 V240 three_warnings (T385: `warning_word`; back `warning/`, `/api/warnings`; front `home/warnings-card`; phone `features/manage/warning_card.dart`; spec `docs/modules/platform/trois-alertes.md`),
 V242 a_refused_step_of_a_piece_is_not_done (T414: function `hydra_step_away`; `place/Pieces`, `docs/modules/place/pieces.md` PC10),
+V243 a_mark_of_rock_found_by_its_entry (T415: an index; `common/NotedEntry` = what of « Travail » waits for nobody),
 V241 final_cost_in_four_parts (T413: `final_cost_word`, view `order_left`; back `cash/atend/`, `cash/forecast/OrdersToCome`, `/api/projects/{id}/final-cost`; front `features/costs/final-cost`; spec `docs/modules/cost/cout-a-la-fin.md`),
 V237 what_belongs_to_a_module_keeps_its_history (T411: `module_part` is recorded in the history like `permission`)
 V234 price_of_the_rock (T401: `lin_rock_price`, `lin_rock_paper`; back `place/RockDue`, `RockPrices`, `RockPriceController`, read by `market` and `subcontract`; front `shared/rock-price/`; `docs/modules/line/prix-du-rocher.md`)

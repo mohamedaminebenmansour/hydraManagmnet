@@ -3,6 +3,7 @@ package tn.hydra.subcontract;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tn.hydra.common.NotedEntry;
 import tn.hydra.user.AppUser;
 
 import java.sql.Date;
@@ -35,7 +36,8 @@ public class LateWorks {
         // Never while the chantier is stopped, nor when his work is received. A contract the site never names and that has an attachement is not known to have stopped.
         List<Row> rows = jdbc.query("""
                 select c.id, coalesce(c.reference, c.title, 'sans numéro'), d.day, w.day, p.id, p.name, c.party_id,
-                       (select count(*) from site_entry e where e.org_id = c.org_id and e.project_id = c.project_id and e.kind = 'WORK' and e.status = 'PENDING')
+                       (select count(*) from site_entry e where e.org_id = c.org_id and e.project_id = c.project_id and e.kind = 'WORK' and """ + NotedEntry.waits("e") + """
+                       )
                   from sub_contract c join project p on p.id = c.project_id
                   left join sub_contract_check k on k.contract_id = c.id
                   left join lateral (select case when f.choice = 'ORDER' then k.start_order_on else f.day end as day from sub_contract_fact f

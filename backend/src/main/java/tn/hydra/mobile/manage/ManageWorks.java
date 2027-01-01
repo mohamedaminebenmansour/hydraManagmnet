@@ -20,9 +20,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -64,8 +62,6 @@ public class ManageWorks {
 
     Waiting waiting(Authentication auth, AppUser me) {
         List<EntryRow> all = new ArrayList<>(entries.list(me, new SiteEntryQuery.Filter(null, "PENDING", "WORK", null, null), 0, 200).items().stream().filter(EntryRow::canCheck).filter(e -> !e.mine()).toList());
-        Set<UUID> marks = new HashSet<>(jdbc.queryForList("select k.entry_id from lin_rock_mark k join site_entry e on e.id = k.entry_id where e.org_id = ? and e.status = 'PENDING'", UUID.class, me.getOrgId()));
-        all.removeIf(e -> marks.contains(e.id()));                      // nobody accepts the two ends of a rock: it is measured
         Collections.reverse(all);                                       // the one that waits since longest first
         List<Work> out = new ArrayList<>();
         int office = Math.max(0, all.size() - MOST);

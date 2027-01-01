@@ -4,7 +4,8 @@ import { StatusLook } from '@app/shared/list/grid.component';
 
 export type EntryKind = 'RECEPTION' | 'WORK' | 'CASH' | 'PAPER';
 export type PaperKind = 'INVOICE' | 'DELIVERY' | 'OTHER';
-export type EntryStatus = 'PENDING' | 'ACCEPTED' | 'REFUSED';
+/** NOTED (T415): the mark of a rock. It waits for nobody, and the office may refuse it. */
+export type EntryStatus = 'PENDING' | 'ACCEPTED' | 'REFUSED' | 'NOTED';
 
 export interface SiteEntry {
   id: string;
@@ -143,12 +144,14 @@ export const ENTRY_STATUSES: { value: EntryStatus; label: string }[] = [
 /** The filter of the list: the states, and the two questions of the home page (T56). */
 export const STATUS_FILTER: { value: string; label: string }[] = [
   ...ENTRY_STATUSES,
+  { value: 'NOTED', label: 'Notée, rien à vérifier' },
   { value: 'TO_FIX', label: 'Refusée, à corriger' },
   { value: 'ACCEPTED_MONTH', label: 'Acceptée ce mois-ci' },
 ];
 
 const LOOKS: Record<string, StatusLook> = {
   PENDING: { label: 'À vérifier', icon: 'pi-hourglass', color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)' },
+  NOTED: { label: 'Notée', icon: 'pi-bookmark', color: 'var(--hy-info)', soft: 'var(--hy-info-soft)' },
   ACCEPTED: { label: 'Acceptée', icon: 'pi-check-circle', color: 'var(--hy-ok)', soft: 'var(--hy-ok-soft)' },
   REFUSED: { label: 'Refusée', icon: 'pi-times-circle', color: 'var(--hy-bad)', soft: 'var(--hy-bad-soft)' },
   CANCELLED: { label: 'Annulée', icon: 'pi-ban', color: 'var(--hy-bad)', soft: 'var(--hy-bad-soft)' },

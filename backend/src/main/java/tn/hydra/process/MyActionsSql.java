@@ -1,5 +1,6 @@
 package tn.hydra.process;
 
+import tn.hydra.common.NotedEntry;
 import tn.hydra.user.AppUser;
 
 import java.util.List;
@@ -254,7 +255,8 @@ final class MyActionsSql {
                        case when se.status = 'PENDING' then 'TODO' else 'DONE' end
                   from site_entry se join project sj on sj.id = se.project_id
                  where se.org_id = me.org_id and (se.decided_by = me.id
-                                          or se.status = 'PENDING' and se.kind = 'WORK' and (me.sees_all or me.all_visas or exists (select 1 from work_turn wt where wt.project_id = se.project_id and wt.person = me.id and wt.person <> se.author_id)
+                                          or """ + NotedEntry.waits("se") + """
+                       and se.kind = 'WORK' and (me.sees_all or me.all_visas or exists (select 1 from work_turn wt where wt.project_id = se.project_id and wt.person = me.id and wt.person <> se.author_id)
                                                                or exists (select 1 from work_other wo where wo.project_id = se.project_id and wo.author = se.author_id and wo.person = me.id))
                                           or se.status = 'PENDING' and se.kind <> 'WORK' and (se.author_id <> me.id or se.kind = 'PAPER' or me.is_owner or hydra_may_check_own(me.org_id, me.id)) and (se.project_id, coalesce('PAPER_' || se.paper_kind, se.kind)) in (
                                                select t.project_id, t.what from (select distinct w.project_id, coalesce('PAPER_' || w.paper_kind, w.kind) as what from site_entry w

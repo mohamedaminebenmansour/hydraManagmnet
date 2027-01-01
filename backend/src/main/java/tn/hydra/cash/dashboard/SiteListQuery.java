@@ -4,6 +4,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tn.hydra.common.NotedEntry;
 import tn.hydra.cash.alert.AlertKind;
 import tn.hydra.cash.alert.AlertQuery;
 import tn.hydra.cash.insight.FlowQuery;
@@ -118,7 +119,8 @@ public class SiteListQuery {
         }
         if (checks) {
             found.put(Problem.ENTRIES, jdbc.queryForList("""
-                    select project_id from (select distinct project_id from site_entry where org_id = ? and status = 'PENDING') e where hydra_sees_project(project_id, ?, 'FIELD_CHECK')
+                    select project_id from (select distinct project_id from site_entry w where w.org_id = ? and """ + NotedEntry.waits("w") + """
+                       ) e where hydra_sees_project(project_id, ?, 'FIELD_CHECK')
                     """, UUID.class, me.getOrgId(), me.getId()));
         }
         Map<UUID, Set<Problem>> out = new LinkedHashMap<>();

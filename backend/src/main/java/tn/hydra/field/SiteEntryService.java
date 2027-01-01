@@ -7,6 +7,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+import tn.hydra.common.NotedEntry;
 import tn.hydra.answer.AnswerVoice;
 import tn.hydra.answer.Refusal;
 import tn.hydra.audit.EventLogService;
@@ -129,6 +130,9 @@ public class SiteEntryService {
     public SiteEntryQuery.Detail accept(Authentication auth, UUID id, Accept a) {
         AppUser me = query.me(auth);
         Row e = lockPending(me, id);
+        if (Boolean.TRUE.equals(jdbc.queryForObject("select" + NotedEntry.is("e") + "from site_entry e where e.id = ?", Boolean.class, id))) {
+            throw new BusinessRuleException("ENTRY_NOTED", "Le début ou la fin d'un rocher n'a pas de quantité : personne n'a à l'accepter. Mesurez le rocher dans « Avancement », ou refusez ce repère s'il est faux.");
+        }
         checks.pass(me, id, e.projectId(), a);
         switch (e.kind()) {
             case "RECEPTION" -> {
