@@ -28,7 +28,7 @@
 | 2 | T407 new | O, M | **Faster checks**: the server tests in parts that run at the same time, the two slowest classes apart. One last job keeps the name `backend`, which the merge asks for | Same number of tests as before, none left out, and 12 minutes or less. A red part makes `backend` red | review, four equal parts, 2,136 tests before and after (+5 of T408); the time is read on GitHub |
 | 3 | T408 new | P+O, M | **« État du téléphone »**: in « Moi », one button sends the version, the model, free space, rights given (camera, place, microphone), what waits and since when, the last failures. The office reads one line for each phone | A phone whose entries do not leave is seen at the office without calling. Never a photo, a text, a position or an amount in it | review, « Saisies bloquées » at the office; not on a real phone yet |
 | 4 | T376 | O, M | Report of the day: page, PDF, Excel | What waits for its check is said apart | review, branch `feature/reports-and-quantities` |
-| 5 | T377 | O, M | Report of the week and of the month. `SiteMonth` exists: extend it | The sum of the days equals the month | todo |
+| 5 | T377 | O, M | Report of the week and of the month. `SiteMonth` exists: extend it | The sum of the days equals the month | review, branch `feature/reports-and-quantities` |
 | 6 | T378 | O, L | Trench quantities, with rock apart | The worked example gives 96,00 · 19,30 · 3,92 · 90,07 m³; no levels: metres only | todo |
 | 7 | T379 | O, M | One page to accept or correct a stretch | 2 presses for all its articles; who sent it does not accept it | todo |
 | 8 | T401 | O, M | **The price of the rock**, one for the client, one for the subcontractor (§4) | Never paid twice with the ordinary trench | todo |

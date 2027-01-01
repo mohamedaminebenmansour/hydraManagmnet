@@ -15,10 +15,13 @@ import org.openpdf.text.pdf.PdfWriter;
 import org.springframework.core.io.Resource;
 import tn.hydra.common.PdfFonts;
 import tn.hydra.field.ReportPeriod;
+import tn.hydra.field.SheetDays;
 import tn.hydra.field.SiteMonth.Hours;
 import tn.hydra.field.SiteMonth.Page;
 import tn.hydra.field.SiteMonth.Photo;
 import tn.hydra.field.SiteMonth.Piece;
+import tn.hydra.report.ReportColumns.Shown;
+import tn.hydra.report.SiteReport.Report;
 
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReadParam;
@@ -38,6 +41,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /** T376: the report on A4, with its photos. No amount. What waits for its check is on the paper too, apart and said not counted. */
 final class SiteReportPdf {
@@ -50,9 +54,10 @@ final class SiteReportPdf {
 
     private SiteReportPdf() {}
 
-    static String title(ReportPeriod p) { return ReportPeriod.DAY.equals(p.kind()) ? "Rapport du " + LONG.format(p.from()) : "Rapport de " + MONTH.format(p.from()); }
+    static String title(ReportPeriod p) { return ReportPeriod.DAY.equals(p.kind()) ? "Rapport du " + LONG.format(p.from()) : ReportPeriod.WEEK.equals(p.kind()) ? "Rapport de la semaine du " + DAY.format(p.from()) + " au " + DAY.format(p.to()) : "Rapport de " + MONTH.format(p.from()); }
 
-    static byte[] write(Page p, ReportPeriod period, List<ReportColumn> columns, Function<String, Resource> photos) {
+    static byte[] write(Report report, ReportPeriod period, Function<String, Resource> photos) {
+        Page p = report.page();
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         Document doc = new Document(PageSize.A4, 36, 36, 32, 30);
         PdfWriter.getInstance(doc, out);
@@ -62,12 +67,13 @@ final class SiteReportPdf {
         doc.add(line(p.project() + (p.client() == null || p.client().isBlank() ? "" : ". Client : " + p.client()), PdfFonts.BOLD, 11, INK, 0));
         doc.add(line(p.company() + ". Imprimé le " + LocalDateTime.now(ZoneId.of("Africa/Tunis")).format(DateTimeFormatter.ofPattern("dd/MM/yyyy 'à' HH:mm")), PdfFonts.REGULAR, 8.5f, GREY, 2));
         if (period.oneDay()) doc.add(line(p.closed().isEmpty() ? "Personne n'a encore dit que la journée est finie." : "Journée finie, dit par " + p.closed().getFirst().by() + " à " + p.closed().getFirst().at() + ".", PdfFonts.REGULAR, 8.5f, GREY, 2));
-        works(doc, p, period, columns);
+        works(doc, p, period, report.columns());
         if (!p.waits().isEmpty()) {
             head(doc, "À vérifier au bureau : pas compté dans ce rapport");
             doc.add(pieces(p.waits(), !period.oneDay()));
         }
         hours(doc, p, period);
+        said(doc, report.said(), period);
         stops(doc, p);
         others(doc, p);
         photos(doc, p.photos(), photos);
@@ -75,16 +81,16 @@ final class SiteReportPdf {
         return out.toByteArray();
     }
 
-    private static void works(Document doc, Page p, ReportPeriod period, List<ReportColumn> columns) {
+    private static void works(Document doc, Page p, ReportPeriod period, List<Shown> columns) {
         head(doc, "Travaux faits");
         if (p.works().isEmpty()) {
             doc.add(none("Aucune quantité acceptée."));
             return;
         }
         float[] widths = new float[columns.size()];
-        for (int i = 0; i < widths.length; i++) widths[i] = columns.get(i) == ReportColumn.ARTICLE ? 34 : columns.get(i) == ReportColumn.UNIT ? 7 : 11;
-        PdfPTable t = table(widths, columns.stream().map(c -> c.label(period)).toArray(String[]::new));
-        p.works().forEach(w -> columns.forEach(c -> t.addCell(cell(said(c.of(w)), c.number() ? Element.ALIGN_RIGHT : Element.ALIGN_LEFT))));
+        for (int i = 0; i < widths.length; i++) widths[i] = columns.get(i).key() == ReportColumn.ARTICLE ? 34 : columns.get(i).key() == ReportColumn.UNIT ? 7 : 11;
+        PdfPTable t = table(widths, columns.stream().map(Shown::label).toArray(String[]::new));
+        p.works().forEach(w -> columns.forEach(c -> t.addCell(cell(said(c.key().of(w)), c.number() ? Element.ALIGN_RIGHT : Element.ALIGN_LEFT))));
         doc.add(t);
         if (p.pieces().stream().anyMatch(x -> x.where() != null)) {
             head(doc, period.oneDay() ? "Où" : "Jour par jour");
@@ -118,6 +124,24 @@ final class SiteReportPdf {
             t.addCell(cell(said(h.hours()), Element.ALIGN_RIGHT));
         }
         doc.add(t);
+    }
+
+    /** The rain and the breakdowns are said by the sheets of the day: who reads the month sees why a day gave less. */
+    private static void said(Document doc, SheetDays.Said said, ReportPeriod period) {
+        if (said.conditions().isEmpty() && said.idle().isEmpty()) return;
+        head(doc, "Pluie, pannes et conditions");
+        PdfPTable t = period.oneDay() ? table(new float[] {60, 40}, "Qui ou quoi", "Ce qui est dit") : table(new float[] {34, 22, 32, 12}, "Qui ou quoi", "Ce qui est dit", "Quand", "Jours");
+        said.conditions().forEach(c -> row(t, "Le chantier", c.label(), c.days(), period));
+        said.idle().forEach(x -> row(t, x.name(), x.reason(), x.days(), period));
+        doc.add(t);
+    }
+
+    private static void row(PdfPTable t, String who, String what, List<LocalDate> days, ReportPeriod period) {
+        t.addCell(cell(who, Element.ALIGN_LEFT));
+        t.addCell(cell(what, Element.ALIGN_LEFT));
+        if (period.oneDay()) return;
+        t.addCell(cell(days.stream().map(d -> DAY.format(d).substring(0, 5)).collect(Collectors.joining(", ")), Element.ALIGN_LEFT));
+        t.addCell(cell(String.valueOf(days.size()), Element.ALIGN_RIGHT));
     }
 
     private static void stops(Document doc, Page p) {
@@ -158,8 +182,12 @@ final class SiteReportPdf {
 
     private static void photos(Document doc, List<Photo> all, Function<String, Resource> read) {
         if (all.isEmpty()) return;
-        head(doc, "Photos");
         PdfPTable t = table(new float[] {50, 50});
+        PdfPCell title = new PdfPCell(new Phrase("Photos", new Font(PdfFonts.BOLD, 12, Font.NORMAL, INK)));
+        title.setColspan(2);
+        title.setBorder(Rectangle.NO_BORDER);
+        t.addCell(title);
+        t.setHeaderRows(1);                                   // never the title alone at the foot of a page
         for (Photo photo : all) {
             PdfPCell c = new PdfPCell();
             c.setBorder(Rectangle.NO_BORDER);

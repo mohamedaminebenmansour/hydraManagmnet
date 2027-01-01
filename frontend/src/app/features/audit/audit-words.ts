@@ -166,7 +166,7 @@ export const ACTIONS: Record<string, string> = {
   SUB_CHARGE_DECIDED: 'Charge du sous-traitant décidée', SUB_CHARGE_LINKED: 'Charge liée au sous-traitant',
   SUB_CHARGE_UNLINKED: 'Charge retirée du sous-traitant', SUB_INVOICE_ANSWERED: 'Facture du sous-traitant rattachée',
   // contrôles avant une action (docs/modules/platform/controles.md)
-  CONTROL_RULE_CHANGED: 'Réglage d\'un contrôle modifié', FOLDER_DEFAULT_CHANGED: 'Accès aux dossiers de l\'entreprise modifié', DELIVERY_SETTING: 'Qui répond pour une livraison : réglage modifié', COMPANY_LIST_CHANGED: 'Liste de l\'entreprise modifiée',
+  CONTROL_RULE_CHANGED: 'Réglage d\'un contrôle modifié', FOLDER_DEFAULT_CHANGED: 'Accès aux dossiers de l\'entreprise modifié', REPORT_COLUMNS_CHANGED: 'Colonnes des rapports modifiées', DELIVERY_SETTING: 'Qui répond pour une livraison : réglage modifié', COMPANY_LIST_CHANGED: 'Liste de l\'entreprise modifiée',
   MARKET_ATTACHMENT_SIGNED: 'Attachement signé saisi', MARKET_ATTACHMENT_SIGNATURE_CANCELLED: 'Attachement signé annulé',
   SITE_TEST_NOTED: 'Essai noté sur le chantier', SITE_TEST_CHANGED: 'Essai du chantier modifié', SITE_TEST_RESULT: 'Résultat d\'un essai écrit', SITE_TEST_FILE_ADDED: 'Fichier joint à un essai',
   SITE_TEST_ACCEPTED: 'Essai du chantier devenu PV', SITE_TEST_GIVEN_BACK: 'Essai du chantier à corriger', SITE_TEST_CANCELLED: 'Essai du chantier annulé', SITE_TEST_SETTINGS_CHANGED: 'Règles des essais modifiées', SITE_TEST_KIND_CHANGED: 'Mesures d\'un essai modifiées',
@@ -234,7 +234,7 @@ export const ENTITIES: Record<string, { icon: string; label: string }> = {
   mobile_phone: { icon: 'pi-mobile', label: 'Téléphone' }, mobile_phone_state: { icon: 'pi-mobile', label: 'État du téléphone' }, mobile_setting: { icon: 'pi-cog', label: 'Règles des téléphones' },
   site_test: { icon: 'pi-verified', label: 'Essai du chantier' }, site_test_setting: { icon: 'pi-cog', label: 'Règles des essais' },
   extra_work: { icon: 'pi-plus-circle', label: 'Travail en plus' }, extra_work_setting: { icon: 'pi-cog', label: 'Règles des travaux en plus' },
-  mkt_stop: { icon: 'pi-pause', label: 'Arrêt de chantier' }, mkt_stop_cause: { icon: 'pi-pause', label: 'Cause d\'arrêt' }, delivery_setting: { icon: 'pi-cog', label: 'Règle des livraisons' }, mkt_delay_setting: { icon: 'pi-cog', label: 'Règles des délais' },
+  mkt_stop: { icon: 'pi-pause', label: 'Arrêt de chantier' }, mkt_stop_cause: { icon: 'pi-pause', label: 'Cause d\'arrêt' }, site_report_setting: { icon: 'pi-cog', label: 'Colonnes des rapports' }, delivery_setting: { icon: 'pi-cog', label: 'Règle des livraisons' }, mkt_delay_setting: { icon: 'pi-cog', label: 'Règles des délais' },
   ctl_justification: { icon: 'pi-file-excel', label: 'Contrôle : justification' }, ctl_article_alias: { icon: 'pi-file-excel', label: 'Contrôle : article' },
 };
 

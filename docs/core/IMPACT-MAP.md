@@ -196,6 +196,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `site_message_phone` | V169 | voice | mobile, notice |  |
 | `site_problem` | V137 | mobile | ticket |  |
 | `site_problem_media` | V137 | mobile | ticket |  |
+| `site_report_setting` | V231 | report | — |  |
 | `site_request` | V153 | need | dossier, field, mobile, notice, process, project, subcontract, timeline, trial, voice |  |
 | `site_request_act` | V153 | need | dossier, notice, subcontract, trial |  |
 | `site_request_photo` | V153 | need | dossier, mobile |  |

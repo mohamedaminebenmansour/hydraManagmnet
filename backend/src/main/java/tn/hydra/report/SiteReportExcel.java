@@ -6,6 +6,8 @@ import tn.hydra.field.ReportPeriod;
 import tn.hydra.field.SiteMonth;
 import tn.hydra.field.SiteMonth.Page;
 import tn.hydra.field.SiteMonth.Piece;
+import tn.hydra.report.ReportColumns.Shown;
+import tn.hydra.report.SiteReport.Report;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -17,16 +19,27 @@ final class SiteReportExcel {
 
     private SiteReportExcel() {}
 
-    static byte[] write(Page p, ReportPeriod period, List<ReportColumn> columns) {
+    static byte[] write(Report report, ReportPeriod period) {
+        Page p = report.page();
+        List<Shown> columns = report.columns();
         Map<String, Table> sheets = new LinkedHashMap<>();
         List<Object[]> works = new ArrayList<>();
-        p.works().forEach(w -> works.add(columns.stream().map(c -> c.of(w)).toArray()));
-        sheets.put("Travaux", new Table(columns.stream().map(c -> c.label(period)).toArray(String[]::new), works));
+        p.works().forEach(w -> works.add(columns.stream().map(c -> c.key().of(w)).toArray()));
+        sheets.put("Travaux", new Table(columns.stream().map(Shown::label).toArray(String[]::new), works));
         sheets.put("Jour par jour", pieces(p.pieces()));
         if (!p.waits().isEmpty()) sheets.put("À vérifier, pas compté", pieces(p.waits()));
         List<Object[]> hours = new ArrayList<>();
         p.hours().forEach(h -> hours.add(new Object[] {"PEOPLE".equals(h.kind()) ? "Personnes" : "Engins", h.name(), h.hours()}));
         sheets.put("Personnes et engins", new Table(new String[] {"Type", "Métier ou engin", "Heures"}, hours));
+        if (!period.oneDay()) {
+            List<Object[]> days = new ArrayList<>();
+            report.said().days().forEach(d -> days.add(new Object[] {d.day(), d.peopleHours(), d.machineHours()}));
+            sheets.put("Heures par jour", new Table(new String[] {"Jour", "Heures de travail", "Heures d'engins"}, days));
+        }
+        List<Object[]> said = new ArrayList<>();
+        report.said().conditions().forEach(c -> c.days().forEach(d -> said.add(new Object[] {d, "Dit par le chantier", c.label()})));
+        report.said().idle().forEach(x -> x.days().forEach(d -> said.add(new Object[] {d, x.name(), x.reason()})));
+        sheets.put("Pluie, pannes, conditions", new Table(new String[] {"Jour", "Qui ou quoi", "Ce qui est dit"}, said));
         List<Object[]> stops = new ArrayList<>();
         p.stops().forEach(s -> stops.add(new Object[] {s.cause(), s.place(), s.from(), s.to(), s.days()}));
         sheets.put("Arrêts", new Table(new String[] {"Cause", "Où", "Depuis le", "Jusqu'au", "Jours dans ce rapport"}, stops));

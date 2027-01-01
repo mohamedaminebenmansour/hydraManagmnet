@@ -48,6 +48,7 @@ doc_folder = Dossiers | project_id > project
 folder_access = Droits des dossiers | folder_id > doc_folder
 folder_access_default = Droits des dossiers, départ
 delivery_setting = Réponse aux livraisons
+site_report_setting = Colonnes des rapports
 doc_folder_template = Modèle des dossiers | shared
 tag = Étiquettes
 document_tag = Étiquettes des documents | document_id > document

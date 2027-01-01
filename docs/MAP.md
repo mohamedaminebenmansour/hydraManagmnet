@@ -300,6 +300,7 @@ R11 T354, T355 his people and the machines from the phone (no migration: `mobile
 R5 T239 file of the works for the client (D324, no migration: `market/ClientFile`, `/api/markets/{id}/client-file`; document `docs/modules/market/dossier-client.md`; test `ClientFileTest`)
 R5 T245 report of the month of a chantier (D325, no migration: `field/SiteMonth`, `GET /api/site-days/month`, page `/rapport/<chantier>/<mois>`; document `docs/modules/field/rapport-du-mois.md`; test `SiteMonthTest`)
 T376 report of the day, and the PDF and the Excel of both (no migration: `field/ReportPeriod`, `report/`, `GET /api/site-days/report[/pdf|/excel]?projectId=&period=2026-03-10`, same page `/rapport/<chantier>/<jour>`; test `SiteReportTest`)
+T377 report of the week and the month (V231 `site_report_setting`: `report/ReportColumns`, `field/SheetDays` for the rain and the breakdowns, `GET, PUT /api/site-days/report/columns`, period `semaine-2026-03-09`; test `PeriodReportTest`; robot `376-reports.mjs`)
 R5 T247 what our suppliers really do (D326, no migration: back `purchase/supplier/`, page `/stock/fournisseurs`; document `docs/modules/purchase/fournisseurs.md`; test `SupplierTest`)
 R5 T240 the price of the same work on the other chantiers (D327, no migration: `article/PriceElsewhere`, `/api/projects/{id}/articles/{articleId}/prices-elsewhere`; document `docs/modules/project/prix-ailleurs.md`; test `PriceElsewhereTest`)
 R5 T248 Arabic words for problems, the week, the box and the stops (D328, front only: `core/arabic-words.ts`; document `docs/core/arabe.md`)

@@ -18,8 +18,11 @@ public enum ReportColumn {
 
     ReportColumn(String label) { this.label = label; }
 
+    /** The word of HYDRA, without a period: « Fait » for what the report covers. */
+    public String label() { return label; }
+
     public String label(ReportPeriod period) {
-        return this != DONE ? label : ReportPeriod.DAY.equals(period.kind()) ? "Ce jour" : "Ce mois";
+        return this != DONE ? label : ReportPeriod.DAY.equals(period.kind()) ? "Ce jour" : ReportPeriod.WEEK.equals(period.kind()) ? "Cette semaine" : "Ce mois";
     }
 
     /** A text, a number, or null when HYDRA does not know it. Nothing is invented: an article out of the bordereau has no « Prévu », no « Reste » and no « % fait ». */

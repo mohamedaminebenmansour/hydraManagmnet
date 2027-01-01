@@ -1,4 +1,4 @@
-# « Rapport » of a day and of a month (T245, D325; T376)
+# « Rapport » of a day, of a week and of a month (T245, D325; T376; T377)
 
 Who gains: the conducteur. Every month the client and the direction ask « what was made? »; today half a day in the papers.
 Now: a day of the chantier → « Rapport du jour », « Rapport du mois » → PDF, Excel or « Imprimer ». Nothing is typed.
@@ -18,6 +18,10 @@ Now: a day of the chantier → « Rapport du jour », « Rapport du mois » → 
 | **RM11** | Each quantity says where, with the words of the line or of the piece; nobody said it: « endroit pas dit », never a guess |
 | **RM12** | A day says who said « Fin de journée » and when, or that nobody did. The note of the sheet is not in the report: it is written for the office, and this paper goes to the client |
 | **RM13** | One day shows all its photos (40 at most), made small in the PDF, with the sentence of their proof (T392). A photo of an entry that waits is not in it |
+| **RM14** | T377: the rain, the other conditions and the breakdowns of the sheets are in the report, with their days. They are beside « Arrêts », never added to it: a stop of the chantier is a decision, a broken machine is not |
+| **RM15** | A week goes from Monday to Sunday, in its address by any of its days (`semaine-2026-03-10`). It may cross two months: the month is made of its days, never of its weeks |
+| **RM16** | The columns of « Travaux faits » (which ones, their order, their words) belong to the company: « Colonnes » on the report, for who keeps the settings (`ORG_SETTINGS`). One setting for the page, the PDF and the Excel, so that the file of the company and that of HYDRA are laid side by side. « Article » and « Fait » always stay. Without a choice: the columns of HYDRA |
+| **RM17** | Out of the bordereau, « Prévu », « Reste » and « % fait » stay empty: never 0 |
 
-Code: back `field/SiteMonth` (the reading), `field/ReportPeriod`, `report/` (`SiteReport`, `SiteReportPdf`, `SiteReportExcel`, `ReportColumn`); `GET /api/site-days/month?projectId=&month=2026-03`, `GET /api/site-days/report?projectId=&period=2026-03-10`, `/report/pdf`, `/report/excel` (`SITE_DAY_READ`, own chantiers); front `/rapport/<chantier>/<month or day>`, `features/field/month-report.component.ts`. Tests `SiteMonthTest`, `SiteReportTest`, `month-report.spec.ts`. No migration.
+Code: back `field/SiteMonth` (the reading), `field/ReportPeriod`, `report/` (`SiteReport`, `SiteReportPdf`, `SiteReportExcel`, `ReportColumn`, `ReportColumns`), `field/SheetDays`; `GET /api/site-days/month?projectId=&month=2026-03`, `GET /api/site-days/report?projectId=&period=2026-03-10`, `/report/pdf`, `/report/excel` (`SITE_DAY_READ`, own chantiers), `GET, PUT /report/columns` (`ORG_SETTINGS`), table `site_report_setting` (V231); front `/rapport/<chantier>/<2026-03, semaine-2026-03-09 or 2026-03-10>`, `features/field/month-report.component.ts`, `report-columns.component.ts`. Tests `SiteMonthTest`, `SiteReportTest`, `PeriodReportTest`, `month-report.spec.ts`; robot `frontend/e2e/stories/376-reports.mjs`.
 Not in it: sending it by mail, a free text (T233 will let the chef speak it), the reserves.

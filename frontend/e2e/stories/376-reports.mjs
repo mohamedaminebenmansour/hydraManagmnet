@@ -49,6 +49,36 @@ const file = async (kind, period, name) => {
 const pdf = await file('pdf', today(), '376-jour.pdf'), xls = await file('excel', today(), '376-jour.xlsx');
 good('Conducteur', 'the PDF with the photos, and the Excel', `${pdf.size} and ${xls.size} bytes`, pdf.ok && pdf.head === '%PDF' && xls.ok && xls.head.startsWith('PK'));
 
+// ── The week, the month and the columns of the company (T377) ──────────────────────────────
+const before = today(-1), machine = sql(`insert into site_resource (org_id, kind, name, created_by) values ('${co.org}', 'MACHINE', 'Pelle 1', '${people.gerant.id}') returning id`).split('\n')[0];
+const worker = sql(`insert into site_resource (org_id, kind, name, created_by) values ('${co.org}', 'PEOPLE', 'Manœuvre', '${people.gerant.id}') returning id`).split('\n')[0];
+const rain = sql(`insert into site_condition (org_id, family, label) values ('${co.org}', 'WEATHER', 'Pluie forte') returning id`).split('\n')[0];
+for (const [d, stopped] of [[before, true], [today(), false]]) {
+  const sheet = sql(`insert into site_day (id, org_id, project_id, day, created_by) values (gen_random_uuid(), '${co.org}', '${site}', '${d}', '${people.chefChantier.id}') returning id`).split('\n')[0];
+  sql(`insert into site_day_line (org_id, day_id, position, resource_id, quantity, hours, idle_reason) values ('${co.org}', '${sheet}', 1, '${worker}', 4, 8, null), ('${co.org}', '${sheet}', 2, '${machine}', 1, ${stopped ? "0, 'BREAKDOWN'" : '6, null'})`);
+  if (stopped) sql(`insert into site_day_condition (day_id, condition_id, org_id) values ('${sheet}', '${rain}', '${co.org}')`);
+}
+await boss.go(`/rapport/${site}/semaine-${before}`);
+await boss.see('Jour par jour');
+page = await boss.text();
+odd('Gérante', 'a day of rain with the machine broken is said, not hidden', page.match(/Pelle 1[^\n]*/)?.[0], page.includes('Pluie forte') && page.includes('Pelle 1 : en panne'));
+if (SHOTS) await boss.shot('377-semaine', SIZES, 'text=Jour par jour');
+await boss.press('Colonnes');
+await boss.page.getByLabel('Votre mot pour Fait').fill('Quantité faite');
+for (let i = 0; i < 4; i++) await boss.page.getByRole('button', { name: 'Monter Fait' }).click();
+if (SHOTS) await boss.shot('377-colonnes', SIZES);
+await boss.press('Enregistrer');
+await boss.page.getByRole('columnheader', { name: 'Quantité faite' }).waitFor();
+const heads = await boss.page.locator('thead th').allInnerTexts();
+good('Gérante', 'puts the columns in the order of the file of the company', heads.join(' | '), heads[1] === 'Quantité faite');
+const month = today().slice(0, 7), number = async p => (await boss.get(`/api/site-days/report?projectId=${site}&period=${p}`)).json;
+const first = await number(today()), whole = await number(month);
+good('Gérante', 'the month says the same as its days', `${whole.works.map(w => w.month)} = ${first.works.map(w => w.month)}`, JSON.stringify(whole.works.map(w => w.month)) === JSON.stringify(first.works.map(w => w.month)));
+await file('pdf', `semaine-${before}`, '377-semaine.pdf');
+const book = await file('excel', month, '377-mois.xlsx');
+good('Gérante', 'the month in Excel', `${book.size} bytes`, book.ok);
+odd('Conducteur', 'may not change the columns of everybody', '403', (await checker.put('/api/site-days/report/columns', [{ key: 'ARTICLE' }, { key: 'DONE' }])).status === 403);
+
 const bad = t.end(boss, checker);
 await done();
 process.exit(bad ? 1 : 0);
