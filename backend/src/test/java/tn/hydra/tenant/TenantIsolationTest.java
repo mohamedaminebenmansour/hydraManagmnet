@@ -39,6 +39,7 @@ class TenantIsolationTest {
             "organization",             // the company itself: policy on id, checked below
             "permission",               // reference data, read-only for hydra_app
             "incompatible_role_pair",   // reference data, read-only for hydra_app
+            "module_part",              // reference data, read-only for hydra_app (T411)
             "flyway_schema_history",    // migrations only, no access for hydra_app
             "spring_session",           // read before login (DB-ROLES.md)
             "spring_session_attributes");
