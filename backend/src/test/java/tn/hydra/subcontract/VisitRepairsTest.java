@@ -150,6 +150,17 @@ class VisitRepairsTest extends TrenchCompany {
         assertThat(app(token, "POST", address, "{\"id\":\"" + UUID.randomUUID() + "\",\"kind\":\"OTHER\",\"reason\":\"Autre\"}").statusCode()).isEqualTo(400);
     }
 
+    /** What he contests is said before any payment, also when everything validated is already paid. */
+    @Test
+    void aContestedLine_isSaid_evenWhenNothingIsDue() {
+        worked();
+        UUID line = deducted("100");
+        paid("576", firm, null, "SOUS_TRAITANCE");
+        assertThat(lines(check("20", firm, ""))).noneMatch(t -> t.contains("il conteste"));
+        ok(app(token, "POST", "/api/sub/contracts/" + contract + "/answer", "{\"id\":\"" + UUID.randomUUID() + "\",\"kind\":\"CHARGE\",\"refId\":\"" + line + "\",\"reason\":\"Pas notre pompe\"}"));
+        assertThat(lines(check("20", firm, ""))).anyMatch(t -> t.contains("il conteste"));
+    }
+
     /** FF9: the comma one place too far, with one press to correct it. FF10: nothing is due and no paper. FF11: somebody else receives it. */
     @Test
     void theOddPayments_areSaidAndKept() {

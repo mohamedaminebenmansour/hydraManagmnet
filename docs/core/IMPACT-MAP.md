@@ -229,7 +229,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `stock_exit_line` | V129 | stock | article, mobile, need, place, subcontract |  |
 | `stock_exit_photo` | V129 | stock | subcontract |  |
 | `stock_item` | V30 | stock | article, config, dossier, field, find, imports, letter, machine, market, mobile, need, place, purchase, subcontract, timeline, warning |  |
-| `stock_location` | V30 | stock | field, need, place, purchase, subcontract, warning |  |
+| `stock_location` | V30 | stock | dossier, field, need, place, purchase, subcontract, warning |  |
 | `stock_move` | V30 | — | article, dossier, machine, mobile, need, place, purchase, stock, subcontract, warning |  |
 | `stock_move_document` | V31 | stock | subcontract |  |
 | `sub_advance_word` | V158 | subcontract | — |  |
