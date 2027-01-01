@@ -64,7 +64,7 @@ if (SHOTS) { await boss.go('/'); await boss.shot('411-petite-entreprise', SIZES)
 if (process.env.WALK !== 'no') {
   const plain = [...readFileSync(new URL('../../src/app/app.pages.ts', import.meta.url), 'utf8').matchAll(/^ {2}\{ path: '([^':]*)'/gm)].map(m => `/${m[1]}`);
   const left = ['', ...CODES], seen = {};
-  await Promise.all([1, 2, 3, 4, 5, 6, 7].map(async () => {
+  await Promise.all(Array.from({ length: Number(process.env.SIDE ?? 7) }, async () => {
     while (left.length) {
       const code = left.shift(), mine = company(`SOC-${code || 'TOUT'}`), one = await Person.signIn(mine.people.gerant), bad = [];
       const wait = one.page;

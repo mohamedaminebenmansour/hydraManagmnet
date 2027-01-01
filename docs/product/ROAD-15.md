@@ -19,11 +19,13 @@ Each group is one branch, cut from the one before, and one pull request (one mor
 ### Group B — `feature/finance-story`: test first, correct later
 | # | Task | What | Finished when | Status |
 |---|---|---|---|---|
-| 6 | T426 | The visit: ST-1 asks for his account, office and phone side by side | Every amount written by hand before equals the page, to the millime | todo |
-| 7 | T427 | The evidence of each line and each payment, both ways | Paper or photo, clicks, who, when, what is missing | todo |
-| 8 | T428 | The bon de paiement three ways | By HYDRA, by hand, prepared then changed | todo |
-| 9 | T429 | Twenty-four problems | For each: what HYDRA says, who can pass, is it in the history | todo |
-| 10 | T430 | One pipe, from the order to the payment | Received = laid + returned + left + explained; eight places, one amount | todo |
+| 6 | T426 | The visit: ST-1 asks for his account, office and phone side by side | Every amount written by hand before equals the page, to the millime | review |
+| 7 | T427 | The evidence of each line and each payment, both ways | Paper or photo, clicks, who, when, what is missing | review |
+| 8 | T428 | The bon de paiement three ways | By HYDRA, by hand, prepared then changed | review |
+| 9 | T429 | Twenty-four problems | For each: what HYDRA says, who can pass, is it in the history | review |
+| 10 | T430 | One pipe, from the order to the payment | Received = laid + returned + left + explained; eight places, one amount | review |
+
+What was found, and where each thing is repaired: [FINANCE-FAULTS.md](FINANCE-FAULTS.md).
 
 ### Group C — `fix/finance-repairs`: a failing test first
 | # | Task | What | Finished when | Status |

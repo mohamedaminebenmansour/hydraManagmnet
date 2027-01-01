@@ -367,11 +367,11 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T423 | All the stories with the limited user `hydra_app` (`docs/product/ROAD-15.md`, step 3) | claude | review (PR #360) | `fix/proved-base` | T422 |
 | T424 | The real server from zero, guide followed word for word (`docs/product/ROAD-15.md`, step 4) | claude | review (PR #360) | `fix/proved-base` | T423 |
 | T425 | The phone app on an Android emulator, with a real server (`docs/product/ROAD-15.md`, step 5) | claude | review (PR #360) | `fix/proved-base` | T424 |
-| T426 | The visit of a subcontractor, office and phone side by side (`docs/product/ROAD-15.md`, step 6) | claude | todo | `feature/finance-story` | T425 |
-| T427 | The evidence of each line and each payment (`docs/product/ROAD-15.md`, step 7) | claude | todo | `feature/finance-story` | T426 |
-| T428 | The bon de paiement three ways (`docs/product/ROAD-15.md`, step 8) | claude | todo | `feature/finance-story` | T427 |
-| T429 | Twenty-four problems of a payment (`docs/product/ROAD-15.md`, step 9) | claude | todo | `feature/finance-story` | T428 |
-| T430 | One pipe, from the order to the payment (`docs/product/ROAD-15.md`, step 10) | claude | todo | `feature/finance-story` | T429 |
+| T426 | The visit of a subcontractor, office and phone side by side (`docs/product/ROAD-15.md`, step 6) | claude | review | `feature/finance-story` | T425 |
+| T427 | The evidence of each line and each payment (`docs/product/ROAD-15.md`, step 7) | claude | review | `feature/finance-story` | T426 |
+| T428 | The bon de paiement three ways (`docs/product/ROAD-15.md`, step 8) | claude | review | `feature/finance-story` | T427 |
+| T429 | Twenty-four problems of a payment (`docs/product/ROAD-15.md`, step 9) | claude | review | `feature/finance-story` | T428 |
+| T430 | One pipe, from the order to the payment (`docs/product/ROAD-15.md`, step 10) | claude | review | `feature/finance-story` | T429 |
 | T431 | Repairs of what group B found (`docs/product/ROAD-15.md`, step 11) | claude | todo | `fix/finance-repairs` | T430 |
 | T432 | The bon by hand is a choice of the company (`docs/product/ROAD-15.md`, step 12) | claude | todo | `fix/finance-repairs` | T431 |
 | T433 | Three ready sets of checks (`docs/product/ROAD-15.md`, step 13) | claude | todo | `fix/finance-repairs` | T432 |
