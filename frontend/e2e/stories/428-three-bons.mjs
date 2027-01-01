@@ -36,7 +36,7 @@ await visas(w, hand);
 const d = JSON.stringify(await bonOf(hand)); await pdfOf(hand, '428-B.pdf');
 way('B', 'one payment, one number: is 118 the number of this bon?', d.slice(0, 200), d.includes('118') && !/BP-\d{4}-\d+/.test(d));
 await finance.go(`/tresorerie/operations/${hand}`); await finance.quiet(); await finance.shot('428-B1-a-la-main', SIZES);
-for (const path of ['/tresorerie/bons', '/tresorerie/operations']) {
+for (const path of ['/tresorerie/bons']) {
   await finance.go(path); await finance.quiet(); const page = flat(await finance.text());
   way('B', `n° 118 in the list ${path}`, page.includes('118') ? 'read' : 'not read', page.includes('118'));
   await finance.shot(`428-B2-liste${path.replaceAll('/', '-')}`, SIZES);

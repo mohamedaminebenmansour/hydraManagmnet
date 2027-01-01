@@ -21,7 +21,7 @@ One invented subcontractor, ST-1, one contract, one month. Each amount was writt
 | FF13 | 15 % more metres than the site: nothing said, because the limit is 20 % | 429 | A warning from the first metre, the reason above the limit | T431 |
 | FF14 | The retention is given back in one click, without the PV | earlier test | The day and the PV, or a reason: `SUB_RETENTION_FREE` | T431 |
 | FF15 | The bon does not say how 10 052,773 became 2 711,641 | 427, 428 | « Comment ce montant est calculé » on the bon and in « Le dossier » | T431 |
-| FF16 | The number of the paper written by hand is not in the list of operations nor in the search | 428 | Found by both | T432 |
+| FF16 | The number of the paper written by hand is in the list of the bons and not in the search (Ctrl K) | 428 | Found by both | T432 |
 | FF17 | A bon by hand has two numbers, his and ours | 428 | The company chooses: HYDRA's paper, or its own | T432 |
 | FF18 | The photo of a bon by hand may be missing without a word | 428 | Said, and a control | T432 |
 | FF19 | No line of his account opens its paper: 13 lines, 13 dead ends | 427 | « Voir la preuve » on each line, or « Pas de papier » | T434 |

@@ -46,25 +46,25 @@ const read = async () => (await phone.call('GET', '/work')).json.contracts.find(
 
 // 1. What did I do?
 let page = await open(gerant, 'travaux'), his = await read();
-await gerant.shot('426-03-q1-ce-que-j-ai-fait', SIZES);
+await gerant.shot('426-03-q1-ce-que-j-ai-fait', SIZES, '[role=tablist]');
 ask('1. What did I do? (office)', page.match(/Conduite DN 200.{0,120}/)?.[0] ?? '', page.includes(fr(X.pipe)) && page.includes(fr(X.manhole)) && page.includes(fr(X.trench)));
 ask('1. What did I do? (phone)', his.works.map(x => `${x.done} ${x.unit} = ${x.amount}`).join(' ; '), same(his.works[0].amount, X.pipe) && same(his.works[1].amount, X.manhole) && same(his.works[2].amount, X.trench));
 // 2. Accepted, and on no paper
 await open(gerant); said = await top(gerant);
-await gerant.shot('426-04-q2-accepte-sans-papier', SIZES);
+await gerant.shot('426-04-q2-accepte-sans-papier', SIZES, '[role=tablist]');
 const waiting = 24 * PRICE.pipe + 21.6 * PRICE.trench;       // 1 399,200 + 294,624 = 1 693,824 HT
 ask('2. What is accepted but not on a paper? (office, without a click)', said, said.includes(fr(waiting)));
 ask('2. What is accepted but not on a paper? (phone)', his.works.map(x => x.accepted ?? 0).join(' ; '), same(his.works[0].accepted, 24) && same(his.works[2].accepted, 21.6));
 // 3. What did you take, and why?
 page = await open(gerant, 'deductions');
-await gerant.shot('426-05-q3-ce-que-vous-avez-pris', SIZES);
+await gerant.shot('426-05-q3-ce-que-vous-avez-pris', SIZES, '[role=tablist]');
 ask('3. What did you take, and why? (office)', [X.tube, X.tubeBack, X.digger, X.fuel, X.forHim, X.late].map(n => `${fr(n)} ${page.includes(fr(n))}`).join(' ; '), [X.tube, X.tubeBack, X.digger, X.fuel, X.forHim, X.late].every(n => page.includes(fr(n))));
 const taken = his.taken.map(x => `${x.kind} ${x.what ?? ''} ${x.quantity ?? ''} ${x.amount}`);
 ask('3. What did you take, and why? (phone)', taken.join(' ; '), same(his.taken.reduce((n, x) => n + Number(x.amount), 0), X.supplied + X.forHim + X.late));
 ask('3. ... and « a purchase paid for you »: paid for what?', JSON.stringify(his.taken.find(x => x.kind === 'PAYMENT')), !!his.taken.find(x => x.kind === 'PAYMENT')?.what);
 // 4. What did you pay, when, how?
 page = await open(gerant, 'paiements');
-await gerant.shot('426-06-q4-ce-que-vous-avez-paye', SIZES);
+await gerant.shot('426-06-q4-ce-que-vous-avez-paye', SIZES, '[role=tablist]');
 ask('4. What did you pay, when, how? (office)', page.match(/Paiements? .{0,20}Situation.*?(?=Historique|$)/)?.[0]?.slice(0, 200) ?? page.slice(-420, -200), page.includes(fr(X.left)) && page.includes(fr(X.advance)) && page.includes('Virement'));
 ask('4. What did you pay? (phone)', JSON.stringify(his.paid), his.paid.length === 2 && same(his.paid.reduce((n, x) => n + Number(x.amount), 0), X.advance + X.left));
 ask('4. ... the bank gave him less: is the part kept for the State said? (phone)', `${fr(X.left)} paid, ${fr(X.net)} received, ${fr(X.rs)} for the State`, his.paid.some(x => same(x.withheld, X.rs)));
@@ -79,7 +79,7 @@ office('HYDRA', 'his phone and the office, row by row', JSON.stringify(rows), [a
 const choice = must(await chefProjet.get(`/api/subcontracts/${w.contract}/answer`)).choices.find(c => c.kind === 'CHARGE' && same(Math.abs(c.amount), X.late));
 office('Chef de projet', 'the late days are among what he can contest', JSON.stringify(choice), !!choice);
 must(await chefProjet.form(`/api/subcontracts/${w.contract}/answer/no`, 'no', { id: crypto.randomUUID(), kind: choice.kind, refId: choice.refId, reason: 'Le tuyau est arrivé en retard' }, 'paper', [await w.drawn('Sa lettre\nretard du tuyau', true)]), 'he contests');
-page = await open(gerant); await gerant.shot('426-07-q6-il-conteste', SIZES);
+page = await open(gerant); await gerant.shot('426-07-q6-il-conteste', SIZES, '[role=tablist]');
 ask('6. I do not agree: what does the office keep?', page.match(/conteste.{0,160}/)?.[0] ?? 'nothing', page.includes('Le tuyau est arrivé en retard'));
 his = await read();
 ask('6. ... is my question still on my phone?', JSON.stringify(his.taken.filter(x => x.kind === 'LATE')), his.taken.some(x => x.kind === 'LATE' && x.contested));
