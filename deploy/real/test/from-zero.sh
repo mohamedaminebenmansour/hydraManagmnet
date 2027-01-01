@@ -49,7 +49,9 @@ now() { on hydra status | awk '/^Version:/ {print $2}'; }
 short() { git -C "$ROOT" rev-parse --short=12 "$1"; }
 cut() {  # <words of the journal, or the image that must run> <seconds more>: starts the update and kills it there
   on bash -c 'rm -f /tmp/update.log; setsid bash -c "echo \$\$ > /tmp/update.pid; exec hydra update '"$TO"'" > /tmp/update.log 2>&1 < /dev/null &'
-  for _ in $(seq 1 900); do if on bash -c "grep -q '$1' /tmp/update.log || docker ps --format '{{.Image}}' | grep -qx '$1'"; then break; fi; sleep 0.3; done
+  local seen="grep -q '$1' /tmp/update.log"
+  case "$1" in hydra-api:*) seen="docker ps --format '{{.Image}}' | grep -qx '$1'" ;; esac   # the building names the image too: only a running one counts
+  for _ in $(seq 1 900); do if on bash -c "$seen"; then break; fi; sleep 0.3; done
   sleep "$2"
   # shellcheck disable=SC2016
   on bash -c 'kill -9 -- -$(cat /tmp/update.pid)' || fail "the update was already finished: $(on tail -3 /tmp/update.log)"
