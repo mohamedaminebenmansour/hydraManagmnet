@@ -46,7 +46,7 @@ A group starts when the checks of the group before are green. Server before phon
 |---|---|---|---|---|
 | 18 | T458 | Security, as a person who wants to enter | What fails is corrected; the faults are told to the owner only | review |
 | 19 | T459 | A wrong amount found after a day, after the closing, after the payment | Corrected alone or not, in how many clicks; the three worst corrected | review |
-| 20 | T460 | Everything played again, `TRY-BY-HAND.md` with the PC version | The result of each story, or « not played » | todo |
+| 20 | T460 | Everything played again, `TRY-BY-HAND.md` with the PC version | The result of each story, or « not played » | review |
 
 ## 2. Rules of this road
 - Invented people, amounts, numbers and companies only: the repository is public. Each expected amount is written by hand **before** the page is opened.
@@ -56,3 +56,24 @@ A group starts when the checks of the group before are green. Server before phon
 - No password in a script: it is made at each run. An open security gap is told to the owner only, never written here.
 - Withholding tax by payment or by invoice waits for the accountant: not chosen here.
 - What was not played is written « not played ».
+
+## 3. Step 20: everything played again on the last version (T460, 02/01/2027)
+`frontend/e2e/stories/run-all.sh`, all lanes, on the branch `chore/second-hard-test`. « Green » = the program ended, and no line is a fault.
+
+| What | Result |
+|---|---|
+| The day, the site, the contracts, the voices, the lists: 42 stories of the lanes one, two, money, simple and voice | Green. 410 and 437 were red first: the page had changed on purpose (T453 folds the warnings, T444 asks where the diesel comes from), the story follows it now. 24 was red only while everything ran together: it waited 1.5 s for a server that had just started; it waits up to 10 s now |
+| 446 to 450: the box, the supplier, the client, thirty problems, every total | Green, 216 lines. Problem 26 is an information and no longer « nothing »: the story expected a warning (CF6, `CASH-FAULTS.md`) |
+| 454, 455, 456, 459: first day, imports, two companies, mistakes found late | Green, 56 lines |
+| 429: twenty-four problems | 22 as wanted. **Red on purpose: problems 3 and 5**, they stay a warning (D359, T338) |
+| 438: every page with a small screen, a large one and the keyboard, for three people | Green, 282 lines each. The picture of a closing calendar was measured too early: the story waits for it |
+| 199 (November), 409, 439 (new year) with a moved clock | Green: 96, 33 and 12 lines. 199 stopped at its first run on the download of all the data, with everything running together (30 s were not enough); played again alone from the first day, green |
+| 439: a company with about 90,000 records | Green, 33 lines |
+| 26: a cheap phone with a slow 4G | **Red: two pages in 4.2 and 4.3 s, the limit is 4.0.** V248 gives 4.3 s on the same machine: not slower than before, not corrected |
+| The update from V248 to V258 | Green: `docs/core/UPDATE-PROOF.md` |
+| The restore of a backup, a server from zero, the PC version on a clean Windows | Green on GitHub (jobs `restore`, `from-zero`, `PC`) |
+| The phone on an Android emulator with the server of this branch | Green on GitHub, 10 lines |
+
+**Found while looking at the pictures, and corrected:** the form that gives a retention back showed a piece of code in place of its sentence (a guard of `tools/guards/guards.py` refuses it from now on), and the number of an invoice touched its date on the page of a supplier.
+
+**Not played:** a real phone, real people, a real month (T397, T231, T232); Docker Desktop itself on Windows; the real data of a company; real e-mails.

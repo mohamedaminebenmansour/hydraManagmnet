@@ -401,7 +401,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T457 | The three largest server files under 800 lines (`docs/product/ROAD-16.md`, step 17) | claude | review | `feature/easy-to-begin` | T456 |
 | T458 | Security, as a person who wants to enter (`docs/product/ROAD-16.md`, step 18) | claude | review | `chore/second-hard-test` | T457 |
 | T459 | Errors by people, found late (`docs/product/ROAD-16.md`, step 19) | claude | review | `chore/second-hard-test` | T458 |
-| T460 | Everything again, and the PC version (`docs/product/ROAD-16.md`, step 20) | claude | todo | `chore/second-hard-test` | T459 |
+| T460 | Everything again, and the PC version (`docs/product/ROAD-16.md`, step 20) | claude | review | `chore/second-hard-test` | T459 |
 | T42 | **Road step 34.** What is missing: before the work of a subcontractor (G0), before the month closes (G7) | claude | done | `feature/what-is-missing-before` | T200 |
 | T66 | **New « Prévision »**: picture of the 13 weeks, minimum and lowest week, a line tried in another week by drag or buttons, nothing stored (`docs/modules/cash/prevision-13-semaines.md` PV11, D186). No migration | claude | done (PR #176) | `claude/project-thread-b5p9kp` | T31, T45 |
 | T67 | **Design study, step 1**: menu that can be narrowed, « Bon de caisse » button on site, right main button for finance, header number (`docs/product/design-study-2026-12/README.md`). Front only. Left: the five pages of the site manager | account2 | done (PR #191) | `feature/design-step-1` | T56, T58, T60 |
@@ -599,6 +599,11 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 | 10 | The old sentence that quoted the decree beside the agreement of the public buyer is now a question | `contract-proofs.component.ts` |
 
 ## Handoff notes
+
+**ROAD-16 (T441 to T460, 02/01/2027), claude: the twenty steps are in review.** Merge in this order: #365, hydra_v0 #22, #366, #367, hydra_v0 #23, #368, #369. Each branch is cut from the one before; the server goes before the phone. `hydra_v0` also has a branch `chore/second-hard-test` without any change: it only let the emulator play the last server, and may be deleted.
+What was found: `docs/product/CASH-FAULTS.md`; what was played again, and what is red: `docs/product/ROAD-16.md` §3; the PC version: `docs/PC.md`; the hour of the owner: `docs/product/TRY-BY-HAND.md`.
+Choices that bind later work: work far above the contract and the retention need a second person by default (D359 is unchanged for the rest); money of a client that is less than the bill is an information with a place for the reason; « Corriger » cancels the wrong paper and reopens the form filled, it never changes an old line; an attachement is corrected by the next one; an import is taken back only while nobody used it.
+Left: two pages open in 4.2 s on a cheap phone (limit 4.0, the same as before); nine differences between two companies still need a developer (`docs/modules/platform/deux-entreprises.md`); withholding tax by payment or by invoice waits for the accountant. Next, by the owner: merge, try on the PC, choose the set of controls, then T397, T231, T232. Next free: T461, D366, V259.
 
 **ROAD-15 (T421 to T440, 02/01/2027), claude: the twenty steps are in review.** Merge in this order: #360, hydra_v0 #19, #361, #362, hydra_v0 #20, #363, hydra_v0 #21, #364. Each branch is cut from the one before; the server goes before the phone.
 What was found: `docs/product/FINANCE-FAULTS.md`, `TEN-TASKS.md`, `HARD-TEST.md`, `docs/core/SMALL-AND-LARGE.md`; what was played again: `docs/product/ROAD-15.md` §3; the hour of the owner: `docs/product/TRY-BY-HAND.md`.

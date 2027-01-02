@@ -195,6 +195,7 @@ if (process.env.RESTART) {
   t.add('technical', 'Bureau', 'the server stops while the request leaves', `« ${said} »; what is typed is still there: ${await page.locator('#need-count').inputValue()}`, await page.locator('#need-count').inputValue() === '5');
   await page.getByRole('button', { name: 'Créer la demande' }).last().click();
 } else { await bureau.context.setOffline(true); await page.getByRole('button', { name: 'Créer la demande' }).last().click(); await bureau.see(/Pas envoyé/); await bureau.context.setOffline(false); await page.getByRole('button', { name: 'Créer la demande' }).last().click(); }
+for (let i = 0; i < 20 && count(`site_request where org_id = '${co.org}'`) === before; i++) await page.waitForTimeout(500);   // a server that has just started answers slowly
 await page.waitForTimeout(1500);
 t.add('technical', 'Bureau', 'presses again when the server is back, still signed in', `${count(`site_request where org_id = '${co.org}'`) - before} request`, count(`site_request where org_id = '${co.org}'`) - before === 1);
 bureau.errors = bureau.errors.filter(e => !/50[0-9] /.test(e));   // the server was stopped on purpose
