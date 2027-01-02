@@ -389,7 +389,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T445 | Small faults left (`docs/product/ROAD-16.md`, step 5) | claude | review | `fix/money-doors` | T444 |
 | T446 | The site cash box, one month (`docs/product/ROAD-16.md`, step 6) | claude | review | `feature/cash-and-supplier-story` | T445 |
 | T447 | The supplier, from the need to the bank (`docs/product/ROAD-16.md`, step 7) | claude | review | `feature/cash-and-supplier-story` | T446 |
-| T448 | The client, from the site to the bank (`docs/product/ROAD-16.md`, step 8) | claude | todo | `feature/cash-and-supplier-story` | T447 |
+| T448 | The client, from the site to the bank (`docs/product/ROAD-16.md`, step 8) | claude | review | `feature/cash-and-supplier-story` | T447 |
 | T449 | Thirty problems of the three stories (`docs/product/ROAD-16.md`, step 9) | claude | todo | `feature/cash-and-supplier-story` | T448 |
 | T450 | Evidence and totals, `CASH-FAULTS.md` (`docs/product/ROAD-16.md`, step 10) | claude | todo | `feature/cash-and-supplier-story` | T449 |
 | T451 | Repairs: amounts and silent losses (`docs/product/ROAD-16.md`, step 11) | claude | todo | `fix/cash-repairs` | T450 |
