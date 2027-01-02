@@ -89,7 +89,8 @@ public class StretchGroup {
                 });
                 accepted++;
             } catch (BusinessRuleException | BadRequestException | ResourceNotFoundException | AccessDeniedException e) {
-                apart.add(new Apart(s.entryId(), said(e)));
+                boolean unseen = e instanceof ResourceNotFoundException n && "ENTRY_NOT_FOUND".equals(n.getCode());     // not his: the answer does not repeat its number
+                apart.add(new Apart(unseen ? null : s.entryId(), said(e)));
             }
         }
         return new Result(accepted, apart);
