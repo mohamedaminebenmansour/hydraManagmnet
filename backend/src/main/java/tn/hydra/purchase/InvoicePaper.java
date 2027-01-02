@@ -8,7 +8,7 @@ import tn.hydra.common.BusinessRuleException;
 import tn.hydra.document.domain.DocType;
 import tn.hydra.document.service.FolderFilingService;
 import tn.hydra.document.service.PaperFiling;
-import tn.hydra.stock.StockService;
+import tn.hydra.stock.StockPapers;
 
 import java.util.UUID;
 
@@ -17,11 +17,11 @@ import java.util.UUID;
 public class InvoicePaper {
 
     private final FactureService invoices;
-    private final StockService folders;
+    private final StockPapers folders;
     private final FolderFilingService filing;
     private final PaperFiling papers;
 
-    public InvoicePaper(FactureService invoices, StockService folders, FolderFilingService filing, PaperFiling papers) {
+    public InvoicePaper(FactureService invoices, StockPapers folders, FolderFilingService filing, PaperFiling papers) {
         this.filing = filing;
         this.invoices = invoices;
         this.folders = folders;

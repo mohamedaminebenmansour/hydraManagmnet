@@ -24,6 +24,7 @@ import tn.hydra.place.StretchDecision;
 import tn.hydra.place.StretchMath;
 import tn.hydra.process.ProcessService;
 import tn.hydra.project.BordereauService;
+import tn.hydra.stock.StockCatalog;
 import tn.hydra.stock.StockService;
 import tn.hydra.subaccess.SubAccounts;
 import tn.hydra.subcontract.AttachmentService;
@@ -75,7 +76,7 @@ class DemoTestData {
     private final StretchDecision decisions;
     private final SiteTeams teams;
     private final SiteDayService days;
-    private final StockService stock;
+    private final StockCatalog stock;
     private final BankPotService banks;
     private final OperationService operations;
     private final ProcessService processes;
@@ -84,7 +85,7 @@ class DemoTestData {
     private final Modules modules;
 
     DemoTestData(JdbcTemplate jdbc, SubcontractAccess people, BordereauService bordereaux, PartyService parties, ContractService contracts, AttachmentService attachments, SiteMap map, LineWork lines, PhoneWork phone,
-                 SiteEntryFiles files, SiteEntryService entries, StretchDecision decisions, SiteTeams teams, SiteDayService days, StockService stock, BankPotService banks, OperationService operations,
+                 SiteEntryFiles files, SiteEntryService entries, StretchDecision decisions, SiteTeams teams, SiteDayService days, StockCatalog stock, BankPotService banks, OperationService operations,
                  ProcessService processes, SubAccounts accounts, SubAnswers answers, Modules modules) {
         this.jdbc = jdbc;
         this.people = people;

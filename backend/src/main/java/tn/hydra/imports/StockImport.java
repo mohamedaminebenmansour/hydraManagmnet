@@ -7,6 +7,7 @@ import tn.hydra.common.WordMatch;
 import tn.hydra.imports.ImportDesk.Place;
 import tn.hydra.imports.ImportRow.State;
 import tn.hydra.stock.SitePlaces;
+import tn.hydra.stock.StockCatalog;
 import tn.hydra.stock.StockService;
 import tn.hydra.user.AppUser;
 
@@ -39,12 +40,14 @@ class StockImport implements ListImport {
     private final JdbcTemplate jdbc;
     private final ImportDesk desk;
     private final StockService stock;
+    private final StockCatalog catalog;
     private final SitePlaces stores;
 
-    StockImport(JdbcTemplate jdbc, ImportDesk desk, StockService stock, SitePlaces stores) {
+    StockImport(JdbcTemplate jdbc, ImportDesk desk, StockService stock, StockCatalog catalog, SitePlaces stores) {
         this.jdbc = jdbc;
         this.desk = desk;
         this.stock = stock;
+        this.catalog = catalog;
         this.stores = stores;
     }
 
@@ -111,7 +114,7 @@ class StockImport implements ListImport {
     /** The central store first, then the stores a person named, then the chantiers by their own name. */
     private List<Target> places(Authentication auth, AppUser me) {
         List<Target> out = new ArrayList<>();
-        List<StockService.LocationResponse> known = stock.listLocations(auth, null, false);
+        List<StockService.LocationResponse> known = catalog.listLocations(auth, null, false);
         out.add(known.stream().filter(l -> "CENTRAL".equals(l.type())).findFirst().map(l -> new Target(l.id(), null, l.name())).orElse(new Target(null, null, CENTRAL)));
         known.stream().filter(l -> "SITE".equals(l.type())).forEach(l -> out.add(new Target(l.id(), null, l.name())));
         for (Place p : desk.sites(me, "STOCK_MOVE")) {
@@ -139,7 +142,7 @@ class StockImport implements ListImport {
         Item item = item(items(me), row);
         Target to = target(places(auth, me), row.get("place"));
         UUID place = to.place() != null ? to.place() : to.project() != null ? stores.only(me, to.project())
-                : stock.createLocation(auth, new StockService.CreateLocationRequest("CENTRAL", null, null, CENTRAL)).id();
+                : catalog.createLocation(auth, new StockService.CreateLocationRequest("CENTRAL", null, null, CENTRAL)).id();
         LocalDate day = ImportDesk.day(row.get("day"), ImportDesk.today());
         var move = stock.postMove(auth, new StockService.PostMoveRequest("ADJUST", ImportDesk.amount(row.get("quantity")), item.uom(), day, place, null, item.id(), null, null, null, NOTE, null, null, null, null));
         return List.of(new Made("MOVE", move.id(), item.name() + " · " + to.name()));

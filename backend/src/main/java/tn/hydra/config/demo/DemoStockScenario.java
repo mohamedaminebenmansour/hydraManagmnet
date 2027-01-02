@@ -21,6 +21,7 @@ import tn.hydra.purchase.quote.PriceRequestService;
 import tn.hydra.purchase.quote.QuoteService;
 import tn.hydra.stock.SitePlaces;
 import tn.hydra.stock.StockExitService;
+import tn.hydra.stock.StockCatalog;
 import tn.hydra.stock.StockService;
 import tn.hydra.subcontract.SubcontractAccess;
 
@@ -46,7 +47,7 @@ public class DemoStockScenario implements DemoScenario {
     static final String BUYER = "achat.demo@demo.hydra.tn", STORE = "magasin.demo@demo.hydra.tn";
 
     private final JdbcTemplate jdbc;
-    private final StockService stock;
+    private final StockCatalog stock;
     private final PurchaseOrderService orders;
     private final BonLivraisonService deliveries;
     private final SitePlaces places;
@@ -61,7 +62,7 @@ public class DemoStockScenario implements DemoScenario {
     @Value("${HYDRA_DEMO_MONEY:false}")
     private boolean enabled;
 
-    public DemoStockScenario(JdbcTemplate jdbc, StockService stock, PurchaseOrderService orders, BonLivraisonService deliveries, SitePlaces places,
+    public DemoStockScenario(JdbcTemplate jdbc, StockCatalog stock, PurchaseOrderService orders, BonLivraisonService deliveries, SitePlaces places,
                              StockExitService exits, PriceRequestService requests, QuoteService quotes, SubcontractAccess people, ProcessService processes, EntityManager em,
                              MaterialApprovals approvals) {
         this.approvals = approvals;

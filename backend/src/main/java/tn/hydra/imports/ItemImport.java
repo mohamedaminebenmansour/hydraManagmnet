@@ -5,6 +5,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
 import tn.hydra.common.WordMatch;
 import tn.hydra.imports.ImportRow.State;
+import tn.hydra.stock.StockCatalog;
 import tn.hydra.stock.StockService;
 
 import java.util.ArrayList;
@@ -44,9 +45,9 @@ class ItemImport implements ListImport {
 
     private final JdbcTemplate jdbc;
     private final ImportDesk desk;
-    private final StockService stock;
+    private final StockCatalog stock;
 
-    ItemImport(JdbcTemplate jdbc, ImportDesk desk, StockService stock) {
+    ItemImport(JdbcTemplate jdbc, ImportDesk desk, StockCatalog stock) {
         this.jdbc = jdbc;
         this.desk = desk;
         this.stock = stock;

@@ -25,10 +25,14 @@ import org.springframework.security.core.Authentication;
 public class StockController {
 
     private final StockService service;
+    private final StockCatalog catalog;
+    private final StockPapers papers;
     private final MoveByHand byHand;
 
-    public StockController(StockService service, MoveByHand byHand) {
+    public StockController(StockService service, StockCatalog catalog, StockPapers papers, MoveByHand byHand) {
         this.service = service;
+        this.catalog = catalog;
+        this.papers = papers;
         this.byHand = byHand;
     }
 
@@ -40,14 +44,14 @@ public class StockController {
             @RequestParam(required = false) Boolean includeInactive,
             @RequestParam(required = false) String q,
             Authentication auth) {
-        return service.listItems(auth, Boolean.TRUE.equals(includeInactive), q);
+        return catalog.listItems(auth, Boolean.TRUE.equals(includeInactive), q);
     }
 
     @PostMapping("/items")
     @PreAuthorize("hasAuthority('PERM_ITEM_WRITE')")
     public StockService.ItemResponse createItem(@RequestBody StockService.CreateItemRequest body,
                                                 Authentication auth) {
-        return service.createItem(auth, body);
+        return catalog.createItem(auth, body);
     }
 
     // ── aliases ─────────────────────────────────────────────────────────
@@ -56,7 +60,7 @@ public class StockController {
     @PreAuthorize("hasAuthority('PERM_STOCK_VIEW')")
     public List<StockService.AliasResponse> aliases(@PathVariable UUID id,
                                                     Authentication auth) {
-        return service.listAliases(auth, id);
+        return catalog.listAliases(auth, id);
     }
 
     @PostMapping("/items/{id}/aliases")
@@ -64,14 +68,14 @@ public class StockController {
     public StockService.AliasResponse createAlias(@PathVariable UUID id,
                                                   @RequestBody StockService.CreateAliasRequest body,
                                                   Authentication auth) {
-        return service.createAlias(auth, id, body);
+        return catalog.createAlias(auth, id, body);
     }
 
     @DeleteMapping("/items/{id}/aliases/{aliasId}")
     @PreAuthorize("hasAnyAuthority('PERM_STOCK_ADMIN', 'PERM_ITEM_WRITE')")
     public Map<String, Object> deleteAlias(@PathVariable UUID id, @PathVariable UUID aliasId,
                                            Authentication auth) {
-        service.deleteAlias(auth, id, aliasId);
+        catalog.deleteAlias(auth, id, aliasId);
         return Map.of("deleted", true);
     }
 
@@ -83,14 +87,14 @@ public class StockController {
             @RequestParam(required = false) UUID projectId,
             @RequestParam(required = false) Boolean includeInactive,
             Authentication auth) {
-        return service.listLocations(auth, projectId, Boolean.TRUE.equals(includeInactive));
+        return catalog.listLocations(auth, projectId, Boolean.TRUE.equals(includeInactive));
     }
 
     @PostMapping("/locations")
     @PreAuthorize("hasAuthority('PERM_STOCK_ADMIN')")
     public StockService.LocationResponse createLocation(@RequestBody StockService.CreateLocationRequest body,
                                                         Authentication auth) {
-        return service.createLocation(auth, body);
+        return catalog.createLocation(auth, body);
     }
 
     // ── balances ────────────────────────────────────────────────────────
@@ -150,14 +154,14 @@ public class StockController {
     public Map<String, Object> linkDocument(@PathVariable UUID id,
                                             @RequestBody StockService.LinkDocumentRequest body,
                                             Authentication auth) {
-        return service.linkDocument(auth, id, body);
+        return papers.linkDocument(auth, id, body);
     }
 
     @GetMapping("/moves/{id}/documents")
     @PreAuthorize("hasAuthority('PERM_STOCK_VIEW')")
     public List<Map<String, Object>> documentsOf(@PathVariable UUID id,
                                                  Authentication auth) {
-        return service.documentsOf(auth, id);
+        return papers.documentsOf(auth, id);
     }
 
     // ── stock document folder hook (minimal, non-breaking) ─────────────
@@ -173,6 +177,6 @@ public class StockController {
     public Map<String, Object> docFolder(@RequestParam UUID projectId,
                                          @RequestParam String kind,
                                          Authentication auth) {
-        return service.ensureStockFolder(auth, projectId, kind);
+        return papers.ensureStockFolder(auth, projectId, kind);
     }
 }

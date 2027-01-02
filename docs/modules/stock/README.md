@@ -44,7 +44,10 @@ Files over 400 lines (18/12/2026). Do not make them longer: put new logic in a n
 
 | File | Lines |
 |---|---|
-| `StockService.java` | 1131 |
+| `StockService.java` | 584 |
+| `StockCatalog.java` (articles, other names, places) | 278 |
+| `StockPapers.java` (papers of a move, folders) | 185 |
+| `StockAccess.java` (who may see what, shared) | 152 |
 | `move-form.component.ts` | 422 |
 
 **« En stock » and « Mouvements » (T209).** `stock/list/StockListQuery`, `GET /api/stock/lists/stock`, `/moves` and their `/export` (STOCK_VIEW): the server filters, pages and writes Excel, on the central store and the stores of the chantiers the person sees. No sum of quantities (metres and pieces do not add up): the page says how many articles and stores. A row opens a panel: receive, take out, move; for a move, its papers and « Annuler ce mouvement » (an opposite move, once). Test `StockListTest`.
