@@ -14,6 +14,7 @@ import tn.hydra.cash.count.CashCountRules;
 import tn.hydra.cash.ledger.LedgerRules;
 import tn.hydra.cash.ledger.PartnerTransfers;
 import tn.hydra.cash.payable.AllocationService;
+import tn.hydra.cash.rib.AccountCheck;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.event.DomainEventService;
 import tn.hydra.event.EventType;
@@ -47,10 +48,12 @@ public class MovementPosting {
     private final MovementReads movementReads;
     private final ApprovalOfPayment approval;
     private final PartnerTransfers partners;
+    private final AccountCheck accounts;
 
     public MovementPosting(JdbcTemplate jdbc, EventLogService audit, CashAccess cashAccess, MovementRows movementRows,
                            DomainEventService domainEvents, LedgerRules ledger, AllocationService allocations, CashCountRules counts,
-                           BalanceVisibility visibility, CashAccounts cashAccounts, MovementReads movementReads, ApprovalOfPayment approval, PartnerTransfers partners) {
+                           BalanceVisibility visibility, CashAccounts cashAccounts, MovementReads movementReads, ApprovalOfPayment approval, PartnerTransfers partners, AccountCheck accounts) {
+        this.accounts = accounts;
         this.partners = partners;
         this.approval = approval;
         this.jdbc = jdbc;
@@ -129,6 +132,7 @@ public class MovementPosting {
         if ("TRANSFER".equals(type)) partners.check(me, toPotId, amount);
         allocations.checkAtPosting(me.getOrgId(), id);
         counts.checkBeforeFeeding(me, type, toPotId);
+        accounts.beforePosting(me, id, null);
 
         // Negative balance guard for OUT / TRANSFER (pot row locked)
         BigDecimal fromPotBalanceAfter = null;

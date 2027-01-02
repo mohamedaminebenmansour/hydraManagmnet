@@ -24,6 +24,11 @@ export class PartyRibService {
     return this.http.post<RibState>(`/api/party-ribs/${ribId}/cancel`, {});
   }
 
+  /** T461: I looked at the account of this transfer. reason: needed when the gérant passes alone. */
+  checkAccount(movementId: string, body: { how: RibCheck | null; reason: string | null }): Observable<PaymentRib> {
+    return this.http.post<PaymentRib>(`/api/cash/movements/${movementId}/account-check`, body);
+  }
+
   forMovement(movementId: string): Observable<PaymentRib> {
     return this.http.get<PaymentRib>(`/api/cash/movements/${movementId}/rib`);
   }

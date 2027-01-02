@@ -244,6 +244,19 @@ final class MyActionsSql {
                          select 1 from user_role ur7 join role_permission rp7 on rp7.role_id = ur7.role_id
                           where ur7.user_id = me.id and rp7.permission_id = 'RIB_APPROVE')))
                 union all
+                -- T461: a transfer waits for another person to look at the account; who decides the payment itself reads it on that page, and is not told twice
+                select aw.movement_id, null::uuid, aw.project_id, coalesce(awj.name, 'Bureau'), 'PAY_ACCOUNT', aw.movement_id, 'Virement',
+                       'Compte bancaire à vérifier', 'PENDING', null::text, aw.created_at, null::timestamptz, aw.created_at < now() - interval '2 days', awt.name, aw.amount, 'TODO'
+                  from payment_account_waits aw join party awt on awt.id = aw.party_id left join project awj on awj.id = aw.project_id
+                 where aw.org_id = me.org_id and exists (select 1 from process_instance wi where wi.id = aw.process_instance_id and wi.status = 'RUNNING')
+                   and (not me.is_owner and not me.all_visas or exists (select 1 from process_step_instance wo where wo.instance_id = aw.process_instance_id and wo.status = 'PENDING'
+                         and wo.started_at is not null and wo.assignee_user_id in (aw.created_by, aw.rib_by, aw.waiting_by)))      -- the gérant: only when who decides may not check it
+                   and me.id <> aw.created_by and aw.rib_by is distinct from me.id and aw.waiting_by is distinct from me.id
+                   and (hydra_has_permission(me.id, 'RIB_APPROVE') or hydra_has_permission(me.id, 'CASH_POST'))
+                   and (aw.project_id is null or hydra_sees_project(aw.project_id, me.id, 'CASH_READ')) and hydra_sees_pot(aw.from_pot_id, me.id)
+                   and not exists (select 1 from process_step_instance ws where ws.instance_id = aw.process_instance_id and ws.status = 'PENDING' and ws.started_at is not null
+                                    and (ws.assignee_user_id = me.id or ws.assignee_user_id is null and ws.assignee_role = any (me.roles)))
+                union all
                 select se.id, null::uuid, se.project_id, sj.name, 'SITE_ENTRY', se.id, 'Saisie de terrain',
                        case se.kind when 'RECEPTION' then 'Livraison à vérifier' when 'WORK' then 'Travaux à vérifier' when 'PAPER' then 'Papier à classer'
                                     else 'Bon de caisse à vérifier' end,

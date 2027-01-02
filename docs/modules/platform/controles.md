@@ -26,6 +26,7 @@ A company loses money when a bill, a subcontractor's work or an order leaves too
 | `PAY_CASH` | warn | cash above the limit of « Alertes » |
 | `PAY_OVER_DUE` (T431) | warn | a subcontractor: more than what is left due to him on his account. When the amount is exactly 10, 100 or 1 000 times what is left, the question « Vouliez-vous dire … ? » comes first |
 | `PAY_NO_PAPER` (T431) | warn | no paper at all with the request: no file, no invoice, no number |
+| `PAY_ACCOUNT` (T461) | second person | a transfer to an account that nobody else validated, or changed less than 15 days ago (`docs/modules/cash/compte-bancaire.md`) |
 | `PAY_OTHER_PERSON` (T431) | warn | paid « pour » a subcontractor, but received by another subcontractor or a person. A supplier paid in his place is usual: nothing is said |
 | `PAY_ALONE` (T431) | warn | the same person asked, said every yes and pays. Seen at the last yes; the reason is the word written with it |
 | `SUB_RETENTION_FREE` (T431) | warn | the retention is given back without the number of the PV |
@@ -59,14 +60,14 @@ A company loses money when a bill, a subcontractor's work or an order leaves too
 
 Before any control, the number fields read what people type: a dot is a comma (12.5 is 12,5, never 125) and thousands are written with a space whatever the language of the browser (`shared/forms/decimal-dot.ts`, `locale="fr-FR"`).
 
-- **CT8 — Three ready sets (T433).** « Petite entreprise », « Entreprise moyenne », « Grande entreprise » (`ControlSet`), for the 24 checks where the size of the company matters. The others keep what the company chose; amounts and
+- **CT8 — Three ready sets (T433).** « Petite entreprise », « Entreprise moyenne », « Grande entreprise » (`ControlSet`), for the 25 checks where the size of the company matters. The others keep what the company chose; amounts and
   limits never change. The size chosen on the first day (`SizePlan`, ME-5) stays softer on purpose: nobody knows yet what the checks will say. Only the large set blocks more: the same cheque twice, one person who asks, approves and pays.
 - **CT9 — The effect is read first.** Looking at a set changes nothing. The page says what it would have done in the last 30 days: how many times a reason would have been asked (the passages of CT4 without a written reason), how many times HYDRA
   would have refused, and each check that changes, the most frequent first. It counts what HYDRA wrote down: a check that was silent left nothing to count. Nothing changes before « Choisir ce réglage »; then each check is still changed alone.
 - **CT10 — The advice.** Beside a check that only warns, when a word is not enough: « Conseillé : demander un motif », with the reason. In this order: the same payment twice, more than what he is owed, the same cheque, another person paid,
   no paper, a contested line. Never changed by HYDRA alone.
 
-- **CT11 — A second person (T442).** A fifth mode, « Demander une deuxième personne », only where the module knows how to wait (`Control.maySecond`). The gérant may confirm alone, with a reason. First day: `SUB_OVER`, and `SUB_RETENTION_GERANT` (T443: the gérant confirms a retention given back).
+- **CT11 — A second person (T442).** A fifth mode, « Demander une deuxième personne », only where the module knows how to wait (`Control.maySecond`). The gérant may confirm alone, with a reason. First day: `SUB_OVER`, `PAY_ACCOUNT` (T461, the account of a transfer: `docs/modules/cash/compte-bancaire.md`), and `SUB_RETENTION_GERANT` (T443: the gérant confirms a retention given back).
 
 ## 3. Data (V119)
 `control_rule` (company, code, mode, from, limit) · `control_pass` · `company_list_item`. No row in `control_rule` = the value written in `Control`. Isolation, history on all.

@@ -51,7 +51,10 @@ public class PartyRibService {
 
     /** What the approver and the payer see on a transfer. paid: the RIB is the one kept when it was posted. */
     public record PaymentRib(boolean transfer, boolean paid, String rib, String bankName, String accountName,
-                             List<String> warnings) {}
+                             List<String> warnings, AccountCheck.Look account) {}
+
+    /** how: PHONE, DOCUMENT or IN_PERSON. reason: needed when the gérant passes alone. */
+    public record AccountAnswer(String how, String reason) {}
 
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
@@ -59,9 +62,11 @@ public class PartyRibService {
     private final PartyService parties;
     private final CashService cash;
     private final PartyRibRules rules;
+    private final AccountCheck accounts;
 
     public PartyRibService(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit, PartyService parties,
-                           CashService cash, PartyRibRules rules) {
+                           CashService cash, PartyRibRules rules, AccountCheck accounts) {
+        this.accounts = accounts;
         this.jdbc = jdbc;
         this.users = users;
         this.audit = audit;
@@ -172,20 +177,34 @@ public class PartyRibService {
         cash.getMovement(auth, movementId);   // access check
         boolean full = seesAll(auth, me);
         Map<String, Object> m = jdbc.queryForMap(
-                "select party_id, payment_mode, movement_type, status, party_rib_id from cash_movement where id = ? and org_id = ?",
+                "select party_id, payment_mode, movement_type, status, party_rib_id, created_by from cash_movement where id = ? and org_id = ?",
                 movementId, me.getOrgId());
         UUID party = (UUID) m.get("party_id");
         if (party == null || !"OUT".equals(m.get("movement_type")) || !"VIREMENT".equals(m.get("payment_mode"))) {
-            return new PaymentRib(false, false, null, null, null, List.of());
+            return new PaymentRib(false, false, null, null, null, List.of(), null);
         }
         boolean draft = "DRAFT".equals(m.get("status"));
         UUID ribId = draft ? rules.active(me.getOrgId(), party) : (UUID) m.get("party_rib_id");
         List<String> warnings = draft ? rules.warnings(me.getOrgId(), party) : List.of();
-        if (ribId == null) return new PaymentRib(true, false, null, null, null, warnings);
+        AccountCheck.Look look = accounts.look(me, movementId, party, (UUID) m.get("created_by"), draft, full, mayCheck(auth, me));
+        if (look != null && look.text() != null) warnings = warnings.stream().filter(w -> w.startsWith("Premier virement")).toList();      // said once
+        List<String> said = warnings;
+        if (ribId == null) return new PaymentRib(true, false, null, null, null, said, look);
         return jdbc.queryForObject("select rib, bank_name, account_name from party_rib where id = ?", (rs, i) ->
                 new PaymentRib(true, !draft, full ? rs.getString(1) : RibKey.masked(rs.getString(1)), rs.getString(2),
-                        rs.getString(3), warnings), ribId);
+                        rs.getString(3), said, look), ribId);
     }
+
+    /** T461 (CB-4): the second person, or the gérant alone with a reason. */
+    @Transactional
+    public PaymentRib answer(Authentication auth, UUID movementId, AccountAnswer a) {
+        AppUser me = me(auth);
+        cash.getMovement(auth, movementId);   // access check
+        accounts.answer(me, movementId, a == null ? null : a.how(), a == null ? null : a.reason());
+        return forMovement(auth, movementId);
+    }
+
+    private static boolean mayCheck(Authentication auth, AppUser me) { return owner(me) || has(auth, "PERM_RIB_APPROVE") || has(auth, "PERM_CASH_POST"); }
 
     /** What the approver should look at: wrong key, the same RIB somewhere else, the company's own account. */
     private List<String> lookAt(AppUser me, UUID partyId, UUID ribId) {

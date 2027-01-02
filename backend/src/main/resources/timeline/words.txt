@@ -355,6 +355,17 @@ decision_note = Note de la décision
 own_approval = Validé par la même personne | bool
 replaced_at = Remplacé le | time
 
+[payment_account_check] Compte vérifié avant un virement @CASH_READ
+movement_id = -
+doubt = Ce qui n'était pas sûr | NONE:Aucun RIB validé, WAITING:Un nouveau RIB attendait, OWN:Tapé et validé par la même personne, CHANGED:RIB changé depuis peu
+rib_id = RIB utilisé | ref:party_rib
+waiting_rib_id = RIB qui attendait | ref:party_rib
+checked_how = Vérifié comment | PHONE:Appelé à son numéro habituel, DOCUMENT:Attestation de la banque vue, IN_PERSON:Confirmé en personne
+reason = Pourquoi
+alone = Le gérant est passé seul | bool
+checked_by = Vérifié par | ref:app_user
+checked_at = Vérifié le | time
+
 [sub_contract] Contrat
 title = Objet
 party_id = Sous-traitant | ref:party

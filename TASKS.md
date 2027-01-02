@@ -7,7 +7,7 @@ Update this file **in the same branch** as the work. Newest handoff note first.
 **Current phase (29/12/2026): the chain from the photo to the money, then the site mode, then three people.**
 **The order of work is `docs/product/ROAD-17.md`** (owner, 02/01/2027): the last ten steps before real people, in two branches, `fix/last-risks` then `chore/ready-to-begin`, then STOP. ROAD-16 is merged; the older ones are history; steps 24 to 30 of ROAD-14 have no go.
 **Next for the owner and real people**: steps 11, 13 and 16 of ROAD-14 (T397 real phone, T231 three people, T232 one real month). Nobody else marks them done. For the owner at the same time: §6 of ROAD-14.
-Next free on 02/01/2027: task **T471** (T461 to T470 are ROAD-17), decision **D366**, migration **V259**.
+Next free on 02/01/2027: task **T471** (T461 to T470 are ROAD-17), decision **D366**, migration **V260**.
 
 ## Road (what we build, and when; the detail is in each task)
 
@@ -402,7 +402,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T458 | Security, as a person who wants to enter (`docs/product/ROAD-16.md`, step 18) | claude | done (PR #369) | `chore/second-hard-test` | T457 |
 | T459 | Errors by people, found late (`docs/product/ROAD-16.md`, step 19) | claude | done (PR #369) | `chore/second-hard-test` | T458 |
 | T460 | Everything again, and the PC version (`docs/product/ROAD-16.md`, step 20) | claude | done (PR #369) | `chore/second-hard-test` | T459 |
-| T461 | The bank account of a supplier or a subcontractor: a second person (`docs/product/ROAD-17.md`, step 1) | claude | todo | `fix/last-risks` | T460 |
+| T461 | The bank account of a supplier or a subcontractor: a second person (`docs/product/ROAD-17.md`, step 1) | claude | review | `fix/last-risks` | T460 |
 | T462 | Five wrong passwords: a known device still enters (`docs/product/ROAD-17.md`, step 2) | claude | todo | `fix/last-risks` | T461 |
 | T463 | A new company receives the ready set of its size on the first day (`docs/product/ROAD-17.md`, step 3) | claude | todo | `fix/last-risks` | T462 |
 | T464 | Two pages under 4.0 s on a cheap phone (`docs/product/ROAD-17.md`, step 4) | claude | todo | `fix/last-risks` | T463 |

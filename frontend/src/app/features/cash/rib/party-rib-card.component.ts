@@ -36,7 +36,7 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
             <span class="muted"> par {{ a.decidedByName }} le {{ date(a.decidedAt) }}
               @if (a.ownApproval) { (proposé et validé par la même personne) }</span></p>
         } @else {
-          <p class="muted">Aucun RIB validé. Un virement affichera un avertissement.</p>
+          <p class="muted">Aucun RIB validé. Un virement attendra qu'une deuxième personne vérifie le compte.</p>
         }
         @if (s.waiting; as w) {
           <div class="wait">
@@ -114,12 +114,12 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
           }
         </fieldset>
         <div class="field">
-          <label for="rib-note">Remarque (obligatoire pour refuser)</label>
+          <label for="rib-note">{{ w.mine ? 'Pourquoi validez-vous seul ? (obligatoire)' : 'Remarque (obligatoire pour refuser)' }}</label>
           <input id="rib-note" pInputText [(ngModel)]="note" maxlength="300" />
         </div>
         <div class="actions">
           <hydra-button label="Refuser" icon="close" [busy]="busy()" [disabled]="!note.trim()" why="Pour refuser, écrivez la remarque." (press)="decide(w, false)" />
-          <hydra-button label="Valider" icon="approve" kind="main" [busy]="busy()" [disabled]="!check" why="Pour valider, dites comment vous l'avez vérifié." (press)="decide(w, true)" />
+          <hydra-button label="Valider" icon="approve" kind="main" [busy]="busy()" [disabled]="!check || (w.mine && !note.trim())" [why]="check ? 'Vous avez tapé ce RIB vous-même : écrivez pourquoi vous validez seul.' : 'Pour valider, dites comment vous l’avez vérifié.'" (press)="decide(w, true)" />
         </div>
       }
     </p-dialog>

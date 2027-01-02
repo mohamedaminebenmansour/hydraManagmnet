@@ -23,7 +23,7 @@ final class Loss {
 
     static int of(Control c) {
         return switch (c) {
-            case PAY_SAME, PAY_CHEQUE, PAY_PAPER, PAY_OTHER_PERSON, IN_SAME -> GONE;
+            case PAY_SAME, PAY_CHEQUE, PAY_PAPER, PAY_OTHER_PERSON, PAY_ACCOUNT, IN_SAME -> GONE;
             case PAY_CREDIT, PAY_OVER_DUE, THOUSAND, SUB_BEFORE_CLIENT, SUB_CONTESTED, SUB_MATERIAL_LEFT -> TOO_MUCH;
             default -> PAPER;
         };

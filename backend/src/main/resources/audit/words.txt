@@ -254,6 +254,7 @@ A PARTY_ADDRESS_CHANGED = Adresse du tiers modifiée
 A PARTY_MERGED = Tiers fusionnés
 A PARTY_RIB_PROPOSED = RIB proposé
 A PARTY_RIB_APPROVED = RIB validé
+A PAYMENT_ACCOUNT_CHECKED = Compte d'un virement vérifié
 A PARTY_RIB_REFUSED = RIB refusé
 A PARTY_RIB_CANCELLED = RIB annulé
 A STOCK_BC_CREATED = Commande créée

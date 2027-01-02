@@ -41,6 +41,7 @@ enum ControlSet {
         line(Control.PAY_NO_PAPER, WARN, REASON, REASON);
         line(Control.PAY_ALONE, WARN, REASON, BLOCK);
         line(Control.PAY_CASH, WARN, REASON, REASON);
+        line(Control.PAY_ACCOUNT, REASON, SECOND, SECOND);
         line(Control.PAY_CREDIT, REASON, REASON, REASON);
         line(Control.IN_SAME, REASON, REASON, REASON);
         line(Control.PAY_HAND_PHOTO, WARN, WARN, REASON);

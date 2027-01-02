@@ -26,6 +26,24 @@ export interface PaymentRib {
   bankName: string | null;
   accountName: string | null;
   warnings: string[];
+  account?: AccountLook | null;
+}
+
+/** T461: is the account of this transfer sure? Mirrors AccountCheck.Look. state: ASK somebody must look, SEEN somebody did. */
+export interface AccountLook {
+  state: 'ASK' | 'SEEN' | null;
+  text: string | null;
+  nowRib: string | null;
+  nowBank: string | null;
+  otherRib: string | null;
+  otherBank: string | null;
+  otherIsNew: boolean;
+  mayAnswer: boolean;
+  alone: boolean;
+  by: string | null;
+  at: string | null;
+  how: string | null;
+  reason: string | null;
 }
 
 export type RibCheck = 'PHONE' | 'DOCUMENT' | 'IN_PERSON';
@@ -44,6 +62,12 @@ export const RIB_STATUS: Record<Rib['status'], string> = {
 export function formatRib(rib: string | null): string {
   if (!rib) return '';
   return /^\d{20}$/.test(rib) ? `${rib.slice(0, 2)} ${rib.slice(2, 5)} ${rib.slice(5, 18)} ${rib.slice(18)}` : rib;
+}
+
+/** The end of the number is what people compare: « 00 000 0000000000001 » and « 01 ». */
+export function ribParts(rib: string | null): { start: string; end: string } {
+  const t = (rib ?? '').trim();
+  return { start: formatRib(t.length === 20 ? t : null).slice(0, -6) || t.slice(0, -4), end: t.length === 20 ? formatRib(t).slice(-6) : t.slice(-4) };
 }
 
 /** What stops the form, or null. Spaces, dots and dashes are accepted. */

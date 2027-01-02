@@ -19,6 +19,7 @@ groupement = Groupements
 groupement_member = Membres des groupements
 party = Tiers
 party_rib = RIB des tiers
+payment_account_check = Comptes vérifiés avant un virement
 company_list_item = Listes de l'entreprise
 known_device = Appareils reconnus
 mobile_phone = Téléphones de l'application

@@ -33,6 +33,7 @@ final class NoticeWords {
             word("ROLE_TO_NAME", "Personne qui valide, à confirmer", "Personnes qui valident, à confirmer"),
             word("MONEY_REQUEST", "Argent demandé par un chantier", "Demandes d'argent des chantiers"),
             word("PARTY_RIB", "RIB à valider", "RIB à valider"),
+            word("PAY_ACCOUNT", "Compte bancaire d'un virement à vérifier", "Comptes bancaires de virements à vérifier"),
             word("CASH_GAP", "Écart de caisse à décider", "Écarts de caisse à décider"),
             word("CASH_TRANSIT", "Envoi d'argent à confirmer", "Envois d'argent à confirmer"),
             word("CASH_COUNT", "Caisse à compter", "Caisses à compter"),

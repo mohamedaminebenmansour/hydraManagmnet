@@ -52,6 +52,7 @@ export const ACTION_TYPE_LABELS: Record<string, string> = {
   CASH_SIGN: 'Comptage à signer',
   CASH_GAP: 'Écart de caisse à décider',
   PARTY_RIB: 'RIB à valider',
+  PAY_ACCOUNT: 'Compte de virement à vérifier',
   SITE_ENTRY: 'Saisie de terrain',
   SITE_REQUEST: 'Demande du chantier à décider',
   SITE_NEED: 'Demande du chantier à servir',
@@ -84,6 +85,7 @@ export function actionLink(a: Pick<MyAction, 'subjectType' | 'stepInstanceId' | 
   if (a.subjectType === 'CASH_COUNT') return ['/tresorerie/caisses', a.subjectId ?? ''];         // V1.4
   if (a.subjectType === 'CASH_SIGN') return ['/tresorerie/comptages'];
   if (a.subjectType === 'CASH_GAP') return ['/tresorerie/ecarts'];
+  if (a.subjectType === 'PAY_ACCOUNT') return ['/tresorerie/operations', a.subjectId ?? ''];      // T461
   if (a.subjectType === 'PARTY_RIB') return ['/tresorerie/parties', a.subjectId ?? ''];          // V1.5
   if (a.subjectType === 'SITE_ENTRY') return ['/terrain', a.subjectId ?? ''];                    // V1.8
   if (a.subjectType === 'CASH_TO_FIX') return ['/tresorerie/operations', a.subjectId ?? ''];     // T19: my refused request

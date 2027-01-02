@@ -144,7 +144,7 @@ public class OperationService {
                 r.paymentMode(), r.paymentRef(), r.voucherNo(), r.nature(), invoiceRef, bc, r.factureId(), r.noInvoiceReason(), r.mode(), r.moneyKind()),
                 id -> withhold(me, id, r, tax));
         sum.ifPresent(x -> jdbc.update("update payment_voucher set reckoning = ?::jsonb where movement_id = ? and org_id = ?", x, sent.movement().id(), me.getOrgId()));
-        checks.pass(me, sent.movement().id(), project, odd, r.controlReason());
+        checks.pass(me, sent.movement().id(), project, party, odd, r.controlReason());
         if (proof != null) {
             cash.linkProof(sent.movement().id(), me.getOrgId(), proof);
             // OP3: the photo sent with the draft is the bon itself.
@@ -188,7 +188,7 @@ public class OperationService {
             reason(me, m.id(), r.noInvoiceReason());
         }
         deliveries.write(me.getOrgId(), m.id(), out ? refs(r) : List.of());
-        if (r.send()) checks.pass(me, m.id(), r.projectId(), odd, r.controlReason());
+        if (r.send()) checks.pass(me, m.id(), r.projectId(), r.partyId(), odd, r.controlReason());
         if (!r.send()) return new Result(m.id(), "DRAFT", List.of());
         if (!can(auth, "PERM_CASH_POST")) throw new AccessDeniedException("CASH_POST");
         String status = cash.postMovement(auth, m.id(), false).status();

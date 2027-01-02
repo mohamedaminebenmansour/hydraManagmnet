@@ -154,6 +154,7 @@ public class OperationPreview {
                 for (ControlGate.Point p : checks.points(me, a, ask.amount())) {
                     if (p.code() == Control.PAY_NO_PAPER && p.mode() == Control.Mode.WARN) noPaper = true;      // PS5: said below, once
                     else if (p.mode() == Control.Mode.REASON || p.instead() != null) asked.add(p);        // T338: its button is beside it
+                    else if (p.mode() == Control.Mode.SECOND) out.add(new Line("WARN", "bank", p.text() + " Une deuxième personne vérifiera le compte avant que l'argent parte.", Loss.of(p.code())));      // T461
                     else out.add(new Line(p.mode().name(), p.code() == Control.PAY_CASH || p.code() == Control.PAY_OVER_DUE ? "money" : "late", p.text(), Loss.of(p.code())));
                 }
                 clients.givingBack(me, a).ifPresent(out::add);
@@ -163,7 +164,8 @@ public class OperationPreview {
                     .forEach(w -> out.add(new Line("WARN", "document", w, Loss.GONE)));
             advances.before(me, a.partyId(), amount ? a.amount() : null, "ADVANCE".equals(a.moneyKind())).ifPresent(w -> out.add(new Line("WARN", "money", w, Loss.TOO_MUCH)));
             held.beforePaying(me, a.partyId()).ifPresent(w -> out.add(new Line("WARN", "count", w)));
-            rib(me, a).ifPresent(out::addAll);
+            boolean account = asked.stream().anyMatch(p -> p.code() == Control.PAY_ACCOUNT) || out.stream().anyMatch(l -> "bank".equals(l.icon()));        // T461: said once
+            rib(me, a).ifPresent(l -> out.addAll(account ? l.stream().filter(x -> "BLOCK".equals(x.level())).toList() : l));
             if (!"ADVANCE".equals(a.moneyKind())) {
                 Optional<String> source = sources.before(me, a.projectId(), a.fromPotId(), a.partyId(), a.forPartyId(), a.factureId() != null,
                         !DeliveryRefs.read(a.deliveryRefs()).isEmpty(), a.order(), a.paper());

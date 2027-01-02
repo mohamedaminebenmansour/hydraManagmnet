@@ -5,6 +5,7 @@ import org.springframework.stereotype.Component;
 import tn.hydra.cash.alert.AlertRules;
 import tn.hydra.cash.operation.OperationPreview.Ask;
 import tn.hydra.cash.UsualAmounts;
+import tn.hydra.cash.rib.AccountCheck;
 import tn.hydra.cash.voucher.PaymentModes;
 import tn.hydra.guard.Control;
 import tn.hydra.guard.ControlGate;
@@ -45,8 +46,10 @@ public class PayChecks {
     private final EndedPapers ended;
     private final HisMoney his;
     private final PaymentModes modes;
+    private final AccountCheck accounts;
 
-    PayChecks(JdbcTemplate jdbc, ControlRules rules, ControlGate gate, AlertRules alerts, SubcontractorPapers papers, UsualAmounts usual, PaperNumber numbers, EndedPapers ended, HisMoney his, PaymentModes modes) {
+    PayChecks(JdbcTemplate jdbc, ControlRules rules, ControlGate gate, AlertRules alerts, SubcontractorPapers papers, UsualAmounts usual, PaperNumber numbers, EndedPapers ended, HisMoney his, PaymentModes modes, AccountCheck accounts) {
+        this.accounts = accounts;
         this.modes = modes;
         this.his = his;
         this.ended = ended;
@@ -67,7 +70,12 @@ public class PayChecks {
     Optional<String> reckoning(AppUser me, Ask a, BigDecimal whole) { return his.reckoning(me, a, whole); }
 
     /** found: read before the payment was written, so that it does not see itself. */
-    void pass(AppUser me, UUID movement, UUID project, List<Found> found, String reason) { gate.pass(me, "cash_movement", movement, project, found, reason); }
+    void pass(AppUser me, UUID movement, UUID project, UUID party, List<Found> found, String reason) {
+        boolean second = accounts.waitsForSecond(me.getOrgId(), found);          // T461: the other person answers, not who sends
+        List<Found> asked = second ? found.stream().filter(f -> f.control() != Control.PAY_ACCOUNT).toList() : found;
+        gate.pass(me, "cash_movement", movement, project, asked, reason);
+        if (gate.points(me.getOrgId(), asked).stream().anyMatch(p -> p.code() == Control.PAY_ACCOUNT && p.mode() == Control.Mode.REASON)) accounts.reasonAtSending(me, movement, party, reason);
+    }
 
     /** a.amount: the money that leaves, after the tax kept. whole: with that tax, what this person is settled for (RS7). */
     List<Found> found(AppUser me, Ask a, BigDecimal whole) {
@@ -80,6 +88,7 @@ public class PayChecks {
         if (a.voucherNo() != null && !a.voucherNo().isBlank() && !a.paper() && modes.own(me.getOrgId()))
             out.add(new Found(Control.PAY_HAND_PHOTO, a.amount(), "Le bon n° " + a.voucherNo().trim() + " est écrit à la main : joignez sa photo ou son PDF."));
         if ("ESPECE".equals(a.paymentMode())) cash(me, a, out);
+        accounts.found(me.getOrgId(), a.partyId(), a.paymentMode(), a.amount()).ifPresent(out::add);
         if (a.partyId() != null && a.factureId() == null && !"ADVANCE".equals(a.moneyKind())) withoutInvoice(me, a, out);
         if (a.factureId() == null) out.addAll(UsualAmounts.found(a.amount(), usual.ofPayment(me.getOrgId(), a.fromPotId(), a.partyId(), a.replaces(), a.amount())));
         his.found(me, a, whole, out.stream().anyMatch(f -> f.control() == Control.THOUSAND), out);

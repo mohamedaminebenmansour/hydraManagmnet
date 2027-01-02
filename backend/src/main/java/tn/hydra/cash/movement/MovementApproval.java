@@ -6,6 +6,7 @@ import org.springframework.transaction.annotation.Transactional;
 import tn.hydra.audit.EventLogService;
 import tn.hydra.cash.ledger.LedgerRules;
 import tn.hydra.cash.payable.AllocationService;
+import tn.hydra.cash.rib.AccountCheck;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.event.DomainEventService;
 import tn.hydra.event.EventType;
@@ -39,9 +40,11 @@ public class MovementApproval {
     private final CashAccounts cashAccounts;
     private final ApprovalOfPayment approval;
     private final ControlGate gate;
+    private final AccountCheck accounts;
 
     public MovementApproval(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit, MovementRows movementRows,
-                            DomainEventService domainEvents, LedgerRules ledger, AllocationService allocations, CashAccounts cashAccounts, ApprovalOfPayment approval, ControlGate gate) {
+                            DomainEventService domainEvents, LedgerRules ledger, AllocationService allocations, CashAccounts cashAccounts, ApprovalOfPayment approval, ControlGate gate, AccountCheck accounts) {
+        this.accounts = accounts;
         this.gate = gate;
         this.approval = approval;
         this.jdbc = jdbc;
@@ -103,6 +106,7 @@ public class MovementApproval {
         BigDecimal assessedAmt = (BigDecimal) row.get("assessed_amount");
 
         allocations.checkAtPosting(orgId, movementId);
+        accounts.beforePosting(poster, movementId, word(row, postedBy));
 
         // 5. Negative balance guard for OUT / TRANSFER (same as manual post, pot row locked)
         if ("OUT".equals(type) || "TRANSFER".equals(type)) {
@@ -144,6 +148,12 @@ public class MovementApproval {
         }
         alone(orgId, movementId, instanceId, by);
         return onProcessCompletedPostMovement(movementId, by);
+    }
+
+    /** What this person wrote with the yes that ends the circuit, or null. */
+    private String word(Map<String, Object> movement, UUID by) {
+        return jdbc.queryForList("select s.comment from process_step_instance s where s.instance_id = ? and s.completed_by = ? and s.comment is not null order by s.completed_at desc nulls last limit 1",
+                String.class, movement.get("process_instance_id"), by).stream().findFirst().orElse(null);
     }
 
     /** T431 (FF12): the same person asked, said every yes and pays. A small company may have one person: what happens is its choice. The reason is the word written with the last yes. */

@@ -51,4 +51,11 @@ public class PartyRibController {
     public PartyRibService.PaymentRib forMovement(@PathVariable UUID id, Authentication auth) {
         return ribs.forMovement(auth, id);
     }
+
+    /** T461: the account of a transfer that waits was checked. */
+    @PostMapping("/api/cash/movements/{id}/account-check")
+    @PreAuthorize("hasAnyAuthority('PERM_RIB_APPROVE', 'PERM_CASH_POST')")
+    public PartyRibService.PaymentRib answer(@PathVariable UUID id, @RequestBody PartyRibService.AccountAnswer req, Authentication auth) {
+        return ribs.answer(auth, id, req);
+    }
 }

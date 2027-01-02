@@ -71,6 +71,8 @@ public enum Control {
     PAY_HAND_PHOTO(Group.PAY, "Bon écrit à la main sans sa photo", "Votre entreprise écrit ses bons elle-même : le numéro est tapé, et la photo ou le PDF du papier n'est pas joint.", Mode.WARN),
     PAY_CREDIT(Group.PAY, "Avoir pas encore déduit", "Ce fournisseur a fait un avoir, et il est encore en brouillon : le paiement ne le compte pas.", Mode.WARN),
     IN_SAME(Group.PAY, "Encaissement en double", "Le même client a déjà versé le même montant, à quelques jours près.", Mode.WARN, "Chercher sur", "jours", new BigDecimal("30")),
+    PAY_ACCOUNT(Group.PAY, "Compte bancaire pas sûr", "Un virement part vers un RIB que personne d'autre n'a validé, ou changé depuis peu. « Deuxième personne » : elle vérifie le compte avant que l'argent parte. Espèces et chèques : rien.", Mode.SECOND,
+            "RIB changé depuis moins de", "jours", new BigDecimal("15")),
     PAY_CASH(Group.PAY, "Trop d'espèces", "Le total payé en espèces sur une facture atteint la limite de votre entreprise.", Mode.WARN),
 
     SITE_OVER(Group.SITE, "Plus que le bordereau", "La quantité acceptée dépasse de beaucoup celle du bordereau : souvent un zéro de trop.", Mode.REASON, "Dépassement accepté", "%", new BigDecimal("20")),
@@ -100,7 +102,7 @@ public enum Control {
     public enum Mode { OFF, WARN, REASON, SECOND, BLOCK }
 
     /** CT11: the module of this control knows how to wait for a second person. */
-    public boolean maySecond() { return this == SUB_OVER || this == SUB_RETENTION_GERANT; }
+    public boolean maySecond() { return this == SUB_OVER || this == SUB_RETENTION_GERANT || this == PAY_ACCOUNT; }
 
     /** Its name in French, for a page that is not the settings (T159). */
     public String words() { return label; }

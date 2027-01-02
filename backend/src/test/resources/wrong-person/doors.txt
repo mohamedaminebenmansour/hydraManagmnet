@@ -594,6 +594,7 @@ POST /api/cash/insight/forecast/try = COMPTABLE_EXT DIRECTION FINANCE OWNER
 POST /api/cash/money-requests/{id}/refuse = FINANCE OWNER
 POST /api/cash/money-requests/{id}/send = FINANCE OWNER
 POST /api/cash/movements = CHEF_PROJET CONDUCTEUR FINANCE OWNER
+POST /api/cash/movements/{id}/account-check = FINANCE OWNER
 POST /api/cash/movements/{id}/attachment = CHEF_PROJET CONDUCTEUR FINANCE OWNER
 POST /api/cash/movements/{id}/confirm = CHEF_PROJET COMPTABLE_EXT CONDUCTEUR DIRECTION FINANCE OWNER
 POST /api/cash/movements/{id}/post = FINANCE OWNER

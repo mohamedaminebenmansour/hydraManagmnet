@@ -103,7 +103,7 @@ export const ACTIONS: Record<string, string> = {
   // tiers
   PARTY_CREATED: 'Tiers créé', PARTY_TERMS_CHANGED: 'Conditions du tiers modifiées', PARTY_BLOCKED: 'Tiers bloqué', PARTY_UNBLOCKED: 'Tiers débloqué', PARTY_COMPLETED: 'Fiche du tiers complétée',
   PARTY_ADDRESS_CHANGED: 'Adresse du tiers modifiée', PARTY_MERGED: 'Tiers fusionnés',
-  PARTY_RIB_PROPOSED: 'RIB proposé', PARTY_RIB_APPROVED: 'RIB validé', PARTY_RIB_REFUSED: 'RIB refusé', PARTY_RIB_CANCELLED: 'RIB annulé',
+  PARTY_RIB_PROPOSED: 'RIB proposé', PARTY_RIB_APPROVED: 'RIB validé', PAYMENT_ACCOUNT_CHECKED: 'Compte d\'un virement vérifié', PARTY_RIB_REFUSED: 'RIB refusé', PARTY_RIB_CANCELLED: 'RIB annulé',
   // achats
   STOCK_BC_CREATED: 'Commande créée', STOCK_BC_UPDATED: 'Commande modifiée', STOCK_BC_LINE_ADDED: 'Ligne de commande ajoutée', STOCK_BC_LINE_UPDATED: 'Ligne de commande modifiée',
   STOCK_BC_LINE_REMOVED: 'Ligne de commande supprimée', STOCK_BC_SUBMITTED: 'Commande envoyée au visa', STOCK_BC_VISA_WITHDRAWN: 'Commande retirée du visa',

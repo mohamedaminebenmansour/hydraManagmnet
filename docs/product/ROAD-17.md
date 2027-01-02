@@ -10,7 +10,7 @@ Each group is one branch and one pull request (one more for the phone when it ch
 ### Group A — `fix/last-risks`
 | # | Task | What | Finished when | Status |
 |---|---|---|---|---|
-| 1 | T461 | The bank account of a supplier or a subcontractor: validated by another person, and a transfer to an account that is not validated or that has just changed waits for a second person | The old and the new account are side by side; the gérant alone passes with a reason that is kept; cash and cheque are not concerned | todo |
+| 1 | T461 | The bank account of a supplier or a subcontractor: validated by another person, and a transfer to an account that is not validated or that has just changed waits for a second person | The old and the new account are side by side; the gérant alone passes with a reason that is kept; cash and cheque are not concerned | review |
 | 2 | T462 | Five wrong passwords no longer keep a known person outside | A known device enters, a stranger stays slowed down, the gérant is told; each proved by a test; the limit is never weaker | todo |
 | 3 | T463 | A new company chooses its size on the first day and receives the matching ready set | New companies only; the others keep their choice; the same photo on two tickets asks a reason at least | todo |
 | 4 | T464 | The two pages that open in 4.2 s and 4.3 s on a cheap phone | Under 4.0 s, same machine, same measure, five times; the limit does not move | todo |
