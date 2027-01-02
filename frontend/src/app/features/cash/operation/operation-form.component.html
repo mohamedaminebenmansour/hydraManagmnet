@@ -18,7 +18,8 @@
           <hydra-field [label]="s.kind() === 'OUT' ? 'Payer à' : 'Reçu de'" for="op-who" [optional]="!s.advance()" [error]="errors().party ?? ''">
             <hydra-pick inputId="op-who" [remote]="true" [options]="whoOptions()" [busy]="whoBusy()" [chosen]="s.party()?.name ?? ''"
                         [placeholder]="s.kind() === 'OUT' ? 'Nom ou n° de facture' : 'Nom du tiers'"
-                        emptyText="Personne à ce nom. Ajoutez-le d'abord dans « Tiers »." (search)="searchWho($event)" (picked)="who($event)" />
+                        [emptyText]="mayParty ? 'Personne à ce nom.' : 'Personne à ce nom. Ajoutez-le d\'abord dans « Tiers ».'" [addWord]="mayParty ? 'Nouveau tiers' : ''"
+                        (add)="newParty.set($event); creating.set(true)" (search)="searchWho($event)" (picked)="who($event)" />
           </hydra-field>
         }
         @if (s.invoice(); as f) {
@@ -144,6 +145,7 @@
       </div>
     </aside>
   </form>
+  @if (mayParty) { <app-party-create [(open)]="creating" [named]="newParty()" (created)="s.dirty.set(true); s.choose($event.id, null)" /> }
   @if (countPot(); as pot) { <app-count-dialog [potId]="pot" [(visible)]="counting" (counted)="s.recheck()" /> }
   <hydra-panel title="Une entrée manque ?" [open]="entry() !== null" (openChange)="$event || closeEntry()" [dirty]="!entered() && (inner()?.s?.dirty() ?? false)">
     @if (entry(); as e) {

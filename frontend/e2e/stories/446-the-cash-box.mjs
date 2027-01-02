@@ -39,7 +39,7 @@ const mine = async () => must(await phone.call('GET', '/api/mobile/money')).boxe
 const op = (who, more) => who.post('/api/cash/operations', { key: id(), send: true, date: d.now, projectId: co.siteA, ...more });
 const visas = m => approveAll(m, 'CASH_MOVEMENT', finance, gerant);
 /** What is really in the drawer, and the two places where HYDRA says it: his phone and the page of the box. */
-const drawer = async (real, waiting = 0) => { const b = await mine(); d.money('Chef Chantier Un', 'the money in the drawer = « Mon argent » on his phone', real, b?.left); d.money('Gérante Un', `the page of the box, before the ${fr(waiting)} of tickets that wait`, real + waiting, await balance()); };
+const drawer = async (real, waiting = 0) => { const b = await mine(); d.money('Chef Chantier Un', 'the money in the drawer = « Mon argent » on his phone', real, b?.inDrawer); d.money('Gérante Un', `the page of the box, before the ${fr(waiting)} of tickets that wait`, real + waiting, await balance()); };
 
 // ── 2: the money is sent. On its way it is not in the box
 const first = must(await op(gerant, { kind: 'TRANSFER', fromPotId: co.bank, toPotId: box, amount: HAND.sent, label: 'Fonds de caisse' }), 'send'); await visas(first.id);

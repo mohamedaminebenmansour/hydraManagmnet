@@ -36,10 +36,10 @@ public class OperationQuery {
     public record Invoice(UUID id, String reference, LocalDate dueDate, BigDecimal leftToPay, UUID projectId, String projectName,
                           BigDecimal netToPay, BigDecimal paid, BigDecimal inProgress) {}
 
-    /** label: for the whole rest of the invoice; partLabel: for a part of it. accountOrigin says why the account is there. */
+    /** label: for the whole rest of the invoice; partLabel: for a part of it. accountOrigin says why the account is there. onlyAccountId: no habit yet, and one account only has money (T454). */
     public record Prepared(UUID accountId, String accountOrigin, UUID partyId, String partyName, String partyType, UUID projectId,
                            String projectName, UUID bcId, BigDecimal amount, String amountOrigin, String label, String partLabel,
-                           String paymentMode, Invoice invoice, List<Invoice> openInvoices) {}
+                           String paymentMode, Invoice invoice, List<Invoice> openInvoices, UUID onlyAccountId) {}
 
     /** refusal: the words of the person who refused it; null when nobody did. canCancel: its author or the gérant.
      *  canTakeBack: it is being judged and nobody approved it yet. withheld: the tax taken off it (T101), null when there is none.
@@ -101,6 +101,7 @@ public class OperationQuery {
         String k = kind(kind);
         UUID account = lastAccount(me, k);
         String origin = account == null ? null : "Votre dernier compte pour ce type d'opération";
+        UUID only = account == null && "OUT".equals(k) ? onlyOneWithMoney(me) : null;
 
         Invoice invoice = null;
         UUID party = partyId;
@@ -131,7 +132,7 @@ public class OperationQuery {
                 : List.of();
         return new Prepared(account, origin, party, (String) who[0], (String) who[1],
                 invoice == null ? null : invoice.projectId(), invoice == null ? null : invoice.projectName(), bc, amount,
-                invoice == null ? null : "Reste à payer de la facture", label, part, usualMode(me, party), invoice, open);
+                invoice == null ? null : "Reste à payer de la facture", label, part, usualMode(me, party), invoice, open, only);
     }
 
     public Draft draft(Authentication auth, UUID id) {
@@ -203,6 +204,16 @@ public class OperationQuery {
         return jdbc.queryForList("select p.id from cash_movement m join cash_pot p on p.id = m." + side
                         + " where m.org_id = ? and m.created_by = ? and m.movement_type = ? and p.active order by m.created_at desc limit 1",
                 UUID.class, me.getOrgId(), me.getId(), kind).stream().findFirst().orElse(null);
+    }
+
+    /** T454: the first payment of a person. One account only can pay: nothing to choose. */
+    private UUID onlyOneWithMoney(AppUser me) {
+        List<UUID> full = jdbc.queryForList("""
+                select p.id from cash_pot p join cash_pot_leg l on l.pot_id = p.id
+                 where p.org_id = ? and p.active and hydra_sees_pot(p.id, ?) and (p.type <> 'BANK' or ? or hydra_has_permission(?, 'BANK_READ'))
+                 group by p.id having sum(l.signed_amount) > 0 limit 2
+                """, UUID.class, me.getOrgId(), me.getId(), Boolean.TRUE.equals(me.getIsOwner()), me.getId());
+        return full.size() == 1 ? full.getFirst() : null;
     }
 
     /** Family of the means used last to pay this third party (a transfer, a cheque…). */

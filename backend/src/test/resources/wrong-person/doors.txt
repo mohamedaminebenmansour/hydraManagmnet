@@ -561,6 +561,7 @@ PATCH /api/factures/{id} = ACHAT FINANCE OWNER
 PATCH /api/factures/{id}/lines/{lineId} = ACHAT FINANCE OWNER
 PATCH /api/purchase-orders/{id} = ACHAT CHEF_PROJET OWNER
 PATCH /api/purchase-orders/{id}/lines/{lineId} = ACHAT CHEF_PROJET OWNER
+POST /api/bank/accounts/{potId}/balance = OWNER
 POST /api/bank/accounts/{potId}/import = DIRECTION FINANCE OWNER
 POST /api/bank/accounts/{potId}/opening = OWNER
 POST /api/bank/accounts/{potId}/preview = DIRECTION FINANCE OWNER

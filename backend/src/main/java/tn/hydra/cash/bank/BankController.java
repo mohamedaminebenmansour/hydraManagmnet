@@ -38,6 +38,7 @@ import java.util.UUID;
  *   POST /api/bank/lines/{id}/match | unmatch | create-movement | drop-proposal
  *   GET  /api/bank/deliveries                    another payment or invoice of the same delivery note (BL9)
  *   POST /api/bank/accounts/{potId}/opening      the balance before the first statement enters HYDRA, once (T157)
+ *   POST /api/bank/accounts/{potId}/balance      the balance the bank shows today, before any statement (T454)
  *   POST /api/bank/lines/{id}/reviewed           « Vu » on a movement created from the bank (PERIOD_CLOSE, D141)
  */
 @RestController
@@ -97,6 +98,13 @@ public class BankController {
     @PostMapping("/accounts/{potId}/opening")
     @PreAuthorize("hasAuthority('PERM_BANK_RECONCILE') and hasAuthority('PERM_CASH_GAP_DECIDE')")
     public BankOpeningService.Opening takeOpening(@PathVariable UUID potId, Authentication auth) { return openings.take(imports.me(auth), potId); }
+
+    public record BalanceRequest(BigDecimal balance) {}
+
+    /** T454 (ME-11): the first day, without a statement. */
+    @PostMapping("/accounts/{potId}/balance")
+    @PreAuthorize("hasAuthority('PERM_BANK_RECONCILE') and hasAuthority('PERM_CASH_GAP_DECIDE')")
+    public BankOpeningService.Opening typeOpening(@PathVariable UUID potId, @RequestBody BalanceRequest body, Authentication auth) { return openings.type(imports.me(auth), potId, body.balance()); }
 
     @GetMapping("/accounts")
     @PreAuthorize("hasAuthority('PERM_BANK_RECONCILE')")

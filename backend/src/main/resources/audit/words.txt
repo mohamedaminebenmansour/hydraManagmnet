@@ -67,6 +67,7 @@ A BORDEREAU_VERSION_CREATED = Version du bordereau créée
 A BORDEREAU_VERSION_ACTIVATED = Version du bordereau activée
 A LIST_IMPORTED = Liste Excel importée
 A BANK_OPENING_TAKEN = Solde de départ d'un compte repris
+A BANK_OPENING_TYPED = Solde de départ d'un compte écrit à la main
 A COMPANY_SIZE_STARTED = Mise en route : taille de l'entreprise choisie
 A COMPANY_START_MARKED = Mise en route : ligne répondue
 A COMPANY_START_UNMARKED = Mise en route : ligne remise

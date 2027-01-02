@@ -304,6 +304,7 @@ export class OperationState {
     this.prepared = p;
     const side = this.kind() === 'IN' ? this.to : this.from;
     if (p.accountId && !side()) { side.set(p.accountId); this.accountOrigin.set(p.accountOrigin); }
+    else if (p.onlyAccountId && !side()) { side.set(p.onlyAccountId); this.accountOrigin.set('Le seul compte qui a de l\'argent'); }
     this.party.set(p.partyId ? { id: p.partyId, name: p.partyName ?? '', type: p.partyType ?? 'OTHER' } : null);
     this.openInvoices.set(p.openInvoices);
     this.usualMode.set(p.paymentMode ?? (p.invoice ? 'VIREMENT' : null));

@@ -89,7 +89,8 @@ class CompanyStartQuery {
     /** A bank account has its balance with its first statement, once a person took it over (BankOpeningService); a box with its first « comptage » (D246). The box of a chantier opens by itself. */
     private State money(UUID org) {
         List<Need> needs = new ArrayList<>();
-        List<Found> bare = found("select p.id, p.name from cash_pot p where p.org_id = ? and p.type = 'BANK' and p.active and not exists (select 1 from bank_statement s where s.pot_id = p.id) order by p.name", org);
+        List<Found> bare = new ArrayList<>(found("select p.id, p.name from cash_pot p where p.org_id = ? and p.type = 'BANK' and p.active and not exists (select 1 from bank_statement s where s.pot_id = p.id) order by p.name", org));
+        bare.removeIf(f -> openings.isTyped(org, f.id()));
         int banks = count("select count(*) from cash_pot where org_id = ? and type = 'BANK' and active", org);
         if (banks == 0) needs.add(Need.of("BANK_NONE"));
         else if (!bare.isEmpty()) needs.add(need("BANK_BALANCE", bare));

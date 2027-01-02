@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
@@ -15,14 +15,18 @@ import { LoadingComponent } from '@app/shared/ui/loading.component';
 import { PageComponent } from '@app/shared/ui/page.component';
 import { StatusComponent } from '@app/shared/ui/status.component';
 import { SizeCode } from '@app/features/entreprise/size-circuit.api';
+import { BankPotDialogComponent } from '@app/features/cash/bank-pot-dialog.component';
+import { PeopleAddComponent } from '@app/features/users/people-add.component';
+import { PERM } from '@app/core/permissions';
+import { CardStartComponent } from './card-start.component';
 import { SizeStartComponent } from './size-start.component';
 import { CompanyStartLine, StartApi, StartLineCode, StartNeed, StartPage } from './start.api';
-import { LINES, firstToDo, needView } from './start-words';
+import { LINES, beforePaying, firstToDo, needView } from './start-words';
 
 /** T157 (docs/modules/platform/mise-en-route.md) « Mise en route »: six lines, what is missing in each one, one click from the page where it is done. */
 @Component({
   selector: 'app-start',
-  imports: [RouterLink, ButtonComponent, ErrorComponent, IconComponent, ListRowComponent, LoadingComponent, PageComponent, SizeStartComponent, StatusComponent],
+  imports: [RouterLink, BankPotDialogComponent, ButtonComponent, CardStartComponent, PeopleAddComponent, ErrorComponent, IconComponent, ListRowComponent, LoadingComponent, PageComponent, SizeStartComponent, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page title="Mise en route" sub="Six lignes, dans l'ordre. Vous pouvez arrêter et reprendre : rien n'est perdu.">
@@ -31,6 +35,8 @@ import { LINES, firstToDo, needView } from './start-words';
         <div class="top">
           <div class="bar" role="progressbar" aria-label="Lignes terminées" [attr.aria-valuenow]="p.done" aria-valuemin="0" [attr.aria-valuemax]="p.lines.length"><i [style.width.%]="p.done * 100 / p.lines.length"></i></div>
           <p><strong>{{ p.done }} sur {{ p.lines.length }}</strong> {{ p.done === p.lines.length ? ': vous pouvez travailler avec HYDRA.' : p.done > 1 ? 'terminées.' : 'terminée.' }}</p>
+          @if (left(p); as n) { <p>Pour écrire le premier paiement, {{ n > 1 ? n + ' lignes suffisent' : 'une ligne suffit encore' }}. Ce qui est marqué « Plus tard » peut attendre.</p> }
+          @else if (mayPay) { <div class="pay"><p>Vous pouvez payer. Le reste peut attendre.</p><hydra-button [kind]="p.done < p.lines.length ? 'main' : 'plain'" icon="pay" label="Écrire un paiement" link="/tresorerie/operations/new" [params]="{ type: 'OUT' }" /></div> }
         </div>
         <ol>
           @for (l of p.lines; track l.code) {
@@ -43,10 +49,15 @@ import { LINES, firstToDo, needView } from './start-words';
               </button>
               @if (open() === l.code) {
                 @for (n of l.needs; track $index) {
-                  @if (n.code !== 'SIZE') {
+                  @if (n.code !== 'SIZE' && (n.code !== 'ROLE' || !mayAdd) && n.code !== 'PROFILE') {
                     @let v = view(n);
-                    <hydra-list-row [icon]="v.icon" [title]="v.title" [detail]="v.detail" [link]="v.link" [params]="v.params" (press)="n.code === 'BANK_OPENING' && opening(n)" />
+                    @let here = n.code === 'BANK_OPENING' || n.code === 'BANK_NONE';
+                    <hydra-list-row [icon]="v.icon" [title]="v.title" [detail]="(v.later ? 'Plus tard. ' : '') + v.detail" [link]="here ? undefined : v.link" [params]="here ? undefined : v.params" (press)="n.code === 'BANK_OPENING' ? opening(n) : n.code === 'BANK_NONE' && banking.set(true)" />
                   }
+                }
+                @if (l.code === 'COMPANY' && l.needs.some(isCard)) { <app-card-start (saved)="again('Fiche enregistrée')" /> }
+                @if (l.code === 'PEOPLE' && mayAdd && roles(l).length) {
+                  <div class="acts"><p>Personne ne tient : {{ roleNames(l) }}.</p><hydra-button kind="main" icon="add" label="Ajouter les personnes" (press)="adding.set(true)" /></div>
                 }
                 @if (l.code === 'COMPANY') {
                   <div class="acts">@if (p.rates; as r) { <p>Taux relus par {{ r.by }}, le {{ day(r.on) }} : {{ r.reason }}</p> <hydra-button kind="quiet" icon="redo" label="À relire" [busy]="busy()" (press)="back('RATES')" /> }
@@ -85,12 +96,16 @@ import { LINES, firstToDo, needView } from './start-words';
         @if (p.done < p.lines.length) {
           <hydra-button kind="quiet" [icon]="p.onHome ? 'close' : 'home'" [label]="p.onHome ? 'Ne plus la montrer sur l\\'accueil' : 'La montrer sur l\\'accueil'" [busy]="busy()" (press)="home(p)" />
         }
+        @if (adding()) { <app-people-add [open]="true" [missing]="missing()" (added)="again('')" (openChange)="adding.set($event)" /> }
+        <app-bank-pot-dialog [(visible)]="banking" (created)="again('')" />
       } @else { <hydra-loading /> }
     </hydra-page>
   `,
   styles: `
     .top { margin-bottom: var(--hy-4); }
     p { margin: var(--hy-2) 0 0; color: var(--hy-ink-2); }
+    .pay { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hy-3); margin-top: var(--hy-2); }
+    .pay p { margin: 0; }
     .bar { height: 8px; border-radius: var(--hy-r-s); background: var(--hy-line); overflow: hidden; }
     .bar i { display: block; height: 100%; background: var(--hy-ok); }
     ol { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hy-3); margin: 0 0 var(--hy-4); padding: 0; list-style: none; }
@@ -127,7 +142,23 @@ export class StartComponent {
   protected readonly busy = signal(false);
   protected readonly open = signal<StartLineCode | null>(null);
 
+  /** T454: what the first payment needs is done on this page: the card, the people and the account. */
+  protected readonly adding = signal(false);
+  protected readonly banking = signal(false);
+  protected readonly mayAdd = this.auth.can(PERM.USER_CREATE);
+  protected readonly mayPay = this.auth.can(PERM.CASH_SUBMIT);
+  protected readonly left = (p: StartPage) => beforePaying(p.lines);
+  protected readonly isCard = (n: StartNeed) => n.code === 'PROFILE';
+  protected readonly roles = (l: CompanyStartLine) => l.needs.filter(n => n.code === 'ROLE');
+  protected readonly roleNames = (l: CompanyStartLine) => this.roles(l).map(n => n.names[0].toLowerCase()).join(', ');
+  protected readonly missing = computed(() => this.page()?.lines.flatMap(l => this.roles(l)).map(n => n.names[1]) ?? []);
+
   constructor() { this.load(); }
+
+  /** Something was written on this page: the lines are read again, and the next one opens. */
+  protected again(done: string): void {
+    this.api.page().pipe(takeUntilDestroyed(this.gone)).subscribe({ next: p => { this.page.set(p); this.open.set(firstToDo(p.lines)); if (done) this.msgs.add({ severity: 'success', summary: done }); }, error: () => this.failed.set(true) });
+  }
 
   protected load(): void {
     this.failed.set(false);
@@ -169,7 +200,7 @@ export class StartComponent {
   protected send(call: Observable<StartPage>, done: string): void {
     this.busy.set(true);
     call.pipe(takeUntilDestroyed(this.gone)).subscribe({
-      next: p => { this.busy.set(false); this.page.set(p); this.msgs.add({ severity: 'success', summary: done }); },
+      next: p => { const was = this.open(); this.busy.set(false); this.page.set(p); if (p.lines.find(l => l.code === was)?.state === 'DONE') this.open.set(firstToDo(p.lines)); this.msgs.add({ severity: 'success', summary: done }); },
       error: e => { this.busy.set(false); this.msgs.add({ severity: 'error', summary: 'Pas enregistré', detail: serverMessage(e, 'Réessayez dans un instant.') }); },
     });
   }
