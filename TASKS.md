@@ -7,7 +7,7 @@ Update this file **in the same branch** as the work. Newest handoff note first.
 **Current phase (29/12/2026): the chain from the photo to the money, then the site mode, then three people.**
 **The order of work is `docs/product/ROAD-16.md`** (owner, 02/01/2027): twenty steps that need no real person, in five stacked branches: `fix/money-doors`, `feature/cash-and-supplier-story`, `fix/cash-repairs`, `feature/easy-to-begin`, `chore/second-hard-test`. ROAD-15 is merged; the older ones are history; steps 24 to 30 of ROAD-14 have no go.
 **Next for the owner and real people**: steps 11, 13 and 16 of ROAD-14 (T397 real phone, T231 three people, T232 one real month). Nobody else marks them done. For the owner at the same time: §6 of ROAD-14.
-Next free on 02/01/2027: task **T461** (T441 to T460 are ROAD-16), decision **D366**, migration **V253**.
+Next free on 02/01/2027: task **T461** (T441 to T460 are ROAD-16), decision **D366**, migration **V257**.
 
 ## Road (what we build, and when; the detail is in each task)
 
@@ -399,7 +399,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T455 | Import what a company has in Excel, and take it back (`docs/product/ROAD-16.md`, step 15) | claude | review | `feature/easy-to-begin` | T454 |
 | T456 | Two companies by settings only (`docs/product/ROAD-16.md`, step 16) | claude | review | `feature/easy-to-begin` | T455 |
 | T457 | The three largest server files under 800 lines (`docs/product/ROAD-16.md`, step 17) | claude | review | `feature/easy-to-begin` | T456 |
-| T458 | Security, as a person who wants to enter (`docs/product/ROAD-16.md`, step 18) | claude | review | `chore/second-hard-test` | T457 |
+| T458 | Security, as a person who wants to enter (`docs/product/ROAD-16.md`, step 18) | claude | todo | `chore/second-hard-test` | T457 |
 | T459 | Errors by people, found late (`docs/product/ROAD-16.md`, step 19) | claude | todo | `chore/second-hard-test` | T458 |
 | T460 | Everything again, and the PC version (`docs/product/ROAD-16.md`, step 20) | claude | todo | `chore/second-hard-test` | T459 |
 | T42 | **Road step 34.** What is missing: before the work of a subcontractor (G0), before the month closes (G7) | claude | done | `feature/what-is-missing-before` | T200 |

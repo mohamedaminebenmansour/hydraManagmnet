@@ -36,7 +36,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `check_month` | V98 | check | — |  |
 | `check_setting` | V95 | check | dossier |  |
 | `company_list_item` | V119 | guard | field, market, quality, stock |  |
-| `company_profile` | V54 | cash, organization, process, purchase | common, config, field, letter, market, place, start, subcontract, takeout | ⚠ |
+| `company_profile` | V54 | cash, organization, process, purchase | config, field, letter, market, place, start, subcontract, takeout | ⚠ |
 | `company_start_mark` | V154 | start | auth |  |
 | `control_pass` | V119 | guard | dossier, process, purchase |  |
 | `control_rule` | V119 | guard | dossier |  |
@@ -144,7 +144,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `notice_setting` | V103 | notice | — |  |
 | `number_format` | V121 | common | — |  |
 | `org_module` | V235 | modules | guard, process |  |
-| `organization` | V1 | config, security | cash, common, dossier, field, letter, market, organization, place, purchase, subaccess, subcontract, takeout, tax, trial, user, voice, withholding |  |
+| `organization` | V1 | config, security | cash, dossier, field, letter, market, organization, place, purchase, subaccess, subcontract, takeout, tax, trial, user, voice, withholding |  |
 | `ouvrage` | V36 | project | config, place, ticket |  |
 | `paper_proof` | V195 | proof | dossier, subcontract |  |
 | `party` | V20 | cash, config, withholding | article, check, cost, dossier, field, find, imports, letter, machine, market, mobile, need, opening, period, place, process, proof, purchase, start, stock, subaccess, subcontract, tax, ticket, timeline, trial, voice | ⚠ |
