@@ -44,6 +44,8 @@ export class ContractFormComponent {
   protected readonly basis = signal<Basis>('TTC');
   protected readonly vat = signal('19');
   protected readonly retention = signal('5');
+  /** T443: days after the réception, when the contract says it. */
+  protected readonly backDays = signal('');
   protected readonly cap = signal('10');
   protected readonly advanceWay = signal<AdvanceWay>('ONCE');
   protected readonly advanceValue = signal('');
@@ -63,6 +65,7 @@ export class ContractFormComponent {
     supplyRule: this.rule(), note: this.note().trim() || null, version: this.detail()?.contract.version ?? null,
     ...(this.detail() ? {} : { advanceWay: this.advanceWay(), advanceShare: this.advanceWay() === 'SHARE' ? readNumber(this.advanceValue()) : null,
       advanceFixed: this.advanceWay() === 'FIXED' ? readNumber(this.advanceValue()) : null }),
+    ...(this.backDays().trim() || this.detail()?.retention?.backDays != null ? { retentionBackDays: readNumber(this.backDays()) ?? (this.backDays().trim() ? -1 : null) } : {}),
     lines: this.locked() ? null : lineRequests(this.rows()),
   }));
   private readonly errors = computed(() => contractErrors(this.request()));
@@ -85,6 +88,7 @@ export class ContractFormComponent {
     this.vat.set(String(c?.vatRate ?? 19).replace('.', ','));
     if (!d) this.taxes.current().subscribe({ next: now => { const v = now.find(n => n.kind === 'VAT'); if (v && !this.dirty() && !this.detail()) this.vat.set(String(v.rate).replace('.', ',')); }, error: () => undefined });
     this.retention.set(String(c?.retentionRate ?? 5).replace('.', ','));
+    this.backDays.set(d?.retention?.backDays == null ? '' : String(d.retention.backDays));
     this.cap.set(String(c?.advanceCapRate ?? 10).replace('.', ','));
     this.advanceWay.set('ONCE');
     this.advanceValue.set('');

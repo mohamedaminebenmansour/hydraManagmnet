@@ -66,7 +66,7 @@ Before any control, the number fields read what people type: a dot is a comma (1
 - **CT10 — The advice.** Beside a check that only warns, when a word is not enough: « Conseillé : demander un motif », with the reason. In this order: the same payment twice, more than what he is owed, the same cheque, another person paid,
   no paper, a contested line. Never changed by HYDRA alone.
 
-- **CT11 — A second person (T442).** A fifth mode, « Demander une deuxième personne », only where the module knows how to wait (`Control.maySecond`). The gérant may confirm alone, with a reason. First day: `SUB_OVER`.
+- **CT11 — A second person (T442).** A fifth mode, « Demander une deuxième personne », only where the module knows how to wait (`Control.maySecond`). The gérant may confirm alone, with a reason. First day: `SUB_OVER`, and `SUB_RETENTION_GERANT` (T443: the gérant confirms a retention given back).
 
 ## 3. Data (V119)
 `control_rule` (company, code, mode, from, limit) · `control_pass` · `company_list_item`. No row in `control_rule` = the value written in `Control`. Isolation, history on all.

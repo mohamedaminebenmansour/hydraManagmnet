@@ -75,4 +75,6 @@ T26 (account with the main contractor) and T27 (client décompte) reuse `Account
 
 **Above the contract (T442, V249).** `au-dessus-du-contrat.md`: AC1 to AC7. Far above, the attachement stays a draft until a second person confirms; never make it count in another way.
 
+**The retention given back (T443, V250).** `retenue-rendue.md`: RR1 to RR7. Who follows the site asks with the number and the paper; the gérant confirms in « À faire ». Only `RetentionService` writes a reception.
+
 **Far above the contract or the site (T200, D305).** `SUB_OVER`, `SUB_ABOVE_SITE`: more than 20 % above asks a reason (`AttachmentService.tooMuch`). What a control asks is not said a second time as a warning (`ControlGate.withoutSaid`).

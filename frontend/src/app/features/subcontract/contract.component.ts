@@ -32,6 +32,7 @@ import { ContractTextComponent } from './contract-text.component';
 import { ContractProofsComponent } from './contract-proofs.component';
 import { OpeningFormComponent } from './opening-form.component';
 import { ReleaseFormComponent } from './release-form.component';
+import { RetentionAskComponent } from './retention-ask.component';
 import { Candidate, Charge, Decision, Detail, Evidence, InvoiceBoard, SubcontractApi } from './subcontract.api';
 import { DECISIONS, SOURCES, STATES, qtyText, rateText, readNumber, releasedText, SOURCE_ICONS, handedWords, priceMissing } from './subcontract-words';
 import { LineProofComponent, proofDoor } from './line-proof.component';
@@ -63,7 +64,7 @@ const ATT_LOOK: Record<string, StatusLook> = {
 @Component({
   selector: 'app-contract',
   imports: [NgTemplateOutlet, RockPriceComponent, LoadingComponent, ContractSiteComponent, ContractTextComponent, RemindComponent, DossierLinkComponent, StartMarkComponent, HistoryComponent, AmendmentFormComponent, AttachmentFormComponent, ButtonComponent, ChargeAddComponent, ContractFactsComponent, ContractFormComponent, ContractProofsComponent, ContractReadyComponent, DocumentFileActionsComponent, ErrorComponent, GridComponent, IconComponent,
-    OpeningFormComponent, ReleaseFormComponent, LineProofComponent, LawPapersComponent, ContractHandsComponent, StatementAnswerComponent, SubAdvanceComponent, SupplyTableComponent,
+    OpeningFormComponent, ReleaseFormComponent, RetentionAskComponent, LineProofComponent, LawPapersComponent, ContractHandsComponent, StatementAnswerComponent, SubAdvanceComponent, SupplyTableComponent,
     MoneyComponent, PageComponent, StatusComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './contract.component.html',

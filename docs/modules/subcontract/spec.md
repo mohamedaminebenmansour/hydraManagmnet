@@ -120,7 +120,7 @@ No balance is stored (CS-1, DB-06): the account is calculated each time from the
   « À décider », on the home line « Sous-traitant : déduction à décider », first in « Ajouter une déduction »; « Rattacher » links it in one click, then the
   contract rule applies (ST7). HYDRA never deducts alone. (Choices: stored on the payment rather than in a subcontract table, so one save writes one row and
   the modules stay one-way; in-circuit payments wait until posted, because a refused bon must not move an account.)
-- **ST17 — Release of the retention, with its reason.** « Libérer la retenue » (`SUBCONTRACT_VALIDATE`) asks why: **réception définitive** (needs one
+- **ST17 — Release of the retention, with its reason** (T443: now with its paper and the gérant's yes, `retenue-rendue.md`)**.** « Libérer la retenue » (`SUBCONTRACT_VALIDATE`) asks why: **réception définitive** (needs one
   validated attachement; n° of the PV optional) or **caution bancaire** (allowed before any work, since the guarantee replaces the retention; its n° is
   required). The date may not be in the future nor before the signature. The account line and the relevé PDF say « libérée le … (caution bancaire n° …) ».
   « Retirer la libération » takes it back (the retention is kept again). The screen reminds the public-works rule (release 4 months after the réception

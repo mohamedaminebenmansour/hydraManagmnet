@@ -38,7 +38,8 @@ public enum Control {
     SUB_WORKERS_PAID(Group.SUB, "Ses ouvriers sont-ils payés ?", "Avant un paiement : personne n'a dit que ses ouvriers sont payés pour une situation, ou ils ne le sont pas.", Mode.WARN),
     SUB_CONTESTED(Group.SUB, "Il conteste une ligne", "Avant un paiement : le sous-traitant conteste une ligne de son relevé et personne n'a décidé.", Mode.WARN),
     SUB_NOT_ANSWERED(Group.SUB, "Relevé sans réponse", "Avant un paiement : le sous-traitant n'a pas dit oui à son relevé, ou son compte a changé depuis.", Mode.WARN),
-    SUB_RETENTION_FREE(Group.SUB, "Retenue rendue sans papier", "La retenue de garantie est libérée et personne n'a écrit le numéro du PV de réception.", Mode.WARN),
+    SUB_RETENTION_FREE(Group.SUB, "Retenue rendue sans papier", "La retenue de garantie est libérée sans le numéro du PV de réception et son fichier, ni caution bancaire.", Mode.BLOCK),
+    SUB_RETENTION_GERANT(Group.SUB, "Retenue rendue sans le gérant", "Une personne demande de rendre la retenue de garantie. « Deuxième personne » : le gérant confirme dans « À faire », et rien n'est dû avant.", Mode.SECOND),
     SUB_MATERIAL_LEFT(Group.SUB, "Matériel pas expliqué", "Avant un paiement : le sous-traitant a reçu plus de matériel qu'il n'en a posé ou rendu.", Mode.WARN, "Écart accepté", "%", new BigDecimal("2")),
 
     ORDER_SUPPLIER(Group.ORDER, "Commande sans fournisseur", "Le bon de commande part sans fournisseur.", Mode.WARN),
@@ -97,7 +98,7 @@ public enum Control {
     public enum Mode { OFF, WARN, REASON, SECOND, BLOCK }
 
     /** CT11: the module of this control knows how to wait for a second person. */
-    public boolean maySecond() { return this == SUB_OVER; }
+    public boolean maySecond() { return this == SUB_OVER || this == SUB_RETENTION_GERANT; }
 
     /** Its name in French, for a page that is not the settings (T159). */
     public String words() { return label; }

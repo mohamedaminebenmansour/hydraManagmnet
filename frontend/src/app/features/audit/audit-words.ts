@@ -159,6 +159,7 @@ export const ACTIONS: Record<string, string> = {
   SUB_GUARANTEE_SAID: 'Garantie d\'un sous-traitant notée', SUB_WORKERS_PAID_SAID: 'Ouvriers d\'un sous-traitant : réponse notée',
   SUBCONTRACT_SUPPLY_CHANGED: 'Qui apporte quoi : contrat modifié', SUPPLY_RULE_CHANGED: 'Qui apporte quoi : règle modifiée',
   SUBCONTRACT_CREATED: 'Contrat de sous-traitance créé', SUBCONTRACT_CHANGED: 'Contrat de sous-traitance modifié', SUBCONTRACT_AMENDED: 'Avenant ajouté',
+  SUBCONTRACT_RETENTION_ASKED: 'Retenue de garantie à rendre : demandé au gérant', SUBCONTRACT_RETENTION_REFUSED: 'Retenue de garantie gardée : demande refusée', SUBCONTRACT_RETENTION_WITHDRAWN: 'Demande de rendre la retenue retirée',
   SUBCONTRACT_RECEIVED: 'Travaux du sous-traitant réceptionnés', SUBCONTRACT_RECEPTION_UNDONE: 'Réception du sous-traitant annulée', SUBCONTRACT_ARCHIVED: 'Contrat de sous-traitance archivé',
   SUB_ATTACHMENT_OPENED: 'Attachement ouvert', SUB_ATTACHMENT_CHANGED: 'Attachement modifié', SUB_ATTACHMENT_VALIDATED: 'Attachement validé', SUB_ATTACHMENT_OVER_ASKED: 'Travail au-dessus du contrat : une deuxième personne demandée', SUB_ATTACHMENT_ABANDONED: 'Attachement abandonné',
   MONTH_COMPARED: 'Mois comparé à l\'Excel',

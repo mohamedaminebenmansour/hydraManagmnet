@@ -342,6 +342,12 @@ final class MyActionsSql {
                  where sa.org_id = me.org_id and sa.status = 'DRAFT' and sa.archived_at is null and sa.over_asked_by is distinct from me.id   -- T442: who asked may not confirm
                    and (me.sees_all or me.is_owner or hydra_has_permission(me.id, 'SUBCONTRACT_VALIDATE') and hydra_sees_project(sc1.project_id, me.id, 'SUBCONTRACT_VALIDATE'))
                 union all
+                -- T443: a retention to give back waits for the gérant
+                select rk.id, null::uuid, sc2.project_id, rkj.name, 'SUB_RETENTION', sc2.id, 'Retenue de garantie', 'Retenue à rendre, à confirmer', 'PENDING', null::text,
+                       rk.asked_at, null::timestamptz, rk.asked_at < now() - interval '7 days', 'Retenue de ' || rkt.name || ', ' || sc2.reference || ' — ' || replace(rk.done_percent::float8::text, '.', ',') || ' % du contrat fait', rk.amount, 'TODO'
+                  from sub_retention_ask rk join sub_contract sc2 on sc2.id = rk.contract_id and sc2.archived_at is null join project rkj on rkj.id = sc2.project_id join party rkt on rkt.id = sc2.party_id
+                 where rk.org_id = me.org_id and rk.status = 'OPEN' and me.is_owner
+                union all
                 -- T289: a problem or a task waits for who has it; done, for who reported it; without anybody, for who may give it
                 select tq.id, null::uuid, tq.project_id, coalesce(tj.name, 'Bureau'), 'PROBLEM', tq.id, 'Problème',
                        case when tq.status = 'RESOLVED' then 'Réparé, à vérifier' when tq.assigned_to is null then 'À confier à quelqu''un' else 'À traiter' end, 'PENDING', null::text,

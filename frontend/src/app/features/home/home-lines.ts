@@ -97,6 +97,7 @@ export const KINDS: Record<string, Kind> = {
     detail: l => l.oldest ? `Début : ${nearDay(l.oldest)}` : '', opens: l => [l.target ? '/sous-traitants/' + l.target : '/sous-traitants'] },
   SUB_ATTACHMENT: { icon: 'team', one: 'Attachement de sous-traitant à valider', many: 'Attachements de sous-traitants à valider',
     date: 'Période jusqu\'au' },
+  SUB_RETENTION: { icon: 'team', one: 'Retenue d\'un sous-traitant à rendre, à confirmer', many: 'Retenues de sous-traitants à rendre, à confirmer' },
   SUB_CONTESTED: { icon: 'team', one: 'Sous-traitant : ligne contestée à décider', many: 'Sous-traitants : lignes contestées à décider',
     date: 'La plus ancienne :', opens: l => l.target ? ['/sous-traitants/' + l.target] : ['/sous-traitants'] },
   SUB_DECIDE: { icon: 'team', one: 'Sous-traitant : déduction à décider', many: 'Sous-traitants : déductions à décider',

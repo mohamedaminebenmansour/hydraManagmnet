@@ -40,12 +40,14 @@ public class ContractDetail {
      * T55: opening = the starting position, null when none; openingNotices: what to check about it (SD5); canOpen: this person may type it now (SD1).
      * rates: the changes of TVA since the start, with their first day (T85).
      * signed: marked signed, its lines change only by an avenant (T97).
+     * retention: who asked to give it back, with which paper (T443).
      * lastNumber: of the last validated attachement, 0 when none (the paper count goes on, SD2).
      */
     public record Detail(Header contract, Account.Lines account, List<String> sentence, List<Line> lines, List<AttachmentRow> attachments,
                          List<ChargeRow> charges, List<Payment> payments, Rights rights, Bon bon, Bon advance, int validatedCount, UUID draftId,
                          List<AmendmentService.AmendmentRow> amendments, List<ChargeService.Candidate> handed, OpeningQuery.Opening opening,
-                         List<String> openingNotices, boolean canOpen, int lastNumber, List<TaxRates.Change> rates, boolean signed) {}
+                         List<String> openingNotices, boolean canOpen, int lastNumber, List<TaxRates.Change> rates, boolean signed,
+                         RetentionService.State retention) {}
 
     private final JdbcTemplate jdbc;
     private final SubcontractAccess access;
@@ -60,9 +62,12 @@ public class ContractDetail {
     private final StatementAnswers answers;
     private final tn.hydra.stock.holder.HandsQuery hands;
     private final SiteWorkQuery site;
+    private final RetentionService retention;
 
     public ContractDetail(JdbcTemplate jdbc, SubcontractAccess access, AccountQuery query, AmendmentService amendments, ChargeService charges,
-                          OpeningQuery openings, TaxRates rates, ContractService contracts, StatementAnswers answers, tn.hydra.stock.holder.HandsQuery hands, ContractFacts facts, ContractDays days, SiteWorkQuery site) {
+                          OpeningQuery openings, TaxRates rates, ContractService contracts, StatementAnswers answers, tn.hydra.stock.holder.HandsQuery hands, ContractFacts facts, ContractDays days, SiteWorkQuery site,
+                          RetentionService retention) {
+        this.retention = retention;
         this.site = site;
         this.facts = facts;
         this.days = days;
@@ -139,7 +144,7 @@ public class ContractDetail {
         List<ChargeService.Candidate> handed = a.handed() == 0 ? List.of() : this.charges.handed(me, h);
         return new Detail(h, a, said(me, h, sentence(h, a, validated, handed, opening, waiting(me, h, lines), pays.stream().filter(p -> "IN_PROGRESS".equals(p.state())).map(Payment::amount).toList())), lines, atts, charges, pays, rights, bon, advance, validated, draft,
                 amendments.list(me.getOrgId(), h.id()), handed, opening, opening == null ? List.of() : openings.notices(me, h, opening, pays),
-                rights.validate() && opening == null && atts.isEmpty(), last, rates.of(me.getOrgId(), h.id()), contracts.signed(me, h.id()));
+                rights.validate() && opening == null && atts.isEmpty(), last, rates.of(me.getOrgId(), h.id()), contracts.signed(me, h.id()), retention.state(me, h, a, lines));
     }
 
     /** FF1: what the site accepted and no attachement counts yet, in the prices of the contract, before TVA. The same quantities as « Mon travail, mon argent ». */

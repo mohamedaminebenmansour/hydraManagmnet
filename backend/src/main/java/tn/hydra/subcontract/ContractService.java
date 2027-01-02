@@ -8,8 +8,6 @@ import tn.hydra.audit.EventLogService;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.subcontract.SubcontractAccess.Header;
-import tn.hydra.guard.Control;
-import tn.hydra.guard.ControlGate;
 import tn.hydra.user.AppUser;
 
 import java.math.BigDecimal;
@@ -21,7 +19,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
-/** T24 (spec §5, ST3, ST5, ST11, ST12): a subcontract and its lines, its reception. One action = one transaction. */
+/** T24 (spec §5, ST3, ST5, ST11, ST12): a subcontract and its lines. Its retention: RetentionService. One action = one transaction. */
 @Service
 public class ContractService {
 
@@ -34,17 +32,11 @@ public class ContractService {
 
     public record ContractRequest(String reference, String title, UUID projectId, UUID partyId, LocalDate signedOn, String priceBasis,
                                   BigDecimal vatRate, BigDecimal retentionRate, BigDecimal advanceCapRate, String supplyRule, String note,
-                                  List<LineRequest> lines, Integer version, String advanceWay, BigDecimal advanceShare, BigDecimal advanceFixed) {
+                                  List<LineRequest> lines, Integer version, String advanceWay, BigDecimal advanceShare, BigDecimal advanceFixed,
+                                  Integer retentionBackDays) {
         public ContractRequest(String reference, String title, UUID projectId, UUID partyId, LocalDate signedOn, String priceBasis, BigDecimal vatRate, BigDecimal retentionRate,
                                BigDecimal advanceCapRate, String supplyRule, String note, List<LineRequest> lines, Integer version) {
-            this(reference, title, projectId, partyId, signedOn, priceBasis, vatRate, retentionRate, advanceCapRate, supplyRule, note, lines, version, null, null, null);
-        }
-    }
-
-    /** ST17: basis RECEPTION_DEFINITIVE (default) or CAUTION; reference = n° of the PV or of the bank guarantee (needed for a guarantee). */
-    public record ReceptionRequest(LocalDate receivedOn, Integer version, String basis, String reference, String reason) {
-        public ReceptionRequest(LocalDate receivedOn, Integer version) {
-            this(receivedOn, version, null, null, null);
+            this(reference, title, projectId, partyId, signedOn, priceBasis, vatRate, retentionRate, advanceCapRate, supplyRule, note, lines, version, null, null, null, null);
         }
     }
 
@@ -53,10 +45,8 @@ public class ContractService {
     private final JdbcTemplate jdbc;
     private final SubcontractAccess access;
     private final EventLogService audit;
-    private final ControlGate gate;
 
-    public ContractService(JdbcTemplate jdbc, SubcontractAccess access, EventLogService audit, ControlGate gate) {
-        this.gate = gate;
+    public ContractService(JdbcTemplate jdbc, SubcontractAccess access, EventLogService audit) {
         this.jdbc = jdbc;
         this.access = access;
         this.audit = audit;
@@ -74,11 +64,11 @@ public class ContractService {
         try {
             id = jdbc.queryForObject("""
                     insert into sub_contract (org_id, reference, title, project_id, party_id, signed_on, price_basis, vat_rate, retention_rate,
-                                              advance_cap_rate, supply_rule, note, created_by, advance_way, advance_share, advance_fixed)
-                    values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) returning id
+                                              advance_cap_rate, supply_rule, note, created_by, advance_way, advance_share, advance_fixed, retention_back_days)
+                    values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) returning id
                     """, UUID.class, me.getOrgId(), clean(r.reference()), clean(r.title()), r.projectId(), r.partyId(), date(r.signedOn()),
                     r.priceBasis(), rate(r.vatRate(), 19), rate(r.retentionRate(), 5), rate(r.advanceCapRate(), 10), r.supplyRule(), note(r.note()), me.getId(),
-                    way.way(), way.share(), way.fixed());
+                    way.way(), way.share(), way.fixed(), r.retentionBackDays());
         } catch (DuplicateKeyException e) {
             throw new BusinessRuleException("SUBCONTRACT_REFERENCE_TAKEN", "La référence « " + clean(r.reference()) + " » existe déjà. Choisissez-en une autre.");
         }
@@ -114,70 +104,15 @@ public class ContractService {
         try {
             jdbc.update("""
                     update sub_contract set reference = ?, title = ?, project_id = ?, party_id = ?, signed_on = ?, price_basis = ?, vat_rate = ?,
-                           retention_rate = ?, advance_cap_rate = ?, supply_rule = ?, note = ?, version = version + 1, updated_by = ?, updated_at = now()
+                           retention_rate = ?, advance_cap_rate = ?, supply_rule = ?, note = ?, retention_back_days = ?, version = version + 1, updated_by = ?, updated_at = now()
                      where id = ? and org_id = ? and version = ?
                     """, clean(r.reference()), clean(r.title()), r.projectId(), r.partyId(), date(r.signedOn()), r.priceBasis(), rate(r.vatRate(), 19),
-                    rate(r.retentionRate(), 5), rate(r.advanceCapRate(), 10), r.supplyRule(), note(r.note()), me.getId(), id, me.getOrgId(), h.version());
+                    rate(r.retentionRate(), 5), rate(r.advanceCapRate(), 10), r.supplyRule(), note(r.note()), r.retentionBackDays(), me.getId(), id, me.getOrgId(), h.version());
         } catch (DuplicateKeyException e) {
             throw new BusinessRuleException("SUBCONTRACT_REFERENCE_TAKEN", "La référence « " + clean(r.reference()) + " » existe déjà. Choisissez-en une autre.");
         }
         if (!validated) lines(me, id, r.lines());
         audit.log("SUBCONTRACT_CHANGED", "sub_contract", id, "{}");
-    }
-
-    /**
-     * ST11 + ST17: the retention is released at the réception définitive (after one validated attachement at least) or against a bank guarantee
-     * (even before any work: the guarantee replaces the retention). A date in the future or before the signature is refused. receivedOn null takes
-     * the release back.
-     */
-    @Transactional
-    public void reception(AppUser me, UUID id, ReceptionRequest r) {
-        Header h = access.header(me, id, SubcontractAccess.VALIDATE);
-        if (r == null || r.version() == null || r.version() != h.version()) changed();
-        String basis = null, ref = null;
-        if (r.receivedOn() != null) {
-            if (h.receivedOn() != null) {
-                throw new BusinessRuleException("SUBCONTRACT_RETENTION_RELEASED", "La retenue est déjà libérée le " + SubcontractWords.day(h.receivedOn())
-                        + ". Retirez d'abord cette libération.");
-            }
-            if (r.receivedOn().isAfter(LocalDate.now(SubcontractAccess.TUNIS))) {
-                throw new BadRequestException("SUBCONTRACT_RECEPTION_FUTURE", "La date de libération ne peut pas être dans le futur.");
-            }
-            if (h.signedOn() != null && r.receivedOn().isBefore(h.signedOn())) {
-                throw new BadRequestException("SUBCONTRACT_RECEPTION_BEFORE_SIGNATURE", "La date de libération est avant la signature du contrat ("
-                        + SubcontractWords.day(h.signedOn()) + ").");
-            }
-            basis = r.basis() == null || r.basis().isBlank() ? "RECEPTION_DEFINITIVE" : r.basis();
-            if (!List.of("RECEPTION_DEFINITIVE", "CAUTION").contains(basis)) {
-                throw new BadRequestException("SUBCONTRACT_RELEASE_BASIS", "Choisissez : réception définitive ou caution bancaire.");
-            }
-            ref = r.reference() == null || r.reference().isBlank() ? null : r.reference().trim();
-            if (ref != null && ref.length() > 80) throw new BadRequestException("SUBCONTRACT_RELEASE_REF", "La référence fait 80 caractères au plus.");
-            if ("CAUTION".equals(basis) && ref == null) {
-                throw new BadRequestException("SUBCONTRACT_RELEASE_REF", "Écrivez le numéro de la caution bancaire qui remplace la retenue.");
-            }
-            if ("RECEPTION_DEFINITIVE".equals(basis) && !validated(me, id)) {
-                throw new BusinessRuleException("SUBCONTRACT_RELEASE_NO_WORK", "Aucun attachement validé : il n'y a pas de retenue à libérer.");
-            }
-        }
-        jdbc.update("""
-                update sub_contract set received_on = ?, retention_release_basis = ?, retention_release_ref = ?, version = version + 1, updated_by = ?,
-                       updated_at = now()
-                 where id = ? and org_id = ? and version = ?
-                """, date(r.receivedOn()), basis, ref, me.getId(), id, me.getOrgId(), h.version());
-        if (r.receivedOn() != null && ref == null) gate.pass(me, "sub_contract", id, h.projectId(), freed(me, h), r.reason());
-        audit.log(r.receivedOn() == null ? "SUBCONTRACT_RECEPTION_UNDONE" : "SUBCONTRACT_RECEIVED", "sub_contract", id,
-                basis == null ? "{}" : "{\"basis\":\"" + basis + "\"}");
-    }
-
-    /** T431 (FF14): what « Libérer la retenue » says before the press, when the number of the PV is empty. */
-    @Transactional(readOnly = true)
-    public List<ControlGate.Point> beforeFreeing(AppUser me, UUID id) { return gate.points(me.getOrgId(), freed(me, access.header(me, id, SubcontractAccess.VALIDATE))); }
-
-    private List<ControlGate.Found> freed(AppUser me, Header h) {
-        BigDecimal kept = jdbc.queryForObject("select w.kept from hydra_sub_work(?, null) w", BigDecimal.class, h.id());
-        return List.of(new ControlGate.Found(Control.SUB_RETENTION_FREE, kept, "La retenue de garantie" + (kept == null || kept.signum() == 0 ? "" : " (" + SubcontractWords.tnd(kept) + ")")
-                + " est rendue sans le numéro du PV de réception. Écrivez-le, ou dites pourquoi il n'y en a pas."));
     }
 
     /** A contract with nothing validated and nothing linked may be removed (archived). */
@@ -293,6 +228,9 @@ public class ContractService {
         }
         between(r.vatRate(), 30, "SUBCONTRACT_VAT_INVALID", "La TVA est entre 0 et 30 %.");
         between(r.retentionRate(), 20, "SUBCONTRACT_RETENTION_INVALID", "La retenue de garantie est entre 0 et 20 %.");
+        if (r.retentionBackDays() != null && (r.retentionBackDays() < 0 || r.retentionBackDays() > 3650)) {
+            throw new BadRequestException("SUBCONTRACT_RETENTION_DAYS", "La retenue se rend de 0 à 3 650 jours après la réception.");
+        }
         between(r.advanceCapRate(), 50, "SUBCONTRACT_ADVANCE_INVALID", "Le plafond d'avance est entre 0 et 50 % du contrat.");
         if (r.signedOn() != null && (r.signedOn().getYear() < 2000 || r.signedOn().isAfter(LocalDate.now(SubcontractAccess.TUNIS)))) {
             throw new BadRequestException("SUBCONTRACT_DATE_INVALID", "La date de signature ne peut pas être dans le futur.");

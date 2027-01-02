@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { ControlPoint } from '@app/core/services/control.service';
 import { RateChange } from '@app/core/services/tax-rate.service';
 
@@ -112,7 +112,15 @@ export interface Detail {
   rates?: RateChange[];
   /** T97: marked signed, its lines change only by an avenant. */
   signed?: boolean;
+  retention?: Retention;
 }
+
+/** T443 (retenue-rendue.md): the last question about the retention. needsGerant: this person only asks. notFinished: a sentence, before 100 %. */
+export interface RetentionAsk {
+  id: string; status: 'OPEN' | 'GIVEN' | 'REFUSED' | 'TAKEN_BACK'; basis: ReleaseBasis; day: string; reference: string | null; documentId: string | null; amount: number; donePercent: number;
+  reason: string | null; askedBy: string; askedAt: string; answer: string | null; decidedBy: string | null; decidedAt: string | null; mine: boolean; mayDecide: boolean;
+}
+export interface Retention { kept: number; donePercent: number; notFinished: string | null; backDays: number | null; backOn: string | null; needsGerant: boolean; last: RetentionAsk | null }
 
 export interface Candidate {
   source: Source; refId: string; date: string; label: string; who: string | null; quantity: number | null; unit: string | null;
@@ -137,6 +145,8 @@ export interface ContractRequest {
   lines: LineRequest[] | null; version: number | null;
   /** T167: said at the creation; later on the account, « Changer la reprise ». */
   advanceWay?: AdvanceWay; advanceShare?: number | null; advanceFixed?: number | null;
+  /** T443: the days after the réception, when the contract says it. */
+  retentionBackDays?: number | null;
 }
 
 export interface PreviewLine {
@@ -196,9 +206,16 @@ export class SubcontractApi {
   reception(id: string, receivedOn: string | null, version: number): Observable<void> {
     return this.http.put<void>(`${this.base}/${id}/reception`, { receivedOn, version });
   }
-  /** ST17: released at the réception définitive or against a bank guarantee. */
-  release(id: string, r: { receivedOn: string | null; basis: ReleaseBasis; reference: string | null; version: number; reason: string | null }): Observable<void> {
-    return this.http.put<void>(`${this.base}/${id}/reception`, r);
+  /** ST17, T443: released against the PV (its number and its file) or a bank guarantee. True: the gérant must still confirm. */
+  release(id: string, r: { receivedOn: string | null; basis: ReleaseBasis; reference: string | null; version: number; reason: string | null }, paper: File | null = null): Observable<boolean> {
+    if (!paper) return this.http.put<void>(`${this.base}/${id}/reception`, r, { observe: 'response' }).pipe(map(a => a.status === 202));
+    const form = new FormData();
+    form.append('release', new Blob([JSON.stringify(r)], { type: 'application/json' }));
+    form.append('paper', paper, paper.name);
+    return this.http.post<{ waiting: boolean }>(`${this.base}/${id}/reception/paper`, form).pipe(map(a => a.waiting));
+  }
+  answerRetention(ask: string, what: 'confirm' | 'refuse' | 'withdraw', reason: string | null): Observable<void> {
+    return this.http.post<void>(`${this.base}/reception/${ask}/${what}`, { reason });
   }
   /** T431: what the company says of a release without its paper. */
   releasePoints(id: string): Observable<ControlPoint[]> {

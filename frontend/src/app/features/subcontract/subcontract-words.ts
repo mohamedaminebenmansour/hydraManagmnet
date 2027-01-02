@@ -90,6 +90,7 @@ export function contractErrors(r: ContractRequest): Record<string, string> {
   if (r.priceBasis === 'HT' && rate(r.vatRate, 30)) e['vatRate'] = 'La TVA est entre 0 et 30 %.';
   if (rate(r.retentionRate, 20)) e['retentionRate'] = 'La retenue de garantie est entre 0 et 20 %.';
   if (rate(r.advanceCapRate, 50)) e['advanceCapRate'] = 'Le plafond d\'avance est entre 0 et 50 %.';
+  if (r.retentionBackDays != null && (r.retentionBackDays < 0 || r.retentionBackDays > 3650 || !Number.isInteger(r.retentionBackDays))) e['retentionBackDays'] = 'Un nombre de jours, de 0 à 3 650.';
   const way = r.advanceWay ?? 'ONCE', wrong = advanceError(way, (way === 'SHARE' ? r.advanceShare : r.advanceFixed) ?? null);
   if (wrong) e['advanceValue'] = wrong;
   // null: an attachement is validated, the lines change by an avenant (ST13).

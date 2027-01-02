@@ -46,7 +46,8 @@ enum ControlSet {
         line(Control.SUB_OVER, REASON, SECOND, SECOND);
         line(Control.SUB_NOT_SIGNED, WARN, REASON, REASON);
         line(Control.SUB_CONTESTED, WARN, REASON, REASON);
-        line(Control.SUB_RETENTION_FREE, WARN, REASON, REASON);
+        line(Control.SUB_RETENTION_FREE, BLOCK, BLOCK, BLOCK);
+        line(Control.SUB_RETENTION_GERANT, SECOND, SECOND, SECOND);
         line(Control.SUB_NO_INVOICE, WARN, WARN, REASON);
         line(Control.SUB_MATERIAL_LEFT, WARN, WARN, REASON);
         line(Control.ORDER_DUPLICATE, WARN, REASON, REASON);

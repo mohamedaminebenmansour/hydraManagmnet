@@ -131,18 +131,6 @@ public class SubcontractController {
         return ResponseEntity.noContent().build();
     }
 
-    /** T431: what is said before the retention is given back without a PV. */
-    @GetMapping("/{id}/reception/points")
-    @PreAuthorize(VALIDATE)
-    public List<tn.hydra.guard.ControlGate.Point> beforeFreeing(@PathVariable UUID id, Authentication auth) { return contracts.beforeFreeing(access.me(auth), id); }
-
-    @PutMapping("/{id}/reception")
-    @PreAuthorize(VALIDATE)
-    public ResponseEntity<Void> reception(@PathVariable UUID id, @RequestBody ContractService.ReceptionRequest body, Authentication auth) {
-        contracts.reception(access.me(auth), id, body);
-        return ResponseEntity.noContent().build();
-    }
-
     /**
      * ST14 / ST16: « Remis à » on a stock exit and « Pour qui ? » on a payment: the subcontractors with a contract on this chantier (names only,
      * no amount), for who moves stock or writes a payment.

@@ -256,6 +256,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `sub_phone` | V238 | subaccess | — |  |
 | `sub_proposal` | V239 | config, mobile, subaccess | — | ⚠ |
 | `sub_proposal_line` | V239 | config, subaccess | — |  |
+| `sub_retention_ask` | V250 | subcontract | process |  |
 | `sub_statement_answer` | V162 | subcontract | cash |  |
 | `sub_supply_term` | V155 | subcontract | — |  |
 | `sub_text_setting` | V178 | subcontract | — |  |

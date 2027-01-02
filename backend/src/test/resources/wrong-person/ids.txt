@@ -140,6 +140,7 @@
 /api/subcontracts/attachments/{aid} = sub_attachment
 /api/subcontracts/attachments/{id} = sub_attachment
 /api/subcontracts/charges/{cid} = sub_charge
+/api/subcontracts/reception/{ask} = sub_retention_ask
 /api/subcontracts/disputes/{id} = sub_dispute
 /api/subcontracts/{id} = sub_contract
 /api/subcontracts/{id}/facts/amendment/{amendment} = sub_amendment

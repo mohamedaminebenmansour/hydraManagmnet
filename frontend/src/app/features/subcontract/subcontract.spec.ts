@@ -12,6 +12,8 @@ import { AttachmentFormComponent } from './attachment-form.component';
 import { ContractComponent } from './contract.component';
 import { ContractFormComponent } from './contract-form.component';
 import { ContractsComponent } from './contracts.component';
+import { ReleaseFormComponent } from './release-form.component';
+import { RetentionAskComponent } from './retention-ask.component';
 import { ContractRequest, Detail } from './subcontract.api';
 import { SUBCONTRACT_MANIFEST } from './subcontract.manifest';
 import { STATES, contractErrors, readNumber, stateLook } from './subcontract-words';
@@ -407,3 +409,51 @@ describe('Attachement above the contract (T442)', () => {
     f.destroy();
   }));
 });
+
+/** T443 (docs/modules/subcontract/retenue-rendue.md): the retention is asked with its paper, the gérant answers. */
+describe('The retention given back (T443)', () => {
+  const ask = { id: 'k1', status: 'OPEN' as const, basis: 'RECEPTION_DEFINITIVE' as const, day: '2026-12-01', reference: '12', documentId: null, amount: 360, donePercent: 15.2, reason: null, askedBy: 'Ali M.', askedAt: '2026-12-02T10:00:00Z',
+    answer: null, decidedBy: null, decidedAt: null, mine: false, mayDecide: true };
+  const state = { kept: 360, donePercent: 15.2, notFinished: 'Le contrat n\'est pas fini : 15,2 % est fait.', backDays: 120, backOn: '2027-03-31', needsGerant: false, last: ask };
+  const open = (d: Detail) => {
+    TestBed.configureTestingModule({ providers: [provideZoneChangeDetection(), provideRouter([]), provideHttpClient(), provideHttpClientTesting(), MessageService] });
+    const f = TestBed.createComponent(RetentionAskComponent);
+    f.componentRef.setInput('detail', d);
+    f.detectChanges();
+    return { f, el: f.nativeElement as HTMLElement, http: TestBed.inject(HttpTestingController) };
+  };
+  const press = (el: HTMLElement, label: string) => (Array.from(el.querySelectorAll('button')).find(b => b.textContent!.includes(label)) as HTMLButtonElement).click();
+
+  it('the gérant reads the amount, the part done, the paper and the day, and answers in one press', () => {
+    const { el, http } = open(detail({ retention: state }));
+    const text = flat(el.textContent!);
+    for (const t of ['360,000 TND', 'PV de réception n° 12, du 01/12/2026', '15,2 % est fait', '31/03/2027', 'Aucun fichier joint']) expect(text).toContain(t);
+    press(el, 'Confirmer');
+    http.expectOne('/api/subcontracts/reception/k1/confirm').flush(null);
+  });
+
+  it('who asked may only take the question back', () => {
+    const { el } = open(detail({ retention: { ...state, last: { ...ask, mine: true, mayDecide: false } } }));
+    expect(el.textContent).not.toContain('Confirmer');
+    expect(el.textContent).toContain('Retirer ma demande');
+  });
+
+  it('the PV without its file goes nowhere; with it, the paper leaves with the question', () => {
+    TestBed.configureTestingModule({ providers: [provideZoneChangeDetection(), provideRouter([]), provideHttpClient(), provideHttpClientTesting(), MessageService] });
+    const f = TestBed.createComponent(ReleaseFormComponent), http = TestBed.inject(HttpTestingController);
+    f.componentInstance.show(detail({ retention: { ...state, needsGerant: true, last: null } }), '2026-12-31');
+    http.expectOne('/api/subcontracts/c1/reception/points').flush([{ code: 'SUB_RETENTION_FREE', mode: 'BLOCK', label: 'x', text: 'Il faut le PV.' }]);
+    f.componentInstance['ref'].set('PV 12');
+    f.detectChanges();
+    expect(document.body.textContent).toContain('Il faut le PV.');
+    press(document.body, 'Demander au gérant');
+    http.expectNone(r => r.url.includes('/reception'));
+    f.componentInstance['file'].set(new File(['x'], 'pv.pdf', { type: 'application/pdf' }));
+    f.detectChanges();
+    press(document.body, 'Demander au gérant');
+    const sent = http.expectOne('/api/subcontracts/c1/reception/paper').request.body as FormData;
+    expect((sent.get('paper') as File).name).toBe('pv.pdf');
+    f.destroy();
+  });
+});
+

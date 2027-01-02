@@ -304,6 +304,7 @@ V240 three_warnings (T385: `warning_word`; back `warning/`, `/api/warnings`; fro
 V242 a_refused_step_of_a_piece_is_not_done (T414: function `hydra_step_away`; `place/Pieces`, `docs/modules/place/pieces.md` PC10),
 V243 a_mark_of_rock_found_by_its_entry (T415: an index; `common/NotedEntry` = what of « Travail » waits for nobody),
 V245 his_no_and_the_sum (T431: `sub_dispute.said_by`, `payment_voucher.reckoning`; back `cash/operation/HisMoney`, `cash/voucher/Reckoning`, `subcontract/HisAccount`; front `shared/proof/sum-lines`; test `VisitRepairsTest`),
+V250 the_retention_is_asked (T443: `sub_retention_ask`, `sub_contract.retention_back_days`; back `subcontract/RetentionService`, `RetentionController`; front `retention-ask.component`, `release-form.component`; spec `docs/modules/subcontract/retenue-rendue.md`; test `RetentionGivenBackTest`),
 V249 a_second_person (T442: mode `SECOND` of a control, `sub_attachment.over_asked_by`, `over_asked_at`, `over_reason`; back `guard/ControlGate.second`, `subcontract/AttachmentService`; spec `docs/modules/subcontract/au-dessus-du-contrat.md`)
 V246 own_paper (T432: `payment_voucher_setting.own_paper`, `payment_voucher.own_number`, `number` nullable, view `payment_voucher_state.own_paper`; spec `docs/modules/cash/bon-a-la-main.md`)
 V244 the_office_moves_a_measure (T419: a missing grant; `AppRoleMayWriteTest` reads what the code writes and asks the right of `hydra_app`),

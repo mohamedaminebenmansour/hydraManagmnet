@@ -13,7 +13,7 @@ A group starts when the checks of the group before are green. Server before phon
 |---|---|---|---|---|
 | 1 | T441 | HYDRA on the owner's PC: one zip built by GitHub, `DEMARRER.bat`, `ARRETER.bat`, `NOUVEL-ESSAI.bat`, Docker Desktop only | Unzip, double-click, the company of the test opens; what GitHub's Windows cannot prove is written | review |
 | 2 | T442 | Work above the contract: said from the first unit; above the limit a second person confirms before it counts | Nowhere « à payer » before that; a signed avenant removes the question | review |
-| 3 | T443 | The retention: PV number **and** its file, or the guarantee; the chef de projet asks, the gérant confirms | In « À faire » with the amount, the % done and the paper; taken back while nothing is paid | todo |
+| 3 | T443 | The retention: PV number **and** its file, or the guarantee; the chef de projet asks, the gérant confirms | In « À faire » with the amount, the % done and the paper; taken back while nothing is paid | review |
 | 4 | T444 | Diesel: « de notre dépôt » or « d'une station », asked once | The exit is prepared alone, confirmed by the storekeeper, never counted twice | todo |
 | 5 | T445 | Small faults: « Donné à un autre » in one act, the evidence of the tax line, « 825,500 » on the phone | Each has its test | todo |
 

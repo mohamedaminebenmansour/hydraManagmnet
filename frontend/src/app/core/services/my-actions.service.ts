@@ -63,6 +63,7 @@ export const ACTION_TYPE_LABELS: Record<string, string> = {
   PROBLEM: 'Problème ou tâche',
   ROLE_TO_NAME: 'Personne à confirmer',
   SUB_ATTACHMENT: 'Attachement à valider',
+  SUB_RETENTION: 'Retenue à rendre, à confirmer',
   BILL_ISSUE: 'Décompte à émettre',
   BILL_FILE: 'Décompte à déposer chez le client',
 };
@@ -90,7 +91,7 @@ export function actionLink(a: Pick<MyAction, 'subjectType' | 'stepInstanceId' | 
   if (a.subjectType === 'PROBLEM') return ['/tickets', a.subjectId ?? ''];                       // T289
   if (a.subjectType === 'ROLE_TO_NAME') return ['/projects', a.subjectId ?? ''];                  // D351
   if (a.subjectType === 'BILL_ISSUE' || a.subjectType === 'BILL_FILE') return ['/marches', a.subjectId ?? ''];   // T314
-  if (a.subjectType === 'SUB_ATTACHMENT') return ['/sous-traitants', a.subjectId ?? ''];          // T366
+  if (a.subjectType === 'SUB_ATTACHMENT' || a.subjectType === 'SUB_RETENTION') return ['/sous-traitants', a.subjectId ?? ''];          // T366
   if (VOICES.includes(a.subjectType)) return ['/a-ecouter'];
   if (NEEDS.includes(a.subjectType)) return ['/besoins'];                                         // T164
   return a.subjectType === 'CASH_MOVEMENT'
