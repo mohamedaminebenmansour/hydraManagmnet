@@ -41,6 +41,8 @@ const paperSeen = async p => p.evaluate(() => [...document.querySelectorAll('img
 const prove = async (who, account, path, words) => {
   await who.go(path); const p = who.page; let clicks = 0, how = []; const seen = async () => { await p.waitForTimeout(700); return paperSeen(p); };
   const row = p.locator('tr, li, hydra-list-row, .card, article, a').filter({ hasText: words }).filter({ visible: true }).last(); if (!await row.count()) { t.add('evidence', account, String(words), 'the line is not on the page', false); return; }
+  // VP2: a line that says « Pas de papier » and why is an answer too, without a click. It is right only where there is none: money between two boxes.
+  const none = (await row.innerText()).match(/Pas de papier[^\n]*/)?.[0]; if (none) { t.add('evidence', account, String(words), none, account === 'caisse' && /Fonds/.test(String(words))); await who.shot(`450-${account}-${String(words).replace(/\W/g, '')}`, [1440, 390]); return; }
   const link = row.locator('a, button').filter({ visible: true }); const first = row.locator('a[href], button').filter({ hasText: /preuve|photo|papier|dossier/i }).filter({ visible: true });
   await (await first.count() ? first.first() : await link.count() ? link.first() : row).click().catch(() => {}); clicks++; how.push(p.url().replace(/.*\/\/[^/]+/, '').replace(/[0-9a-f-]{36}/g, '…')); await who.quiet().catch(() => {});
   let found = await seen();

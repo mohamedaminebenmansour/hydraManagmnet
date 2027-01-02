@@ -82,5 +82,8 @@ money('Finance Un', 'kept for the State', H.firstTax + H.secondTax, kept); money
 await shot(finance, '447-04-apres-paiement', `/tresorerie/parties/${co.supplier}`, []); await shot(finance, '447-05-a-payer', '/tresorerie/a-payer', []);
 
 // ── His statement, compared with our account
-const his = (await finance.text()).match(/Comparer[^\n]*relevé[^\n]*/i); line('good', 'Finance Un', 'compares the statement of the supplier with our account', his ? his[0] : 'no page does it', !!his);
+// He forgot his own credit note: his paper still asks 648,253. Our account says 0,000, so the difference is one paper, and the page must name it.
+await finance.go(`/tresorerie/parties/${co.supplier}`); await finance.page.fill('#pa-his', fr(H.creditTtc)); await finance.press('Comparer'); await finance.quiet();
+const his = (await finance.page.locator('app-party-account .answer').innerText().catch(() => 'no page does it')).replace(/\s+/g, ' ');
+line('good', 'Finance Un', 'compares the statement of the supplier with our account', his, his.includes('648,253') && his.includes('AV-12')); await finance.shot('447-06-son-releve');
 const bad = t.end(gerant, finance, achat, magasin, chefProjet, conducteur, chef); await done(); process.exit(bad ? 1 : 0);

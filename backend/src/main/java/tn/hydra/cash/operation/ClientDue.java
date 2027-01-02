@@ -58,7 +58,9 @@ class ClientDue {
             if (missing.compareTo(ROUNDING) > 0) out.add(new Line("WARN", "money", "Il manque " + tnd(missing) + " TND sur le " + w.name()
                     + ". Écrivez pourquoi sur ce décompte : pénalité, retenue ou erreur du client."));
         }
-        if (!words.isEmpty()) out.add(0, new Line("INFO", "money", "Cet argent paie : " + String.join(" ; ", words) + " TND."));
+        // One paper needs no answer. Several: only the client knows how he shared it, so it is asked (CB5).
+        if (words.size() == 1) out.add(0, new Line("INFO", "money", "Cet argent paie : " + words.get(0) + " TND."));
+        if (words.size() > 1) out.add(0, new Line("WARN", "money", "Cet argent paie : " + String.join(" ; ", words) + " TND. Le client a dit autre chose ? Changez-le après dans « Encaissements » du marché."));
         return out;
     }
 
