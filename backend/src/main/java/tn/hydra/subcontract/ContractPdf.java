@@ -1,5 +1,6 @@
 package tn.hydra.subcontract;
 
+import tn.hydra.organization.PaperHead;
 import org.openpdf.text.Document;
 import org.openpdf.text.Element;
 import org.openpdf.text.Font;
@@ -31,13 +32,14 @@ final class ContractPdf {
 
     private ContractPdf() {}
 
-    static byte[] write(Paper p) {
+    static byte[] write(Paper p, PaperHead.Company company) {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         Document doc = new Document(PageSize.A4, 56, 56, 56, 58);
         PdfWriter w = PdfWriter.getInstance(doc, out);
         w.setPageEvent(new EveryPage(p));
         doc.addTitle((p.draft() ? "Projet de contrat " : "Contrat ") + p.reference());
         doc.open();
+        PaperHead.add(doc, company);
         boolean both = p.lang().equals("BOTH");
         if (!p.lang().equals("AR")) part(doc, p, false, p.title(), p.body(), both);
         if (both) doc.newPage();

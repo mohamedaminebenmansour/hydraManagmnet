@@ -35,9 +35,10 @@ export function lineWords(l: MyBoxLine): { title: string; detail: string } {
           <p class="soft">Le reste et les lignes s'affichent après le comptage.</p></div>
       } @else {
         <div class="sum">
-          <span class="soft">Reste à justifier</span>
-          <strong><hydra-money [value]="box().left" [unit]="true" /></strong>
-          @if (box().waiting) { <p><hydra-icon name="waiting" /> <hydra-money [value]="box().waiting" [unit]="true" /> de tickets envoyés, pas encore comptés</p> }
+          <span class="soft">Doit être dans la caisse</span>
+          <strong><hydra-money [value]="box().inDrawer ?? box().left" [unit]="true" /></strong>
+          @if (box().waiting) { <p><hydra-icon name="waiting" /> <hydra-money [value]="box().waiting" [unit]="true" /> de tickets envoyés attendent le bureau. Reste à justifier : <hydra-money [value]="box().left" [unit]="true" /></p> }
+          @if (box().ownMoney) { <p><hydra-icon name="person" /> Vous avez payé <hydra-money [value]="box().ownMoney!" [unit]="true" /> de votre poche.</p> }
           @if (box().toReceive) { <p><hydra-icon name="receive" /> <hydra-money [value]="box().toReceive" [unit]="true" /> en route vers votre caisse</p> }
         </div>
       }

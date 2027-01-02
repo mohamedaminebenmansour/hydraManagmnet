@@ -43,7 +43,9 @@
 | Invoice against delivery: warn or block | ⚙ | `/stock/rapprochement` | `T/purchase/match/GapsTest.java` |
 | How an invoice is compared | 🔧 | `B/purchase/match/Gaps.java` | `T/purchase/match/GapsTest.java` |
 | Before a bill, a subcontractor's work, an order: say nothing, warn, ask a reason, block; from what amount; accepted gap | ⚙ | `/entreprise`, tab « Contrôles » | `T/guard/BillingProofTest.java`, `T/guard/SignedContractTest.java`, `T/guard/OrderCheckTest.java` |
-| Look of the BC number, list of tests, clauses of a subcontract | ⚙ | `/entreprise`, tab « Contrôles » | `T/guard/BillingProofTest.java`, `T/guard/OrderCheckTest.java` |
+| Look of the number of a paper (BC, bon pour paiement, opération, relevé, comptage) | ⚙ | `/entreprise`, tab « Logo et numéros » | `T/guard/OrderCheckTest.java`, `T/organization/TwoCompaniesTest.java` |
+| What a new contract proposes: HT or TTC, retention, advance, supplies | ⚙ | `/entreprise`, tab « Taux et contrats » | `T/organization/TwoCompaniesTest.java` |
+| List of tests, clauses of a subcontract | ⚙ | `/entreprise`, tab « Contrôles » | `T/guard/BillingProofTest.java`, `T/guard/OrderCheckTest.java` |
 | A new check before an action | 🔧 | `B/guard/Control.java` (one line), then the module that finds the fact | `T/guard/BillingProofTest.java` |
 | Limits of « Deux preuves », who follows them, block the month | ⚙ | `/deux-preuves`, « Régler » | `T/check/CheckTest.java`, `T/check/CheckMonthTest.java` |
 | A new control | 🔧 | Copy `B/check/AdvanceCapCheck.java`: one class per control | `T/check/CheckTest.java` |

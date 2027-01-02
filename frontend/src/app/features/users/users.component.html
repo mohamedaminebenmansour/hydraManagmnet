@@ -7,6 +7,7 @@
       </div>
       <hydra-button label="Exporter Excel" icon="download" [busy]="exporting()" (press)="exportExcel()" />
       @if (canCreate()) {
+        <hydra-button label="Plusieurs à la fois" icon="team" (press)="many.set(true)" />
         <hydra-button label="Nouvel utilisateur" icon="add" kind="main" (press)="showCreate()" />
       }
     </ng-container>
@@ -180,3 +181,4 @@
 
 <!-- Create dialog -->
 <app-user-create-dialog (created)="onCreated($event)"></app-user-create-dialog>
+@if (many()) { <app-people-add [open]="true" (added)="load()" (openChange)="many.set($event)" /> }

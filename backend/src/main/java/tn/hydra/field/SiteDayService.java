@@ -50,9 +50,16 @@ public class SiteDayService {
 
     /** version null = a new sheet. conditions null = not said by this sender, what is written stays.
      *  workers null = this sender does not know the names, those written stay (T216).
+     *  fuelFrom null: this sender does not ask, what is written stays (T444).
      *  teamId null: the team this person leads, else the whole chantier; whole: the whole chantier, said by the person (T162). The team of a sheet never changes. */
     public record NewDay(UUID id, UUID projectId, LocalDate day, String note, Integer version, List<NewLine> lines, List<NewWork> works, List<UUID> conditions, UUID teamId, Boolean whole,
-                         List<CrewSheet.NewWorker> workers) {}
+                         List<CrewSheet.NewWorker> workers, String fuelFrom) {
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public NewDay {}
+
+        public NewDay(UUID id, UUID projectId, LocalDate day, String note, Integer version, List<NewLine> lines, List<NewWork> works, List<UUID> conditions, UUID teamId, Boolean whole,
+                      List<CrewSheet.NewWorker> workers) { this(id, projectId, day, note, version, lines, works, conditions, teamId, whole, workers, null); }
+    }
 
     /** said: what the person gets back at once, in quantities (FJ7). */
     public record Saved(SiteDayQuery.Sheet sheet, List<String> said) {}
@@ -67,9 +74,11 @@ public class SiteDayService {
     private final SiteResourceService resources;
     private final CrewSheet crew;
     private final WorkStretches stretches;
+    private final SheetFuel fuel;
 
     public SiteDayService(JdbcTemplate jdbc, SiteEntryQuery entries, SiteEntryService works, SiteDayQuery query, EventLogService audit,
-                          SiteConditionService conditions, SiteTeams teams, SiteResourceService resources, CrewSheet crew, WorkStretches stretches) {
+                          SiteConditionService conditions, SiteTeams teams, SiteResourceService resources, CrewSheet crew, WorkStretches stretches, SheetFuel fuel) {
+        this.fuel = fuel;
         this.stretches = stretches;
         this.crew = crew;
         this.teams = teams;
@@ -112,6 +121,7 @@ public class SiteDayService {
         conditions.write(me, d.id(), d.conditions());
 
         List<String> said = new ArrayList<>();
+        String toGive = fuel.write(me, d.id(), d.fuelFrom());
         Instant when = d.day().equals(today) ? Instant.now() : d.day().atTime(LocalTime.of(17, 0)).atZone(TUNIS).toInstant();
         boolean first = true;
         for (NewWork w : done) {
@@ -129,6 +139,7 @@ public class SiteDayService {
             works.create(auth, new SiteEntryService.NewEntry(UUID.nameUUIDFromBytes(("photos:" + d.id() + ":" + d.version()).getBytes()), d.projectId(), "WORK", when, null,
                     note == null ? "Photos de la fiche du jour" : note, null, null, null, null, null, null, null), files);
         }
+        if (toGive != null) said.add(toGive);
         return new Saved(query.sheet(me, d.id()), said);
     }
 

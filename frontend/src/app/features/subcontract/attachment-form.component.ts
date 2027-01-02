@@ -39,7 +39,10 @@ import { qtyText, readNumber, typedQty } from './subcontract-words';
             <small>Cumul après : {{ money(preview()?.afterAmount) }}</small>
           </div>
         </div>
-        <p class="hint">Saisissez la quantité <strong>de la période</strong>. Le cumul est calculé. Une erreur se corrige par une quantité négative.</p>
+        @if (draft()?.overBy; as who) { <p class="warn"><hydra-icon name="team" /> {{ who }} demande de dépasser le contrat : « {{ draft()?.overReason }} ». Cela ne compte pas encore. Vous le confirmez en validant.</p> }
+        @if (asTotal()) { <p class="hint">Écrivez la quantité <strong>juste, depuis le début</strong>. HYDRA calcule la différence, en plus ou en moins. L'ancien attachement ne change pas et reste lisible.</p> }
+        @else { <p class="hint">Saisissez la quantité <strong>de la période</strong>. Le cumul est calculé.</p>
+          @if (detail()?.validatedCount) { <div><hydra-button kind="quiet" icon="sign" label="Corriger une quantité déjà validée" (press)="correct('')" /></div> } }
         @if (site().length) { <div><hydra-button icon="work" label="Prendre les quantités du chantier" (press)="takeSite()" /></div> }
         @if (preview()?.changes?.length) {
           <div class="changes"><strong>Changé depuis le papier précédent</strong><ul>@for (c of preview()!.changes; track $index) { <li>{{ c }}</li> }</ul></div>
@@ -49,9 +52,9 @@ import { qtyText, readNumber, typedQty } from './subcontract-words';
             <li [class.over]="l.over">
               <span class="what">{{ l.designation }}</span>
               <label class="qty">
-                <span class="sr">Quantité de la période, {{ l.designation }}</span>
-                <input class="hy-input num" inputmode="decimal" [value]="typed()[l.contractLineId] ?? ''" placeholder="0"
-                       (input)="type(l.contractLineId, $any($event.target).value)" />
+                <span class="sr">{{ asTotal() ? 'Quantité juste depuis le début' : 'Quantité de la période' }}, {{ l.designation }}</span>
+                <input class="hy-input num" inputmode="decimal" [value]="asTotal() ? totals()[l.contractLineId] ?? plain(l.after) : typed()[l.contractLineId] ?? ''" placeholder="0"
+                       (input)="write(l, $any($event.target).value)" />
                 <span class="unit">{{ l.unit }}</span>
               </label>
               <span class="cumul">Avant {{ qty(l.before) }} → <strong>{{ qty(l.after) }}</strong> sur {{ qty(l.contractQuantity) }}@if (l.onSite != null) { · accepté sur le chantier {{ qty(l.onSite) }} }
@@ -71,7 +74,7 @@ import { qtyText, readNumber, typedQty } from './subcontract-words';
         </hydra-field>
       </div>
       <hydra-button foot kind="main" icon="ok" label="Enregistrer le brouillon" [busy]="busy()" (press)="save(false)" />
-      @if (canValidate()) { <hydra-button foot icon="approve" label="Enregistrer et valider" [busy]="busy()" [disabled]="!mayValidate()" why="Répondez aux points de contrôle au-dessus." (press)="save(true)" /> }
+      @if (canValidate()) { <hydra-button foot icon="approve" [label]="draft()?.overBy ? 'Confirmer le dépassement' : 'Enregistrer et valider'" [busy]="busy()" [disabled]="!mayValidate()" why="Répondez aux points de contrôle au-dessus." (press)="save(true)" /> }
       @if (draft()) { <hydra-button foot kind="quiet" icon="remove" label="Abandonner le brouillon" [busy]="busy()" (press)="abandon()" /> }
     </hydra-panel>
   `,
@@ -122,6 +125,26 @@ export class AttachmentFormComponent {
   protected readonly qty = qtyText;
   protected readonly proofs = proofText;
 
+  /** T459: the person writes the right total, and not the difference with a minus sign. */
+  protected readonly asTotal = signal(false);
+  protected readonly totals = signal<Partial<Record<string, string>>>({});
+  protected readonly plain = typedQty;
+
+  correct(paper: string): void {
+    this.asTotal.set(true);
+    if (paper && !this.note()) this.note.set(`Corrige l'attachement ${paper}`);
+  }
+
+  protected write(l: { contractLineId: string; before: number }, text: string): void {
+    if (this.asTotal()) this.typeTotal(l.contractLineId, l.before, text); else this.type(l.contractLineId, text);
+  }
+
+  private typeTotal(id: string, before: number, text: string): void {
+    this.totals.update(t => ({ ...t, [id]: text }));
+    const right = readNumber(text), change = right === null ? 0 : Math.round((right - before) * 10000) / 10000;
+    this.type(id, change ? typedQty(change) : '');
+  }
+
   protected readonly title = computed(() => {
     const d = this.detail(), n = this.draft()?.number ?? ((d?.lastNumber ?? d?.attachments.filter(a => a.status === 'VALIDATED').length ?? 0) + 1);
     return `Attachement n°${n}` + (this.draft() ? ' (brouillon)' : '');
@@ -150,7 +173,9 @@ export class AttachmentFormComponent {
     this.end.set(draft?.periodEnd ?? today);
     this.note.set(draft?.note ?? '');
     this.typed.set(Object.fromEntries((draft?.lines ?? []).map(q => [q.contractLineId, String(q.quantity).replace('.', ',')])));
-    this.reason.set('');
+    this.reason.set(draft?.overReason ?? '');
+    this.asTotal.set(false);
+    this.totals.set({});
     this.preview.set(null);
     this.tried.set(false);
     this.dirty.set(false);
@@ -195,9 +220,11 @@ export class AttachmentFormComponent {
     const fail = (e: unknown) => { this.busy.set(false); this.msgs.add({ severity: 'error', summary: 'Attachement non enregistré', detail: serverMessage(e, 'Réessayez.'), life: 10000 }); };
     const then = (id: string, version: number) => {
       if (!validate) { this.finish([]); return; }
-      this.api.validate(id, version, this.reason().trim() || null).subscribe({ next: r => this.finish(r.warnings), error: fail });
+      this.api.validate(id, version, this.reason().trim() || null).subscribe({ next: r => { if (r.waiting) this.msgs.add({ severity: 'warn', summary: 'Une deuxième personne doit confirmer', detail: 'Ce travail dépasse le contrat. Il ne compte pas et n\'est pas à payer avant son accord.', life: 10000 }); this.finish(r.waiting ? [] : r.warnings); }, error: fail });
     };
-    if (draft) this.api.changeAttachment(draft.id, { ...body, version: draft.version }).subscribe({ next: () => then(draft.id, draft.version + 1), error: fail });
+    // T442: nothing was changed: the second person confirms what the first one wrote, and does not become its author.
+    if (draft && validate && !this.dirty()) then(draft.id, draft.version);
+    else if (draft) this.api.changeAttachment(draft.id, { ...body, version: draft.version }).subscribe({ next: () => then(draft.id, draft.version + 1), error: fail });
     else this.api.open(d.contract.id, body).subscribe({ next: r => then(r.id, 0), error: fail });
   }
 

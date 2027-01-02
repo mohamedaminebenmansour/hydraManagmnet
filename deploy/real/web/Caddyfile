@@ -3,10 +3,16 @@
 	encode zstd gzip
 
 	handle /api/* {
-		reverse_proxy api:8080
+		reverse_proxy api:8080 {
+			header_up -Forwarded
+			header_up -X-Forwarded-Prefix
+		}
 	}
 	handle /health {
-		reverse_proxy api:8080
+		reverse_proxy api:8080 {
+			header_up -Forwarded
+			header_up -X-Forwarded-Prefix
+		}
 	}
 	handle {
 		root * /srv

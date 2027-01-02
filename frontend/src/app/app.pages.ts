@@ -170,6 +170,9 @@ export const PAGES: Routes = [
     loadComponent: () => import('./features/cash/party/parties.component').then(m => m.PartiesComponent) },
   { path: 'tresorerie/parties/importer', canActivate: [permGuard(PERM.PARTY_MANAGE)], canDeactivate: [leaveGuard], data: { list: 'parties' },
     loadComponent: () => import('./features/imports/import-page.component').then(m => m.ImportPageComponent) },
+  // T455: what a company has in Excel on its first day: subs, stock, cash. The server asks the exact rights of each list.
+  { path: 'importer/:list', canActivate: [permGuard(PERM.SUBCONTRACT_VALIDATE, PERM.STOCK_MOVE, PERM.BANK_RECONCILE)], canDeactivate: [leaveGuard],
+    loadComponent: () => import('./features/imports/import-page.component').then(m => m.ImportPageComponent) },
   { path: 'tresorerie/parties/:id', canActivate: [permGuard(PERM.CASH_READ)],
     loadComponent: () => import('./features/cash/party-detail.component').then(m => m.PartyDetailComponent) },
   // Saisies de terrain (V76)

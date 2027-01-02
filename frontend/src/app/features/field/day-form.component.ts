@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subscription } from 'rxjs';
+import { Subscription, concat } from 'rxjs';
 import { Choice } from '@app/core/models/site-entry.model';
 import { serverMessage } from '@app/core/services/bank.service';
 import { DateInputComponent } from '@app/shared/forms/date-input.component';
@@ -17,8 +17,9 @@ import { CrewPeopleComponent } from './crew/crew-people.component';
 import { DraftWorker, draftWorkers, oneLess, workersBody, workersProblem } from './crew/crew-words';
 import { DayConditionsComponent } from './day-conditions.component';
 import { DayRowsComponent } from './day-rows.component';
-import { DayStart, NewDay, SiteDayApi, WHOLE } from './site-day.api';
+import { DayStart, FuelFrom, NewDay, SiteDayApi, WHOLE } from './site-day.api';
 import { DraftRow, DraftWork, copiedConditions, linesOf, crewRows, mainArticle, missingRows, notLent, num, qty, rowsOf, rowsProblem, todayInTunis } from './site-day-words';
+import { DayFuelComponent } from './day-fuel.component';
 import { ArabicComponent } from '@app/shared/ui/arabic.component';
 import { LoadingComponent } from '@app/shared/ui/loading.component';
 
@@ -33,7 +34,7 @@ const LAST_SITE = 'hydra.fiche.chantier';
  */
 @Component({
   selector: 'app-day-form',
-  imports: [LoadingComponent, ArabicComponent, ButtonComponent, CrewPeopleComponent, DateInputComponent, DayConditionsComponent, DayRowsComponent, FieldComponent, IconComponent, PanelComponent, PhotosComponent, StretchComponent],
+  imports: [LoadingComponent, ArabicComponent, ButtonComponent, CrewPeopleComponent, DateInputComponent, DayConditionsComponent, DayFuelComponent, DayRowsComponent, FieldComponent, IconComponent, PanelComponent, PhotosComponent, StretchComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-panel title="Fiche du jour" [(open)]="open" [dirty]="dirty() && !said()">
@@ -87,6 +88,7 @@ const LAST_SITE = 'hydra.fiche.chantier';
               @if (s.names?.on) { <app-crew-people [trades]="names('PEOPLE')" [(workers)]="workers" (workersChange)="dirty.set(true)" (added)="named($event)" /> }
               <app-day-rows id="day-people" [named]="!!s.names?.on" [names]="names('PEOPLE')" [articles]="s.articles" [teams]="s.teams ?? []" [main]="main()" [(rows)]="people" />
               <app-day-rows id="day-machines" [machine]="true" [names]="names('MACHINE')" [articles]="s.articles" [teams]="s.teams ?? []" [main]="main()" [(rows)]="machines" (rowsChange)="dirty.set(true)" />
+              @if (burns()) { <app-day-fuel [left]="ticketsLeft()" [(from)]="fuelFrom" [(files)]="tickets" (fromChange)="dirty.set(true)" (filesChange)="dirty.set(true)" /> }
               @if (s.articles.length) {
                 <section>
                   <h3>Quantité faite<hydra-ar [of]="'Quantité faite'" /></h3>
@@ -169,6 +171,11 @@ export class DayFormComponent {
   protected readonly conditions = signal<readonly string[]>([]);
   protected readonly note = signal('');
   protected readonly files = signal<File[]>([]);
+  /** T444: one question for all the litres of the sheet. */
+  protected readonly fuelFrom = signal<FuelFrom | ''>('');
+  protected readonly tickets = signal<File[]>([]);
+  protected readonly burns = computed(() => this.machines().some(r => !!r.name.trim() && !!r.fuel?.trim()));
+  protected readonly ticketsLeft = computed(() => 3 - (this.start()?.today?.fuel?.tickets.length ?? 0));
   protected readonly dirty = signal(false);
   protected readonly busy = signal(false);
   protected readonly problem = signal('');
@@ -195,6 +202,7 @@ export class DayFormComponent {
     this.site.set(site || (sites.length === 1 ? sites[0].id : sites.some(s => s.id === last) ? last! : ''));
     this.day.set(day);
     this.files.set([]);
+    this.tickets.set([]);
     this.said.set(null);
     this.problem.set('');
     this.open.set(true);
@@ -225,6 +233,7 @@ export class DayFormComponent {
     this.machines.set(s.today ? rowsOf(s.today, 'MACHINE', this.main(), offered, teams) : s.crew && s.before ? this.lastMachines(s, offered, teams) : []);
     this.conditions.set((s.today?.conditions ?? []).map(c => c.id));
     this.note.set(s.today?.day.note ?? '');
+    this.fuelFrom.set(s.today?.fuel?.from ?? s.fuelFrom ?? '');
     this.copied.set(false);
     this.works.set([]);
     if (!s.today?.works.length) this.addWork('');
@@ -280,6 +289,7 @@ export class DayFormComponent {
   private body(): NewDay | string {
     const wrong = workersProblem(this.workers()) || rowsProblem(this.people(), false) || rowsProblem(this.machines(), true);
     if (wrong) return wrong;
+    if (this.burns() && !this.fuelFrom()) return 'Dites d\'où vient le gasoil : de notre dépôt, ou d\'une station.';
     const done = this.works().filter(w => w.quantity.trim());
     for (const w of done) {
       const q = num(w.quantity);
@@ -290,7 +300,7 @@ export class DayFormComponent {
     const lines = [...linesOf(this.people(), 'PEOPLE', this.main()), ...linesOf(this.machines(), 'MACHINE', this.main())];
     if (!lines.length && !this.workers().length && !done.length && !this.note().trim() && !this.files().length) return 'Ajoutez au moins une équipe, un engin, une quantité, une photo ou une note.';
     const today = this.start()?.today, crew = this.start()?.crew;
-    return { teamId: crew?.id ?? null, whole: !crew, id: this.sheetId, projectId: this.site(), day: this.day(), note: this.note().trim() || null, version: today ? today.day.version : null, lines, conditions: [...this.conditions()],
+    return { teamId: crew?.id ?? null, whole: !crew, id: this.sheetId, projectId: this.site(), day: this.day(), note: this.note().trim() || null, version: today ? today.day.version : null, lines, conditions: [...this.conditions()], ...(this.burns() ? { fuelFrom: this.fuelFrom() as FuelFrom } : {}),
       ...(this.start()?.names?.on ? { workers: workersBody(this.workers(), this.main()) } : {}),
       works: done.map(w => ({ id: w.id, articleId: this.articleOf(w), quantity: num(w.quantity)!, uom: this.unit(this.articleOf(w)) || null, ...(w.where ? { stretch: w.where } : {}) })) };
   }
@@ -301,14 +311,24 @@ export class DayFormComponent {
     this.problem.set('');
     this.busy.set(true);
     this.api.save(body, this.files()).pipe(takeUntilDestroyed(this.gone)).subscribe({
-      next: r => { this.busy.set(false); this.dirty.set(false); this.said.set(r.said); localStorage.setItem(LAST_SITE, body.projectId); this.saved.emit(); },
+      next: r => { localStorage.setItem(LAST_SITE, body.projectId); this.sendTickets(r.sheet?.day?.id ?? body.id, r.said, body.fuelFrom === 'STATION' ? this.tickets() : []); },
       error: (e: unknown) => {
         this.busy.set(false);
         if (e instanceof HttpErrorResponse && e.status === 0) {
           this.api.keep({ projectName: this.sites().find(s => s.id === body.projectId)?.label ?? '', sheet: body });
-          this.problem.set('Pas de réseau. La fiche est gardée sur ce téléphone : envoyez-la quand le réseau revient.' + (this.files().length ? ' Les photos ne sont pas gardées : laissez cette page ouverte, ou reprenez-les.' : ''));
+          this.problem.set('Pas de réseau. La fiche est gardée sur ce téléphone : envoyez-la quand le réseau revient.' + (this.files().length || this.tickets().length ? ' Les photos ne sont pas gardées : laissez cette page ouverte, ou reprenez-les.' : ''));
         } else this.problem.set(serverMessage(e, 'La fiche n\'est pas enregistrée. Réessayez.'));
       },
+    });
+  }
+
+  /** The sheet is written: a ticket that does not pass never makes it fail. */
+  private sendTickets(sheet: string, said: string[], files: readonly File[]): void {
+    const end = (more: string[]) => { this.busy.set(false); this.dirty.set(false); this.said.set([...said, ...more]); this.saved.emit(); };
+    if (!files.length) { end([]); return; }
+    concat(...files.map(f => this.api.addTicket(sheet, f))).pipe(takeUntilDestroyed(this.gone)).subscribe({
+      complete: () => end(['Ticket de la station joint.']),
+      error: (e: unknown) => end(['Le ticket n\'est pas joint : ' + serverMessage(e, 'rouvrez la fiche et recommencez.')]),
     });
   }
 }

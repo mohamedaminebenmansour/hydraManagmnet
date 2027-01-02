@@ -17,6 +17,7 @@ import { roleVisual, avatarGradient, initials } from '@app/shared/hydra-design';
 import { userStatusVisual } from './user-status';
 import { LeaveDialogComponent } from './leave-dialog.component';
 import { UserPanelComponent } from './user-panel.component';
+import { PeopleAddComponent } from './people-add.component';
 import { UserCreateDialogComponent } from './user-create-dialog.component';
 import { saveFile } from '@app/shared/list/list-state';
 import { ButtonComponent } from '@app/shared/ui/button.component';
@@ -24,7 +25,7 @@ import { PageComponent } from '@app/shared/ui/page.component';
 
 @Component({
     selector: 'app-users',
-    imports: [PageComponent, ButtonComponent, FormsModule, InputTextModule, TableModule, SelectModule, TooltipModule, EmptyStateComponent, LoadErrorComponent, UserPanelComponent, UserCreateDialogComponent, LeaveDialogComponent],
+    imports: [PageComponent, ButtonComponent, FormsModule, InputTextModule, TableModule, SelectModule, TooltipModule, EmptyStateComponent, LoadErrorComponent, UserPanelComponent, PeopleAddComponent, UserCreateDialogComponent, LeaveDialogComponent],
     templateUrl: './users.component.html',
     styleUrl: './users.component.scss'
 })
@@ -56,6 +57,8 @@ export class UsersComponent implements OnInit, AfterViewInit {
 
   // Row menu
   rowMenuUser = signal<UserDto | null>(null);
+  /** T454: the whole team in one table. */
+  protected readonly many = signal(false);
   /** The person whose account is being closed. */
   leaving = signal<UserDto | null>(null);
 

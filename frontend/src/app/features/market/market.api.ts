@@ -82,8 +82,8 @@ export interface Detail {
   rates?: RateChange[];
 }
 
-export type StepKind = 'FILED' | 'RETURNED' | 'ACCEPTED' | 'SENT';
-export type BillState = StepKind | 'TO_FILE' | 'ADVANCE' | 'PART_PAID' | 'PAID';
+export type StepKind = 'FILED' | 'RETURNED' | 'ACCEPTED' | 'SENT' | 'SHORT';
+export type BillState = Exclude<StepKind, 'SHORT'> | 'TO_FILE' | 'ADVANCE' | 'PART_PAID' | 'PAID';
 
 export interface Step { id: string; kind: StepKind; day: string; note: string | null; by: string | null }
 

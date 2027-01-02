@@ -13,7 +13,7 @@ import { LoadingComponent } from '@app/shared/ui/loading.component';
 const GROUPS = [{ key: 'BILL', label: 'Avant de facturer le client' }, { key: 'SUB', label: 'Avant de valider le travail d\'un sous-traitant' }, { key: 'ORDER', label: 'Commande et réception du matériel' },
   { key: 'INVOICE', label: 'Avant de valider une facture fournisseur' }, { key: 'PAY', label: 'Avant d\'envoyer un paiement' }, { key: 'SITE', label: 'Avant d\'accepter une saisie du chantier' },
   { key: 'MONTH', label: 'Avant de clôturer le mois' }, { key: 'WATCH', label: 'Avant que ça bloque (Accueil)' }] as const;
-const MODES: { value: ControlMode; label: string }[] = [{ value: 'OFF', label: 'Ne rien dire' }, { value: 'WARN', label: 'Prévenir' }, { value: 'REASON', label: 'Demander un motif' }, { value: 'BLOCK', label: 'Bloquer' }];
+const MODES: { value: ControlMode; label: string }[] = [{ value: 'OFF', label: 'Ne rien dire' }, { value: 'WARN', label: 'Prévenir' }, { value: 'REASON', label: 'Demander un motif' }, { value: 'SECOND', label: 'Demander une deuxième personne' }, { value: 'BLOCK', label: 'Bloquer' }];
 const LISTS: { key: ListKind; label: string; help: string; add: string }[] = [
   { key: 'TEST', label: 'Essais', help: 'HYDRA propose un essai quand un de ses mots est dans le nom de l\'article (séparez-les par une virgule). Une personne confirme toujours.', add: 'Ajouter un essai' },
   { key: 'CLAUSE', label: 'Clauses d\'un contrat de sous-traitance', help: 'Cochées sur chaque contrat quand vous les avez vues dans le papier signé.', add: 'Ajouter une clause' },
@@ -64,15 +64,6 @@ const SIZE = 10;
           </ul>
         </section>
       }
-      <section aria-label="Numéro des bons de commande">
-        <h2>Numéro des bons de commande</h2>
-        <div class="line">
-          <label class="wide">Modèle <input #n class="hy-input" maxlength="60" [value]="p.orderNumber.pattern" list="number-models" (change)="writeNumber(n.value)" /></label>
-          <span>Exemple : <strong>{{ p.orderNumber.example }}</strong></span>
-        </div>
-        <datalist id="number-models">@for (c of p.orderNumber.choices; track c) { <option [value]="c"></option> }</datalist>
-        <p class="hint">Gardez {{ '{' }}ANNEE{{ '}' }} et {{ '{' }}NUMERO{{ '}' }}. Ajoutez {{ '{' }}CHANTIER{{ '}' }} pour le code du chantier. Le compteur reste unique pour toute l'entreprise ; les anciens numéros ne changent pas.</p>
-      </section>
       @for (l of lists; track l.key) {
         <section [attr.aria-label]="l.label">
           <h2>{{ l.label }}</h2>
@@ -165,7 +156,7 @@ export class ControlsComponent {
 
   protected of(group: string): ControlSetting[] { return this.byGroup()[group] ?? []; }
   /** A question for the company's adviser never stops anybody: only two choices. */
-  protected choices(c: ControlSetting) { return c.warnOnly ? MODES.slice(0, 2) : c.neverBlocks ? MODES.slice(0, 3) : MODES; }
+  protected choices(c: ControlSetting) { return c.warnOnly ? MODES.slice(0, 2) : c.neverBlocks ? MODES.slice(0, 3) : c.maySecond ? MODES : MODES.filter(m => m.value !== 'SECOND'); }
   protected items(list: ListKind): ListItem[] { const p = this.page(); return (list === 'TEST' ? p?.tests : list === 'CLAUSE' ? p?.clauses : list === 'LINE_STEP' ? p?.lineSteps : list === 'LOSS_CAUSE' ? p?.lossCauses : list === 'EXTRA_CAUSE' ? p?.extraCauses : list === 'WEEK_CAUSE' ? p?.weekCauses : list === 'JUMP_REASON' ? p?.jumpReasons : list === 'PROBLEM_KIND' ? p?.problemKinds : list === 'SPECIAL_KIND' ? p?.specialKinds : list === 'TANK_STEP' ? p?.tankSteps : list === 'STATION_STEP' ? p?.stationSteps : list === 'OTHER_STEP' ? p?.otherSteps : p?.brandReasons) ?? []; }
   protected text(v: number): string { return String(v).replace('.', ','); }
   protected number(s: string): number { return Number(s.replace(/\s/g, '').replace(',', '.')); }
@@ -184,10 +175,6 @@ export class ControlsComponent {
     const next = { mode: c.mode, fromAmount: c.fromAmount, limit: c.limit, ...change };
     if (Number.isNaN(next.fromAmount) || Number.isNaN(next.limit ?? 0)) return this.fail('Écrivez un nombre.');
     this.api.change(c.code, next).subscribe({ next: () => this.done(c.label), error: e => this.fail(serverMessage(e, 'Réessayez.')) });
-  }
-
-  protected writeNumber(pattern: string): void {
-    this.api.orderNumber(pattern).subscribe({ next: () => this.done('Numéro des bons de commande'), error: e => this.fail(serverMessage(e, 'Réessayez.')) });
   }
 
   protected add(list: ListKind, box: HTMLInputElement): void {

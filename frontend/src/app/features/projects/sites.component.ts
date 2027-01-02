@@ -101,6 +101,7 @@ export class SitesComponent implements OnInit {
 
   /** « /projects?edit=<id> » opens the form of this chantier (old links). */
   ngOnInit(): void {
+    if (this.route.snapshot.queryParamMap.has('creer') && this.canWrite()) setTimeout(() => this.form().openCreate());   // « Mise en route » (T454)
     const id = this.route.snapshot.queryParamMap.get('edit');
     if (id && this.canWrite()) this.projects.get(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: p => this.form().openEdit(p), error: () => undefined });
   }

@@ -173,6 +173,10 @@ public class PartyDuplicateService {
         return out;
     }
 
+    public boolean isUsed(UUID id) { return usageCount(id) > 0; }
+
+    public boolean exists(UUID id) { return Boolean.TRUE.equals(jdbc.queryForObject("select exists (select 1 from party where id = ?)", Boolean.class, id)); }
+
     /** Total number of rows that point to this record (any table). */
     int usageCount(UUID id) {
         return usage(references(), id).values().stream().mapToInt(Integer::intValue).sum();

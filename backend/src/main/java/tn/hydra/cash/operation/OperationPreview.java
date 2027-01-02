@@ -64,8 +64,10 @@ public class OperationPreview {
         }
     }
 
-    /** level: INFO, WARN or BLOCK (it will be refused). icon: a meaning of the screen's icon list. */
-    public record Line(String level, String icon, String text) {}
+    /** level: INFO, WARN or BLOCK (it will be refused). icon: a meaning of the screen's icon list. loss (T453): what is lost when nobody reads it, {@link Loss}; the screen shows the greatest first and folds the others. */
+    public record Line(String level, String icon, String text, int loss) {
+        public Line(String level, String icon, String text) { this(level, icon, text, Loss.of(level, icon)); }
+    }
 
     /** canSend: no BLOCK. canPost: this person may also validate a receipt or a transfer of this amount alone. noSource: a payment no document explains (T57). withholding: the tax taken off this payment (T101), null when it does not concern it; rules: those it may choose. points: the checks of the company that want a reason (D249); those that warn or block are lines. missing: the box that has not enough, so the form can ask « Une entrée manque ? » (T325). */
     public record Preview(List<Line> lines, boolean canSend, boolean canPost, boolean noSource, PaymentWithholding.Proposal withholding, List<PurchaseTaxes.InForce> rules, List<ControlGate.Point> points, NewBox.Short missing) {}
@@ -152,14 +154,14 @@ public class OperationPreview {
                 for (ControlGate.Point p : checks.points(me, a, ask.amount())) {
                     if (p.code() == Control.PAY_NO_PAPER && p.mode() == Control.Mode.WARN) noPaper = true;      // PS5: said below, once
                     else if (p.mode() == Control.Mode.REASON || p.instead() != null) asked.add(p);        // T338: its button is beside it
-                    else out.add(new Line(p.mode().name(), p.code() == Control.PAY_CASH || p.code() == Control.PAY_OVER_DUE ? "money" : "late", p.text()));
+                    else out.add(new Line(p.mode().name(), p.code() == Control.PAY_CASH || p.code() == Control.PAY_OVER_DUE ? "money" : "late", p.text(), Loss.of(p.code())));
                 }
                 clients.givingBack(me, a).ifPresent(out::add);
                 subcontractors.before(me, ask).ifPresent(out::add);      // his account counts the whole (RS7)
             }
             deliveries.check(me, a.partyId(), a.factureId(), DeliveryRefs.read(a.deliveryRefs()), a.replaces())
-                    .forEach(w -> out.add(new Line("WARN", "document", w)));
-            advances.before(me, a.partyId(), amount ? a.amount() : null, "ADVANCE".equals(a.moneyKind())).ifPresent(w -> out.add(new Line("WARN", "money", w)));
+                    .forEach(w -> out.add(new Line("WARN", "document", w, Loss.GONE)));
+            advances.before(me, a.partyId(), amount ? a.amount() : null, "ADVANCE".equals(a.moneyKind())).ifPresent(w -> out.add(new Line("WARN", "money", w, Loss.TOO_MUCH)));
             held.beforePaying(me, a.partyId()).ifPresent(w -> out.add(new Line("WARN", "count", w)));
             rib(me, a).ifPresent(out::addAll);
             if (!"ADVANCE".equals(a.moneyKind())) {
@@ -168,7 +170,7 @@ public class OperationPreview {
                 noSource = source.isEmpty();
                 // PS5: a supplier without an invoice is already told above; nobody is told twice.
                 if (noPaper && out.stream().noneMatch(l -> l.text().startsWith(NO_INVOICE))) {
-                    out.add(new Line("WARN", "document", HisMoney.NO_PAPER + " Le paiement part quand même."));
+                    out.add(new Line("WARN", "document", HisMoney.NO_PAPER + " Le paiement part quand même.", Loss.PAPER));
                 }
                 if (source.filter("SUBCONTRACT"::equals).isPresent()) out.add(new Line("INFO", "document", "Sera compté sur le compte du sous-traitant."));
             }
@@ -179,7 +181,11 @@ public class OperationPreview {
             }
         } else if (amount) {
             if ("IN".equals(kind)) {
-                clients.before(me, a).ifPresent(out::add);
+                out.addAll(clients.before(me, a));
+                for (ControlGate.Point p : checks.receivedPoints(me, a)) {
+                    if (p.mode() == Control.Mode.REASON) asked.add(p);
+                    else out.add(new Line(p.mode().name(), "late", p.text(), Loss.of(p.code())));
+                }
                 subcontractors.givingBack(me, a).ifPresent(out::add);
             }
             BigDecimal limit = ledger.selfPostLimit(me.getOrgId());
@@ -254,21 +260,21 @@ public class OperationPreview {
         List<Line> out = new ArrayList<>();
         if (a.partyId() != null) {
             jdbc.queryForList("select blocked_reason from party where id = ? and org_id = ? and blocked_at is not null", String.class, a.partyId(), me.getOrgId())
-                    .forEach(why -> out.add(new Line("WARN", "refused", "Ce tiers est bloqué : « " + why + " ». Vérifiez avant de payer.")));
+                    .forEach(why -> out.add(new Line("WARN", "refused", "Ce tiers est bloqué : « " + why + " ». Vérifiez avant de payer.", Loss.GONE)));
         }
         if (a.factureId() != null) {
             jdbc.queryForList("select match_reason from facture where id = ? and org_id = ? and match_reason is not null", String.class, a.factureId(), me.getOrgId())
-                    .forEach(why -> out.add(new Line("WARN", "document", "Facture validée avec un écart : « " + why + " »")));
+                    .forEach(why -> out.add(new Line("WARN", "document", "Facture validée avec un écart : « " + why + " ». Ouvrez-la avant de payer.", Loss.TOO_MUCH)));
             BigDecimal waiting = jdbc.queryForObject("""
                     select coalesce(sum(s.amount), 0) from payment_allocation_state s
                      where s.org_id = ? and s.facture_id = ? and s.state = 'IN_PROGRESS'
                     """, BigDecimal.class, me.getOrgId(), a.factureId());
             if (waiting.signum() > 0) {
-                out.add(new Line("WARN", "waiting", "Un paiement de " + tnd(waiting) + " TND attend déjà une validation sur cette facture."));
+                out.add(new Line("WARN", "waiting", "Un paiement de " + tnd(waiting) + " TND attend déjà une validation sur cette facture. N'en envoyez pas un deuxième pour la même somme.", Loss.GONE));
             }
         } else if (a.partyId() != null && Boolean.TRUE.equals(jdbc.queryForObject(
                 "select exists (select 1 from party where id = ? and org_id = ? and type = 'SUPPLIER')", Boolean.class, a.partyId(), me.getOrgId()))) {
-            out.add(new Line("WARN", "document", NO_INVOICE + " : le paiement reste dans « Sans facture » jusqu'à ce qu'elle soit liée."));
+            out.add(new Line("WARN", "document", NO_INVOICE + " : le paiement reste dans « Sans facture » jusqu'à ce qu'elle soit liée.", Loss.PAPER));
         }
         return out;
     }
@@ -276,7 +282,7 @@ public class OperationPreview {
     private Optional<List<Line>> rib(AppUser me, Ask a) {
         try {
             return Optional.of(ribs.beforePayment(me.getOrgId(), a.partyId(), a.paymentMode()).stream()
-                    .map(w -> new Line("WARN", "bank", w)).toList());
+                    .map(w -> new Line("WARN", "bank", w, Loss.GONE)).toList());
         } catch (BusinessRuleException e) {
             return Optional.of(List.of(new Line("BLOCK", "bank", e.getMessage())));
         }

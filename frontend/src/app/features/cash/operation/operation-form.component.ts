@@ -20,13 +20,14 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { moneyText } from '@app/shared/ui/money.component';
-import { NextComponent } from '@app/shared/ui/next.component';
+import { NextComponent, NextFirstComponent } from '@app/shared/ui/next.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
 import { PeekComponent } from '@app/shared/ui/peek.component';
 import { OpenInvoice, OperationApi, OperationKind, OperationResult } from './operation.api';
 import { OperationOptionsComponent } from './operation-options.component';
 import { OperationWentComponent } from './operation-went.component';
 import { OperationWithholdingComponent } from './operation-withholding.component';
+import { PartyCreateComponent } from '../party/party-create.component';
 import { OperationStart, OperationState } from './operation.state';
 
 const KINDS: ChoiceOption[] = [
@@ -40,8 +41,8 @@ const TYPES: Record<string, string> = { SUPPLIER: 'Fournisseur', SUB: 'Sous-trai
  */
 @Component({
   selector: 'app-operation-form',
-  imports: [BarComponent, DatePipe, ButtonComponent, ChoiceComponent, ControlPointsComponent, CountDialogComponent, ErrorComponent, FieldComponent, FileInputComponent, IconComponent, MoneyInputComponent, NextComponent,
-    OperationOptionsComponent, OperationWentComponent, OperationWithholdingComponent, PanelComponent, PeekComponent, PickComponent, SourceReasonComponent],
+  imports: [BarComponent, DatePipe, ButtonComponent, ChoiceComponent, ControlPointsComponent, CountDialogComponent, ErrorComponent, FieldComponent, FileInputComponent, IconComponent, MoneyInputComponent, NextComponent, NextFirstComponent,
+    OperationOptionsComponent, OperationWentComponent, OperationWithholdingComponent, PanelComponent, PartyCreateComponent, PeekComponent, PickComponent, SourceReasonComponent],
   providers: [OperationState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './operation-form.component.html',
@@ -76,6 +77,10 @@ export class OperationFormComponent implements OnInit {
   private readonly whoText = new Subject<string>();
   private readonly maySubmit = this.auth.can(PERM.CASH_SUBMIT);
   private readonly mayPost = this.auth.can(PERM.CASH_POST);
+  /** T454: the supplier of the first payment is created here, with the same search for a double as in « Tiers ». */
+  protected readonly mayParty = this.auth.can(PERM.PARTY_MANAGE);
+  protected readonly creating = signal(false);
+  protected readonly newParty = signal('');
   protected readonly mayDraft = this.auth.can(PERM.CASH_DRAFT);
 
   /** T325: the money that is missing is written beside, so what is typed here stays. */

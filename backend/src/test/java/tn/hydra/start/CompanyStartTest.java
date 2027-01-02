@@ -106,6 +106,43 @@ class CompanyStartTest extends WebCompany {
         assertThat(opening(stranger(), account).statusCode()).isEqualTo(404);
     }
 
+    /** T454 (ME-11): the balance written by hand on the first day; the first statement that covers this day replaces it, and nothing counts twice. */
+    @Test
+    void theBalanceOfTheFirstDay_isWrittenOnce_andTheStatementReplacesIt() {
+        UUID account = id("insert into cash_pot (org_id, type, name, bank_name) values (?, 'BANK', 'BQ-3', 'Banque Z') returning id", org);
+        refused(typed(gerant, account, "0"), 400, "BANK_BALANCE");
+        refused(typed(gerant, account, "10.1234"), 400, "BANK_BALANCE");
+        ok(typed(gerant, account, "20000.125"));
+        jdbc.update("update cash_pot set active = false where org_id = ? and id <> ?", org, account);
+        assertThat(JsonPath.<String>read(ok(get(gerant, "/api/cash/operations/prepare?kind=OUT")), "$.onlyAccountId")).as("the only account with money pays the first payment").isEqualTo(account.toString());
+        refused(typed(gerant, account, "20000.125"), 409, "BANK_OPENING_DONE");
+        assertThat(held(account)).isEqualByComparingTo("20000.125");
+        assertThat(JsonPath.<List<List<String>>>read(read(), "$.lines[2].needs[?(@.code == 'BANK_BALANCE' || @.code == 'BANK_OPENING')].names").toString()).as("no statement is asked on the first day").doesNotContain("BQ-3");
+        assertThat(JsonPath.<List<Object>>read(ok(get(gerant, "/api/starting-balances?kind=BANK")), "$.items[*].name")).as("a second person compares it with the paper").containsExactly("BQ-3");
+        for (String role : List.of("ACHAT", "CHEF_PROJET", "FINANCE")) assertThat(typed(member(role, site), account, "5").statusCode()).as(role).isEqualTo(403);
+        assertThat(typed(stranger(), account, "5").statusCode()).isEqualTo(404);
+
+        // The statement of the whole month comes: it began lower, and the lines of the bank bring the rest.
+        id("insert into bank_statement (org_id, pot_id, file_name, file_sha256, first_date, last_date, opening_balance, closing_balance, lines_read, lines_new, lines_skipped, imported_by)"
+                + " values (?, ?, 'r.csv', repeat('3', 64), current_date - 20, current_date, 15000, 20000.125, 1, 1, 0, ?) returning id", org, account, gerantId);
+        refused(typed(gerant, account, "5"), 409, "BANK_HAS_STATEMENT");
+        ok(opening(gerant, account));
+        assertThat(held(account)).as("the balance written by hand is undone, not added").isEqualByComparingTo("15000");
+        refused(opening(gerant, account), 409, "BANK_OPENING_DONE");
+        assertThat(events()).contains("BANK_OPENING_TYPED", "BANK_OPENING_TAKEN", "CASH_MOVEMENT_REVERSED");
+    }
+
+    /** A statement that begins after the first day changes nothing: what is missing between both is a gap to explain, not a starting balance. */
+    @Test
+    void aLaterStatement_keepsTheBalanceWrittenByHand() {
+        UUID account = id("insert into cash_pot (org_id, type, name, bank_name) values (?, 'BANK', 'BQ-3', 'Banque Z') returning id", org);
+        ok(typed(gerant, account, "-500"));
+        id("insert into bank_statement (org_id, pot_id, file_name, file_sha256, first_date, last_date, opening_balance, closing_balance, lines_read, lines_new, lines_skipped, imported_by)"
+                + " values (?, ?, 'r.csv', repeat('4', 64), current_date + 5, current_date + 9, -700, -700, 1, 1, 0, ?) returning id", org, account, gerantId);
+        assertThat(needs(read())).doesNotContain("BANK_OPENING");
+        assertThat(held(account)).isEqualByComparingTo("-500");
+    }
+
     /** An overdraft is a fact of the bank too. */
     @Test
     void anAccountInTheRedBeforeHydra_startsInTheRed() {
@@ -267,4 +304,8 @@ class CompanyStartTest extends WebCompany {
     private static List<String> states(String json) { return JsonPath.read(json, "$.lines[*].state"); }
 
     private static List<String> needs(String json) { return JsonPath.read(json, "$.lines[*].needs[*].code"); }
+
+    private HttpResponse<String> typed(String who, UUID account, String balance) { return post(who, "/api/bank/accounts/" + account + "/balance", "{\"balance\":" + balance + "}"); }
+
+    private java.math.BigDecimal held(UUID account) { return jdbc.queryForObject("select coalesce(sum(signed_amount), 0) from cash_pot_leg where pot_id = ?", java.math.BigDecimal.class, account); }
 }

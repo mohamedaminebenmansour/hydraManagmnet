@@ -105,7 +105,7 @@ public class SiteDashboardQuery {
         }
         BigDecimal limit = rules.siteLimit(me.getOrgId());
         List<String> sentence = new ArrayList<>(DashboardWords.site(all == null ? null : all.in(), all == null ? null : all.out(), market, percent, seesCost && seesPrice, limit, alert));
-        if (account != null) sentence.addAll(DashboardWords.client(account));
+        if (account != null) sentence.addAll(DashboardWords.client(account, !seesMoney ? null : jdbc.queryForObject("select coalesce(sum(left_to_pay), 0) from payable where org_id = ? and project_id = ?", BigDecimal.class, me.getOrgId(), projectId)));
         return new Board(projectId, (String) p.get("name"), (String) p.get("client_name"), (String) p.get("status"), today,
                 sentence,
                 seesCost, seesMoney, market, committed, percent, cost,

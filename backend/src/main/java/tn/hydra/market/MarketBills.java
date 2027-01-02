@@ -93,8 +93,9 @@ public class MarketBills {
         int[] days = days(h.id());
         List<Owed> out = new ArrayList<>();
         for (Bill b : bills(me, h, placed, days)) {
-            if (b.id() == null || b.opening() || b.number() == null || b.amount().signum() <= 0 || b.steps().isEmpty()) continue;
+            if (b.id() == null || b.opening() || b.number() == null || b.amount().signum() <= 0) continue;
             List<BillLife.Step> steps = steps(b.steps());
+            if (steps.isEmpty()) continue;
             if (steps.getLast().kind() != Kind.ACCEPTED && steps.getLast().kind() != Kind.SENT) continue;
             out.add(new Owed(b.number(), BillLife.dayOf(steps, Kind.ACCEPTED).plusDays(days[1]), b.paidOn() != null ? BigDecimal.ZERO : b.left(),
                     placed.places().stream().filter(p -> b.id().equals(p.debt())).map(p -> new LateInterest.Payment(p.day(), p.amount())).toList()));
@@ -186,7 +187,27 @@ public class MarketBills {
             LocalDate filed = BillLife.dayOf(steps(steps), Kind.FILED);
             Long took = filed == null || s.paidOn() == null || s.paidOn().isBefore(filed) ? null : java.time.temporal.ChronoUnit.DAYS.between(filed, s.paidOn());
             out.add(new Bill(s.id(), d == null ? null : d.number(), d != null && d.opening(), d == null ? h.signedOn() : d.periodEnd(), s.amount(), s.paid(), s.left(),
-                    state, s.paidOn(), took, steps, d == null ? List.of() : BillLife.next(steps(steps))));
+                    state, s.paidOn(), took, steps, d == null ? List.of() : next(steps, s)));
+        }
+        return out;
+    }
+
+    /** T451: a bill paid in part also accepts the reason, once; it is taken back like any step. */
+    private static List<Kind> next(List<StepRow> steps, BillLife.Settled s) {
+        List<Kind> next = new ArrayList<>(BillLife.next(steps(steps)));
+        if (s.paid().signum() > 0 && s.left().signum() > 0 && steps.stream().noneMatch(x -> x.kind() == Kind.SHORT)) next.add(Kind.SHORT);
+        return next;
+    }
+
+    /** What this client still has to pay, paper by paper, the oldest first. name: « décompte n°1 ». */
+    public record Waiting(UUID projectId, String projectName, String name, BigDecimal left) {}
+
+    @Transactional(readOnly = true)
+    public List<Waiting> waiting(AppUser me, UUID partyId) {
+        List<Waiting> out = new ArrayList<>();
+        for (Header h : access.headers(me, MarketAccess.READ)) {
+            if (!h.partyId().equals(partyId)) continue;
+            for (Bill b : billsOf(me, h)) if (b.left().signum() > 0) out.add(new Waiting(h.projectId(), h.projectName(), b.id() == null ? "avance de démarrage" : "décompte n°" + b.number(), b.left()));
         }
         return out;
     }
@@ -219,7 +240,7 @@ public class MarketBills {
     }
 
     static List<BillLife.Step> steps(List<StepRow> rows) {
-        return rows.stream().map(s -> new BillLife.Step(s.kind(), s.day())).toList();
+        return rows.stream().filter(s -> s.kind() != Kind.SHORT).map(s -> new BillLife.Step(s.kind(), s.day())).toList();
     }
 
     private int[] days(UUID marketId) {

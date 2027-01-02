@@ -1,5 +1,6 @@
 package tn.hydra.subcontract;
 
+import tn.hydra.organization.PaperHead;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -59,9 +60,11 @@ public class ContractTextService {
     private final ControlGate gate;
     private final EventLogService audit;
     private final ObjectMapper json;
+    private final PaperHead heads;
 
     public ContractTextService(JdbcTemplate jdbc, SubcontractAccess access, ContractModels models, ContractFacts facts, SupplyTerms supply, LawPaperService papers, ContractProofs proofs, ControlGate gate,
-                               EventLogService audit, ObjectMapper json) {
+                               EventLogService audit, ObjectMapper json, PaperHead heads) {
+        this.heads = heads;
         this.jdbc = jdbc;
         this.access = access;
         this.models = models;
@@ -131,14 +134,14 @@ public class ContractTextService {
     public byte[] pdf(AppUser me, UUID contractId, UUID textId) {
         Header h = access.header(me, contractId, SubcontractAccess.READ);
         boolean draft = draft(proofs.stored(me, contractId));
-        String company = jdbc.queryForObject("select coalesce(c.raison_sociale, o.name) from organization o left join company_profile c on c.org_id = o.id where o.id = ?", String.class, me.getOrgId());
+        PaperHead.Company company = heads.of(me.getOrgId());
         Paper p = jdbc.query("""
                 select t.number, t.lang, t.counts, t.title, t.body, t.title_ar, t.body_ar, t.extra, t.prices::text, m.code is not null and v.lawyer_on is null
                   from sub_contract_text t join sub_model_version v on v.id = t.version_id join sub_model m on m.id = v.model_id where t.id = ? and t.contract_id = ? and t.org_id = ?
-                """, (rs, n) -> new Paper(h.reference(), company, h.partyName(), rs.getInt(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5), rs.getString(6), rs.getString(7),
+                """, (rs, n) -> new Paper(h.reference(), company.name(), h.partyName(), rs.getInt(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5), rs.getString(6), rs.getString(7),
                 rs.getString(8), json.readValue(rs.getString(9), Prices.class), draft, rs.getBoolean(10)), textId, contractId, me.getOrgId()).stream().findFirst()
                 .orElseThrow(() -> new ResourceNotFoundException("CONTRACT_TEXT_NOT_FOUND", "Texte introuvable."));
-        return ContractPdf.write(p);
+        return ContractPdf.write(p, company);
     }
 
     /** CM6. */

@@ -57,7 +57,7 @@ public class MovementRows {
                        voided_by, voided_at, void_reason,
                        claimed_amount, assessed_amount, variance_reason, document_id,
                        payment_mode, payment_ref, voucher_no, nature, invoice_ref,
-                       bc_id, facture_id, money_kind, number, received_amount, reverses_id
+                       bc_id, hydra_invoice_now(facture_id) as facture_id, money_kind, number, received_amount, reverses_id
                 from cash_movement
                 where id = ? and org_id = ?
                 """, id, orgId);

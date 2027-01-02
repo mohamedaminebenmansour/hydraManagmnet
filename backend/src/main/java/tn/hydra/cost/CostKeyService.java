@@ -223,7 +223,7 @@ public class CostKeyService {
                            false as follows from purchase_order d
                     """;
             case "FACTURE" -> """
-                    select d.project_id, d.supplier_party_id as party_id, d.bc_id as from1,
+                    select d.project_id, d.supplier_party_id as party_id, coalesce(d.credit_of, d.bc_id) as from1,
                            (select o.replaces_id from purchase_order o where o.id = d.bc_id) as from2, null::text as nature,
                            coalesce(d.amount_ht, d.amount_ttc - d.amount_tva,
                                     (select nullif(sum(l.line_ht), 0) from facture_line l where l.facture_id = d.id), d.amount_ttc) as amount,

@@ -29,6 +29,7 @@ Not laid on 31/12 for the accountant (T145): `non-pose.md`. Where the material i
 - An article is created and corrected only by `ItemService`; its name and its code are not free text (CA3, CA5). The first families are values of the company, never read from the code after the first opening (CA13).
 
 ## 4. Read next, in this order
+1. `gasoil-du-depot.md` — the litres of the day sheets: our store, confirmed by the storekeeper, or a station (T444)
 1. `sortie.md` — the exit: article, who took it, cause and photo of a loss (T117)
 2. `catalogue.md` — families, characteristics, our code, names of the suppliers (T136, D259): C1 built, C2 and C3 not
 3. `docs/plan-metier/42-STOCK-REUTILISABLE-ROLES-SIMULATION-PROBABILISTE.md` — later phase, do not build now
@@ -43,7 +44,10 @@ Files over 400 lines (18/12/2026). Do not make them longer: put new logic in a n
 
 | File | Lines |
 |---|---|
-| `StockService.java` | 1131 |
+| `StockService.java` | 584 |
+| `StockCatalog.java` (articles, other names, places) | 278 |
+| `StockPapers.java` (papers of a move, folders) | 185 |
+| `StockAccess.java` (who may see what, shared) | 152 |
 | `move-form.component.ts` | 422 |
 
 **« En stock » and « Mouvements » (T209).** `stock/list/StockListQuery`, `GET /api/stock/lists/stock`, `/moves` and their `/export` (STOCK_VIEW): the server filters, pages and writes Excel, on the central store and the stores of the chantiers the person sees. No sum of quantities (metres and pieces do not add up): the page says how many articles and stores. A row opens a panel: receive, take out, move; for a move, its papers and « Annuler ce mouvement » (an opposite move, once). Test `StockListTest`.

@@ -18,6 +18,8 @@ import { GroupementsComponent } from './groupements.component';
 import { NoticeSettingsComponent } from './notice-settings.component';
 import { PushSettingsComponent } from './push-settings.component';
 import { PayCircuitComponent } from './pay-circuit.component';
+import { PaperNumbersComponent } from './paper-numbers.component';
+import { UsualConditionsComponent } from './usual-conditions.component';
 import { SettingsNavComponent, settingsFor } from './settings-nav.component';
 import { SizeCircuitComponent } from './size-circuit.component';
 import { SecondStepRuleComponent } from './second-step-rule.component';
@@ -30,7 +32,7 @@ import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 @Component({
     selector: 'app-entreprise',
-    imports: [LoadingComponent, PageComponent, ButtonComponent, HistoryComponent,
+    imports: [PaperNumbersComponent, UsualConditionsComponent, LoadingComponent, PageComponent, ButtonComponent, HistoryComponent,
         LoadErrorComponent, CompanyFormComponent, CompanyLogoComponent, CompanyPreviewComponent, GroupementsComponent, NoticeSettingsComponent, PayCircuitComponent, PushSettingsComponent, SizeCircuitComponent, SecondStepRuleComponent, SettingsNavComponent, SupportAccessComponent, TakeoutComponent, TaxRatesComponent, ControlsComponent, DeliverySettingComponent, FolderDefaultsComponent
     ],
     template: `
@@ -70,7 +72,7 @@ import { LoadingComponent } from '@app/shared/ui/loading.component';
         <h2>{{ title() }}</h2>
         @if (onPaper()) { <app-company-preview [edit]="edit" [logo]="profile()!.hasLogo ? logoUrl : null" /> }
 
-        @if (tab() === 'taux') { <div class="tab-content"><app-tax-rates /></div> }
+        @if (tab() === 'taux') { <div class="tab-content"><app-usual-conditions /><app-tax-rates /></div> }
         @if (tab() === 'controles') { <div class="tab-content"><app-controls /></div> }
         @if (tab() === 'commandes' && mayPay) { <div class="tab-content"><app-size-circuit /></div> }
         @if (tab() === 'paiements' && mayPay) { <div class="tab-content"><app-pay-circuit /></div> }
@@ -86,6 +88,7 @@ import { LoadingComponent } from '@app/shared/ui/loading.component';
         }
         @if (tab() === 'logo') {
           <app-company-logo class="tab-content" [logo]="profile()!.hasLogo ? logoUrl : null" (changed)="logoChanged()" />
+          <div class="tab-content"><app-paper-numbers /></div>
         }
 
         @if (tab() === 'groupements') { <app-groupements class="tab-content" [profile]="profile()" /> }

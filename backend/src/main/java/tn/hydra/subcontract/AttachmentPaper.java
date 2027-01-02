@@ -1,5 +1,6 @@
 package tn.hydra.subcontract;
 
+import tn.hydra.organization.PaperHead;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,14 +23,16 @@ public class AttachmentPaper {
     record Line(String code, String designation, String unit, BigDecimal contract, BigDecimal before, BigDecimal period, BigDecimal after, BigDecimal price, BigDecimal amount) {}
 
     /** checkedBy: who validated it; null while it is a draft. */
-    record Paper(String company, Header head, int number, LocalDate end, boolean opening, String note, String checkedBy, LocalDate checkedOn, List<Line> lines, ProofSheet.Sheet sheet) {}
+    record Paper(PaperHead.Company company, Header head, int number, LocalDate end, boolean opening, String note, String checkedBy, LocalDate checkedOn, List<Line> lines, ProofSheet.Sheet sheet) {}
 
     private final JdbcTemplate jdbc;
     private final SubcontractAccess access;
     private final AttachmentService attachments;
     private final ProofSheet proofs;
+    private final PaperHead heads;
 
-    public AttachmentPaper(JdbcTemplate jdbc, SubcontractAccess access, AttachmentService attachments, ProofSheet proofs) {
+    public AttachmentPaper(JdbcTemplate jdbc, SubcontractAccess access, AttachmentService attachments, ProofSheet proofs, PaperHead heads) {
+        this.heads = heads;
         this.jdbc = jdbc;
         this.access = access;
         this.attachments = attachments;
@@ -51,7 +54,7 @@ public class AttachmentPaper {
 
     private Paper read(AppUser me, UUID id) {
         Header h = access.headerOf(me, "sub_attachment", id, SubcontractAccess.READ);
-        String company = jdbc.queryForObject("select coalesce(nullif(trim(c.raison_sociale), ''), o.name) from organization o left join company_profile c on c.org_id = o.id where o.id = ?", String.class, me.getOrgId());
+        PaperHead.Company company = heads.of(me.getOrgId());
         List<Line> lines = jdbc.query("""
                 select coalesce(l.code, l.position::text), l.designation, l.unit, l.quantity + coalesce((select sum(d.quantity_delta) from sub_amendment_line d where d.contract_line_id = l.id), 0),
                        coalesce((select sum(q.quantity) from sub_attachment_line q join sub_attachment b on b.id = q.attachment_id

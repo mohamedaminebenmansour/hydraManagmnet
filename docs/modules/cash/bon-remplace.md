@@ -18,8 +18,15 @@ new amount; and a corrected payment had a new bon with no link to the old one, s
 - **BR4 — One bon is replaced once**, and only when it is cancelled. A living bon must be reversed first (`VOUCHER_ALIVE`, `VOUCHER_REPLACED`): otherwise one debt is paid twice.
 - **BR5 — What was judged does not change.** The amount of a payment that has a bon is frozen by the database (`HYDRA:VOUCHER_AMOUNT`).
 - **BR6 — « Refaire ce paiement »** on a cancelled bon opens the money form with the same values, dated today, and sends it for approval again. An approval is never copied.
+- **BR7 — « Corriger » on a payment that is done** (T459), for who may reverse (`CASH_VOID`) and ask (`CASH_SUBMIT`): the reason, then the form opens with the same values. The wrong payment is reversed first, today, also when its month is closed.
+  If the person stops there, « Refaire ce paiement » stays on the old page: nothing is lost, and no wrong money stays in the accounts.
+- **BR8 — The link follows the right invoice.** A payment done again is proposed on the last correction of its invoice (`hydra_invoice_now`, CF4 of `docs/modules/purchase/corriger-une-facture.md`).
+- **BR9 — A ticket of a relevé has no bon.** Its payment is corrected the same way, one time; the photo of the ticket follows and the new bon names the old payment.
+
+Clicks (story `459-found-late`): payment or ticket, 3 clicks and 2 fields, in an open or a closed month. A request not yet approved: 4 clicks and 1 field, by its author.
 
 ## 4. Data, API, tests
+V258: `cash_movement.redoes_id` (BR9).
 V96: `payment_voucher.replaces_id`, `replace_reason` (both or none, written once). `GET /api/cash/vouchers/{id}` → `links`; `POST /api/cash/operations` → `redoes`.
 Code: `cash/voucher/VoucherReplace`, `features/cash/voucher/voucher-card`, `features/cash/operation` (`?redo=`). Tests: `cash/operation/VoucherReplaceTest`, `operation.spec.ts`.
 

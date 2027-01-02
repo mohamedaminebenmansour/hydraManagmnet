@@ -154,10 +154,12 @@ public class ChargeService {
                 true, c.decision(), c.said(), c.fixed(), "Du carburant est aussi sorti du stock à son nom : ne comptez pas les mêmes litres deux fois.")).toList();
     }
 
+    /** T444: the exit made from a day sheet is the fuel of HIS machine; what is lent is never in it, so nothing is there twice. */
     private boolean fuelFromStock(AppUser me, Header h) {
         return jdbc.queryForList("""
                 select distinct i.name from stock_move sm join stock_item i on i.id = sm.item_id
                  where sm.org_id = ? and sm.project_id = ? and exists (select 1 from sub_handed g where g.move_id = sm.id and g.party_id = ?)
+                   and not exists (select 1 from fuel_exit f where f.stock_move_id = sm.id)
                 """, String.class, me.getOrgId(), h.projectId(), h.partyId()).stream().anyMatch(SupplyTerms::fuel);
     }
 

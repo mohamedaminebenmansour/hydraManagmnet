@@ -84,7 +84,6 @@ public class SubcontractController {
     /** When a control of the company asks for a reason (T97). */
     public record ReasonBody(String reason) {}
 
-    public record Warnings(List<String> warnings) {}
 
     @GetMapping
     @PreAuthorize(READ)
@@ -129,18 +128,6 @@ public class SubcontractController {
     @PreAuthorize(WRITE)
     public ResponseEntity<Void> archive(@PathVariable UUID id, @RequestParam Integer version, Authentication auth) {
         contracts.archive(access.me(auth), id, version);
-        return ResponseEntity.noContent().build();
-    }
-
-    /** T431: what is said before the retention is given back without a PV. */
-    @GetMapping("/{id}/reception/points")
-    @PreAuthorize(VALIDATE)
-    public List<tn.hydra.guard.ControlGate.Point> beforeFreeing(@PathVariable UUID id, Authentication auth) { return contracts.beforeFreeing(access.me(auth), id); }
-
-    @PutMapping("/{id}/reception")
-    @PreAuthorize(VALIDATE)
-    public ResponseEntity<Void> reception(@PathVariable UUID id, @RequestBody ContractService.ReceptionRequest body, Authentication auth) {
-        contracts.reception(access.me(auth), id, body);
         return ResponseEntity.noContent().build();
     }
 
@@ -220,8 +207,8 @@ public class SubcontractController {
 
     @PostMapping("/attachments/{aid}/validate")
     @PreAuthorize(VALIDATE)
-    public Warnings validate(@PathVariable UUID aid, @RequestParam Integer version, @RequestBody(required = false) ReasonBody body, Authentication auth) {
-        return new Warnings(attachments.validate(access.me(auth), aid, version, body == null ? null : body.reason()));
+    public AttachmentService.Validated validate(@PathVariable UUID aid, @RequestParam Integer version, @RequestBody(required = false) ReasonBody body, Authentication auth) {
+        return attachments.validate(access.me(auth), aid, version, body == null ? null : body.reason());
     }
 
     @DeleteMapping("/attachments/{aid}")

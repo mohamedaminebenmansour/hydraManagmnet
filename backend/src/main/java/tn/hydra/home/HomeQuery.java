@@ -33,6 +33,7 @@ import tn.hydra.cash.payable.PayableQuery;
 import tn.hydra.purchase.FactureQuery;
 import tn.hydra.purchase.PurchaseOrderListService;
 import tn.hydra.purchase.delivery.DeliveryHome;
+import tn.hydra.stock.FuelExitQuery;
 import tn.hydra.purchase.price.ToPriceQuery;
 import tn.hydra.ticket.TicketService;
 import tn.hydra.trial.TroubleService;
@@ -77,7 +78,7 @@ public class HomeQuery {
     /** What matters first among lines equally late: decide, money I hold, redo, pay, bank, receive, check, the rest. */
     static final List<String> ORDER = List.of("CASH_MOVEMENT", "ROLE_TO_NAME", "PURCHASE_ORDER", "SITE_REQUEST", "SITE_NEED", "VOICE", "VOICE_REPLY", "BANK_APPROVAL", "MONEY_CHECK", "MONEY_REQUEST", "PARTY_RIB", "CASH_GAP",
             "CASH_TRANSIT", "CASH_COUNT", "BOX_LEFT", "CASH_SIGN", "CASH_TO_FIX", "ORDER_TO_FIX", "NEED_WHY", "BILL_ISSUE", "BILL_FILE", "INVOICE_LATE", "INVOICE_WEEK", "BANK",
-            "BANK_LINE", "BANK_REVIEW", "DELIVERY", "DELIVERY_CONFIRM", "DELIVERY_GAP", "DELIVERY_SURPLUS", "DELIVERY_BACK", "SUB_START", "SUB_ATTACHMENT", "SUB_CONTESTED", "SUB_DECIDE", "SUB_DAYS", "SUB_INVOICE", "ORDER_RESERVES", "CONTRACT_DELAY", "STOP_TODO", "MONEY_TO_CLAIM", "EXTRA_PRICE", "REMIND", "PAPER_ENDS", "LETTER_ANSWER", "LETTER_CHASE", "MARKET_CHECK", "CHECK_GAP", "START_CHECK", "SITE_ENTRY", "MACHINE_DOWN", "PHONE_STUCK", "PHONE_SILENT", "SOUND_STUCK", "TROUBLE", "SITE_TEST_CHECK", "SITE_TEST_BACK", "SITE_TEST_RESULT", "TICKET_FREE", "MY_TICKETS", "TICKET", "INVOICE_DRAFT", "MONTH", "VOUCHER");
+            "BANK_LINE", "BANK_REVIEW", "DELIVERY", "DELIVERY_CONFIRM", "DELIVERY_GAP", "DELIVERY_SURPLUS", "DELIVERY_BACK", "FUEL_EXIT", "SUB_START", "SUB_RETENTION", "SUB_ATTACHMENT", "SUB_CONTESTED", "SUB_DECIDE", "SUB_DAYS", "SUB_INVOICE", "ORDER_RESERVES", "CONTRACT_DELAY", "STOP_TODO", "MONEY_TO_CLAIM", "EXTRA_PRICE", "REMIND", "PAPER_ENDS", "LETTER_ANSWER", "LETTER_CHASE", "MARKET_CHECK", "CHECK_GAP", "START_CHECK", "SITE_ENTRY", "MACHINE_DOWN", "PHONE_STUCK", "PHONE_SILENT", "SOUND_STUCK", "TROUBLE", "SITE_TEST_CHECK", "SITE_TEST_BACK", "SITE_TEST_RESULT", "TICKET_FREE", "MY_TICKETS", "TICKET", "INVOICE_DRAFT", "MONTH", "VOUCHER");
 
     private static final ZoneId TUNIS = ZoneId.of("Africa/Tunis");
 
@@ -115,11 +116,13 @@ public class HomeQuery {
     private final VoicePrivate sounds;
     private final DatedPapers papers;
     private final FolderDefaults folders;
+    private final FuelExitQuery fuel;
 
     public HomeQuery(MachineQuery machines, ToPriceQuery toPrice, DeliveryHome arrived, JdbcTemplate jdbc, AppUserRepository users, MyActionsService actions, FactureQuery invoices, PayableQuery owed, BankLineQuery bank,
                      PurchaseOrderListService orders, TicketService tickets, VoucherQuery vouchers, PeriodCloseService periods,
                      HomeMoneyQuery money, AlertQuery alerts, SubcontractHome subcontracts, MarketQuery markets, DelayHome delays, LetterHome letters, ClaimHome claims, SiteTestHome siteTests, CheckQuery checks, HeldMoney held,
-                     BlockersQuery blockers, CostQuery costs, MyTicketsQuery myCash, StartingBalanceQuery starts, PhoneSilence phones, PhoneStates phoneStates, CompanyStartService companyStart, TroubleService troubles, VoicePrivate sounds, DatedPapers papers, FolderDefaults folders) {
+                     BlockersQuery blockers, CostQuery costs, MyTicketsQuery myCash, StartingBalanceQuery starts, PhoneSilence phones, PhoneStates phoneStates, CompanyStartService companyStart, TroubleService troubles, VoicePrivate sounds, DatedPapers papers, FolderDefaults folders, FuelExitQuery fuel) {
+        this.fuel = fuel;
         this.folders = folders;
         this.papers = papers;
         this.sounds = sounds;
@@ -166,6 +169,10 @@ public class HomeQuery {
         if (can(auth, "BANK_RECONCILE")) bankLines(auth, lines);
         if (can(auth, "STOCK_MOVE")) deliveries(auth, me, lines);
         for (DeliveryHome.Todo t : arrived.todo(me, can(auth, "STOCK_CONFIRM"), can(auth, "PURCHASE_WRITE"), can(auth, "STOCK_MOVE"))) add(lines, t.code(), t.count(), 0, t.oldest(), text(t.target()));   // T143
+        if (can(auth, "STOCK_MOVE")) {                                                  // T444
+            FuelExitQuery.Todo left = fuel.todo(me);
+            add(lines, "FUEL_EXIT", left.count(), 0, left.oldest(), null);
+        }
         if (can(auth, "INVOICE_READ") && can(auth, "INVOICE_WRITE")) drafts(me, lines);
         if (can(auth, "PURCHASE_READ") && can(auth, "PURCHASE_WRITE")) withoutPrice(me, lines);
         if (can(auth, "COST_ASSIGN") && can(auth, "COST_READ")) {                    // T60: an expense without a lot makes each margin wrong

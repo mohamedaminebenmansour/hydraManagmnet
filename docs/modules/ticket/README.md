@@ -40,4 +40,5 @@ Files over 400 lines (18/12/2026). Do not make them longer: put new logic in a n
 
 | File | Lines |
 |---|---|
-| `TicketService.java` | 1065 |
+| `TicketService.java` (what changes a ticket) | 635 |
+| `TicketReads.java` (what one may read, the one visibility rule) | 411 |

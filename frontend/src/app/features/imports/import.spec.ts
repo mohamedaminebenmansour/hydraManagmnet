@@ -5,8 +5,9 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { FileInputComponent } from '@app/shared/forms/file-input.component';
 import { By } from '@angular/platform-browser';
+import { AskService } from '@app/shared/ui/ask.service';
 import { ImportPageComponent } from './import-page.component';
-import { ImportRow, ListKind, ignoredText, shownState } from './import-words';
+import { ImportRow, ListKind, amountShown, ignoredText, shownState } from './import-words';
 
 /** T82: a list from Excel. Invented names only. */
 describe('Liste depuis Excel (T82)', () => {
@@ -79,5 +80,30 @@ describe('Liste depuis Excel (T82)', () => {
     expect(shownState(rows[0], false)).toBe('NEW');
     expect(ignoredText([])).toBe('');
     expect(ignoredText(['RIB'])).toContain('deuxième personne');
+  });
+
+  it('takes an import back with one button, and says what was already used (T455)', async () => {
+    start('subs');
+    expect(text()).toContain('Les chantiers existent déjà dans HYDRA');
+    press('Voir ce qui est déjà importé');
+    const old = { id: 'i1', fileName: 'st.xlsx', name: 'ST-A', lines: 2, by: 'G. Un', at: '2026-12-30T08:00:00Z', undoneBy: null, undoneAt: null };
+    http.expectOne('/api/imports/subs/done').flush([old]);
+    fixture.detectChanges();
+    expect(text()).toContain('2 contrats · st.xlsx');
+    press('Annuler cet import');
+    const asker = TestBed.inject(AskService);
+    expect(asker.question()!.text).toContain('Si une seule ligne a déjà servi, rien ne change.');
+    asker.reply(true);
+    await Promise.resolve(); await Promise.resolve();
+    http.expectOne('/api/imports/subs/done/i1/undo').flush({ message: 'Cet import ne s\'annule plus : « ST-A · PRJ-A » a déjà un paiement.' }, { status: 409, statusText: 'x' });
+    fixture.detectChanges();
+    expect(text()).toContain('« ST-A · PRJ-A » a déjà un paiement');
+  });
+
+  it('shows an amount of the file so that it can be read, and leaves what is not sure', () => {
+    expect(amountShown('100000').replace(/\s/g, ' ')).toBe('100 000,000');
+    expect(amountShown('1 250,500').replace(/\s/g, ' ')).toBe('1 250,500');
+    expect(amountShown('1.250')).toBe('1.250');
+    expect(amountShown('mille')).toBe('mille');
   });
 });

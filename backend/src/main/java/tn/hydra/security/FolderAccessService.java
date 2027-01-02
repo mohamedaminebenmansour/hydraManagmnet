@@ -304,6 +304,13 @@ public class FolderAccessService {
                 .stream().findFirst().map(f -> mayOpen(me.getId(), f, FolderAction.READ)).orElse(false);
     }
 
+    /** T458: a paper is tied to an order, an invoice, a delivery, a move or a decision by who may open it, or by who filed it. */
+    public void assertMayTie(UUID userId, UUID documentId) {
+        List<Map<String, Object>> rows = jdbc.queryForList("select folder_id, created_by from document where id = ? and deleted_at is null", documentId);
+        if (!rows.isEmpty() && (userId.equals(rows.getFirst().get("created_by")) || mayOpen(userId, (UUID) rows.getFirst().get("folder_id"), FolderAction.READ))) return;
+        throw new ResourceNotFoundException("DOCUMENT_NOT_FOUND", "Document introuvable, ou vous ne pouvez pas l'ouvrir.");
+    }
+
     // ══════════════════ ACL MANAGEMENT ══════════════════
 
     public List<AccessResponse> list(Authentication auth, UUID projectId, UUID folderId) {

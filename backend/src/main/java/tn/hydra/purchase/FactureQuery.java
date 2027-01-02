@@ -51,18 +51,34 @@ public class FactureQuery {
     public record Payment(UUID movementId, String number, LocalDate date, String paymentMode, BigDecimal amount,
                           String state, boolean byBank, LocalDate seenOn, BigDecimal withheld) {}
 
+    /** T451: a credit note of this invoice, as a positive amount (what it takes off). */
+    public record Credit(UUID id, String reference, LocalDate date, BigDecimal amount) {}
+
+    /**
+     * What is left on the invoices of the subcontractors, each contract read once. With « facture_balance » PostgreSQL believes that reading a contract again costs nothing,
+     * and may do it for every invoice: minutes for 1,000 invoices. The first argument is the company.
+     */
+    private static final String LEFTS = """
+            with lefts as materialized (select x.facture_id, x.left_to_pay from sub_contract c cross join lateral hydra_sub_lefts(c.id, null) x where c.org_id = ?)
+            """;
+
+    /** The same reading as « facture_balance ». */
+    private static final String LEFT = "case when f.sub_contract_id is not null then l.left_to_pay else b.net_to_pay - b.paid - b.in_progress end";
+
     private static final String SELECT = """
             select f.id, f.project_id, p.name as project_name, f.supplier_party_id, s.name as supplier_name,
                    f.bc_id, po.reference as bc_reference, f.status, f.reference, f.invoice_date, f.due_date,
                    (current_date - f.due_date) as days_late, f.amount_ttc,
-                   b.net_to_pay, b.paid, b.in_progress, b.left_to_pay,
+                   b.net_to_pay, b.paid, b.in_progress, """ + LEFT + """
+                    as left_to_pay,
                    (select count(*) from facture_line fl where fl.facture_id = f.id) as line_count
             """;
 
     private static final String FROM = """
              from facture f
              join project p on p.id = f.project_id
-             join facture_balance b on b.facture_id = f.id
+             join facture_paid b on b.facture_id = f.id
+             left join lefts l on l.facture_id = f.id
              left join party s on s.id = f.supplier_party_id
              left join purchase_order po on po.id = f.bc_id
             """;
@@ -77,7 +93,7 @@ public class FactureQuery {
     public long count(AppUser me, String visibilityPermission, Filter f) {
         List<Object> args = new ArrayList<>();
         String where = where(me, visibilityPermission, f, args);
-        return jdbc.queryForObject("select count(*) " + FROM + where, Long.class, args.toArray());
+        return jdbc.queryForObject(LEFTS + "select count(*) " + FROM + where, Long.class, args.toArray());
     }
 
     public FacturePage list(AppUser me, String visibilityPermission, Filter f, int page, int size) {
@@ -85,15 +101,16 @@ public class FactureQuery {
         if (size <= 0 || size > 200) size = 50;
         List<Object> args = new ArrayList<>();
         String where = where(me, visibilityPermission, f, args);
-        Object[] t = jdbc.queryForObject("""
+        Object[] t = jdbc.queryForObject(LEFTS + """
                 select count(*), coalesce(sum(f.amount_ttc) filter (where f.status <> 'CANCELLED'), 0),
-                       coalesce(sum(b.left_to_pay) filter (where f.status = 'VALIDATED'), 0)
+                       coalesce(sum(""" + LEFT + """
+                       ) filter (where f.status = 'VALIDATED'), 0)
                 """ + FROM + where, (rs, i) -> new Object[] {rs.getLong(1), rs.getBigDecimal(2), rs.getBigDecimal(3)},
                 args.toArray());
         List<Object> pageArgs = new ArrayList<>(args);
         pageArgs.add(size);
         pageArgs.add((long) page * size);
-        List<FactureListRow> items = jdbc.query(SELECT + FROM + where + order(f) + " limit ? offset ?",
+        List<FactureListRow> items = jdbc.query(LEFTS + SELECT + FROM + where + order(f) + " limit ? offset ?",
                 (rs, i) -> row(rs), pageArgs.toArray());
         return new FacturePage(items, (Long) t[0], (BigDecimal) t[1], (BigDecimal) t[2], page, size);
     }
@@ -101,7 +118,7 @@ public class FactureQuery {
     public byte[] export(AppUser me, String visibilityPermission, Filter f) {
         List<Object> args = new ArrayList<>();
         String where = where(me, visibilityPermission, f, args);
-        return workbook(jdbc.query(SELECT + FROM + where + order(f) + " limit 20000", (rs, i) -> row(rs), args.toArray()),
+        return workbook(jdbc.query(LEFTS + SELECT + FROM + where + order(f) + " limit 20000", (rs, i) -> row(rs), args.toArray()),
                 f.toPay() ? "À payer" : "Factures");
     }
 
@@ -126,6 +143,20 @@ public class FactureQuery {
                 rs.getDate(8) == null ? null : rs.getDate(8).toLocalDate(), rs.getBigDecimal(9)), factureId, orgId);
     }
 
+    public List<Credit> credits(UUID orgId, UUID factureId) {
+        return jdbc.query("select id, reference, invoice_date, -amount_ttc from facture where credit_of = ? and org_id = ? and status = 'VALIDATED' order by invoice_date, created_at",
+                (rs, i) -> new Credit(rs.getObject(1, UUID.class), rs.getString(2), rs.getDate(3).toLocalDate(), rs.getBigDecimal(4)), factureId, orgId);
+    }
+
+    /** T459: the invoice that this one replaces (before), or the one that replaced it. reason: what was wrong. */
+    public record Version(UUID id, String reference, BigDecimal amountTtc, String reason, String by, java.time.Instant at) {}
+
+    public Version version(UUID orgId, UUID factureId, boolean before) {
+        return jdbc.query("select o.id, o.reference, o.amount_ttc, n.correct_reason, u.full_name, n.created_at from facture n join facture o on o.id = " + (before ? "n.corrects_id" : "n.id")
+                        + " left join app_user u on u.id = n.created_by where " + (before ? "n.id" : "n.corrects_id") + " = ? and n.org_id = ?",
+                (rs, i) -> new Version(rs.getObject(1, UUID.class), rs.getString(2), rs.getBigDecimal(3), rs.getString(4), rs.getString(5), rs.getTimestamp(6).toInstant()), factureId, orgId).stream().findFirst().orElse(null);
+    }
+
     private static String order(Filter f) {
         return f.toPay() ? " order by f.due_date nulls last, f.invoice_date, f.id"
                 : " order by f.invoice_date desc, f.created_at desc, f.id";
@@ -133,13 +164,14 @@ public class FactureQuery {
 
     private static String where(AppUser me, String permission, Filter f, List<Object> args) {
         StringBuilder w = new StringBuilder(" where f.org_id = ?");
+        args.add(me.getOrgId());       // of LEFTS
         args.add(me.getOrgId());
         if (!Boolean.TRUE.equals(me.getIsOwner())) {
             w.append(" and hydra_sees_project(f.project_id, ?, ?)");
             args.add(me.getId());
             args.add(permission);
         }
-        if (f.toPay()) w.append(" and f.status = 'VALIDATED' and b.left_to_pay > 0");
+        if (f.toPay()) w.append(" and f.status = 'VALIDATED' and " + LEFT + " > 0");
         if (f.projectId() != null) { w.append(" and f.project_id = ?"); args.add(f.projectId()); }
         if (f.supplierId() != null) { w.append(" and f.supplier_party_id = ?"); args.add(f.supplierId()); }
         if (f.status() != null && !f.status().isBlank()) {

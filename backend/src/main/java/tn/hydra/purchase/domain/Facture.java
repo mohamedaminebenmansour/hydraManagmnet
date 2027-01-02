@@ -69,6 +69,17 @@ public class Facture implements Persistable<UUID> {
     @Column(name = "status", nullable = false)
     private FactureStatus status;
 
+    /** T451: this paper is a credit note; the invoice it lowers. */
+    @Column(name = "credit_of")
+    private UUID creditOf;
+
+    /** T459: the invoice that this one replaces, and what was wrong in it. */
+    @Column(name = "corrects_id")
+    private UUID correctsId;
+
+    @Column(name = "correct_reason")
+    private String correctReason;
+
     @Column(name = "reference")
     private String reference;
 

@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 import type { PictureName } from '@app/shared/ui/picture.component';
 
 /** docs/modules/platform/controles.md: mirrors tn.hydra.guard. What the company does when a check has something to say. */
-export type ControlMode = 'OFF' | 'WARN' | 'REASON' | 'BLOCK';
+export type ControlMode = 'OFF' | 'WARN' | 'REASON' | 'SECOND' | 'BLOCK';
 
 export interface ControlPoint { code: string; mode: ControlMode; label: string; text: string; /** T338: the amount that was probably meant. */ instead?: number | null }
 
@@ -13,6 +13,8 @@ export interface ControlSetting {
   limit: number | null; changed: boolean;
   /** T166: only « ne rien dire » and « prévenir » exist for it. */
   warnOnly?: boolean;
+  /** T442: it can wait for a second person. */
+  maySecond?: boolean;
   /** T410: nothing, a warning or a reason, never « bloquer ». */
   neverBlocks?: boolean;
   /** T346: false: it finds no amount in dinars, « À partir de » would do nothing. */
@@ -53,7 +55,6 @@ export class ControlService {
     return this.http.put<void>(`${this.base}/lists/${list}/${item.id}`, { label: item.label, words: item.words, stopped: item.stopped, nature: item.nature ?? null, picture: item.picture ?? '' });
   }
   raiseItem(list: ListKind, id: string): Observable<void> { return this.http.post<void>(`${this.base}/lists/${list}/${id}/up`, {}); }
-  orderNumber(pattern: string): Observable<NumberLook> { return this.http.put<NumberLook>(`${this.base}/order-number`, { pattern }); }
   sets(): Observable<ControlSetLook[]> { return this.http.get<ControlSetLook[]>(`${this.base}/sets`); }
   choose(set: string): Observable<void> { return this.http.post<void>(`${this.base}/sets/${set}`, {}); }
   passes(page: number, size: number): Observable<{ items: ControlPass[]; total: number }> {

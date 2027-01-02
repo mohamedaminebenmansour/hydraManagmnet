@@ -120,7 +120,7 @@ public class AttachmentService {
             if (after.signum() < 0) errors.add("Le cumul de « " + l.designation() + " » deviendrait négatif (" + qty(after) + "). Corrigez la quantité de la période.");
             if (over && p.signum() > 0) {
                 warnings.add("« " + l.designation() + " » dépasse le contrat de " + qty(after.subtract(l.quantity())) + " " + l.unit() + " ("
-                        + qty(after) + " sur " + qty(l.quantity()) + "). Vérifiez le métré.");
+                        + qty(after) + " sur " + qty(l.quantity()) + "), soit " + ContractDetail.Money.text(aboveAmount(after, l.quantity(), l.unitPrice())) + " hors contrat. Vérifiez le métré, ou faites signer un avenant.");
             }
             out.add(new PreviewLine(l.id(), l.designation(), l.unit(), l.unitPrice(), l.quantity(), l.done(), p, after, pa,
                     Account.money(after.multiply(l.unitPrice())), over, s.done(), s.unnamed(), his.size(), his.stream().map(PaperProofs.Item::quantity).reduce(BigDecimal.ZERO, BigDecimal::add), RockDue.take(rock, String.valueOf(l.articleId()), s.done(), l.done())));
@@ -165,8 +165,9 @@ public class AttachmentService {
         for (PreviewLine l : lines) {
             if (l.period().signum() <= 0) continue;
             if (l.contractQuantity().signum() > 0 && l.after().compareTo(l.contractQuantity().multiply(contract)) > 0) {
-                out.add(new Found(Control.SUB_OVER, Account.money(l.after().subtract(l.contractQuantity()).multiply(l.unitPrice())),
-                        "« " + l.designation() + " » : cumul de " + qty(l.after()) + " " + l.unit() + " pour " + qty(l.contractQuantity()) + " au contrat."));
+                BigDecimal more = aboveAmount(l.after(), l.contractQuantity(), l.unitPrice());
+                out.add(new Found(Control.SUB_OVER, more, "« " + l.designation() + " » : cumul de " + qty(l.after()) + " " + l.unit() + " pour " + qty(l.contractQuantity()) + " au contrat, soit "
+                        + qty(l.after().subtract(l.contractQuantity())) + " " + l.unit() + " et " + ContractDetail.Money.text(more) + " de plus."));
             }
             BigDecimal site = onSite(l);
             if (site == null) continue;
@@ -177,6 +178,9 @@ public class AttachmentService {
         }
         return out;
     }
+
+    /** T442: the amount of the cumul less the amount of the contract, each rounded as the account rounds it. */
+    private static BigDecimal aboveAmount(BigDecimal after, BigDecimal contract, BigDecimal price) { return Account.money(after.multiply(price)).subtract(Account.money(contract.multiply(price))); }
 
     /** T431 (FF13): from the first metre more than the site, said; far above, the control asks (SUB_ABOVE_SITE). */
     private static List<String> aboveSite(List<PreviewLine> lines) {
@@ -221,16 +225,19 @@ public class AttachmentService {
         Header h = access.headerOf(me, "sub_attachment", id, SubcontractAccess.WRITE);
         draft(me, id, r == null ? null : r.version());
         check(me, h, r, id);
-        jdbc.update("update sub_attachment set period_end = ?, note = ?, version = version + 1, updated_by = ?, updated_at = now() where id = ?",
+        jdbc.update("update sub_attachment set period_end = ?, note = ?, over_asked_by = null, over_asked_at = null, over_reason = null, version = version + 1, updated_by = ?, updated_at = now() where id = ?",
                 Date.valueOf(r.periodEnd()), ContractService.note(r.note()), me.getId(), id);
         jdbc.update("delete from sub_attachment_line where attachment_id = ?", id);
         writeLines(me, id, r.lines());
         audit.log("SUB_ATTACHMENT_CHANGED", "sub_attachment", id, "{}");
     }
 
+    /** waiting: it is above the contract and the same person wrote it: it stays a draft until another one confirms (T442). */
+    public record Validated(List<String> warnings, boolean waiting) {}
+
     /** ST5: validated = frozen. Checked again here, on the stored quantities. reason: asked by a control of the company (CT3). Returns the warnings (over the contract), said once. */
     @Transactional
-    public List<String> validate(AppUser me, UUID id, Integer version, String reason) {
+    public Validated validate(AppUser me, UUID id, Integer version, String reason) {
         Header h = access.headerOf(me, "sub_attachment", id, SubcontractAccess.VALIDATE);
         jdbc.queryForObject("select id from sub_contract where id = ? for update", UUID.class, h.id());
         draft(me, id, version);
@@ -242,7 +249,16 @@ public class AttachmentService {
         Preview p = preview(me, h, stored, end);
         if (!p.errors().isEmpty()) throw new BusinessRuleException("SUB_ATTACHMENT_INVALID", String.join(" ", p.errors()));
         dateAfterLast(h.id(), end);
-        gate.pass(me, "sub_attachment", id, h.projectId(), found(me, h, p.lines(), p.periodAmount(), hands(me, id)), reason);
+        List<Found> found = found(me, h, p.lines(), p.periodAmount(), hands(me, id));
+        Over asked = over(id);
+        if (!Boolean.TRUE.equals(me.getIsOwner()) && asked.writers().contains(me.getId()) && ControlGate.second(gate.points(me.getOrgId(), found))) {
+            if (asked.by() != null) throw new BusinessRuleException("SUB_OVER_WAITS", "Ce travail dépasse le contrat : une autre personne doit le confirmer, ou le gérant. Un avenant signé règle aussi la question.");
+            gate.mayGoOn(me, found, reason);
+            jdbc.update("update sub_attachment set over_asked_by = ?, over_asked_at = now(), over_reason = ?, version = version + 1, updated_by = ?, updated_at = now() where id = ?", me.getId(), reason.trim(), me.getId(), id);
+            audit.log("SUB_ATTACHMENT_OVER_ASKED", "sub_attachment", id, "{}");
+            return new Validated(p.warnings(), true);
+        }
+        gate.pass(me, "sub_attachment", id, h.projectId(), found, reason == null || reason.isBlank() ? asked.reason() : reason);
         RockDue.Due rock = site.rock(me, h, end);
         if (rock.price() != null) rocks.fix(me.getOrgId(), RockDue.Side.SUB, id, rock, moves(p.lines(), lines, rock.price().article()), moves(p.lines(), lines, rock.price().dig()));
         papers.fix(me, owner(h), id, papers.next(me, owner(h), wanted(query.lines(me, h.id())), end));
@@ -251,7 +267,18 @@ public class AttachmentService {
                  where id = ?
                 """, me.getId(), me.getId(), id);
         audit.log("SUB_ATTACHMENT_VALIDATED", "sub_attachment", id, "{}");
-        return p.warnings();
+        return new Validated(p.warnings(), false);
+    }
+
+    /** T442: who wrote this draft, and who already asked for its extra work. */
+    private record Over(Set<UUID> writers, UUID by, String reason) {}
+
+    private Over over(UUID id) {
+        return jdbc.queryForObject("select created_by, updated_by, over_asked_by, over_reason from sub_attachment where id = ?", (rs, n) -> {
+            Set<UUID> writers = new HashSet<>();
+            for (int i = 1; i <= 3; i++) if (rs.getObject(i) != null) writers.add(rs.getObject(i, UUID.class));
+            return new Over(writers, rs.getObject(3, UUID.class), rs.getString(4));
+        }, id);
     }
 
     /** RP5: does this paper have a quantity of this article? */

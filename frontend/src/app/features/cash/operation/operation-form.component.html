@@ -7,7 +7,7 @@
         <p class="why"><hydra-icon name="refused" /><span><b>Refusé.</b> « {{ why }} » Corrigez, puis renvoyez : la nouvelle demande remplace l'ancienne.</span></p>
       }
       @if (s.redone(); as old) {
-        <p class="why"><hydra-icon name="refused" /><span><b>Remplace le bon {{ old.number }}</b> de {{ money(old.amount) }}&nbsp;TND, annulé&nbsp;: «&nbsp;{{ old.reason }}&nbsp;» Le nouveau bon le dira.</span></p>
+        <p class="why"><hydra-icon name="refused" /><span><b>Remplace {{ old.number.startsWith('OP-') ? 'le paiement' : 'le bon' }} {{ old.number }}</b> de {{ money(old.amount) }}&nbsp;TND, annulé&nbsp;: «&nbsp;{{ old.reason }}&nbsp;» Le nouveau bon le dira.</span></p>
       }
       @if (!start().factureId && !start().editId && !start().redoId) {
         <hydra-choice label="Type d'opération" [options]="kinds" [value]="s.kind()" (valueChange)="kind($event)" />
@@ -18,7 +18,8 @@
           <hydra-field [label]="s.kind() === 'OUT' ? 'Payer à' : 'Reçu de'" for="op-who" [optional]="!s.advance()" [error]="errors().party ?? ''">
             <hydra-pick inputId="op-who" [remote]="true" [options]="whoOptions()" [busy]="whoBusy()" [chosen]="s.party()?.name ?? ''"
                         [placeholder]="s.kind() === 'OUT' ? 'Nom ou n° de facture' : 'Nom du tiers'"
-                        emptyText="Personne à ce nom. Ajoutez-le d'abord dans « Tiers »." (search)="searchWho($event)" (picked)="who($event)" />
+                        [emptyText]="mayParty ? 'Personne à ce nom.' : 'Personne à ce nom. Ajoutez-le d\'abord dans « Tiers ».'" [addWord]="mayParty ? 'Nouveau tiers' : ''"
+                        (add)="newParty.set($event); creating.set(true)" (search)="searchWho($event)" (picked)="who($event)" />
           </hydra-field>
         }
         @if (s.invoice(); as f) {
@@ -49,6 +50,7 @@
         <hydra-money-input inputId="op-amount" [big]="true" [value]="s.amount()" [invalid]="!!errors().amount" (valueChange)="amount($event)"
                            (unreadable)="s.badAmount.set($event)" />
       </hydra-field>
+      <hydra-next-first [lines]="s.preview().lines" />
       @if (s.kind() === 'OUT') { <app-operation-withholding /> }
 
       @if (s.kind() !== 'IN') {
@@ -126,6 +128,7 @@
     </div>
 
     <aside>
+      <hydra-control-points [points]="s.preview().points ?? []" [(reason)]="s.controlReason" (correct)="s.amount.set($event)" />
       <hydra-next [lines]="s.preview().lines" [busy]="s.checking()" />
       @if (s.preview().missing; as m) {
         <div class="missing">
@@ -133,7 +136,6 @@
           @if (mayDraft) { <hydra-button icon="receive" label="Une entrée manque ?" (press)="writeEntry()" /> }
         </div>
       }
-      <hydra-control-points [points]="s.preview().points ?? []" [(reason)]="s.controlReason" (correct)="s.amount.set($event)" />
       @if (refused()) { <p class="refused" role="alert" tabindex="-1"><hydra-icon name="refused" /> {{ refused() }}</p> }
       <div class="acts">
         <hydra-button kind="main" [icon]="s.kind() === 'OUT' ? 'send' : 'ok'" [label]="mainLabel()" [busy]="busy()" (press)="submit(direct())" />
@@ -143,6 +145,7 @@
       </div>
     </aside>
   </form>
+  @if (mayParty) { <app-party-create [(open)]="creating" [named]="newParty()" (created)="s.dirty.set(true); s.choose($event.id, null)" /> }
   @if (countPot(); as pot) { <app-count-dialog [potId]="pot" [(visible)]="counting" (counted)="s.recheck()" /> }
   <hydra-panel title="Une entrée manque ?" [open]="entry() !== null" (openChange)="$event || closeEntry()" [dirty]="!entered() && (inner()?.s?.dirty() ?? false)">
     @if (entry(); as e) {

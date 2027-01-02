@@ -32,6 +32,7 @@ import { ContractTextComponent } from './contract-text.component';
 import { ContractProofsComponent } from './contract-proofs.component';
 import { OpeningFormComponent } from './opening-form.component';
 import { ReleaseFormComponent } from './release-form.component';
+import { RetentionAskComponent } from './retention-ask.component';
 import { Candidate, Charge, Decision, Detail, Evidence, InvoiceBoard, SubcontractApi } from './subcontract.api';
 import { DECISIONS, SOURCES, STATES, qtyText, rateText, readNumber, releasedText, SOURCE_ICONS, handedWords, priceMissing } from './subcontract-words';
 import { LineProofComponent, proofDoor } from './line-proof.component';
@@ -63,7 +64,7 @@ const ATT_LOOK: Record<string, StatusLook> = {
 @Component({
   selector: 'app-contract',
   imports: [NgTemplateOutlet, RockPriceComponent, LoadingComponent, ContractSiteComponent, ContractTextComponent, RemindComponent, DossierLinkComponent, StartMarkComponent, HistoryComponent, AmendmentFormComponent, AttachmentFormComponent, ButtonComponent, ChargeAddComponent, ContractFactsComponent, ContractFormComponent, ContractProofsComponent, ContractReadyComponent, DocumentFileActionsComponent, ErrorComponent, GridComponent, IconComponent,
-    OpeningFormComponent, ReleaseFormComponent, LineProofComponent, LawPapersComponent, ContractHandsComponent, StatementAnswerComponent, SubAdvanceComponent, SupplyTableComponent,
+    OpeningFormComponent, ReleaseFormComponent, RetentionAskComponent, LineProofComponent, LawPapersComponent, ContractHandsComponent, StatementAnswerComponent, SubAdvanceComponent, SupplyTableComponent,
     MoneyComponent, PageComponent, StatusComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './contract.component.html',
@@ -168,7 +169,7 @@ export class ContractComponent {
     return s.invoice ? (s.invoice.reference ?? 'Sans numéro') + (s.invoice.status === 'DRAFT' ? ' (à valider)' : '') : s.opening ? 'Avant HYDRA' : s.amount > 0 ? 'À recevoir' : '—';
   }
   protected readonly attRows = computed(() => this.data()!.attachments.map(a => ({ ...a, invoiceText: this.invoiceText(a.id), name: `N°${a.number}` + (a.number === this.data()!.opening?.number ? ' · situation de départ' : ''),
-    by: a.status === 'VALIDATED' ? `Validé par ${a.validatedBy ?? '—'}` : 'Ne compte pas tant qu\'il n\'est pas validé' }) as Record<string, unknown>));
+    by: a.status === 'VALIDATED' ? `Validé par ${a.validatedBy ?? '—'}` : a.overBy ? `Dépasse le contrat : demandé par ${a.overBy}, une deuxième personne confirme. Ne compte pas encore.` : 'Ne compte pas tant qu\'il n\'est pas validé' }) as Record<string, unknown>));
   protected readonly attTotals = computed(() => ({ periodAmount: this.data()!.attachments.filter(a => a.status === 'VALIDATED').reduce((n, a) => n + a.periodAmount, 0) }));
   protected readonly payColumns: GridColumn[] = [
     { key: 'state', label: 'État', kind: 'status' }, { key: 'date', label: 'Date', kind: 'date' }, { key: 'label', label: 'Libellé', sub: 'numberText' },
@@ -232,9 +233,10 @@ export class ContractComponent {
 
   /** T158: « Ouvrir l'attachement » of a gap opens the draft once. */
   private asked(): void {
-    if (this.route.snapshot?.queryParamMap?.get('attachement') !== '1') return;
-    void this.router.navigate([], { relativeTo: this.route, queryParams: { attachement: null }, queryParamsHandling: 'merge', replaceUrl: true });
-    setTimeout(() => this.openAttachment());
+    const asked = this.route.snapshot?.queryParamMap?.get('attachement'), wrong = this.route.snapshot?.queryParamMap?.get('de') ?? '';
+    if (asked !== '1' && asked !== 'corriger') return;
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { attachement: null, de: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    setTimeout(() => { this.openAttachment(); if (asked === 'corriger') this.attachment().correct(wrong); });
   }
 
   protected openAttachment(r?: Record<string, unknown>): void {

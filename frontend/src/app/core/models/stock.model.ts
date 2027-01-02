@@ -573,12 +573,21 @@ export interface Facture {
   /** T93: the taxes of the paper; empty on an invoice entered before. */
   taxes?: InvoiceTax[];
   leftToPay?: number | null;
+  /** T451: the invoice this credit note lowers; or the credit notes of this invoice, as positive amounts. */
+  creditOf?: string | null;
+  creditOfReference?: string | null;
+  credits?: { id: string; reference: string; date: string; amount: number }[];
+  /** T459: the wrong invoice that this one replaces, or the right one that replaced it. */
+  corrects?: InvoiceVersion | null;
+  correctedBy?: InvoiceVersion | null;
   balance?: { netToPay: number | null; paid: number; inProgress: number; leftToPay: number | null } | null;
   payments?: { movementId: string; number: string | null; date: string; paymentMode: string | null; amount: number;
                state: 'PAID' | 'IN_PROGRESS' | 'NONE';
                /** D154: paid from a bank account, and the date of the statement line that shows it. */
                byBank?: boolean; seenOn?: string | null; withheld?: number }[];
 }
+
+export interface InvoiceVersion { id: string; reference: string | null; amountTtc: number | null; reason: string; by: string | null; at: string }
 
 export interface FactureLine {
   id: string;
@@ -639,6 +648,11 @@ export function mapFacture(raw: any): Facture {
     leftToPay: raw?.balance?.leftToPay ?? raw?.leftToPay ?? null,
     balance: raw?.balance ?? null,
     payments: Array.isArray(raw?.payments) ? raw.payments : [],
+    creditOf: raw?.creditOf ?? null,
+    creditOfReference: raw?.creditOfReference ?? null,
+    credits: Array.isArray(raw?.credits) ? raw.credits : [],
+    corrects: raw?.corrects ?? null,
+    correctedBy: raw?.correctedBy ?? null,
   };
 }
 

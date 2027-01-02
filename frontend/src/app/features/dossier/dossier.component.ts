@@ -57,6 +57,7 @@ const PAGES: Record<DossierKind, { path: string; param?: string; perms: string[]
               @for (x of s.sounds; track x) { <app-voice-sound [message]="s.id" [part]="x" [label]="'Voix de ' + (s.party ?? 'la personne')" /> }
               <ul>@for (a of s.acts; track $index) { <li><span>{{ hour(a.at) }}</span> <strong>{{ a.what }}</strong>{{ a.who ? ' : ' + a.who : '' }}@if (a.note) { <em>{{ a.note }}</em> }</li> }</ul>
               @if (paper(s) === 'ATTACHMENT') { <app-attachment-print [attachment]="s.id" /> }
+              @if (wrong(s); as to) { <div><hydra-button icon="sign" label="Corriger une quantité" [link]="to" [params]="{ attachement: 'corriger', de: s.ref }" /></div> }
               @if (paper(s); as k) { <app-proof-sheet [kind]="k" [paper]="s.id" /> }
             </li>
           }
@@ -122,6 +123,11 @@ export class DossierComponent {
   protected link(s: DossierStep): { path: string; params: Params } | null {
     const to = PAGES[s.kind];
     return to.path && to.perms.some(x => this.auth.can(x)) ? { path: to.param ? to.path : to.path + s.id, params: to.param ? { [to.param]: s.id } : {} } : null;
+  }
+  /** T459: a validated attachement never changes; its mistake is corrected by the next one, which opens filled with what is validated. */
+  protected wrong(s: DossierStep): string | null {
+    const contract = this.page()?.steps.find(x => x.kind === 'CONTRACT')?.id;
+    return s.kind === 'ATTACHMENT' && s.id === this.id && s.state === 'DONE' && contract && this.auth.can(PERM.SUBCONTRACT_WRITE) ? `/sous-traitants/${contract}` : null;
   }
   protected paper(s: DossierStep): ProofPaper | null { return s.kind === 'ATTACHMENT' || s.kind === 'BILL' ? s.kind : null; }
   protected file(x: DossierPaper): string { return `/api/dossiers/${this.kind}/${this.id}/files/${x.id}`; }

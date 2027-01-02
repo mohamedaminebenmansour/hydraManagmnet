@@ -30,7 +30,7 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
   styles: `
     :host { display: block; }
     .logo-tab { display: flex; flex-direction: column; gap: var(--hy-4); }
-    .logo-sizes { display: flex; gap: var(--hy-4); align-items: center; }
+    .logo-sizes { display: flex; flex-wrap: wrap; gap: var(--hy-4); align-items: center; }
     .logo-size { background: var(--hy-ground); padding: var(--hy-2); border-radius: var(--hy-r-s); border: 1px solid var(--hy-line); }
     .upload-zone { padding: var(--hy-4); border: 2px dashed var(--hy-line); border-radius: var(--hy-r-s); text-align: center; }
     .upload-zone p { color: var(--hy-ink-2); font-size: var(--hy-text-s); margin: 0 0 var(--hy-2); }

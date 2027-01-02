@@ -1,5 +1,6 @@
 package tn.hydra.subcontract;
 
+import tn.hydra.organization.PaperHead;
 import org.openpdf.text.Document;
 import org.openpdf.text.PageSize;
 import org.openpdf.text.Paragraph;
@@ -44,6 +45,7 @@ final class AttachmentPdf {
         PdfWriter.getInstance(doc, out);
         doc.addTitle("Attachement n°" + p.number() + " " + p.head().reference());
         doc.open();
+        PaperHead.add(doc, p.company());
         doc.add(head(p, madeAt));
         doc.add(title("Quantités"));
         doc.add(quantities(p));
@@ -63,7 +65,6 @@ final class AttachmentPdf {
         left.addElement(new Paragraph("Contrat " + p.head().reference() + " — " + p.head().title(), font(REGULAR, 9, GREY)));
         t.addCell(left);
         PdfPCell right = bare();
-        right.addElement(right(p.company() == null ? "" : p.company(), font(BOLD, 10, INK)));
         right.addElement(right("Travaux jusqu'au " + DAY.format(p.end()), font(BOLD, 9, INK)));
         right.addElement(right(p.checkedBy() == null ? "En attente de validation" : "Validé le " + DAY.format(p.checkedOn()) + (p.checkedBy().isEmpty() ? "" : " par " + p.checkedBy()), font(REGULAR, 8, GREY)));
         right.addElement(right("Imprimé le " + madeAt.format(DateTimeFormatter.ofPattern("dd/MM/yyyy 'à' HH:mm")), font(REGULAR, 8, GREY)));

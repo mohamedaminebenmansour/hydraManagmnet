@@ -6,7 +6,7 @@ import { ChoiceComponent, ChoiceOption } from '@app/shared/forms/choice.componen
 import { ButtonComponent } from '@app/shared/ui/button.component';
 
 const ICON: Record<string, ChoiceOption['icon']> = { PETITE: 'person', MOYENNE: 'team', GRANDE: 'site' };
-const DOES: Record<ControlMode, string> = { OFF: 'ne rien dire', WARN: 'prévenir', REASON: 'demander un motif', BLOCK: 'bloquer' };
+const DOES: Record<ControlMode, string> = { OFF: 'ne rien dire', WARN: 'prévenir', REASON: 'demander un motif', SECOND: 'demander une deuxième personne', BLOCK: 'bloquer' };
 const times = (n: number) => n === 0 ? 'pas une fois' : n === 1 ? '1 fois' : `${n} fois`;
 
 /** T433 (controles.md CT8, CT9): three ready sets. Looking changes nothing: the gérant reads what the set would have done in the last 30 days, then presses. */

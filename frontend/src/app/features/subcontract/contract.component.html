@@ -30,6 +30,7 @@
 
       <app-contract-ready [contract]="d.contract.id" [version]="mark()" (fix)="goFix($event)" />
       <app-remind kind="SUB_CONTRACT" [id]="d.contract.id" [version]="mark()" />
+      <app-retention-ask [detail]="d" (answered)="load()" />
 
       <div class="tabs" role="tablist" aria-label="Parties du compte">
         @for (t of tabs(); track t.key) {
@@ -98,7 +99,7 @@
               @if (d.rights.validate && (d.validatedCount || d.signed)) { <hydra-button icon="add" label="Avenant" (press)="openAmendment()" /> }
               @if (d.rights.validate && d.contract.receivedOn) {
                 <hydra-button icon="redo" [busy]="busy() === 'reception'" label="Retirer la libération" (press)="reception()" />
-              } @else if (d.rights.validate) {
+              } @else if (d.rights.validate && d.retention?.last?.status !== 'OPEN') {
                 <hydra-button icon="approve" label="Libérer la retenue" (press)="openRelease()" />
               }
               @if (d.rights.write && !d.validatedCount && !d.charges.length) {

@@ -86,6 +86,7 @@
                   <th>Mode</th>
                   <th class="num">Montant</th>
                   <th>Statut</th>
+                  <th>Preuve</th>
                 </tr>
               </thead>
               <tbody>
@@ -120,6 +121,7 @@
                         {{ sv(m.status, pd(m)).label }}
                       </span>
                     </td>
+                    <td class="proof">@if (proofs.door(m.id); as d) { @if (d.open) { <button type="button" (click)="$event.preventDefault(); $event.stopPropagation(); proof.show(m.label || tv(m.movementType).label, proofs.of(m.id))">{{ d.label }}</button> } @else { {{ d.label }} } }</td>
                   </tr>
                 }
               </tbody>
@@ -151,6 +153,7 @@
                       <span class="mv-pot">→ {{ potName(m.toPotId) }}</span>
                     }
                   </div>
+                  <small class="proof">@if (proofs.door(m.id); as d) { @if (d.open) { <button type="button" (click)="$event.preventDefault(); $event.stopPropagation(); proof.show(m.label || tv(m.movementType).label, proofs.of(m.id))">{{ d.label }}</button> } @else { {{ d.label }} } }</small>
                 </div>
                 <div class="mv-right">
                   <div class="mv-amount" [class.in]="incoming(m)" [class.out]="!incoming(m)">
@@ -169,6 +172,7 @@
       @if (operations.more()) { <hydra-button kind="quiet" label="Voir les suivantes" [busy]="operations.asksMore()" (press)="operations.load(true)" /> }
     </section>
   }
+  <app-line-proof #proof />
   <hydra-history kind="BOX" [id]="pot()!.id" [mark]="pot()" />
   }
 </section>

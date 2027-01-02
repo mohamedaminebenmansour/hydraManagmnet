@@ -22,6 +22,8 @@ import { SupplierPickComponent, dueDay } from '@app/shared/party/supplier-pick.c
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { moneyText } from '@app/shared/ui/money.component';
+import { Facture } from '@app/core/models/stock.model';
+import { linesAgain, taxesAgain } from './invoice-again';
 import { LineDraft, ROUNDING, factureMissing, isFilled, linesOf, sumOf } from './invoice-line';
 import { InvoiceLinesComponent } from './invoice-lines.component';
 import { emptyVat, isWritten, taxProblem, toSend, totalTaxes, TaxDraft } from './invoice-taxes';
@@ -31,7 +33,7 @@ import { SubAnswerComponent } from './sub-answer.component';
 import { MatchApi } from './match.api';
 
 interface Named { id: string; name: string }
-type Field = 'project' | 'supplier' | 'reference' | 'ht' | 'taxes' | 'withheld' | 'lines';
+type Field = 'why' | 'project' | 'supplier' | 'reference' | 'ht' | 'taxes' | 'withheld' | 'lines';
 /** Each thing that can be missing: its field, and what to do. */
 const MISSING: Record<string, [Field, string]> = {
   'le projet': ['project', 'Choisissez le chantier.'], 'le fournisseur': ['supplier', 'Choisissez le fournisseur.'],
@@ -57,6 +59,9 @@ export class InvoiceFormComponent {
   readonly done = output<string>();
   /** T148: the photographed paper this invoice is copied from, and the supplier its words point to. */
   readonly from = input<{ entry: SiteEntry; supplierId: string | null } | null>(null);
+  /** T459: the wrong invoice that this one replaces. */
+  readonly corrects = input<Facture | null>(null);
+  protected readonly why = signal('');
   readonly dirty = signal(false);
 
   private readonly purchase = inject(PurchaseService);
@@ -142,6 +147,7 @@ export class InvoiceFormComponent {
     const bad = this.unreadable();
     const missing = factureMissing({ projectId: this.projectId(), supplierId: this.supplier()?.id ?? null, bcId: this.order()?.id ?? null, reference: this.reference(), ttc: this.ttc() });
     for (const m of missing) p[MISSING[m][0]] = MISSING[m][1];
+    if (this.corrects() && this.why().trim().length < 3) p.why = 'Écrivez ce qui était faux.';
     const half = this.lines().find(l => !l.from && !isFilled(l) && (l.description.trim() || l.qty || l.unitPrice));
     if (half) p.lines = half.description.trim() ? `Indiquez la quantité de « ${half.description.trim()} », ou retirez la ligne.` : 'Une ligne n\'a pas de désignation : écrivez-la, ou retirez la ligne.';
     if (this.ttc() > 0 && this.net() <= 0) p.withheld = 'La retenue doit être plus petite que le total TTC.';
@@ -173,6 +179,7 @@ export class InvoiceFormComponent {
         this.reference.set(from.entry.paperRef ?? '');
       });
     });
+    effect(() => { const old = this.corrects(); if (old) untracked(() => this.again(old)); });
     this.orderText.pipe(
       tap(() => this.orderBusy.set(true)), debounceTime(200),
       switchMap(text => this.purchase.searchBcs({
@@ -187,6 +194,22 @@ export class InvoiceFormComponent {
         id: o.id, label: o.number ?? o.reference ?? 'Sans numéro', icon: 'buy', detail: [o.supplierName, o.projectName].filter(Boolean).join(' · '),
       })));
     });
+  }
+
+  /** CF2: everything is as it was; the person changes what is wrong. */
+  private again(f: Facture): void {
+    this.projectId.set(f.projectId);
+    if (f.supplierPartyId) this.supplier.set({ id: f.supplierPartyId, name: f.supplierName ?? '' });
+    this.reference.set(f.reference ?? '');
+    this.date.set((f.invoiceDate ?? '').slice(0, 10));
+    this.due.set((f.dueDate ?? '').slice(0, 10));
+    this.ht.set(f.amountHt ?? null);
+    this.taxes.set(taxesAgain(f));
+    this.withheld.set(f.withheldAmount || null);
+    this.notes.set(f.notes ?? '');
+    if (!f.bcId) return this.lines.set(linesAgain(f, []));
+    this.order.set({ id: f.bcId, name: f.bcReference ?? 'Commande' });
+    this.match.toInvoice(f.bcId).pipe(catchError(() => of([]))).subscribe(order => this.lines.set(linesAgain(f, order)));
   }
 
   protected searchOrder(text: string): void { this.orderText.next(text); }
@@ -242,10 +265,16 @@ export class InvoiceFormComponent {
       invoiceDate: this.date() || null, dueDate: this.due() || null, amountHt: this.ht(), amountTtc: this.ttc(), taxes: toSend(this.ht(), this.taxes()),
       withheldAmount: this.withheld(), notes: this.notes().trim() || null, documentId: null, ...(this.question() ? { sub: this.answer() } : {}),
       lines: lines.length
-        ? lines.map(l => ({ bcLineId: l.from?.bcLineId ?? null, description: l.description.trim(), qty: l.qty, uom: l.uom.trim() || 'unité', unitPrice: l.unitPrice }))
+        ? lines.map(l => ({ ...this.kept(l), bcLineId: l.from?.bcLineId ?? this.kept(l).bcLineId ?? null, description: l.description.trim(), qty: l.qty, uom: l.uom.trim() || 'unité', unitPrice: l.unitPrice }))
         : [{ description: 'Selon facture', qty: 1, uom: 'forfait', unitPrice: this.ht() }],
     };
-    this.finish(this.from() ? this.become({ invoice: body }) : this.purchase.createFactureOrFail(body).pipe(switchMap(f => this.withPaper(f.id))));
+    const old = this.corrects();
+    this.finish(old ? this.purchase.correctFacture(old.id, this.why().trim(), { ...body, blId: old.blId ?? null }).pipe(switchMap(f => this.withPaper(f.id))) : this.from() ? this.become({ invoice: body }) : this.purchase.createFactureOrFail(body).pipe(switchMap(f => this.withPaper(f.id))));
+  }
+
+  /** What a line of the corrected invoice pointed to, while its order stays the same. */
+  private kept(l: LineDraft): Partial<NonNullable<LineDraft['kept']>> {
+    return l.kept && this.order()?.id === (this.corrects()?.bcId ?? undefined) ? l.kept : {};
   }
 
   /** T437: the invoice first, then its paper with the right of the invoice (T362): who enters invoices does not always write in the folders. A paper that fails loses nothing that was typed. */

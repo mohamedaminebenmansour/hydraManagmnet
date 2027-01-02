@@ -12,6 +12,8 @@ import { AttachmentFormComponent } from './attachment-form.component';
 import { ContractComponent } from './contract.component';
 import { ContractFormComponent } from './contract-form.component';
 import { ContractsComponent } from './contracts.component';
+import { ReleaseFormComponent } from './release-form.component';
+import { RetentionAskComponent } from './retention-ask.component';
 import { ContractRequest, Detail } from './subcontract.api';
 import { SUBCONTRACT_MANIFEST } from './subcontract.manifest';
 import { STATES, contractErrors, readNumber, stateLook } from './subcontract-words';
@@ -388,3 +390,96 @@ describe('Attachement: the quantities of the site (T114)', () => {
     http.verify();
   }));
 });
+
+/** T459 (docs/modules/subcontract/corriger-un-attachement.md CA1): the person writes the right total, the page finds the difference. */
+describe('Attachement: correct a validated quantity (T459)', () => {
+  it('sends the difference, more or less, and nothing for an unchanged line', fakeAsync(() => {
+    TestBed.configureTestingModule({ providers: [provideZoneChangeDetection(), provideRouter([]), provideHttpClient(), provideHttpClientTesting(), MessageService] });
+    const f = TestBed.createComponent(AttachmentFormComponent), http = TestBed.inject(HttpTestingController);
+    f.componentInstance.show(detail({ validatedCount: 1 }), '2026-12-31');
+    f.componentInstance.correct('n° 1');
+    f.detectChanges();
+    tick(300);
+    const line = { contractLineId: 'k1', designation: 'Fouille', unit: 'm³', unitPrice: 8, contractQuantity: 1000, before: 100.5, period: 0, after: 100.5, periodAmount: 0, afterAmount: 804, over: false, onSite: null, unnamed: 0 };
+    http.expectOne('/api/subcontracts/c1/attachments/preview?end=2026-12-31').flush({ lines: [line, { ...line, contractLineId: 'k2' }], warnings: [], errors: [] });
+    f.detectChanges();
+    const cells = Array.from(document.querySelectorAll<HTMLInputElement>('input.num'));
+    expect(cells.map(c => c.value)).toEqual(['100,5', '100,5']);
+    expect(flat(document.body.textContent!)).toContain("L'ancien attachement ne change pas");
+    cells[0].value = '60,25';
+    cells[0].dispatchEvent(new Event('input'));
+    tick(300);
+    const sent = http.expectOne('/api/subcontracts/c1/attachments/preview?end=2026-12-31');
+    expect(sent.request.body).toEqual([{ contractLineId: 'k1', quantity: -40.25 }]);
+    sent.flush({ lines: [], warnings: [], errors: [] });
+    f.destroy();
+    http.verify();
+  }));
+});
+
+/** T442 (docs/modules/subcontract/au-dessus-du-contrat.md AC3): work above the contract, confirmed by a second person. */
+describe('Attachement above the contract (T442)', () => {
+  it('the second person reads who asked and why, and confirms without writing the draft again', fakeAsync(() => {
+    TestBed.configureTestingModule({ providers: [provideZoneChangeDetection(), provideRouter([]), provideHttpClient(), provideHttpClientTesting(), MessageService] });
+    const f = TestBed.createComponent(AttachmentFormComponent), http = TestBed.inject(HttpTestingController);
+    const draft = { id: 'a1', number: 2, periodEnd: '2026-12-31', status: 'DRAFT' as const, periodAmount: 1000, cumulAmount: 1000, note: null, validatedBy: null, validatedAt: null, version: 4,
+      lines: [{ contractLineId: 'l1', quantity: 7000 }], overBy: 'Ali M.', overReason: 'Le client a demandé plus' };
+    f.componentInstance.show(detail({ attachments: [draft], draftId: 'a1' }), '2026-12-31');
+    f.detectChanges();
+    tick(300);
+    http.match(r => r.url.includes('/preview')).forEach(r => r.flush({ lines: [], warnings: [], errors: [], points: [{ code: 'SUB_OVER', mode: 'SECOND', label: 'Plus que le contrat', text: 'Cumul 7 000 m³ pour 5 000.' }] }));
+    f.detectChanges();
+    expect(flat(document.body.textContent!)).toContain('Ali M. demande de dépasser le contrat');
+    (Array.from(document.querySelectorAll('button')).find(b => b.textContent!.includes('Confirmer le dépassement')) as HTMLButtonElement).click();
+    expect(http.expectOne('/api/subcontracts/attachments/a1/validate?version=4').request.body).toEqual({ reason: 'Le client a demandé plus' });
+    f.destroy();
+  }));
+});
+
+/** T443 (docs/modules/subcontract/retenue-rendue.md): the retention is asked with its paper, the gérant answers. */
+describe('The retention given back (T443)', () => {
+  const ask = { id: 'k1', status: 'OPEN' as const, basis: 'RECEPTION_DEFINITIVE' as const, day: '2026-12-01', reference: '12', documentId: null, amount: 360, donePercent: 15.2, reason: null, askedBy: 'Ali M.', askedAt: '2026-12-02T10:00:00Z',
+    answer: null, decidedBy: null, decidedAt: null, mine: false, mayDecide: true };
+  const state = { kept: 360, donePercent: 15.2, notFinished: 'Le contrat n\'est pas fini : 15,2 % est fait.', backDays: 120, backOn: '2027-03-31', needsGerant: false, last: ask };
+  const open = (d: Detail) => {
+    TestBed.configureTestingModule({ providers: [provideZoneChangeDetection(), provideRouter([]), provideHttpClient(), provideHttpClientTesting(), MessageService] });
+    const f = TestBed.createComponent(RetentionAskComponent);
+    f.componentRef.setInput('detail', d);
+    f.detectChanges();
+    return { f, el: f.nativeElement as HTMLElement, http: TestBed.inject(HttpTestingController) };
+  };
+  const press = (el: HTMLElement, label: string) => (Array.from(el.querySelectorAll('button')).find(b => b.textContent!.includes(label)) as HTMLButtonElement).click();
+
+  it('the gérant reads the amount, the part done, the paper and the day, and answers in one press', () => {
+    const { el, http } = open(detail({ retention: state }));
+    const text = flat(el.textContent!);
+    for (const t of ['360,000 TND', 'PV de réception n° 12, du 01/12/2026', '15,2 % est fait', '31/03/2027', 'Aucun fichier joint']) expect(text).toContain(t);
+    press(el, 'Confirmer');
+    http.expectOne('/api/subcontracts/reception/k1/confirm').flush(null);
+  });
+
+  it('who asked may only take the question back', () => {
+    const { el } = open(detail({ retention: { ...state, last: { ...ask, mine: true, mayDecide: false } } }));
+    expect(el.textContent).not.toContain('Confirmer');
+    expect(el.textContent).toContain('Retirer ma demande');
+  });
+
+  it('the PV without its file goes nowhere; with it, the paper leaves with the question', () => {
+    TestBed.configureTestingModule({ providers: [provideZoneChangeDetection(), provideRouter([]), provideHttpClient(), provideHttpClientTesting(), MessageService] });
+    const f = TestBed.createComponent(ReleaseFormComponent), http = TestBed.inject(HttpTestingController);
+    f.componentInstance.show(detail({ retention: { ...state, needsGerant: true, last: null } }), '2026-12-31');
+    http.expectOne('/api/subcontracts/c1/reception/points').flush([{ code: 'SUB_RETENTION_FREE', mode: 'BLOCK', label: 'x', text: 'Il faut le PV.' }]);
+    f.componentInstance['ref'].set('PV 12');
+    f.detectChanges();
+    expect(document.body.textContent).toContain('Il faut le PV.');
+    press(document.body, 'Demander au gérant');
+    http.expectNone(r => r.url.includes('/reception'));
+    f.componentInstance['file'].set(new File(['x'], 'pv.pdf', { type: 'application/pdf' }));
+    f.detectChanges();
+    press(document.body, 'Demander au gérant');
+    const sent = http.expectOne('/api/subcontracts/c1/reception/paper').request.body as FormData;
+    expect((sent.get('paper') as File).name).toBe('pv.pdf');
+    f.destroy();
+  });
+});
+

@@ -9,6 +9,9 @@ export interface MyBox {
   siteName: string | null;
   left: number | null;
   waiting: number | null;
+  /** T451: what must be in the box now (left less the tickets sent); ownMoney: what the holder paid above it. */
+  inDrawer?: number | null;
+  ownMoney?: number | null;
   toReceive: number | null;
   countFirst: boolean;
   lastCountAt: string | null;

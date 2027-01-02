@@ -73,6 +73,8 @@ export class MovementDetailComponent implements OnInit {
   voidVisible = false;
   reverseVisible = false;
   reverseReason = '';
+  /** T459: the wrong payment is reversed, then its form opens with its values. */
+  correcting = false;
   partialVisible = false;
   partialAmount: number | null = null;
   partialNote = '';
@@ -272,7 +274,8 @@ export class MovementDetailComponent implements OnInit {
     });
   }
 
-  showReverseDialog(): void {
+  showReverseDialog(correcting = false): void {
+    this.correcting = correcting;
     this.reverseReason = '';
     this.reverseVisible = true;
   }
@@ -288,7 +291,8 @@ export class MovementDetailComponent implements OnInit {
           detail: rev.number ? 'Correction ' + rev.number + ' créée.' : 'Correction créée.' });
         this.reverseVisible = false;
         this.cashService.invalidatePots();
-        this.open(rev.id);
+        if (this.correcting) { this.load(); void this.router.navigate(['/tresorerie/operations/new'], { queryParams: { redo: this.id } }); }
+        else this.open(rev.id);
       }
     });
   }

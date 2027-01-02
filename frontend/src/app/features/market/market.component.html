@@ -94,7 +94,7 @@
         @case ('decomptes') {
           <section aria-label="Décomptes">
             <hydra-grid [columns]="decColumns" [rows]="decRows()" [total]="d.decomptes.length" [size]="100" [totals]="decTotals()" [statusVisual]="look"
-                        emptyText="Aucun décompte : « Nouveau décompte » pour reprendre l'attachement signé de la période." (rowClick)="pick($event)" />
+                        emptyText="Aucun décompte : « Nouveau décompte » pour reprendre l'attachement signé de la période." (rowClick)="pick($event)" (door)="proof.show('' + $event['name'], papers.of('' + $event['id']))" />
             @if (signed(); as g) { @if (draft(); as x) { <app-signed-paper [decompte]="x" [lines]="d.lines" [page]="g" [today]="today" (changed)="loadSigned()" /> } }
             @if (shown(); as s) {
               <h2 class="sub">{{ s.opening ? 'Situation de départ, décompte' : 'Décompte' }} n°{{ s.number }} au {{ day(s.periodEnd) }}</h2>
@@ -122,7 +122,7 @@
         @case ('encaissements') {
           <section aria-label="Encaissements">
             <hydra-grid [columns]="recColumns" [rows]="recRows()" [total]="d.receipts.length" [size]="100" [totals]="recTotals()" [statusVisual]="look"
-                        emptyText="Aucun encaissement de ce client sur ce chantier." (rowClick)="pickReceipt($event)" />
+                        emptyText="Aucun encaissement de ce client sur ce chantier." (rowClick)="pickReceipt($event)" (door)="proof.show('' + $event['label'], papers.of('' + $event['id']))" />
             @if (d.life?.rights?.place && d.receipts.length) { <p class="hint">Chaque encaissement paie d'abord le plus ancien. Le client a nommé un autre décompte ? Touchez la ligne pour le dire.</p> }
             <p class="hint">Un encaissement se saisit dans Trésorerie (entrée d'argent), avec ce client comme tiers et ce chantier. HYDRA ne fait jamais de facture à partir d'un paiement.</p>
           </section>
@@ -136,6 +136,7 @@
     <hydra-history kind="MARKET" [id]="d.market.id" [mark]="d" />
   } @else { <hydra-loading shape="page" /> }
 </hydra-page>
+<app-line-proof #proof />
 <app-market-form (saved)="load()" />
 <app-market-opening-form (saved)="load()" />
 <app-receipt-places (saved)="load()" />

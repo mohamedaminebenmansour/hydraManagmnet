@@ -36,6 +36,9 @@ export class BankService {
     return this.http.post<BankImportResult>(`/api/bank/accounts/${potId}/import`, body);
   }
 
+  /** T454: the balance the bank shows today, before any statement. */
+  typeBalance(potId: string, balance: number): Observable<unknown> { return this.http.post(`/api/bank/accounts/${potId}/balance`, { balance }); }
+
   accounts(): Observable<BankAccountSummary[]> {
     return this.http.get<BankAccountSummary[]>('/api/bank/accounts');
   }

@@ -32,6 +32,7 @@
 /api/contract-models/{id} = sub_model
 /api/controle/justifications/{lineKey} = 'VOISIN'
 /api/controle/validations/{key} = 'VOISIN'
+/api/company/papers/numbers/{type} = 'BP'
 /api/controls/lists/{list} = 'CLAUSE'
 /api/controls/lists/{list}/{id} = company_list_item
 /api/controls/lists/{list}/{id}/up = company_list_item
@@ -56,6 +57,8 @@
 /api/folder-defaults/{code} = '02'
 /api/history/{kind} = 'TICKET'
 /api/history/{kind}?id = ticket
+/api/imports/{kind} = 'items'
+/api/imports/{kind}/done/{id} = list_import
 /api/item-needs/{id} = item_need
 /api/dated-papers/{id} = dated_paper
 /api/material-approvals/{id} = material_approval
@@ -117,6 +120,7 @@
 /api/roles/{id} = role
 /api/second-step/people/{id} = app_user
 /api/site-days/conditions/{id} = site_condition
+/api/site-days/fuel-tickets/{id} = document
 /api/site-days/photos/{id} = site_media
 /api/site-days/resources/{id} = site_resource
 /api/site-days/{id} = site_day
@@ -140,6 +144,7 @@
 /api/subcontracts/attachments/{aid} = sub_attachment
 /api/subcontracts/attachments/{id} = sub_attachment
 /api/subcontracts/charges/{cid} = sub_charge
+/api/subcontracts/reception/{ask} = sub_retention_ask
 /api/subcontracts/disputes/{id} = sub_dispute
 /api/subcontracts/{id} = sub_contract
 /api/subcontracts/{id}/facts/amendment/{amendment} = sub_amendment
@@ -166,6 +171,7 @@
 {documentId} = document
 {movementId} = cash_movement
 {factureId} = facture
+{decompteId} = mkt_decompte
 {articleId} = project_article
 {a} = project_article
 /api/places/sites/{projectId}/position = project

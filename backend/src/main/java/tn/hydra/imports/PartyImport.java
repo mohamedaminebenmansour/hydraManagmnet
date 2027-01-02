@@ -41,6 +41,10 @@ class PartyImport implements ListImport {
         this.duplicates = duplicates;
     }
 
+    @Override public String kind() { return "parties"; }
+
+    @Override public List<String> rights() { return List.of("PARTY_MANAGE"); }
+
     @Override public String title() { return "Tiers"; }
 
     @Override public List<ImportField> fields() { return FIELDS; }
@@ -102,11 +106,21 @@ class PartyImport implements ListImport {
     }
 
     @Override
-    public void create(Authentication auth, ImportRow row, boolean confirmed) {
+    public List<Made> create(Authentication auth, ImportRow row, boolean confirmed) {
         var made = parties.create(auth, new PartyService.CreatePartyRequest(row.get("name"), row.get("type"), row.get("phone"), row.get("taxId"),
                 confirmed ? "import Excel, ligne " + row.line() + ", confirmé par la personne" : null));
         if (!(row.get("address") + row.get("city") + row.get("rne")).isBlank()) {
             addresses.save(auth, made.id(), new PartyAddressService.Request(row.get("address"), row.get("city"), row.get("rne"), row.get("taxId")));
         }
+        return List.of(new Made("PARTY", made.id(), made.name()));
+    }
+
+    @Override
+    public String used(Authentication auth, Made m) { return duplicates.isUsed(m.id()) ? "est déjà dans une commande, un paiement ou un autre papier" : null; }
+
+    /** Somebody may have deleted it by hand: nothing is left to take back. */
+    @Override
+    public void undo(Authentication auth, Made m) {
+        if (duplicates.exists(m.id())) parties.deleteOrDeactivate(auth, m.id());
     }
 }

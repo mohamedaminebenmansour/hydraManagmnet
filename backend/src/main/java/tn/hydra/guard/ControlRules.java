@@ -26,7 +26,7 @@ public class ControlRules {
 
     /** One line of the settings screen. advice (T433): why a reason is better than a warning, null when it is already asked. useless (T385): how many times « Pas utile » was said in 90 days on the warning it makes. */
     public record Setting(Control code, Control.Group group, String label, String help, Control.Mode mode, BigDecimal fromAmount, String limitLabel, String limitUnit,
-                          BigDecimal limit, boolean changed, boolean warnOnly, boolean neverBlocks, boolean hasAmount, int useless, String advice) {}
+                          BigDecimal limit, boolean changed, boolean warnOnly, boolean neverBlocks, boolean maySecond, boolean hasAmount, int useless, String advice) {}
 
     /** CT4: somebody went on although a check had something to say. */
     public record Pass(UUID id, Control code, String label, String message, String reason, String by, OffsetDateTime at, String project) {}
@@ -84,18 +84,19 @@ public class ControlRules {
         return Arrays.stream(Control.values()).map(c -> {
             Rule r = rules.get(c);
             boolean changed = r.mode() != c.mode || r.fromAmount().compareTo(c.fromAmount) != 0 || (c.limit != null && r.limit().compareTo(c.limit) != 0);
-            return new Setting(c, c.group, c.label, c.help, r.mode(), r.fromAmount(), c.limitLabel, c.limitUnit, r.limit(), changed, c.warnOnly(), c.neverBlocks(), !Control.WITHOUT_AMOUNT.contains(c), useless.getOrDefault(c.name(), 0),
-                    r.mode() == Control.Mode.REASON || r.mode() == Control.Mode.BLOCK ? null : ControlSet.ADVICE.get(c));
+            return new Setting(c, c.group, c.label, c.help, r.mode(), r.fromAmount(), c.limitLabel, c.limitUnit, r.limit(), changed, c.warnOnly(), c.neverBlocks(), c.maySecond(), !Control.WITHOUT_AMOUNT.contains(c), useless.getOrDefault(c.name(), 0),
+                    r.mode().compareTo(Control.Mode.REASON) >= 0 ? null : ControlSet.ADVICE.get(c));
         }).toList();
     }
 
     @Transactional
     public void change(AppUser me, Control c, Control.Mode mode, BigDecimal fromAmount, BigDecimal limit) {
-        if (mode == null) throw new BadRequestException("CONTROL_MODE_INVALID", "Choisissez ce que HYDRA fait : rien, prévenir, demander un motif ou bloquer.");
+        if (mode == null) throw new BadRequestException("CONTROL_MODE_INVALID", "Choisissez ce que HYDRA fait : rien, prévenir, demander un motif, demander une deuxième personne ou bloquer.");
         if (c.warnOnly() && mode != Control.Mode.OFF && mode != Control.Mode.WARN) {
             throw new BadRequestException("CONTROL_WARN_ONLY", "« " + c.label + " » : HYDRA prévient ou ne dit rien, il ne bloque jamais.");
         }
         if (c.neverBlocks() && mode == Control.Mode.BLOCK) throw new BadRequestException("CONTROL_NEVER_BLOCKS", "« " + c.label + " » : HYDRA prévient ou demande un motif, il ne bloque jamais.");
+        if (mode == Control.Mode.SECOND && !c.maySecond()) throw new BadRequestException("CONTROL_NO_SECOND", "« " + c.label + " » : HYDRA ne sait pas attendre une deuxième personne ici.");
         BigDecimal from = fromAmount == null ? BigDecimal.ZERO : fromAmount;
         if (from.signum() < 0 || from.compareTo(MAX_AMOUNT) >= 0 || from.stripTrailingZeros().scale() > 3) {
             throw new BadRequestException("CONTROL_AMOUNT_INVALID", "Le montant de départ est positif ou nul, avec trois décimales au plus.");

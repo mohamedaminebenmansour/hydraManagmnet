@@ -27,7 +27,7 @@ export interface OpenInvoice {
 }
 
 export interface Prepared {
-  accountId: string | null; accountOrigin: string | null;
+  accountId: string | null; accountOrigin: string | null; onlyAccountId?: string | null;
   partyId: string | null; partyName: string | null; partyType: string | null;
   projectId: string | null; projectName: string | null; bcId: string | null;
   amount: number | null; amountOrigin: string | null; label: string | null; partLabel: string | null;

@@ -1,6 +1,6 @@
 .form { display: grid; gap: var(--hy-4); }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--hy-3); }
-.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--hy-3); }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); align-items: start; gap: var(--hy-3); }
 h3 { margin: var(--hy-2) 0 0; font-size: var(--hy-text); }
 .note { margin: 0; color: var(--hy-info); font-size: var(--hy-text-s); }
 .error { margin: 0; color: var(--hy-bad); font-weight: 600; }

@@ -45,7 +45,7 @@ public class CashCountService {
 
     /** start (T325): the first count of a box that never held money in HYDRA found money: it was there before. mayKeepStart: this person may say so now. */
     public record CountResult(UUID id, String number, BigDecimal counted, BigDecimal expected, BigDecimal gap,
-                              UUID gapId, String gapStatus, boolean start, boolean mayKeepStart) {}
+                              UUID gapId, String gapStatus, boolean start, boolean mayKeepStart, BigDecimal waiting) {}
 
     public record BoxSettings(BigDecimal floatAmount, Integer countEveryDays) {}
 
@@ -167,8 +167,11 @@ public class CashCountService {
                         + "si on lui demande un comptage surprise.");
             }
         }
-        BigDecimal expected = jdbc.queryForObject(
+        BigDecimal balance = jdbc.queryForObject(
                 "select coalesce(sum(signed_amount), 0) from cash_pot_leg where pot_id = ?", BigDecimal.class, potId);
+        // CF2: the money of a ticket sent has left the box, and the ledger learns it only when the office checks it. Above the balance it was the holder's own money.
+        BigDecimal waiting = jdbc.queryForObject("select hydra_box_waiting(?)", BigDecimal.class, potId).min(balance.max(BigDecimal.ZERO));
+        BigDecimal expected = balance.subtract(waiting);
         boolean start = counted.signum() > 0 && newBox.untouched(potId);
         List<String> lastOp = jdbc.queryForList("""
                 select number from cash_movement where (from_pot_id = ? or to_pot_id = ?) and number is not null
@@ -177,28 +180,28 @@ public class CashCountService {
         boolean byHolder = holder == null || holder.equals(me.getId());
         String number = numbering.next(me.getOrgId(), "PV", LocalDate.now().getYear());
         Object[] values = {number, byHolder ? "REGULAR" : "SURPRISE", holder, me.getId(), json(pieces), counted,
-                expected, lastOp.isEmpty() ? null : lastOp.get(0), trim(req.note())};
+                expected, lastOp.isEmpty() ? null : lastOp.get(0), trim(req.note()), waiting};
         UUID id = request != null ? request : UUID.randomUUID();
         if (request != null) {
             jdbc.update("""
                     update cash_count set status = 'COUNTED', number = ?, kind = ?, holder_id = ?, counted_by = ?,
-                           denominations = ?::jsonb, counted_amount = ?, expected_amount = ?, last_number = ?, note = ?,
+                           denominations = ?::jsonb, counted_amount = ?, expected_amount = ?, last_number = ?, note = ?, waiting_amount = ?,
                            counted_at = now()
                      where id = ? and org_id = ?
                     """, append(values, id, me.getOrgId()));
         } else {
             jdbc.update("""
                     insert into cash_count (number, kind, holder_id, counted_by, denominations, counted_amount,
-                                            expected_amount, last_number, note, id, org_id, pot_id, status, counted_at)
-                    values (?, ?, ?, ?, ?::jsonb, ?, ?, ?, ?, ?, ?, ?, 'COUNTED', now())
+                                            expected_amount, last_number, note, waiting_amount, id, org_id, pot_id, status, counted_at)
+                    values (?, ?, ?, ?, ?::jsonb, ?, ?, ?, ?, ?, ?, ?, ?, 'COUNTED', now())
                     """, append(values, id, me.getOrgId(), potId));
         }
         BigDecimal gap = counted.subtract(expected);
         audit.log("CASH_COUNTED", "cash_count", id, "{\"number\":\"" + number + "\",\"potId\":\"" + potId
-                + "\",\"counted\":" + counted + ",\"expected\":" + expected + ",\"gap\":" + gap + "}");
+                + "\",\"counted\":" + counted + ",\"expected\":" + expected + ",\"waiting\":" + waiting + ",\"gap\":" + gap + "}");
         CashGapService.Opened opened = gaps.fromCount(me, potId, id, number, holder, gap, start);
         return new CountResult(id, number, counted, expected, gap, opened.id(), opened.status(), start,
-                start && auth.getAuthorities().stream().anyMatch(a -> "PERM_CASH_GAP_DECIDE".equals(a.getAuthority())) && (owner(me) || !me.getId().equals(holder)));
+                start && auth.getAuthorities().stream().anyMatch(a -> "PERM_CASH_GAP_DECIDE".equals(a.getAuthority())) && (owner(me) || !me.getId().equals(holder)), waiting);
     }
 
     /** A surprise count is asked to someone who does not hold the box. The holder is not told (`39` §9.1-6). */

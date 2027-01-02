@@ -274,6 +274,11 @@ export class PurchaseService {
     return this.http.post<AnyRaw>('/api/factures', body).pipe(map(raw => mapFacture(raw)));
   }
 
+  /** T459: the wrong invoice is replaced by the right one; the answer is the right one. */
+  correctFacture(id: string, reason: string, invoice: unknown): Observable<Facture> {
+    return this.http.post<AnyRaw>(`/api/factures/${id}/correct`, { reason, invoice }).pipe(map(raw => mapFacture(raw)));
+  }
+
   updateFacture(id: string, body: any, edition?: string | null): Observable<Facture | null> {
     return this.http.patch<AnyRaw>(`/api/factures/${id}`, body, seen(edition)).pipe(
       map(raw => mapFacture(raw)),

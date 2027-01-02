@@ -32,7 +32,8 @@ public final class BillLife {
     /** unplaced: received above everything that is owed. */
     public record Placed(List<Settled> debts, List<Place> places, BigDecimal unplaced) {}
 
-    public enum Kind { FILED, RETURNED, ACCEPTED, SENT }
+    /** SHORT (T451): why the client paid less. It says nothing about where the paper is, so the life of the bill never reads it. */
+    public enum Kind { FILED, RETURNED, ACCEPTED, SENT, SHORT }
 
     public record Step(Kind kind, LocalDate day) {}
 
@@ -99,7 +100,7 @@ public final class BillLife {
         LocalDate due = switch (last == null ? null : last.kind()) {
             case FILED -> last.day().plusDays(acceptDays);
             case ACCEPTED -> last.day().plusDays(payDays);
-            case SENT -> dayOf(steps, Kind.ACCEPTED).plusDays(payDays);
+            case SENT, SHORT -> dayOf(steps, Kind.ACCEPTED).plusDays(payDays);
             case RETURNED -> null;
             case null -> null;
         };
@@ -114,7 +115,7 @@ public final class BillLife {
             case FILED -> List.of(Kind.ACCEPTED, Kind.RETURNED);
             case RETURNED -> List.of(Kind.FILED);
             case ACCEPTED -> List.of(Kind.SENT, Kind.RETURNED);
-            case SENT -> List.of(Kind.RETURNED);
+            case SENT, SHORT -> List.of(Kind.RETURNED);
         };
     }
 

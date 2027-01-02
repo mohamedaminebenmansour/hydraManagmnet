@@ -94,8 +94,7 @@ public class ControlController {
     @PutMapping("/order-number")
     public NumberFormats.Look number(@RequestBody PatternBody body, Authentication auth) {
         AppUser me = rules.me(auth);
-        formats.change(me.getOrgId(), me.getId(), body.pattern());
-        return formats.look(me.getOrgId());
+        return formats.change(me.getOrgId(), me.getId(), "BC", body.pattern());
     }
 
     @GetMapping("/sets")

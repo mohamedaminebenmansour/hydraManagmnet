@@ -5,9 +5,9 @@ How to use it: `AGENTS.md` §1. Status: `todo`, `doing`, `done`, `blocked`.
 Update this file **in the same branch** as the work. Newest handoff note first.
 
 **Current phase (29/12/2026): the chain from the photo to the money, then the site mode, then three people.**
-**The order of work is `docs/product/ROAD-15.md`** (owner, 01/01/2027): twenty steps that need no real person, in five stacked branches: `fix/proved-base`, `feature/finance-story`, `fix/finance-repairs`, `feature/simple-screens`, `chore/hard-test`. ROAD-14 and the older ones are history; its steps 24 to 30 have no go.
+**The order of work is `docs/product/ROAD-16.md`** (owner, 02/01/2027): twenty steps that need no real person, in five stacked branches: `fix/money-doors`, `feature/cash-and-supplier-story`, `fix/cash-repairs`, `feature/easy-to-begin`, `chore/second-hard-test`. ROAD-15 is merged; the older ones are history; steps 24 to 30 of ROAD-14 have no go.
 **Next for the owner and real people**: steps 11, 13 and 16 of ROAD-14 (T397 real phone, T231 three people, T232 one real month). Nobody else marks them done. For the owner at the same time: §6 of ROAD-14.
-Next free on 01/01/2027: task **T441** (T421 to T440 are ROAD-15), decision **D366**, migration **V249**.
+Next free on 02/01/2027: task **T461** (T441 to T460 are ROAD-16), decision **D366**, migration **V259**.
 
 ## Road (what we build, and when; the detail is in each task)
 
@@ -362,26 +362,46 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T418 | The test kit of T231 (`docs/product/TEST-THREE-PEOPLE.md`) | claude | done (PR #359) | `fix/ready-for-people` | T417 |
 | T419 | The office may accept a stretch of a line with the limited user of the database (V244, found by T417; `AppRoleMayWriteTest` asks it for every table) | claude | done (PR #359) | `fix/ready-for-people` | T379 |
 | T420 | A correction sent by the phone no longer repeats the wrong place beside the right one (found by T418) | claude | done (PR #359) | `fix/ready-for-people` | T418 |
-| T421 | `OneOfEach` leaves the tables of HYDRA alone (`docs/product/ROAD-15.md`, step 1) | claude | review (PR #360) | `fix/proved-base` | — |
-| T422 | `ws`, `tar`, `minimatch`, `glob`: one clean update (`docs/product/ROAD-15.md`, step 2) | claude | review (PR #360) | `fix/proved-base` | T421 |
-| T423 | All the stories with the limited user `hydra_app` (`docs/product/ROAD-15.md`, step 3) | claude | review (PR #360) | `fix/proved-base` | T422 |
-| T424 | The real server from zero, guide followed word for word (`docs/product/ROAD-15.md`, step 4) | claude | review (PR #360) | `fix/proved-base` | T423 |
-| T425 | The phone app on an Android emulator, with a real server (`docs/product/ROAD-15.md`, step 5) | claude | review (PR #360) | `fix/proved-base` | T424 |
-| T426 | The visit of a subcontractor, office and phone side by side (`docs/product/ROAD-15.md`, step 6) | claude | review (PR #361) | `feature/finance-story` | T425 |
-| T427 | The evidence of each line and each payment (`docs/product/ROAD-15.md`, step 7) | claude | review (PR #361) | `feature/finance-story` | T426 |
-| T428 | The bon de paiement three ways (`docs/product/ROAD-15.md`, step 8) | claude | review (PR #361) | `feature/finance-story` | T427 |
-| T429 | Twenty-four problems of a payment (`docs/product/ROAD-15.md`, step 9) | claude | review (PR #361) | `feature/finance-story` | T428 |
-| T430 | One pipe, from the order to the payment (`docs/product/ROAD-15.md`, step 10) | claude | review (PR #361) | `feature/finance-story` | T429 |
-| T431 | Repairs of what group B found (`docs/product/ROAD-15.md`, step 11) | claude | review (PR #362) | `fix/finance-repairs` | T430 |
-| T432 | The bon by hand is a choice of the company (`docs/product/ROAD-15.md`, step 12) | claude | review (PR #362) | `fix/finance-repairs` | T431 |
-| T433 | Three ready sets of checks (`docs/product/ROAD-15.md`, step 13) | claude | review (PR #362) | `fix/finance-repairs` | T432 |
-| T434 | The evidence of a line in 2 clicks (`docs/product/ROAD-15.md`, step 14) | claude | review (PR #362) | `fix/finance-repairs` | T433 |
-| T435 | One box for the code of the phone (`docs/product/ROAD-15.md`, step 15) | claude | review (PR #363) | `feature/simple-screens` | T434 |
-| T436 | Accept a stretch: the right page, several together (`docs/product/ROAD-15.md`, step 16) | claude | review (PR #363) | `feature/simple-screens` | T435 |
-| T437 | The ten frequent tasks of each role, counted (`docs/product/ROAD-15.md`, step 17) | claude | review (PR #363) | `feature/simple-screens` | T436 |
-| T438 | 360 px, 200 %, Arabic, keyboard, sun (`docs/product/ROAD-15.md`, step 18) | claude | review (PR #363) | `feature/simple-screens` | T437 |
-| T439 | Try to break the money pages (`docs/product/ROAD-15.md`, step 19) | claude | review (PR #364) | `chore/hard-test` | T438 |
-| T440 | Everything again, and one hour for the owner (`docs/product/ROAD-15.md`, step 20) | claude | review (PR #364) | `chore/hard-test` | T439 |
+| T421 | `OneOfEach` leaves the tables of HYDRA alone (`docs/product/ROAD-15.md`, step 1) | claude | done (PR #360) | `fix/proved-base` | — |
+| T422 | `ws`, `tar`, `minimatch`, `glob`: one clean update (`docs/product/ROAD-15.md`, step 2) | claude | done (PR #360) | `fix/proved-base` | T421 |
+| T423 | All the stories with the limited user `hydra_app` (`docs/product/ROAD-15.md`, step 3) | claude | done (PR #360) | `fix/proved-base` | T422 |
+| T424 | The real server from zero, guide followed word for word (`docs/product/ROAD-15.md`, step 4) | claude | done (PR #360) | `fix/proved-base` | T423 |
+| T425 | The phone app on an Android emulator, with a real server (`docs/product/ROAD-15.md`, step 5) | claude | done (PR #360) | `fix/proved-base` | T424 |
+| T426 | The visit of a subcontractor, office and phone side by side (`docs/product/ROAD-15.md`, step 6) | claude | done (PR #361) | `feature/finance-story` | T425 |
+| T427 | The evidence of each line and each payment (`docs/product/ROAD-15.md`, step 7) | claude | done (PR #361) | `feature/finance-story` | T426 |
+| T428 | The bon de paiement three ways (`docs/product/ROAD-15.md`, step 8) | claude | done (PR #361) | `feature/finance-story` | T427 |
+| T429 | Twenty-four problems of a payment (`docs/product/ROAD-15.md`, step 9) | claude | done (PR #361) | `feature/finance-story` | T428 |
+| T430 | One pipe, from the order to the payment (`docs/product/ROAD-15.md`, step 10) | claude | done (PR #361) | `feature/finance-story` | T429 |
+| T431 | Repairs of what group B found (`docs/product/ROAD-15.md`, step 11) | claude | done (PR #362) | `fix/finance-repairs` | T430 |
+| T432 | The bon by hand is a choice of the company (`docs/product/ROAD-15.md`, step 12) | claude | done (PR #362) | `fix/finance-repairs` | T431 |
+| T433 | Three ready sets of checks (`docs/product/ROAD-15.md`, step 13) | claude | done (PR #362) | `fix/finance-repairs` | T432 |
+| T434 | The evidence of a line in 2 clicks (`docs/product/ROAD-15.md`, step 14) | claude | done (PR #362) | `fix/finance-repairs` | T433 |
+| T435 | One box for the code of the phone (`docs/product/ROAD-15.md`, step 15) | claude | done (PR #363) | `feature/simple-screens` | T434 |
+| T436 | Accept a stretch: the right page, several together (`docs/product/ROAD-15.md`, step 16) | claude | done (PR #363) | `feature/simple-screens` | T435 |
+| T437 | The ten frequent tasks of each role, counted (`docs/product/ROAD-15.md`, step 17) | claude | done (PR #363) | `feature/simple-screens` | T436 |
+| T438 | 360 px, 200 %, Arabic, keyboard, sun (`docs/product/ROAD-15.md`, step 18) | claude | done (PR #363) | `feature/simple-screens` | T437 |
+| T439 | Try to break the money pages (`docs/product/ROAD-15.md`, step 19) | claude | done (PR #364) | `chore/hard-test` | T438 |
+| T440 | Everything again, and one hour for the owner (`docs/product/ROAD-15.md`, step 20) | claude | done (PR #364) | `chore/hard-test` | T439 |
+| T441 | HYDRA on the owner's PC, one zip (`docs/product/ROAD-16.md`, step 1, `docs/PC.md`) | claude | review | `fix/money-doors` | T440 |
+| T442 | Work above the contract, a second person (`docs/product/ROAD-16.md`, step 2) | claude | review | `fix/money-doors` | T441 |
+| T443 | The retention: the paper, asked and confirmed (`docs/product/ROAD-16.md`, step 3) | claude | review | `fix/money-doors` | T442 |
+| T444 | Diesel: our store or a station (`docs/product/ROAD-16.md`, step 4) | claude | review | `fix/money-doors` | T443 |
+| T445 | Small faults left (`docs/product/ROAD-16.md`, step 5) | claude | review | `fix/money-doors` | T444 |
+| T446 | The site cash box, one month (`docs/product/ROAD-16.md`, step 6) | claude | review | `feature/cash-and-supplier-story` | T445 |
+| T447 | The supplier, from the need to the bank (`docs/product/ROAD-16.md`, step 7) | claude | review | `feature/cash-and-supplier-story` | T446 |
+| T448 | The client, from the site to the bank (`docs/product/ROAD-16.md`, step 8) | claude | review | `feature/cash-and-supplier-story` | T447 |
+| T449 | Thirty problems of the three stories (`docs/product/ROAD-16.md`, step 9) | claude | review | `feature/cash-and-supplier-story` | T448 |
+| T450 | Evidence and totals, `CASH-FAULTS.md` (`docs/product/ROAD-16.md`, step 10) | claude | review | `feature/cash-and-supplier-story` | T449 |
+| T451 | Repairs: amounts and silent losses (`docs/product/ROAD-16.md`, step 11) | claude | review | `fix/cash-repairs` | T450 |
+| T452 | « Voir la preuve » on every line (`docs/product/ROAD-16.md`, step 12) | claude | review | `fix/cash-repairs` | T451 |
+| T453 | The payment page: the dangerous warning first (`docs/product/ROAD-16.md`, step 13) | claude | review | `fix/cash-repairs` | T452 |
+| T454 | An empty company to its first payment (`docs/product/ROAD-16.md`, step 14) | claude | review | `feature/easy-to-begin` | T453 |
+| T455 | Import what a company has in Excel, and take it back (`docs/product/ROAD-16.md`, step 15) | claude | review | `feature/easy-to-begin` | T454 |
+| T456 | Two companies by settings only (`docs/product/ROAD-16.md`, step 16) | claude | review | `feature/easy-to-begin` | T455 |
+| T457 | The three largest server files under 800 lines (`docs/product/ROAD-16.md`, step 17) | claude | review | `feature/easy-to-begin` | T456 |
+| T458 | Security, as a person who wants to enter (`docs/product/ROAD-16.md`, step 18) | claude | review | `chore/second-hard-test` | T457 |
+| T459 | Errors by people, found late (`docs/product/ROAD-16.md`, step 19) | claude | review | `chore/second-hard-test` | T458 |
+| T460 | Everything again, and the PC version (`docs/product/ROAD-16.md`, step 20) | claude | review | `chore/second-hard-test` | T459 |
 | T42 | **Road step 34.** What is missing: before the work of a subcontractor (G0), before the month closes (G7) | claude | done | `feature/what-is-missing-before` | T200 |
 | T66 | **New « Prévision »**: picture of the 13 weeks, minimum and lowest week, a line tried in another week by drag or buttons, nothing stored (`docs/modules/cash/prevision-13-semaines.md` PV11, D186). No migration | claude | done (PR #176) | `claude/project-thread-b5p9kp` | T31, T45 |
 | T67 | **Design study, step 1**: menu that can be narrowed, « Bon de caisse » button on site, right main button for finance, header number (`docs/product/design-study-2026-12/README.md`). Front only. Left: the five pages of the site manager | account2 | done (PR #191) | `feature/design-step-1` | T56, T58, T60 |
@@ -579,6 +599,11 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 | 10 | The old sentence that quoted the decree beside the agreement of the public buyer is now a question | `contract-proofs.component.ts` |
 
 ## Handoff notes
+
+**ROAD-16 (T441 to T460, 02/01/2027), claude: the twenty steps are in review.** Merge in this order: #365, hydra_v0 #22, #366, #367, hydra_v0 #23, #368, #369. Each branch is cut from the one before; the server goes before the phone. `hydra_v0` also has a branch `chore/second-hard-test` without any change: it only let the emulator play the last server, and may be deleted.
+What was found: `docs/product/CASH-FAULTS.md`; what was played again, and what is red: `docs/product/ROAD-16.md` §3; the PC version: `docs/PC.md`; the hour of the owner: `docs/product/TRY-BY-HAND.md`.
+Choices that bind later work: work far above the contract and the retention need a second person by default (D359 is unchanged for the rest); money of a client that is less than the bill is an information with a place for the reason; « Corriger » cancels the wrong paper and reopens the form filled, it never changes an old line; an attachement is corrected by the next one; an import is taken back only while nobody used it.
+Left: two pages open in 4.2 s on a cheap phone (limit 4.0, the same as before); nine differences between two companies still need a developer (`docs/modules/platform/deux-entreprises.md`); withholding tax by payment or by invoice waits for the accountant. Next, by the owner: merge, try on the PC, choose the set of controls, then T397, T231, T232. Next free: T461, D366, V259.
 
 **ROAD-15 (T421 to T440, 02/01/2027), claude: the twenty steps are in review.** Merge in this order: #360, hydra_v0 #19, #361, #362, hydra_v0 #20, #363, hydra_v0 #21, #364. Each branch is cut from the one before; the server goes before the phone.
 What was found: `docs/product/FINANCE-FAULTS.md`, `TEN-TASKS.md`, `HARD-TEST.md`, `docs/core/SMALL-AND-LARGE.md`; what was played again: `docs/product/ROAD-15.md` §3; the hour of the owner: `docs/product/TRY-BY-HAND.md`.

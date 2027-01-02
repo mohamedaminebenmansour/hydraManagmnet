@@ -28,12 +28,12 @@ public class CashCountQuery {
     /** q: number, box or person. from / to: day of the count or of the gap. */
     public record Filter(UUID potId, String state, String kind, LocalDate from, LocalDate to, String q) {}
 
-    /** toSign: the signature that waits for the person who reads (HOLDER, HANDOVER) or null. */
+    /** toSign: the signature that waits for the person who reads (HOLDER, HANDOVER) or null. waiting (T451): tickets sent and not checked that day, already off « expected ». */
     public record CountRow(UUID id, String number, String kind, String status, UUID potId, String potName,
                            String holderName, String countedByName, Instant countedAt, BigDecimal counted,
                            BigDecimal expected, BigDecimal gap, String denominations, String lastNumber, String note,
                            String signature, String signNote, String handoverToName, boolean handoverSigned,
-                           String toSign, String requestNote, boolean canCancel) {}
+                           String toSign, String requestNote, boolean canCancel, BigDecimal waiting) {}
 
     public record CountPage(List<CountRow> items, long total, BigDecimal totalGap, int page, int size) {}
 
@@ -82,11 +82,11 @@ public class CashCountQuery {
         List<Object[]> rows = new ArrayList<>();
         for (CountRow r : jdbc.query(sql, (rs, i) -> countRow(rs, me), args.toArray())) {
             rows.add(new Object[] {r.number(), day(r.countedAt()), r.potName(), kindLabel(r), r.holderName(),
-                    r.countedByName(), r.counted(), r.expected(), r.gap(), r.lastNumber(), signatureLabel(r.signature()),
+                    r.countedByName(), r.counted(), r.expected(), r.waiting(), r.gap(), r.lastNumber(), signatureLabel(r.signature()),
                     r.handoverToName(), r.note()});
         }
         return ExcelTable.write("Comptages", new String[] {"N° PV", "Date", "Caisse", "Type", "Détenteur", "Compté par",
-                "Compté", "Attendu", "Écart", "Dernière opération", "Signature", "Remise à", "Remarque"}, rows);
+                "Compté", "Attendu", "Tickets en attente (déjà déduits)", "Écart", "Dernière opération", "Signature", "Remise à", "Remarque"}, rows);
     }
 
     public GapPage gaps(Authentication auth, Filter f, int page, int size) {
@@ -242,7 +242,7 @@ public class CashCountQuery {
                 rs.getString("last_number"), rs.getString("note"), signature, rs.getString("sign_note"),
                 rs.getString("handover_name"), nextSigned, toSign, rs.getString("request_note"),
                 "REQUESTED".equals(rs.getString("status"))
-                        && (owner(me) || me.getId().equals(rs.getObject("requested_by", UUID.class))));
+                        && (owner(me) || me.getId().equals(rs.getObject("requested_by", UUID.class))), rs.getBigDecimal("waiting_amount"));
     }
 
     private static GapRow gapRow(ResultSet rs, AppUser me) throws SQLException {

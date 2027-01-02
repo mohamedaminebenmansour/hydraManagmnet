@@ -1,5 +1,6 @@
 package tn.hydra.subcontract;
 
+import tn.hydra.organization.PaperHead;
 import tn.hydra.stock.holder.HandsQuery;
 import org.openpdf.text.Document;
 import org.openpdf.text.Element;
@@ -47,13 +48,14 @@ final class StatementPdf {
 
     private StatementPdf() {}
 
-    static byte[] write(String companyName, Detail d, StatementAnswers.Page answer, HandsQuery.Summary hands, LocalDateTime madeAt) {
+    static byte[] write(PaperHead.Company company, Detail d, StatementAnswers.Page answer, HandsQuery.Summary hands, LocalDateTime madeAt) {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         Document doc = new Document(PageSize.A4, 36, 36, 30, 28);
         PdfWriter.getInstance(doc, out);
         doc.addTitle("Relevé du sous-traitant " + d.contract().reference());
         doc.open();
-        doc.add(head(companyName, d, madeAt));
+        PaperHead.add(doc, company);
+        doc.add(head(d, madeAt));
         doc.add(sentence(d.sentence()));
         doc.add(title("Compte"));
         doc.add(account(d));
@@ -78,7 +80,7 @@ final class StatementPdf {
             doc.add(disputes(answer.disputes()));
         }
         doc.add(signature());
-        Paragraph foot = new Paragraph("Chaque ligne vient d'un document de " + (companyName == null ? "l'entreprise" : companyName)
+        Paragraph foot = new Paragraph("Chaque ligne vient d'un document de " + company.name()
                 + " : attachement validé, sortie de stock, paiement. Une déduction se conteste avant le paiement, avec son motif. "
                 + "Un paiement compte avec la retenue à la source gardée dessus, versée à l'État pour le sous-traitant.", font(REGULAR, 7.5f, GREY));
         foot.setSpacingBefore(10);
@@ -87,7 +89,7 @@ final class StatementPdf {
         return out.toByteArray();
     }
 
-    private static PdfPTable head(String companyName, Detail d, LocalDateTime madeAt) {
+    private static PdfPTable head(Detail d, LocalDateTime madeAt) {
         PdfPTable t = table(new float[] {60, 40});
         PdfPCell left = bare();
         left.addElement(new Paragraph("Relevé du sous-traitant", font(BOLD, 17, INK)));
@@ -95,7 +97,6 @@ final class StatementPdf {
         left.addElement(new Paragraph("Contrat " + d.contract().reference() + " — " + d.contract().title(), font(REGULAR, 9, GREY)));
         t.addCell(left);
         PdfPCell right = bare();
-        right.addElement(right(companyName == null ? "" : companyName, font(BOLD, 10, INK)));
         right.addElement(right("Prix " + d.contract().priceBasis() + ", retenue de garantie " + rate(d.contract().retentionRate()) + " %", font(REGULAR, 8, GREY)));
         right.addElement(right("Calculé le " + madeAt.format(DateTimeFormatter.ofPattern("dd/MM/yyyy 'à' HH:mm")), font(REGULAR, 8, GREY)));
         t.addCell(right);

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
@@ -14,6 +14,8 @@ import { ListQuery, emptyQuery, fromParams, toApiParams, toParams, isFiltered, c
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { MoneyComponent } from '@app/shared/ui/money.component';
 import { PageComponent } from '@app/shared/ui/page.component';
+import { LineProofComponent } from '@app/features/subcontract/line-proof.component';
+import { moneyProofs } from '../proof/money-proofs';
 import { OperationStart } from '../operation/operation.state';
 import { PayFrom, PayPanelComponent } from '../operation/pay-panel.component';
 import { PayableTabsComponent } from './payable-tabs.component';
@@ -28,7 +30,7 @@ const KIND_OPTIONS = Object.entries(PAYABLE_KINDS).map(([value, label]) => ({ va
 @Component({
     selector: 'app-payables',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [FilterBarComponent, GridComponent, IconComponent, MoneyComponent, PageComponent, PayableTabsComponent, PayPanelComponent],
+    imports: [FilterBarComponent, GridComponent, IconComponent, LineProofComponent, MoneyComponent, PageComponent, PayableTabsComponent, PayPanelComponent],
     template: `
     <hydra-page title="À payer" sub="Tout ce que l'entreprise doit : factures validées, et travail validé d'un sous-traitant. Touchez une ligne pour demander le paiement.">
       <section class="stack">
@@ -41,11 +43,12 @@ const KIND_OPTIONS = Object.entries(PAYABLE_KINDS).map(([value, label]) => ({ va
       @if (waiting()) {
         <p class="part"><hydra-icon name="info" /> <span>Dont <hydra-money [value]="waiting()" [unit]="true" /> de travail validé dont la facture n'est pas encore arrivée.</span></p>
       }
-      <hydra-grid [filtered]="filtered()" (clearFilters)="go(clearedQuery())" [columns]="columns" [rows]="rows()" [total]="total()" [totals]="{ leftToPay: totalLeft() }" [selectable]="true" [page]="query().page" [size]="query().size"
+      <hydra-grid [filtered]="filtered()" (clearFilters)="go(clearedQuery())" [columns]="columns" [rows]="proved()" [total]="total()" [totals]="{ leftToPay: totalLeft() }" [selectable]="true" [page]="query().page" [size]="query().size"
                   [loading]="loading()" [error]="error()" [statusVisual]="look"
                   emptyText="Rien à payer pour ces filtres."
-                  (rowClick)="open($event)" (pageChange)="toPage($event)" (retry)="load(query())" />
+                  (rowClick)="open($event)" (door)="prove($event)" (pageChange)="toPage($event)" (retry)="load(query())" />
 
+      <app-line-proof #proof />
       <app-pay-panel [factureId]="invoice()" [filled]="work()" [from]="from()" [(open)]="payVisible" (paid)="load(query())" />
       </section>
     </hydra-page>
@@ -77,6 +80,7 @@ export class PayablesComponent {
     { key: 'netToPay', label: 'Net à payer', kind: 'money' },
     { key: 'given', label: 'Payé ou en circuit', kind: 'money' },
     { key: 'leftToPay', label: 'Reste', kind: 'money' },
+    { key: 'proof', label: 'Preuve', kind: 'door' },
   ];
 
   private projectOptions = signal<{ value: string; label: string }[]>([]);
@@ -95,6 +99,10 @@ export class PayablesComponent {
 
   protected readonly clearedQuery = () => cleared(this.query());
   rows = signal<Record<string, unknown>[]>([]);
+  private readonly proofs = moneyProofs();
+  private readonly panel = viewChild(LineProofComponent);
+  /** T452: the paper of the invoice; the work of a subcontractor is proved line by line on his account. */
+  protected readonly proved = computed(() => this.rows().map(r => ({ ...r, proof: r['kind'] === 'INVOICE' ? this.proofs.door(r['id'] as string) : { label: 'Voir son travail', open: true } })));
   total = signal(0);
   totalLeft = signal(0);
   waiting = signal(0);
@@ -136,6 +144,7 @@ export class PayablesComponent {
     this.pending = this.payables.toPay(toApiParams(q)).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: page => {
         this.rows.set(page.items.map(r => ({ ...r, given: r.paid == null ? null : r.paid + (r.inProgress ?? 0), paper: r.kind === 'INVOICE' ? r.reference ?? 'Facture sans n°' : `${r.reference} · facture à recevoir` + (r.note ? ` · ${r.note.replace(/(\d) (?=\d{3})/g, '$1\u00a0')}` : '') })));
+        this.proofs.ask('invoices', page.items.filter(r => r.kind === 'INVOICE').map(r => r.id));
         this.total.set(page.total);
         this.totalLeft.set(page.totalLeft);
         this.waiting.set(page.waiting);
@@ -150,6 +159,12 @@ export class PayablesComponent {
         this.loading.set(false);
       },
     });
+  }
+
+  protected prove(row: Record<string, unknown>): void {
+    const r = row as unknown as PayableRow;
+    if (r.kind === 'INVOICE') this.panel()?.show('facture ' + (r.reference ?? 'sans numéro'), this.proofs.of(r.id));
+    else void this.router.navigate(['/sous-traitants', r.id]);
   }
 
   open(row: Record<string, unknown>): void {

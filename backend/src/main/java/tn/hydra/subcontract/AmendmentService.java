@@ -105,6 +105,8 @@ public class AmendmentService {
         UUID id = jdbc.queryForObject("insert into sub_amendment (org_id, contract_id, number, signed_on, object, created_by) values (?, ?, ?, ?, ?, ?) returning id",
                 UUID.class, me.getOrgId(), h.id(), number, Date.valueOf(signedOn), object, me.getId());
         jdbc.update("update sub_contract set version = version + 1, updated_by = ?, updated_at = now() where id = ? and org_id = ?", me.getId(), h.id(), me.getOrgId());
+        // T442: the signed avenant answers the question of the work above the contract.
+        jdbc.update("update sub_attachment set over_asked_by = null, over_asked_at = null, over_reason = null, version = version + 1, updated_at = now() where contract_id = ? and org_id = ? and status = 'DRAFT' and over_asked_by is not null", h.id(), me.getOrgId());
         audit.log("SUBCONTRACT_AMENDED", "sub_contract", h.id(), "{\"number\":" + number + "}");
         return id;
     }

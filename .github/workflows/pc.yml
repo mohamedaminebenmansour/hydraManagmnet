@@ -1,0 +1,84 @@
+name: PC
+
+# T441, docs/PC.md: the zip for the PC of the owner. Built here, tried on Linux, then the real .bat files on a clean Windows.
+# The zip is kept with the run: open the run on GitHub, « Artifacts », « hydra-pc ».
+on:
+  push:
+    branches: [main]   # the last version is always ready to download
+  pull_request:
+    paths:
+      - deploy/pc/**
+      - deploy/real/web/Caddyfile
+      - deploy/real/db/**
+      - backend/src/main/java/tn/hydra/config/demo/**
+      - .github/workflows/pc.yml
+  workflow_dispatch:
+
+concurrency:
+  group: pc-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  zip:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21", cache: maven }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - name: The server and the pages
+        run: |
+          (cd backend && mvn -B -q -DskipTests package) & server=$!
+          (cd frontend && npm ci --no-audit --no-fund && npm run build) & pages=$!
+          wait $server && wait $pages
+      - name: The zip
+        run: shellcheck deploy/pc/build.sh && deploy/pc/build.sh /tmp/hydra-pc
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hydra-pc
+          path: /tmp/hydra-pc/HYDRA
+          compression-level: 0   # the images are already packed
+          retention-days: 90
+
+  # A clean Windows, the same Windows PowerShell 5.1 as on a PC. Docker Desktop itself may not run on GitHub: a Docker of Linux inside WSL2 takes its place,
+  # which is what Docker Desktop is made of. Not proved here: the installer and the window of Docker Desktop (docs/PC.md).
+  windows:
+    needs: zip
+    runs-on: windows-2025
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: hydra-pc, path: "C:/HYDRA essai" }
+      - name: Docker for Linux, inside WSL2
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Continue'
+          Stop-Service docker -Force -ErrorAction SilentlyContinue
+          $env:WSL_UTF8 = '1'
+          wsl --version
+          wsl --install -d Ubuntu-24.04 --no-launch
+          wsl -d Ubuntu-24.04 -u root -- bash -c "uname -r && apt-get update -q >/dev/null && DEBIAN_FRONTEND=noninteractive apt-get install -y -q docker.io >/dev/null 2>&1; docker --version"
+          Start-Process wsl -ArgumentList '-d','Ubuntu-24.04','-u','root','--','bash','-c','"systemctl stop docker docker.socket; exec dockerd -H tcp://127.0.0.1:2375 -H unix:///var/run/docker.sock > /var/log/d.log 2>&1"' -WindowStyle Hidden
+          $env:DOCKER_HOST = 'tcp://127.0.0.1:2375'
+          foreach ($i in 1..40) { $k = docker info --format '{{.OSType}}' 2>$null; if ($k -eq 'linux') { break }; Start-Sleep 3 }
+          docker info --format '{{.OSType}} {{.ServerVersion}} {{.KernelVersion}}'
+          if ($LASTEXITCODE -ne 0) { wsl -d Ubuntu-24.04 -u root -- tail -40 /var/log/d.log; exit 1 }
+      - name: The three files, as a person
+        shell: powershell
+        env: { DOCKER_HOST: "tcp://127.0.0.1:2375" }
+        run: |
+          $ErrorActionPreference = 'Continue'
+          powershell -NoProfile -ExecutionPolicy Bypass -File deploy\pc\test\try.ps1 "C:\HYDRA essai"
+          exit $LASTEXITCODE
+      - name: What happened, when it is red
+        if: failure()
+        shell: powershell
+        env: { DOCKER_HOST: "tcp://127.0.0.1:2375" }
+        run: |
+          docker ps -a; docker logs --tail 60 hydra-pc-api-1; docker logs --tail 20 hydra-pc-web-1; docker logs --tail 20 hydra-pc-db-1; exit 0

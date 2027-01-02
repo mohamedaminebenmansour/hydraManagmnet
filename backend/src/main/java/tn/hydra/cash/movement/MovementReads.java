@@ -67,7 +67,7 @@ public class MovementReads {
                        m.void_reason, m.void_requested_at, m.void_request_reason,
                        m.payment_mode, m.payment_ref, m.voucher_no, m.nature, m.invoice_ref,
                        m.bc_id, bc.reference as bc_reference,
-                       m.facture_id, fac.reference as facture_reference,
+                       fac.id as facture_id, fac.reference as facture_reference,
                        m.money_kind, m.number, m.received_amount, m.received_at, m.reverses_id,
                        (select r.number from cash_movement r where r.id = m.reverses_id) as reverses_number,
                        (select r.id from cash_movement r where r.reverses_id = m.id) as reversed_by_id,
@@ -88,7 +88,7 @@ public class MovementReads {
                     limit 1
                 ) drv on m.document_id is not null
                 left join purchase_order bc on bc.id = m.bc_id
-                left join facture fac on fac.id = m.facture_id
+                left join facture fac on fac.id = hydra_invoice_now(m.facture_id)
                 where m.id = ? and m.org_id = ?
                 """, id, me.getOrgId());
         if (rows.isEmpty()) {
@@ -311,7 +311,7 @@ public class MovementReads {
                        m.void_reason, m.void_requested_at, m.void_request_reason,
                        m.payment_mode, m.payment_ref, m.voucher_no, m.nature, m.invoice_ref,
                        m.bc_id, bc.reference as bc_reference,
-                       m.facture_id, fac.reference as facture_reference,
+                       fac.id as facture_id, fac.reference as facture_reference,
                        m.money_kind, m.number, m.received_amount, m.received_at, m.reverses_id,
                        (select r.number from cash_movement r where r.id = m.reverses_id) as reverses_number,
                        (select r.id from cash_movement r where r.reverses_id = m.id) as reversed_by_id,
@@ -326,7 +326,7 @@ public class MovementReads {
                 left join app_user vu  on vu.id  = m.voided_by
                 left join document d   on d.id  = m.document_id
                 left join purchase_order bc on bc.id = m.bc_id
-                left join facture fac on fac.id = m.facture_id
+                left join facture fac on fac.id = hydra_invoice_now(m.facture_id)
                 where m.org_id = ?
                 """);
         List<Object> args = new ArrayList<>();

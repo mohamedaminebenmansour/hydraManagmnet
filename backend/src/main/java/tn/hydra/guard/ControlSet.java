@@ -2,6 +2,7 @@ package tn.hydra.guard;
 
 import static tn.hydra.guard.Control.Mode.BLOCK;
 import static tn.hydra.guard.Control.Mode.REASON;
+import static tn.hydra.guard.Control.Mode.SECOND;
 import static tn.hydra.guard.Control.Mode.WARN;
 
 import java.util.Collections;
@@ -40,11 +41,15 @@ enum ControlSet {
         line(Control.PAY_NO_PAPER, WARN, REASON, REASON);
         line(Control.PAY_ALONE, WARN, REASON, BLOCK);
         line(Control.PAY_CASH, WARN, REASON, REASON);
+        line(Control.PAY_CREDIT, REASON, REASON, REASON);
+        line(Control.IN_SAME, REASON, REASON, REASON);
         line(Control.PAY_HAND_PHOTO, WARN, WARN, REASON);
         line(Control.PAY_ENDED_PAPER, WARN, WARN, REASON);
+        line(Control.SUB_OVER, REASON, SECOND, SECOND);
         line(Control.SUB_NOT_SIGNED, WARN, REASON, REASON);
         line(Control.SUB_CONTESTED, WARN, REASON, REASON);
-        line(Control.SUB_RETENTION_FREE, WARN, REASON, REASON);
+        line(Control.SUB_RETENTION_FREE, BLOCK, BLOCK, BLOCK);
+        line(Control.SUB_RETENTION_GERANT, SECOND, SECOND, SECOND);
         line(Control.SUB_NO_INVOICE, WARN, WARN, REASON);
         line(Control.SUB_MATERIAL_LEFT, WARN, WARN, REASON);
         line(Control.ORDER_DUPLICATE, WARN, REASON, REASON);

@@ -55,7 +55,7 @@ public class LineEvidence {
     @Transactional(readOnly = true)
     public List<Evidence> of(AppUser me, UUID contract) {
         Header h = access.header(me, contract, SubcontractAccess.READ);
-        boolean site = may(me, h.projectId(), "SITE_DAY_READ"), money = may(me, h.projectId(), "CASH_READ"), invoices = may(me, h.projectId(), "INVOICE_READ");
+        boolean site = may(me, h.projectId(), "SITE_DAY_READ"), money = may(me, h.projectId(), "CASH_READ"), invoices = may(me, h.projectId(), "INVOICE_READ") || closedForAll(me, "INVOICE_READ");
         List<Evidence> out = new ArrayList<>();
         Map<String, List<Row>> work = by(WORK, site, me, contract, contract, contract);
         Map<String, Integer> all = new LinkedHashMap<>();
@@ -137,8 +137,16 @@ public class LineEvidence {
         return Boolean.TRUE.equals(jdbc.queryForObject("select hydra_sees_project(?, ?, ?) and hydra_has_permission(?, ?)", Boolean.class, site, me.getId(), right, me.getId(), right));
     }
 
+    /** T445: the company closed « Achats »: nobody has this right any more, the gérant neither. His invoice is still the proof of the tax, for whom the role gives the right. The caller read the contract before. */
+    private boolean closedForAll(AppUser me, String right) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                select exists (select 1 from organization o join app_user u on u.org_id = o.id where o.id = ? and u.id = ? and ? = any (o.off_rights)
+                          and (u.is_owner or exists (select 1 from user_role x join role_permission p on p.role_id = x.role_id where x.user_id = u.id and p.permission_id = ?)))
+                """, Boolean.class, me.getOrgId(), me.getId(), right, right));
+    }
+
     /** The first page of a document: its name and its type. */
-    private static final String DOC = " left join lateral (select d.id, r.file_name, r.mime_type from document d join document_revision r on r.document_id = d.id where d.id = %s and d.deleted_at is null order by r.id limit 1) d on true ";
+    public static final String DOC = " left join lateral (select d.id, r.file_name, r.mime_type from document d join document_revision r on r.document_id = d.id where d.id = %s and d.deleted_at is null order by r.id limit 1) d on true ";
 
     private static final String QTY = "trim(to_char(%s, 'FM999999990.999'), '.')";
 
@@ -178,7 +186,7 @@ public class LineEvidence {
             + " where c.org_id = ? and c.id = ? and hydra_sees_money(m.project_id, m.from_pot_id, m.to_pot_id, m.created_by, ?) order by m.movement_date, y.place, y.what, d.id";
 
     /** The bon, its signed paper, what was joined, the invoices it pays. */
-    private static String papersOf(String movement) {
+    public static String papersOf(String movement) {
         return """
                 select v.id, 'Bon pour paiement ' || coalesce(v.own_number, v.number) as what, coalesce(u.full_name, u.email) as who, (v.created_at at time zone 'Africa/Tunis')::date as day, case when 'SIGNED' = any (t.missing) then 'il manque le bon signé par lui' when 'BANK' = any (t.missing) then 'il manque la preuve de la banque' when 'DOCUMENT' = any (t.missing) then 'il manque le reçu' end as note, w.doc, 1 as place
                   from payment_voucher v join payment_voucher_state t on t.voucher_id = v.id join app_user u on u.id = v.created_by left join lateral (select v.proof_document_id as doc where v.proof_document_id is not null union select v.document_id where v.document_id is not null) w on true where v.movement_id = #

@@ -109,7 +109,8 @@ public abstract class ServerTest {
     protected HttpResponse<String> delete(String session, String path) { return write(session, path, "DELETE", null); }
 
     private HttpResponse<String> write(String session, String path, String method, String body) {
-        return send(request(session, path, "application/json").method(method, body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(body)));
+        // As every page does (T439): each writing says the number of its press. One press may make many things.
+        return send(request(session, path, "application/json").header("X-Press", UUID.randomUUID().toString()).method(method, body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(body)));
     }
 
     /** A form with one JSON part and photos. type: the content type said for the files. */
@@ -157,11 +158,13 @@ public abstract class ServerTest {
 
     protected URI uri(String path) { return URI.create("http://127.0.0.1:" + port + path); }
 
+    /** An address that does not answer is a failure with its name, not a run that hangs until GitHub stops it. */
     protected HttpResponse<String> send(HttpRequest.Builder request) {
+        HttpRequest asked = request.timeout(java.time.Duration.ofMinutes(2)).build();
         try {
-            return http.send(request.build(), HttpResponse.BodyHandlers.ofString());
+            return http.send(asked, HttpResponse.BodyHandlers.ofString());
         } catch (Exception e) {
-            throw new IllegalStateException(e);
+            throw new IllegalStateException(asked.method() + " " + asked.uri(), e);
         }
     }
 }

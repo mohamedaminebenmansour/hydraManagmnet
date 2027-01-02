@@ -198,6 +198,7 @@ public class DocumentService {
                                           List<String> tagNames, String description, byte[] bytes,
                                           String originalName, DocStatus status) {
         assertTakesPapers(folder.getId()); // before the file is stored
+        FileContent.check(originalName, bytes);
         String revLabel = (revision == null || revision.isBlank()) ? "Rev.0" : FilenameBuilder.revision(revision);
         String type = FileTypes.of(originalName); // never the type the sender says
         String projectCode = folder.getProject().getCode();

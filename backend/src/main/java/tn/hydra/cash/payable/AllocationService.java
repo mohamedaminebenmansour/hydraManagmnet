@@ -189,6 +189,9 @@ public class AllocationService {
         if (!"VALIDATED".equals(f.get("status"))) {
             throw new BusinessRuleException("FACTURE_NOT_VALIDATED", "Seule une facture validée peut être payée.");
         }
+        if (f.get("amount_ttc") instanceof BigDecimal t && t.signum() < 0) {
+            throw new BusinessRuleException("FACTURE_IS_CREDIT", "C'est un avoir : il diminue une facture, il ne se paie pas.");
+        }
         if (f.get("amount_ttc") == null) {
             throw new BusinessRuleException("FACTURE_AMOUNT_REQUIRED",
                     "Cette facture n'a pas de montant TTC : annulez-la et saisissez-la à nouveau.");
@@ -203,7 +206,8 @@ public class AllocationService {
                        - coalesce((select sum(a.amount) from payment_allocation_state a
                                     where a.facture_id = f.id and a.state <> 'NONE' and a.movement_id <> ?), 0)
                        - coalesce((select sum(w.amount) from payment_withholding_state w
-                                    where w.facture_id = f.id and w.state <> 'NONE' and w.movement_id <> ?), 0) end
+                                    where w.facture_id = f.id and w.state <> 'NONE' and w.movement_id <> ?), 0)
+                       + coalesce((select sum(n.amount_ttc) from facture n where n.credit_of = f.id and n.status = 'VALIDATED'), 0) end
                   from facture f where f.id = ? and f.org_id = ?
                 """, BigDecimal.class, exceptMovement, exceptMovement, exceptMovement, factureId, orgId);
     }

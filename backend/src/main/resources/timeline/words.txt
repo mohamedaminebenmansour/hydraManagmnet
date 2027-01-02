@@ -125,6 +125,9 @@ amount_ht = Montant HT | money
 amount_tva = TVA | money
 amount_ttc = Montant TTC | money
 withheld_amount = Retenue à la source | money
+credit_of = Avoir de la facture | ref:facture
+corrects_id = Corrige la facture | ref:facture
+correct_reason = Ce qui était faux
 sub_contract_id = Pour le travail du contrat | ref:sub_contract
 sub_other = Pour autre chose que son travail | bool
 document_id = Facture numérisée | file
@@ -276,6 +279,7 @@ received_at = Reçu le | time
 received_by = Reçu par | ref:app_user
 reverses_id = Contre-passe | ref:cash_movement
 no_invoice_reason = Raison sans facture
+redoes_id = -
 party_rib_id = RIB utilisé | ref:party_rib
 for_party_id = Payé pour | ref:party
 
@@ -364,6 +368,7 @@ supply_rule = Ce que nous fournissons | DEDUCT:Déduire de son décompte, OFFERE
 received_on = Retenue libérée le | date
 retention_release_basis = Retenue libérée sur | RECEPTION_DEFINITIVE:Réception définitive, CAUTION:Caution
 retention_release_ref = N° du PV ou de la caution
+retention_back_days = Retenue rendue après (jours) | number
 
 [sub_contract_line] Ligne (title = designation)
 contract_id = -
@@ -394,6 +399,9 @@ opening_supplied = Déjà fourni au départ | money
 opening_paid_for = Déjà payé à sa place au départ | money
 opening_advance = Avance pas encore reprise au départ | money
 opening_reason = Raison
+over_asked_by = Dépassement demandé par | ref:app_user
+over_asked_at = -
+over_reason = Raison du dépassement
 
 [sub_attachment_line] Quantité faite (title = contract_line_id)
 attachment_id = -
@@ -456,7 +464,7 @@ quantity = Quantité cumulée | number
 
 [mkt_bill_step] Étape du décompte (title = decompte_id)
 decompte_id = Décompte | ref:mkt_decompte
-kind = Étape | FILED:Déposé, RETURNED:Renvoyé, ACCEPTED:Accepté, SENT:Envoyé au paiement
+kind = Étape | FILED:Déposé, RETURNED:Renvoyé, ACCEPTED:Accepté, SENT:Envoyé au paiement, SHORT:Payé en partie
 on_date = Date | date
 cancelled_by = Annulée par | ref:app_user
 cancelled_at = Annulée le | time
@@ -750,8 +758,18 @@ contract_id = Fait par | ref:sub_contract
 asked_order_id = Commande dite sur le chantier | ref:purchase_order
 arrived = Arrivage | ALL:Tout est là, MISSING:Il manque, DAMAGED:Abîmé
 
+[fuel_exit] Gasoil sorti du dépôt
+day_id = -
+litres = Litres de la fiche | number
+reason = Pourquoi rien n'est sorti du dépôt
+stock_move_id = -
+
+[fuel_paper] Ticket de gasoil
+day_id = -
+
 [site_day] Fiche du jour
 day = Jour | date
+fuel_from = Gasoil pris à | STORE:Notre dépôt, STATION:Une station
 team_id = Équipe | ref:site_team
 
 [site_day_line] Ligne (title = resource_id)
@@ -1256,6 +1274,13 @@ pay_circuit = Qui valide un paiement | SOUPLE:Souple, EQUILIBREE:Équilibrée, S
 pay_finance_upto = La finance paie seule jusqu'à | money
 pay_owner_above = Le gérant décide au-dessus de | money
 company_size = Qui décide des commandes, taille | PETITE:Petite, MOYENNE:Moyenne, STRUCTUREE:Structurée
+usual_sub_basis = Sous-traitant, prix habituels | HT:Hors taxe, TTC:TTC
+usual_sub_retention = Sous-traitant, retenue habituelle | percent
+usual_sub_advance_cap = Sous-traitant, avance habituelle au plus | percent
+usual_sub_supply = Sous-traitant, fournitures | DEDUCT:Déduire de son décompte, OFFERED:Offert, ASK:Demander à chaque fois
+usual_sub_back_days = Sous-traitant, jours avant de rendre la retenue
+usual_market_retention = Client, retenue habituelle | percent
+usual_market_base = Client, retenue calculée sur | HT:Hors taxe, TTC:TTC
 
 [notice_setting] E-mails automatiques
 daily_on = E-mail du matin | bool
@@ -1352,8 +1377,8 @@ item = Ligne | RATES:Taux relus avec le comptable, MONEY:Rien à reprendre pour 
 reason = Texte
 
 [control_rule] Contrôle (title = code)
-code = Contrôle | TEST_MISSING:Essai manquant, ATTACHMENT_UNSIGNED:Attachement non signé, SIGNED_DIFFERENT:Quantité différente du papier signé, SIGNED_OTHER_NAME:Signé au nom d'une autre entreprise, SUB_NOT_SIGNED:Contrat pas signé, SUB_APPROVAL:Accord de l'acheteur public, SUB_CLAUSES:Clauses absentes, SUB_PAYEE_CERTIFIES:Celui qui est payé certifie, SUB_PRICE_RULE:Prix du sous-traitant, ORDER_SUPPLIER:Commande sans fournisseur, ORDER_PRICE:Ligne sans prix, ORDER_APPROVER:Commande sans visa, ORDER_PAST_DATE:Livraison dans le passé, ORDER_NOT_AGREED:Matériel pas accepté par le client, ORDER_DUPLICATE:Commande en double, ORDER_OVER_MARKET:Plus que le besoin du chantier, BILL_OVER:Plus que le marché, BILL_AFTER_ACCEPTANCE:Travaux après la réception, SUB_INVOICE_GAP:Facture différente de la situation, SUB_NO_INVOICE:Payer sans la facture, SUB_GUARANTEE:Payer sans réponse sur la garantie, SUB_WORKERS_PAID:Ses ouvriers sont-ils payés ?, DELIVERY_INVOICED:Réception annulée après la facture, DELIVERY_TO_CONFIRM:Livraison pas confirmée, INVOICE_CLOSED_MONTH:Facture d'un mois clôturé, PAY_SAME:Paiement qui ressemble à un autre, PAY_CHEQUE:Chèque déjà utilisé, PAY_PAPER:N° de bon papier déjà écrit, PAY_CASH:Trop d'espèces, SITE_OVER:Plus que le bordereau, SITE_TWICE:Saisie déjà faite, SITE_PLACE:Quantité et endroit, SITE_STRETCH:Écart avec le chantier, SITE_SELF:Vérifier sa propre saisie, ROCK_SELF:Rocher, mesurer et répondre, SUB_CONTESTED:Il conteste une ligne, SUB_NOT_ANSWERED:Relevé sans réponse, SUB_MATERIAL_LEFT:Matériel pas expliqué, MACHINE_HOURS:Heures d'engin pas sur les fiches, MACHINE_NOT_NAMED:Engin loué pas nommé
-mode = Ce que fait HYDRA | OFF:Rien, WARN:Prévient, REASON:Demande un motif, BLOCK:Bloque
+code = Contrôle | TEST_MISSING:Essai manquant, ATTACHMENT_UNSIGNED:Attachement non signé, SIGNED_DIFFERENT:Quantité différente du papier signé, SIGNED_OTHER_NAME:Signé au nom d'une autre entreprise, SUB_NOT_SIGNED:Contrat pas signé, SUB_APPROVAL:Accord de l'acheteur public, SUB_CLAUSES:Clauses absentes, SUB_PAYEE_CERTIFIES:Celui qui est payé certifie, SUB_PRICE_RULE:Prix du sous-traitant, ORDER_SUPPLIER:Commande sans fournisseur, ORDER_PRICE:Ligne sans prix, ORDER_APPROVER:Commande sans visa, ORDER_PAST_DATE:Livraison dans le passé, ORDER_NOT_AGREED:Matériel pas accepté par le client, ORDER_DUPLICATE:Commande en double, ORDER_OVER_MARKET:Plus que le besoin du chantier, BILL_OVER:Plus que le marché, BILL_AFTER_ACCEPTANCE:Travaux après la réception, SUB_INVOICE_GAP:Facture différente de la situation, SUB_NO_INVOICE:Payer sans la facture, SUB_GUARANTEE:Payer sans réponse sur la garantie, SUB_WORKERS_PAID:Ses ouvriers sont-ils payés ?, DELIVERY_INVOICED:Réception annulée après la facture, DELIVERY_TO_CONFIRM:Livraison pas confirmée, INVOICE_CLOSED_MONTH:Facture d'un mois clôturé, PAY_SAME:Paiement qui ressemble à un autre, PAY_CHEQUE:Chèque déjà utilisé, PAY_PAPER:N° de bon papier déjà écrit, PAY_CREDIT:Avoir pas encore déduit, IN_SAME:Encaissement en double, PAY_CASH:Trop d'espèces, SITE_OVER:Plus que le bordereau, SITE_TWICE:Saisie déjà faite, SITE_PLACE:Quantité et endroit, SITE_STRETCH:Écart avec le chantier, SITE_SELF:Vérifier sa propre saisie, ROCK_SELF:Rocher, mesurer et répondre, SUB_CONTESTED:Il conteste une ligne, SUB_NOT_ANSWERED:Relevé sans réponse, SUB_MATERIAL_LEFT:Matériel pas expliqué, MACHINE_HOURS:Heures d'engin pas sur les fiches, MACHINE_NOT_NAMED:Engin loué pas nommé
+mode = Ce que fait HYDRA | OFF:Rien, WARN:Prévient, REASON:Demande un motif, SECOND:Demande une deuxième personne, BLOCK:Bloque
 from_amount = À partir de | money
 limit_value = Limite | number
 
@@ -1391,8 +1416,8 @@ nature = Nature de l'étape | WORK:Travail, PROOF:Essai, COVER:Couvre le reste
 picture = Image sur le téléphone | layPipe:Pose de conduite, dig:Fouille, backfill:Remblai, concrete:Béton, manhole:Regard, valve:Vanne, pump:Pompe, test:Essai, mason:Maçon, work:Autre travail
 stopped_at = Retiré le | time
 
-[number_format] Numéro des commandes
-doc_type = -
+[number_format] Numéro des papiers
+doc_type = Papier | BC:Bon de commande, BP:Bon pour paiement, OP:Opération, RC:Relevé de caisse, PV:Comptage de caisse
 pattern = Modèle
 
 [article_test_need] Essai demandé (title = article_id)
@@ -1562,6 +1587,22 @@ said_by = Dit par, sur son téléphone | ref:sub_person
 reason = Ce qu'il dit
 document_id = Papier | file
 status = État | OPEN:À décider, KEPT:On garde la ligne, CORRECTED:Il a raison
+answer = Notre réponse
+decided_by = Décidé par | ref:app_user
+decided_at = Décidé le | time
+
+[sub_retention_ask] Demande de rendre la retenue (title = reference)
+contract_id = -
+status = Réponse | OPEN:En attente, GIVEN:Rendue, REFUSED:Refusée, WITHDRAWN:Retirée, TAKEN_BACK:Reprise
+basis = Contre | RECEPTION_DEFINITIVE:Réception définitive, CAUTION:Caution
+paper_day = Date du papier | date
+reference = N° du PV ou de la caution
+document_id = Papier | file
+amount = Montant | money
+done_percent = Part du contrat faite (%) | number
+reason = Raison
+asked_by = Demandé par | ref:app_user
+asked_at = -
 answer = Notre réponse
 decided_by = Décidé par | ref:app_user
 decided_at = Décidé le | time
@@ -1742,3 +1783,10 @@ closed_at = Fermé le | time
 closed_by = Fermé par | ref:app_user
 entered_at = Entré le | time
 entered_by = Nom de la personne
+
+[list_import] Liste prise dans Excel (title = file_name)
+kind = Liste | PARTIES:Tiers, ITEMS:Articles, SUBS:Sous-traitants, STOCK:Stock de départ, CASH:Soldes
+file_name = Fichier
+created_by = Par | ref:app_user
+undone_by = Annulée par | ref:app_user
+undone_at = Annulée le | time

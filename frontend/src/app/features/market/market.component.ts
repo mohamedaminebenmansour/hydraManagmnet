@@ -32,6 +32,8 @@ import { MarketOpeningFormComponent } from './opening-form.component';
 import { MoneyToComeComponent } from './money-to-come.component';
 import { ProofsApi, SignedPage } from './proofs.api';
 import { ReceiptPlacesComponent } from './receipt-places.component';
+import { LineProofComponent } from '@app/features/subcontract/line-proof.component';
+import { moneyProofs } from '@app/features/cash/proof/money-proofs';
 import { SignedPaperComponent } from './signed-paper.component';
 import { TestsComponent } from './tests.component';
 import { CHECK_LOOK, STATES, doneText, figureLines, missingLines, qtyText, rateText } from './market-words';
@@ -62,7 +64,7 @@ const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Africa/T
  */
 @Component({
   selector: 'app-market',
-  imports: [RockPriceComponent, LoadingComponent, ClosingComponent, DossierLinkComponent, ProofSheetComponent, RemindComponent, StartMarkComponent, HistoryComponent, BillLifeComponent, ButtonComponent, ClientDelaysComponent, DecompteFormComponent, DelayTabComponent, ErrorComponent, GridComponent, IconComponent, MarketFormComponent, MarketOpeningFormComponent, MoneyComponent, MoneyToComeComponent, PageComponent,
+  imports: [LineProofComponent, RockPriceComponent, LoadingComponent, ClosingComponent, DossierLinkComponent, ProofSheetComponent, RemindComponent, StartMarkComponent, HistoryComponent, BillLifeComponent, ButtonComponent, ClientDelaysComponent, DecompteFormComponent, DelayTabComponent, ErrorComponent, GridComponent, IconComponent, MarketFormComponent, MarketOpeningFormComponent, MoneyComponent, MoneyToComeComponent, PageComponent,
     ReceiptPlacesComponent, RouterLink, SignedPaperComponent, StatusComponent, TestsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './market.component.html',
@@ -161,12 +163,14 @@ export class MarketComponent {
     const ls = this.data()?.lines ?? [];
     return { amount: ls.reduce((n, l) => n + l.amount, 0), doneAmount: ls.reduce((n, l) => n + l.doneAmount, 0) };
   });
+  /** T452: the attachement signed behind a décompte, the paper behind money received. */
+  protected readonly papers = moneyProofs();
   protected readonly decColumns: GridColumn[] = [
     { key: 'status', label: 'État', kind: 'status' }, { key: 'name', label: 'Décompte', sub: 'by' }, { key: 'periodEnd', label: 'Fin de période', kind: 'date' },
     { key: 'periodHt', label: 'Travaux HT de la période', kind: 'money' }, { key: 'net', label: 'Net à payer', kind: 'money' },
-    { key: 'left', label: 'Reste à recevoir', kind: 'money' },
+    { key: 'left', label: 'Reste à recevoir', kind: 'money' }, { key: 'proof', label: 'Preuve', kind: 'door' },
   ];
-  protected readonly decRows = computed(() => (this.data()?.decomptes ?? []).map(d => ({ ...d, status: this.billOf(d.id)?.state.code ?? d.status, left: this.billOf(d.id)?.left ?? null, name: `N°${d.number}` + (d.clientRef ? ` (client ${d.clientRef})` : ''),
+  protected readonly decRows = computed(() => (this.data()?.decomptes ?? []).map(d => ({ ...d, proof: d.opening ? null : this.papers.door(d.id), status: this.billOf(d.id)?.state.code ?? d.status, left: this.billOf(d.id)?.left ?? null, name: `N°${d.number}` + (d.clientRef ? ` (client ${d.clientRef})` : ''),
     by: this.lateOf(d.id) || (d.opening ? 'Situation de départ' : d.issuedBy ? `Émis par ${d.issuedBy}` : 'Ne compte pas tant qu\'il n\'est pas émis'), periodHt: d.figures?.periodHt ?? null, net: d.figures?.net ?? null })));
   protected readonly decTotals = computed(() => {
     const is = this.issued();
@@ -181,9 +185,9 @@ export class MarketComponent {
   protected readonly signed = signal<SignedPage | null>(null);
   protected readonly shownLines = computed(() => { const s = this.shown(); return s?.figures ? figureLines(s.figures, s.opening ? undefined : this.ratesOn(s.periodEnd)) : []; });
   protected readonly recColumns: GridColumn[] = [
-    { key: 'state', label: 'État', kind: 'status' }, { key: 'date', label: 'Date', kind: 'date' }, { key: 'label', label: 'Libellé', sub: 'number' }, { key: 'amount', label: 'Montant', kind: 'money' }, { key: 'pays', label: 'Paie' },
+    { key: 'state', label: 'État', kind: 'status' }, { key: 'date', label: 'Date', kind: 'date' }, { key: 'label', label: 'Libellé', sub: 'number' }, { key: 'amount', label: 'Montant', kind: 'money' }, { key: 'pays', label: 'Paie' }, { key: 'proof', label: 'Preuve', kind: 'door' },
   ];
-  protected readonly recRows = computed(() => (this.data()?.receipts ?? []).map(r => ({ ...r, state: r.state ?? 'COUNTED', number: r.state === 'OPENING' ? 'Total reçu avant HYDRA' : r.number ? `Opération ${r.number}` : '',
+  protected readonly recRows = computed(() => (this.data()?.receipts ?? []).map(r => ({ ...r, proof: r.id ? this.papers.door(r.id) : null, state: r.state ?? 'COUNTED', number: r.state === 'OPENING' ? 'Total reçu avant HYDRA' : r.number ? `Opération ${r.number}` : '',
     pays: r.state === 'COVERED' ? '' : r.state === 'RETENTION' ? 'La retenue de garantie' : r.state === 'GIVEN_BACK' ? 'Enlevé des derniers encaissements' : placesText(this.data()?.life?.receipts.find(x => x.id === r.id)) })));
   protected readonly recTotals = computed(() => ({ amount: (this.data()?.receipts ?? []).filter(r => r.state !== 'COVERED' && r.state !== 'RETENTION').reduce((n, r) => n + r.amount, 0) }));
 
@@ -208,13 +212,14 @@ export class MarketComponent {
   load(): void {
     this.failed.set(false);
     this.api.read(this.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: d => { this.data.set(d); this.loadSigned(); this.asked(); },
+      next: d => { this.data.set(d); this.loadSigned(); this.asked(); this.papers.ask('operations', d.receipts.filter(r => r.id).map(r => r.id), true); },
       error: () => { this.data.set(null); this.failed.set(true); },
     });
   }
 
   protected loadSigned(): void {
     this.proofs.signed(this.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: p => this.signed.set(p), error: () => this.signed.set(null) });
+    this.papers.ask('bills', (this.data()?.decomptes ?? []).map(d => d.id), true);
   }
 
   protected show(t: TabKey | undefined): void { if (t) this.tab.set(t); }

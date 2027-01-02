@@ -20,6 +20,7 @@ Purchase order (BC) → delivery (BL) → supplier invoice (facture), and their 
 | Checks before « Confirmer » (T103) | back `purchase/OrderChecks`, `ItemNeeds`, look of the number `common/numbering/NumberFormats`; front `features/stock/order/order-checks*`, `item-needs*`; spec `controles-commande.md` |
 | Agréments (T237) | `/api/material-approvals`; back `purchase/agreement/`; front `features/stock/agreement/`, page `/stock/agrements`; spec `agrements.md` |
 | Delivery above the order (T316) | `/api/receptions/lines/{line}/surplus`, `/gone`; back `purchase/delivery/AboveOrder`, `SurplusDecision`; front `delivery-line`, `delivery-truth`; spec `livre-en-trop.md` |
+| Credit note, « Avoir » (T451) | `POST /api/factures/{id}/credits`; back `purchase/CreditNotes`; front `features/stock/invoice/credit-note.component`; spec `avoirs.md` |
 | Cancel a delivery (T120) | back `purchase/DeliveryCancel`, `stock/MoveByHand`; front `bl-detail.component.ts`; spec `annuler-reception.md` |
 | Supplier quotes (T135) | `/api/quotes`, `/api/price-requests`; back `purchase/quote/`: `QuoteRules` (arithmetic), `Comparison` (cost of our quantity, cheapest split), `SupplierNames` (names taught once), `QuoteService`, `PriceRequestService`; front `features/stock/quote/`; spec `devis.md`. Step 1 only: no choice, no order made from a quote |
 | Tables | `supplier_quote`, `supplier_quote_line`, `supplier_item_name`, `price_request`, `price_request_line` (V144), `item_need`, `purchase_order`, `purchase_order_line`, `bon_livraison`, `bon_livraison_line`, `facture`, `facture_line`, `facture_tax` (taxes of one invoice), `purchase_tax`, `purchase_tax_value` (list of the company); view `purchase_line_state` (V81, V205), `delivery_surplus` (V205); the view: ordered, received, invoiced, to invoice and state of each order line |
@@ -52,13 +53,14 @@ Purchase order (BC) → delivery (BL) → supplier invoice (facture), and their 
 2. `docs/modules/tresorerie.md` T6, T12–T14
 
 ## 5. State and next step
-T23 done: invoice, delivery and order compared before validation. Not covered: credit notes (avoirs), units to convert (said, not converted), and bills of
-subcontractors (T24). A draft invoice cannot be edited: cancel it and enter it again.
+T23 done: invoice, delivery and order compared before validation. Not covered: units to convert (said, not converted), and bills of
+subcontractors (T24). A wrong invoice, draft, validated or paid, is replaced in one act by « Corriger » (T459, `corriger-une-facture.md`, CF1 to CF8).
 
 Files over 400 lines (18/12/2026). Do not make them longer: put new logic in a new class or component.
 
 | File | Lines |
 |---|---|
-| `PurchaseOrderService.java` | 886 |
+| `PurchaseOrderService.java` (what changes an order) | 569 |
+| `PurchaseOrderReads.java` (what one may read of it) | 339 |
 | `BonLivraisonService.java` | 789 |
 | `FactureService.java` | 673 |

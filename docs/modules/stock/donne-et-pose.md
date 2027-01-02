@@ -13,11 +13,11 @@ Road step 37. It completes `entre-ses-mains.md` (T144): that page already says r
 | **GL1** « Posé » opens | The lines that make it: article, contract, quantity validated of the quantity of the contract, need for one unit. Their sum is the figure of « Chez qui ? » to the unit |
 | **GL2** The tolerance | Offcuts accepted, in % of what he received: the one of the family of the article when somebody wrote it, otherwise the one of the company (`SUB_MATERIAL_LEFT`, 2 %). The page says which one. The list, his account and the payment read the same |
 | **GL3** Still to lay | (contract with its avenants − validated) × need. He holds more than that: « de trop, à reprendre ». Less: « il lui en faudra N de plus » |
-| **GL4** A forgotten loan | Same material, same chantier, one has too much and another laid more than he received: « Un prêt entre eux ? », on both accounts. HYDRA writes nothing |
+| **GL4** A forgotten loan | Same material, same chantier, one has too much and another laid more than he received: « Un prêt entre eux ? », on both accounts. HYDRA writes nothing alone; one press writes the loan on both (T445, EM10) |
 | **GL5** Fuel, machine by machine | One line per machine, chantier and month. Litres and hours of the sheets. Expected = hours × litres per hour. A machine that a subcontractor brings is not there; a machine we lend is |
 | **GL6** Litres per hour | The figure a person wrote for the machine; otherwise what it took in its six months before, on every chantier; otherwise « pas encore de comparaison ». The line says where it comes from. Hours without litres are not suspected: « litres pas notés » |
 | **GL7** Explain | A person writes why. The answer covers the litres it names: when the gap grows, the question comes back. A correction is a new line, the old one stays in the base |
-| **GL8** The store | Litres that left the stores of the chantier − litres on its sheets = to explain. Only for a family marked « carburant », in litres, and only when something left. More on the sheets than from the store is normal: a station |
+| **GL8** The store | Litres that left the stores of the chantier − litres on its sheets = to explain. Only for a family marked « carburant », in litres, and only when something left. More on the sheets than from the store is normal: a station. Since T444 the sheet says which one (`gasoil-du-depot.md`), and the litres of a station are not expected from the store |
 | **GL9** The month | Control `FUEL_GAP` (warn, 20 % accepted; the company changes both). « Valider le mois » says the litres and opens the page |
 
 **Words**: « à expliquer », never another word. Orange, never red. No price, no name of a driver.
@@ -42,10 +42,9 @@ View `sub_hands` (V161) unchanged; `stock/holder/HandsWorks` (GL1, GL3, GL4), `H
 Front `features/stock/holder/`, `features/machine/fuel*.ts`. Tests: `HolderAccountTest`, `FuelTest`, `fuel.spec.ts`, `hands.spec.ts`; story `41-given-against-laid.mjs`.
 
 ## Not in the step
-- Writing a loan in one act. Today: « Reprendre » at the one, then a « Sortie » for the other.
 - The material of our own teams (cement, sand): it leaves the store as used, nobody is behind it. Question W-07.
 - A count of what is really on the ground before each payment.
-- The hour meter of the machine, the level of the tank, the litres paid at a station against the sheets.
+- The hour meter of the machine, the level of the tank, the litres paid at a station against the sheets (T444 joins its ticket).
 
 ## Open questions
 Y-14: how many litres an hour for each machine, and is 20 % the right gap? Until the answer: each machine against its own months, 20 %.

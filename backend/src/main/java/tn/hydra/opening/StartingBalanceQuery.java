@@ -58,6 +58,12 @@ public class StartingBalanceQuery {
                 from me join cash_pot p on p.org_id = me.org and p.type = 'BANK'
                 join lateral (select * from bank_statement b where b.org_id = p.org_id and b.pot_id = p.id order by b.imported_at limit 1) s on s.opening_balance is not null
                where (select l.balance from bank_line l where l.statement_id = s.id order by l.line_no limit 1) is null
+              union all
+              select case when p.type = 'BANK' then 'BANK' else 'BOX' end, m.id, 0, p.id, p.project_id, p.id, p.name, m.movement_date, array[case when m.movement_type = 'IN' then m.amount else -m.amount end], m.created_by, m.created_at,
+                     case when p.type = 'BANK' then 'BANK_READ' else 'CASH_READ' end, case when p.type = 'BANK' then 'BANK_RECONCILE' else 'CASH_GAP_DECIDE' end
+                from me join cash_movement m on m.org_id = me.org and m.status = 'POSTED' and m.money_kind = 'INTERNAL' and m.reverses_id is null and m.note like 'Solde écrit à la main%'
+                join cash_pot p on p.id = coalesce(m.to_pot_id, m.from_pot_id)
+               where not exists (select 1 from cash_movement r where r.reverses_id = m.id and r.status = 'POSTED')
             ),
             seen as (
               select s.*, me.id as me, me.owner, me.owner or hydra_has_permission(me.id, s.checks)

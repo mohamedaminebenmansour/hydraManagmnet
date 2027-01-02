@@ -37,6 +37,7 @@ const KEYS = ['project', 'party', 'state'];
         @if (mayGive) { <hydra-button icon="key" label="Accès au téléphone" (press)="access().show()" /> }
         <hydra-button icon="compare" label="Égal ou pas ?" link="/egal" />
         @if (canWrite()) { <hydra-button icon="document" label="Papiers du mois" link="/papiers-du-mois" /> }
+        @if (mayImport) { <hydra-button icon="export" label="Importer Excel" link="/importer/subs" /> }
         @if (canWrite()) { <hydra-button kind="main" icon="add" label="Nouveau contrat" (press)="form().show(null)" /> }
       </div>
       @if (failed()) { <hydra-error text="Impossible de lire les sous-traitants." (retry)="load()" /> }
@@ -72,6 +73,7 @@ export class ContractsComponent {
 
   protected readonly models = viewChild.required(ContractModelsComponent);
   protected readonly access = viewChild.required(SubAccessComponent);
+  protected readonly mayImport = inject(AuthService).can(PERM.SUBCONTRACT_VALIDATE);
   protected readonly mayGive = inject(AuthService).can(PERM.USER_UPDATE);
 
   protected readonly rows = signal<ContractRow[] | null>(null);

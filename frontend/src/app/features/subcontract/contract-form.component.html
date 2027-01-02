@@ -37,6 +37,9 @@
       <hydra-field label="Retenue de garantie (%)" for="sc-rg" [error]="shown('retentionRate')">
         <input #g id="sc-rg" class="hy-input num" inputmode="decimal" [disabled]="locked()" [value]="retention()" (input)="retention.set(g.value); dirty.set(true)" />
       </hydra-field>
+      <hydra-field label="La rendre après (jours)" for="sc-back" [optional]="true" [error]="shown('retentionBackDays')" help="Jours après la réception, si le contrat le dit.">
+        <input #b id="sc-back" class="hy-input num" inputmode="numeric" [value]="backDays()" (input)="backDays.set(b.value); dirty.set(true)" />
+      </hydra-field>
       <hydra-field label="Avance au plus (% du contrat)" for="sc-cap" [error]="shown('advanceCapRate')">
         <input #c id="sc-cap" class="hy-input num" inputmode="decimal" [value]="cap()" (input)="cap.set(c.value); dirty.set(true)" />
       </hydra-field>

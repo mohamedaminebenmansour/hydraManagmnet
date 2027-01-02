@@ -335,12 +335,18 @@ final class MyActionsSql {
                          where hydra_has_permission(me.id, may.perm) and hydra_sees_project(bw.project_id, me.id, may.perm)))
                 union all
                 -- T366: an attachement written waits for who may validate it; the page of the contract opens it
-                select sa.id, null::uuid, sc1.project_id, saj.name, 'SUB_ATTACHMENT', sc1.id, 'Attachement', 'Attachement à valider', 'PENDING', null::text,
+                select sa.id, null::uuid, sc1.project_id, saj.name, 'SUB_ATTACHMENT', sc1.id, 'Attachement', case when sa.over_asked_by is null then 'Attachement à valider' else 'Travail au-dessus du contrat à confirmer' end, 'PENDING', null::text,
                        sa.created_at, null::timestamptz, sa.created_at < now() - interval '7 days', 'Attachement n°' || sa.number || ' — ' || sat.name || ', ' || sc1.reference,
                        (select sum(round(sal.quantity * scl.unit_price, 3)) from sub_attachment_line sal join sub_contract_line scl on scl.id = sal.contract_line_id where sal.attachment_id = sa.id), 'TODO'
                   from sub_attachment sa join sub_contract sc1 on sc1.id = sa.contract_id and sc1.archived_at is null join project saj on saj.id = sc1.project_id join party sat on sat.id = sc1.party_id
-                 where sa.org_id = me.org_id and sa.status = 'DRAFT' and sa.archived_at is null
+                 where sa.org_id = me.org_id and sa.status = 'DRAFT' and sa.archived_at is null and sa.over_asked_by is distinct from me.id   -- T442: who asked may not confirm
                    and (me.sees_all or me.is_owner or hydra_has_permission(me.id, 'SUBCONTRACT_VALIDATE') and hydra_sees_project(sc1.project_id, me.id, 'SUBCONTRACT_VALIDATE'))
+                union all
+                -- T443: a retention to give back waits for the gérant
+                select rk.id, null::uuid, sc2.project_id, rkj.name, 'SUB_RETENTION', sc2.id, 'Retenue de garantie', 'Retenue à rendre, à confirmer', 'PENDING', null::text,
+                       rk.asked_at, null::timestamptz, rk.asked_at < now() - interval '7 days', 'Retenue de ' || rkt.name || ', ' || sc2.reference || ' — ' || replace(rk.done_percent::float8::text, '.', ',') || ' % du contrat fait', rk.amount, 'TODO'
+                  from sub_retention_ask rk join sub_contract sc2 on sc2.id = rk.contract_id and sc2.archived_at is null join project rkj on rkj.id = sc2.project_id join party rkt on rkt.id = sc2.party_id
+                 where rk.org_id = me.org_id and rk.status = 'OPEN' and me.is_owner
                 union all
                 -- T289: a problem or a task waits for who has it; done, for who reported it; without anybody, for who may give it
                 select tq.id, null::uuid, tq.project_id, coalesce(tj.name, 'Bureau'), 'PROBLEM', tq.id, 'Problème',

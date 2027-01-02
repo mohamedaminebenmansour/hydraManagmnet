@@ -84,7 +84,7 @@ await Promise.all(Array.from({ length: 4 }, async () => {
     try {
       await p.go(path);
       const small = await p.page.evaluate(look, { large: false }); if (PIC) await p.page.screenshot({ path: join(OUT, `438${short.replace(/\W+/g, '-')}-360.png`) });
-      const tab = await keys(p.page);
+      const tab = await keys(p.page); await p.page.waitForTimeout(400);          // a calendar that the keyboard opened has time to leave
       await p.page.evaluate(() => window.scrollTo(0, 0)); const large = await p.page.evaluate(look, { large: true }); if (PIC) await p.page.screenshot({ path: join(OUT, `438${short.replace(/\W+/g, '-')}-360-x2.png`) });
       rows.push({ short, small, large, tab });
     } catch (e) { rows.push({ short, small: [['not played', e.message.split('\n')[0]]], large: [], tab: [] }); }

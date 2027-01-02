@@ -28,16 +28,17 @@ import { Bill, MarketApi, StepKind } from './market.api';
     @if (canSay() && (offered().length || b.steps.length)) {
       <div class="say">
         @if (offered().length) { <hydra-field label="Date de l'étape" for="bill-day"><hydra-date-input inputId="bill-day" [value]="day()" (valueChange)="day.set($event)" /></hydra-field> }
-        @if (back()) {
-          <hydra-field label="Ce que le client demande" for="bill-note" [error]="tried() && note().trim().length < 3 ? 'Écrivez ce qu\\'il faut corriger.' : ''">
+        @if (back(); as why) {
+          <hydra-field [label]="why === 'SHORT' ? 'Pourquoi le client a payé moins' : 'Ce que le client demande'" for="bill-note" [help]="why === 'SHORT' ? 'Par exemple : pénalité de retard, retenue, erreur.' : ''"
+                       [error]="tried() && note().trim().length < 3 ? (why === 'SHORT' ? 'Écrivez la raison.' : 'Écrivez ce qu\\'il faut corriger.') : ''">
             <input #n id="bill-note" class="hy-input" maxlength="500" [value]="note()" (input)="note.set(n.value)" />
           </hydra-field>
-          <hydra-button kind="main" icon="ok" label="Enregistrer le renvoi" [busy]="busy()" (press)="say('RETURNED')" />
-          <hydra-button kind="quiet" label="Annuler" (press)="back.set(false)" />
+          <hydra-button kind="main" icon="ok" [label]="why === 'SHORT' ? 'Enregistrer la raison' : 'Enregistrer le renvoi'" [busy]="busy()" (press)="say(why)" />
+          <hydra-button kind="quiet" label="Annuler" (press)="back.set(null)" />
         } @else {
           @for (k of offered(); track k) {
-            <hydra-button [kind]="$first && k !== 'RETURNED' && !b.paidOn ? 'main' : 'plain'" [icon]="k === 'RETURNED' ? 'redo' : 'ok'" [label]="words[k].button" [busy]="busy()"
-                          (press)="k === 'RETURNED' ? back.set(true) : say(k)" />
+            <hydra-button [kind]="$first && !needsWords(k) && !b.paidOn ? 'main' : 'plain'" [icon]="k === 'RETURNED' ? 'redo' : k === 'SHORT' ? 'sign' : 'ok'" [label]="words[k].button" [busy]="busy()"
+                          (press)="needsWords(k) ? back.set(k) : say(k)" />
           }
           @if (b.steps.length) { <hydra-button kind="quiet" icon="redo" label="Annuler la dernière étape" (press)="undo()" /> }
         }
@@ -70,18 +71,19 @@ export class BillLifeComponent {
   protected readonly offered = computed(() => this.bill().next.filter(k => !this.bill().paidOn || k === 'FILED' || k === 'ACCEPTED'));
   protected readonly day = signal('');
   protected readonly note = signal('');
-  protected readonly back = signal(false);
+  protected readonly back = signal<StepKind | null>(null);
+  protected readonly needsWords = (k: StepKind) => k === 'RETURNED' || k === 'SHORT';
   protected readonly tried = signal(false);
   protected readonly busy = signal(false);
 
   constructor() {
     // Another bill, or the same one after a step: the form starts again.
-    effect(() => { this.bill(); const day = this.today(); untracked(() => { this.day.set(day); this.note.set(''); this.back.set(false); this.tried.set(false); }); });
+    effect(() => { this.bill(); const day = this.today(); untracked(() => { this.day.set(day); this.note.set(''); this.back.set(null); this.tried.set(false); }); });
   }
 
   protected say(kind: StepKind): void {
     this.tried.set(true);
-    if (kind === 'RETURNED' && this.note().trim().length < 3) return;
+    if (this.needsWords(kind) && this.note().trim().length < 3) return;
     if (!this.day()) { this.msgs.add({ severity: 'warn', summary: 'Date manquante', detail: 'Écrivez la date comme 23/12/2026.' }); return; }
     this.send(this.api.say(this.bill().id!, kind, this.day(), this.note().trim() || null), `${STEP_WORDS[kind].done} : enregistré`);
   }

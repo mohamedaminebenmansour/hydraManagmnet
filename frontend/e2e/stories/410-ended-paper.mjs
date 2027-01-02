@@ -20,7 +20,7 @@ await boss.shot('410-1-papier', SIZES);
 await boss.press('Enregistrer'); await boss.see('Fini depuis 4 jours');
 
 const form = `/tresorerie/operations/new?type=OUT&partyId=${co.st1}&projectId=${co.siteA}&amount=100`, line = `Papier fini à renouveler : son assurance (fin le ${fr(today(-4))}).`;
-await finance.go(form); await finance.see('Papier fini');
+await finance.go(form); await finance.unfold(); await finance.see('Papier fini');
 odd('Finance', 'pays him: HYDRA says it before, without a block', line, (await finance.text()).includes(line) && !(await finance.text()).includes('Écrivez le motif'));
 await finance.shot('410-2-payer', SIZES, 'text=Papier fini');
 
@@ -30,14 +30,14 @@ const ways = (await box.innerText()).replace(/\s+/g, ' ');
 good('Gérante', 'chooses in « Contrôles »: nothing, a warning or a reason, never a block', ways, !/Bloquer/.test(ways));
 await boss.shot('410-3-controle', SIZES, 'text=Papier fini');
 must(await boss.put('/api/controls/PAY_ENDED_PAPER', { mode: 'REASON', fromAmount: 0 }), 'a reason');
-await finance.go(form); await finance.see('Papier fini');
+await finance.go(form); await finance.unfold(); await finance.see('Papier fini');
 await finance.shot('410-4-motif', SIZES, 'text=Papier fini');
 good('Finance', 'the company asks for a reason now', '', (await finance.text()).includes('otif'));
 
 await boss.go('/papiers'); await boss.page.getByText(his).first().click();
 await boss.page.locator('#dp-end').fill(fr(today(365))); await boss.page.locator('#dp-end').press('Tab');
 await boss.press('Enregistrer'); await boss.see('Papier renouvelé');
-await finance.go(form); await finance.page.waitForTimeout(800);
+await finance.go(form); await finance.unfold(); await finance.page.waitForTimeout(800);
 good('Finance', 'the paper is renewed: nothing is said', '', !(await finance.text()).includes('Papier fini'));
 const faults = t.end(boss, finance);
 await done();

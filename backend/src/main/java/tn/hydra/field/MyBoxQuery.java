@@ -23,7 +23,7 @@ public class MyBoxQuery {
 
     /** untouched (T325): never counted and no money ever moved. toReceive: sent to the box, not received yet. Amounts are absent while the box must be counted first (D154). */
     public record MyBox(UUID id, String name, String siteName, BigDecimal left, BigDecimal waiting, BigDecimal toReceive, boolean countFirst,
-                        Instant lastCountAt, boolean untouched) {}
+                        Instant lastCountAt, boolean untouched, BigDecimal inDrawer, BigDecimal ownMoney) {}
 
     /**
      * amount: signed, as in the balance. transfer: money between two accounts; the other account is not named. onTheWay: sent, not received.
@@ -61,7 +61,7 @@ public class MyBoxQuery {
             UUID id = rs.getObject(1, UUID.class);
             MyTicketsQuery.Box b = amounts.stream().filter(x -> x.id().equals(id)).findFirst().orElseThrow();
             return new MyBox(id, rs.getString(2), rs.getString(3), b.left(), b.waiting(), b.countFirst() ? null : rs.getBigDecimal(4), b.countFirst(),
-                    rs.getTimestamp(5) == null ? null : rs.getTimestamp(5).toInstant(), rs.getTimestamp(5) == null && rs.getBoolean(6));
+                    rs.getTimestamp(5) == null ? null : rs.getTimestamp(5).toInstant(), rs.getTimestamp(5) == null && rs.getBoolean(6), b.inDrawer(), b.ownMoney());
         }, me.getOrgId(), me.getId(), me.getId());
     }
 

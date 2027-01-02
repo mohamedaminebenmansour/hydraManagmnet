@@ -1,5 +1,6 @@
 package tn.hydra.subcontract;
 
+import tn.hydra.organization.PaperHead;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,9 +25,9 @@ import java.util.UUID;
 @Service
 public class ContractDetail {
 
-    /** periodAmount: what this attachement adds; cumulAmount: the works after it (ST4). */
+    /** periodAmount: what this attachement adds; cumulAmount: the works after it (ST4). overBy, overReason: above the contract, it waits for a second person (T442). */
     public record AttachmentRow(UUID id, int number, LocalDate periodEnd, String status, BigDecimal periodAmount, BigDecimal cumulAmount, String note,
-                                String validatedBy, OffsetDateTime validatedAt, int version, List<Qty> lines) {}
+                                String validatedBy, OffsetDateTime validatedAt, int version, List<Qty> lines, String overBy, String overReason) {}
 
     public record Rights(boolean write, boolean validate, boolean pay) {}
 
@@ -40,12 +41,14 @@ public class ContractDetail {
      * T55: opening = the starting position, null when none; openingNotices: what to check about it (SD5); canOpen: this person may type it now (SD1).
      * rates: the changes of TVA since the start, with their first day (T85).
      * signed: marked signed, its lines change only by an avenant (T97).
+     * retention: who asked to give it back, with which paper (T443).
      * lastNumber: of the last validated attachement, 0 when none (the paper count goes on, SD2).
      */
     public record Detail(Header contract, Account.Lines account, List<String> sentence, List<Line> lines, List<AttachmentRow> attachments,
                          List<ChargeRow> charges, List<Payment> payments, Rights rights, Bon bon, Bon advance, int validatedCount, UUID draftId,
                          List<AmendmentService.AmendmentRow> amendments, List<ChargeService.Candidate> handed, OpeningQuery.Opening opening,
-                         List<String> openingNotices, boolean canOpen, int lastNumber, List<TaxRates.Change> rates, boolean signed) {}
+                         List<String> openingNotices, boolean canOpen, int lastNumber, List<TaxRates.Change> rates, boolean signed,
+                         RetentionService.State retention) {}
 
     private final JdbcTemplate jdbc;
     private final SubcontractAccess access;
@@ -60,9 +63,14 @@ public class ContractDetail {
     private final StatementAnswers answers;
     private final tn.hydra.stock.holder.HandsQuery hands;
     private final SiteWorkQuery site;
+    private final RetentionService retention;
+    private final PaperHead heads;
 
     public ContractDetail(JdbcTemplate jdbc, SubcontractAccess access, AccountQuery query, AmendmentService amendments, ChargeService charges,
-                          OpeningQuery openings, TaxRates rates, ContractService contracts, StatementAnswers answers, tn.hydra.stock.holder.HandsQuery hands, ContractFacts facts, ContractDays days, SiteWorkQuery site) {
+                          OpeningQuery openings, TaxRates rates, ContractService contracts, StatementAnswers answers, tn.hydra.stock.holder.HandsQuery hands, ContractFacts facts, ContractDays days, SiteWorkQuery site,
+                          RetentionService retention, PaperHead heads) {
+        this.heads = heads;
+        this.retention = retention;
         this.site = site;
         this.facts = facts;
         this.days = days;
@@ -88,10 +96,7 @@ public class ContractDetail {
     @Transactional(readOnly = true)
     public byte[] statement(AppUser me, UUID id) {
         Detail d = read(me, access.header(me, id, SubcontractAccess.READ));
-        String company = jdbc.queryForObject("""
-                select coalesce(nullif(trim(c.raison_sociale), ''), o.name) from organization o left join company_profile c on c.org_id = o.id where o.id = ?
-                """, String.class, me.getOrgId());
-        return StatementPdf.write(company, d, answers.page(me, id), hands.of(me.getOrgId(), d.contract().projectId(), d.contract().partyId()), java.time.LocalDateTime.now(SubcontractAccess.TUNIS));
+        return StatementPdf.write(heads.of(me.getOrgId()), d, answers.page(me, id), hands.of(me.getOrgId(), d.contract().projectId(), d.contract().partyId()), java.time.LocalDateTime.now(SubcontractAccess.TUNIS));
     }
 
     /** What the contract form offers: the chantiers where this person may write a contract, and the subcontractors of the company. */
@@ -139,7 +144,7 @@ public class ContractDetail {
         List<ChargeService.Candidate> handed = a.handed() == 0 ? List.of() : this.charges.handed(me, h);
         return new Detail(h, a, said(me, h, sentence(h, a, validated, handed, opening, waiting(me, h, lines), pays.stream().filter(p -> "IN_PROGRESS".equals(p.state())).map(Payment::amount).toList())), lines, atts, charges, pays, rights, bon, advance, validated, draft,
                 amendments.list(me.getOrgId(), h.id()), handed, opening, opening == null ? List.of() : openings.notices(me, h, opening, pays),
-                rights.validate() && opening == null && atts.isEmpty(), last, rates.of(me.getOrgId(), h.id()), contracts.signed(me, h.id()));
+                rights.validate() && opening == null && atts.isEmpty(), last, rates.of(me.getOrgId(), h.id()), contracts.signed(me, h.id()), retention.state(me, h, a, lines));
     }
 
     /** FF1: what the site accepted and no attachement counts yet, in the prices of the contract, before TVA. The same quantities as « Mon travail, mon argent ». */
@@ -182,8 +187,8 @@ public class ContractDetail {
         Map<UUID, BigDecimal> cumul = new HashMap<>();
         List<AttachmentRow> out = new ArrayList<>();
         jdbc.query("""
-                select a.id, a.number, a.period_end, a.status, a.note, coalesce(u.full_name, u.email), a.validated_at, a.version
-                  from sub_attachment a left join app_user u on u.id = a.validated_by
+                select a.id, a.number, a.period_end, a.status, a.note, coalesce(u.full_name, u.email), a.validated_at, a.version, coalesce(o.full_name, o.email), a.over_reason
+                  from sub_attachment a left join app_user u on u.id = a.validated_by left join app_user o on o.id = a.over_asked_by
                  where a.contract_id = ? and a.archived_at is null order by a.number
                 """, rs -> {
             UUID id = rs.getObject(1, UUID.class);
@@ -201,7 +206,7 @@ public class ContractDetail {
             String status = rs.getString(4);
             if ("VALIDATED".equals(status)) cumul.putAll(after);
             out.add(new AttachmentRow(id, rs.getInt(2), rs.getDate(3).toLocalDate(), status, added, total, rs.getString(5), rs.getString(6),
-                    rs.getObject(7, OffsetDateTime.class), rs.getInt(8), mine));
+                    rs.getObject(7, OffsetDateTime.class), rs.getInt(8), mine, rs.getString(9), rs.getString(10)));
         }, contractId);
         return out;
     }

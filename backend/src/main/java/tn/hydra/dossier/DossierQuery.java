@@ -137,7 +137,7 @@ public class DossierQuery {
               union all select id, 'Préparé', created_by, null, created_at, null from mkt_decompte
               union all select id, 'Émis', issued_by, null, issued_at, null from mkt_decompte where issued_at is not null
               union all select id, 'Repris en brouillon', updated_by, null, archived_at, cancel_reason from mkt_decompte where cancel_reason is not null
-              union all select decompte_id, case kind when 'FILED' then 'Déposé chez le client' when 'RETURNED' then 'Rendu par le client' when 'ACCEPTED' then 'Accepté par le client' else 'Envoyé au paiement' end,
+              union all select decompte_id, case kind when 'FILED' then 'Déposé chez le client' when 'RETURNED' then 'Rendu par le client' when 'ACCEPTED' then 'Accepté par le client' when 'SHORT' then 'Payé en partie : pourquoi' else 'Envoyé au paiement' end,
                                created_by, null, on_date::timestamp at time zone 'Africa/Tunis', note from mkt_bill_step where cancelled_at is null
               union all select id, 'Saisie', created_by, null, created_at, null from facture
               union all select f.id, 'Validée', l.user_id, null, l.occurred_at, null from facture f join change_log l on l.org_id = f.org_id and l.table_name = 'facture' and l.row_id = f.id::text and l.op = 'UPDATE'

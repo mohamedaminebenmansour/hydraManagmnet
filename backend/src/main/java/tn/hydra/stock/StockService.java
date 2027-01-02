@@ -2,23 +2,20 @@ package tn.hydra.stock;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.GrantedAuthority;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.hydra.audit.EventLogService;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.exception.ResourceNotFoundException;
-import tn.hydra.stock.domain.ItemAlias;
 import tn.hydra.stock.domain.StockItem;
 import tn.hydra.stock.domain.StockLocation;
-import tn.hydra.stock.domain.StockLocationType;
 import tn.hydra.stock.domain.StockMove;
 import tn.hydra.stock.domain.StockMoveType;
-import tn.hydra.stock.repository.ItemAliasRepository;
 import tn.hydra.stock.repository.StockItemRepository;
 import tn.hydra.stock.repository.StockLocationRepository;
 import tn.hydra.stock.repository.StockMoveRepository;
+import tn.hydra.security.FolderAccessService;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 
@@ -73,25 +70,13 @@ import java.util.UUID;
  * ============================================================================
  */
 @Service
-public class StockService {
+public class StockService extends StockAccess {
 
-    private final JdbcTemplate jdbc;
-    private final AppUserRepository users;
-    private final EventLogService audit;
-    private final StockItemRepository items;
-    private final ItemAliasRepository aliases;
-    private final StockLocationRepository locations;
     private final StockMoveRepository moves;
 
-    public StockService(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit,
-                        StockItemRepository items, ItemAliasRepository aliases,
-                        StockLocationRepository locations, StockMoveRepository moves) {
-        this.jdbc = jdbc;
-        this.users = users;
-        this.audit = audit;
-        this.items = items;
-        this.aliases = aliases;
-        this.locations = locations;
+    public StockService(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit, StockItemRepository items,
+                        StockLocationRepository locations, StockMoveRepository moves, FolderAccessService folders) {
+        super(jdbc, users, audit, items, locations, folders);
         this.moves = moves;
     }
 
@@ -155,314 +140,6 @@ public class StockService {
 
     public record ReverseRequest(String reason) {}
     public record LinkDocumentRequest(UUID documentId) {}
-
-    // ══════════════════════════════════════════════════════════════
-    //  CALLER / SECURITY HELPERS  (CashService style)
-    // ══════════════════════════════════════════════════════════════
-
-    private AppUser currentUser(Authentication auth) {
-        return users.findByEmail(auth.getName())
-                .orElseThrow(() -> new IllegalStateException("Unknown user: " + auth.getName()));
-    }
-
-    private boolean hasPermission(Authentication auth, String perm) {
-        String authority = "PERM_" + perm;
-        return auth.getAuthorities().stream()
-                .map(GrantedAuthority::getAuthority)
-                .anyMatch(authority::equals);
-    }
-
-    /** Throw FORBIDDEN if caller lacks the perm (409 JSON, same as cash module). */
-    private void requirePermission(Authentication auth, String perm, String action) {
-        if (!hasPermission(auth, perm)) {
-            throw new BusinessRuleException("FORBIDDEN",
-                    "Permission manquante: PERM_" + perm + " — action: " + action);
-        }
-    }
-
-    private boolean isProjectMember(UUID userId, UUID projectId) {
-        Integer cnt = jdbc.queryForObject(
-                "select case when hydra_sees_project_any(?, ?, 'STOCK_VIEW', 'PURCHASE_WRITE', 'INVOICE_WRITE') then 1 else 0 end",
-                Integer.class, projectId, userId);
-        return cnt != null && cnt > 0;
-    }
-
-    private boolean isMemberOfAnyProject(UUID userId, UUID orgId) {
-        Integer cnt = jdbc.queryForObject("""
-                select count(*) from project p
-                where hydra_sees_project(p.id, ?, 'STOCK_VIEW') and p.org_id = ?
-                """, Integer.class, userId, orgId);
-        return cnt != null && cnt > 0;
-    }
-
-    /**
-     * Location access rule (Part 1.1 policy — see class javadoc):
-     *   SITE    → owner OR project member of the location's project.
-     *   CENTRAL → any caller that passed the STOCK_* permission gate
-     *             (owner / oversight role / project member of any project).
-     *             Enforced implicitly by the controller gate + org isolation;
-     *             made explicit here for defence-in-depth.
-     */
-    private void assertLocationAccess(Authentication auth, AppUser me, StockLocation loc, String action) {
-        if (Boolean.TRUE.equals(me.getIsOwner())) return;
-        if (loc.getType() != StockLocationType.CENTRAL) {
-            if (loc.getProjectId() == null || !isProjectMember(me.getId(), loc.getProjectId())) {
-                throw new BusinessRuleException("FORBIDDEN",
-                        "Accès refusé à l'emplacement chantier — action: " + action);
-            }
-            return;
-        }
-        // CENTRAL: caller must be a member of at least one project in the org.
-        if (!isMemberOfAnyProject(me.getId(), me.getOrgId())) {
-            throw new BusinessRuleException("FORBIDDEN",
-                    "Accès refusé au dépôt central — action: " + action);
-        }
-    }
-
-    /** Org-scoped fetch or 404. */
-    private StockItem itemOrNotFound(UUID orgId, UUID id) {
-        return items.findByIdAndOrgId(id, orgId)
-                .orElseThrow(() -> new ResourceNotFoundException("ITEM_NOT_FOUND", "Article introuvable"));
-    }
-
-    private StockLocation locationOrNotFound(UUID orgId, UUID id) {
-        return locations.findByIdAndOrgId(id, orgId)
-                .orElseThrow(() -> new ResourceNotFoundException("LOCATION_NOT_FOUND", "Emplacement introuvable"));
-    }
-
-    // ══════════════════════════════════════════════════════════════
-    //  ITEMS
-    // ══════════════════════════════════════════════════════════════
-
-    public List<ItemResponse> listItems(Authentication auth, boolean includeInactive, String q) {
-        AppUser me = currentUser(auth);
-        if (!writesPurchases(auth)) requirePermission(auth, "STOCK_VIEW", "list-items");
-        List<StockItem> rows;
-        if (q != null && !q.isBlank()) {
-            rows = items.searchActiveByName(me.getOrgId(), q.trim());
-            // Alias match: an alias hit maps to its item (dedup by id).
-            String like = "%" + q.trim().toLowerCase() + "%";
-            List<UUID> aliasItemIds = jdbc.queryForList("""
-                    select item_id from item_alias where org_id = ? and lower(alias) like ? union select item_id from item_old_code where org_id = ? and lower(code) like ?
-                    union select id from stock_item where org_id = ? and lower(code) like ? union select item_id from supplier_item_name where org_id = ? and name_key like ?
-                    """, UUID.class, me.getOrgId(), like, me.getOrgId(), like, me.getOrgId(), like, me.getOrgId(), like);
-            for (UUID aid : aliasItemIds) {
-                items.findByIdAndOrgId(aid, me.getOrgId())
-                        .filter(i -> i.isActive() || includeInactive)
-                        .ifPresent(i -> { if (!containsId(rows, i.getId())) rows.add(i); });
-            }
-        } else if (includeInactive) {
-            rows = items.findActiveByOrgId(me.getOrgId()); // repo sorted; inactive appended below
-            jdbc.queryForList("select id from stock_item where org_id = ? and active = false", UUID.class, me.getOrgId())
-                    .forEach(id -> items.findByIdAndOrgId(id, me.getOrgId()).ifPresent(rows::add));
-        } else {
-            rows = items.findActiveByOrgId(me.getOrgId());
-        }
-        return rows.stream().map(StockService::toItemResponse).toList();
-    }
-
-    private boolean writesPurchases(Authentication auth) { return hasPermission(auth, "PURCHASE_WRITE") || hasPermission(auth, "INVOICE_WRITE"); }
-
-    private static boolean containsId(List<StockItem> list, UUID id) { return list.stream().anyMatch(i -> i.getId().equals(id)); }
-
-    @Transactional
-    public ItemResponse createItem(Authentication auth, CreateItemRequest req) {
-        AppUser me = currentUser(auth);
-        requirePermission(auth, "ITEM_WRITE", "create-item");
-        if (req.name() == null || req.name().isBlank()) {
-            throw new BadRequestException("INVALID_NAME", "Le nom de l'article est requis");
-        }
-        if (req.code() != null && !req.code().isBlank()
-                && items.findByOrgIdAndCodeIgnoreCase(me.getOrgId(), req.code().trim()).isPresent()) {
-            throw new BusinessRuleException("ITEM_CODE_EXISTS",
-                    "Un article avec ce code existe déjà: " + req.code());
-        }
-        if (req.code() != null && !req.code().isBlank()
-                && !jdbc.queryForList("select 1 from item_old_code where org_id = ? and lower(code) = lower(?)", me.getOrgId(), req.code().trim()).isEmpty()) {
-            throw new BusinessRuleException("ITEM_CODE_EXISTS", "Ce code a déjà été celui d'un autre article : " + req.code().trim());
-        }
-        StockItem item = new StockItem();
-        item.setOrgId(me.getOrgId());
-        item.setCode(req.code() != null && !req.code().isBlank() ? req.code().trim() : null);
-        item.setName(req.name().trim());
-        item.setUom(req.uom() != null && !req.uom().isBlank() ? req.uom().trim() : "U");
-        item.setActive(true);
-        item.markNew();
-        items.save(item);
-        audit.log("STOCK_ITEM_CREATED", "stock_item", item.getId(),
-                "{\"name\":\"" + esc(item.getName()) + "\",\"code\":" + jsonOrNull(item.getCode()) + "}");
-        return toItemResponse(item);
-    }
-
-    // ── aliases ─────────────────────────────────────────────────────────
-
-    public List<AliasResponse> listAliases(Authentication auth, UUID itemId) {
-        AppUser me = currentUser(auth);
-        requirePermission(auth, "STOCK_VIEW", "list-aliases");
-        itemOrNotFound(me.getOrgId(), itemId);
-        return aliases.findByItemIdAndOrgId(itemId, me.getOrgId()).stream()
-                .map(StockService::toAliasResponse).toList();
-    }
-
-    @Transactional
-    public AliasResponse createAlias(Authentication auth, UUID itemId, CreateAliasRequest req) {
-        AppUser me = currentUser(auth);
-        if (!hasPermission(auth, "ITEM_WRITE")) requirePermission(auth, "STOCK_ADMIN", "create-alias");
-        itemOrNotFound(me.getOrgId(), itemId);
-        if (req.alias() == null || req.alias().isBlank()) {
-            throw new BadRequestException("INVALID_ALIAS", "L'alias est requis");
-        }
-        String alias = req.alias().trim();
-        if (aliases.findByOrgIdAndAliasIgnoreCase(me.getOrgId(), alias).isPresent()) {
-            throw new BusinessRuleException("ALIAS_EXISTS", "Cet alias existe déjà: " + alias);
-        }
-        ItemAlias a = new ItemAlias();
-        a.setOrgId(me.getOrgId());
-        a.setItemId(itemId);
-        a.setAlias(alias);
-        a.setCreatedBy(me.getId());
-        a.setCreatedAt(java.time.Instant.now());
-        a.markNew();
-        aliases.save(a);
-        audit.log("STOCK_ITEM_ALIAS_CREATED", "stock_item", itemId,
-                "{\"alias\":\"" + esc(alias) + "\"}");
-        return toAliasResponse(a);
-    }
-
-    @Transactional
-    public void deleteAlias(Authentication auth, UUID itemId, UUID aliasId) {
-        AppUser me = currentUser(auth);
-        if (!hasPermission(auth, "ITEM_WRITE")) requirePermission(auth, "STOCK_ADMIN", "delete-alias");
-        itemOrNotFound(me.getOrgId(), itemId);
-        ItemAlias a = aliases.findById(aliasId)
-                .filter(x -> x.getOrgId().equals(me.getOrgId()) && x.getItemId().equals(itemId))
-                .orElseThrow(() -> new ResourceNotFoundException("ALIAS_NOT_FOUND", "Alias introuvable"));
-        aliases.delete(a);
-        audit.log("STOCK_ITEM_ALIAS_DELETED", "stock_item", itemId,
-                "{\"alias\":\"" + esc(a.getAlias()) + "\"}");
-    }
-
-    // ══════════════════════════════════════════════════════════════
-    //  LOCATIONS
-    // ══════════════════════════════════════════════════════════════
-
-    /**
-     * Locations visible to the caller.
-     *   owner            → all active org locations (+ inactive when flagged)
-     *   projectId filter → owner: that project's sites + CENTRAL;
-     *                      member: same, but 404-style empty when not a member.
-     *   member (no proj) → CENTRAL (org policy) + SITE locations of their projects.
-     */
-    public List<LocationResponse> listLocations(Authentication auth, UUID projectId, boolean includeInactive) {
-        AppUser me = currentUser(auth);
-        requirePermission(auth, "STOCK_VIEW", "list-locations");
-        List<StockLocation> result = new ArrayList<>();
-
-        if (Boolean.TRUE.equals(me.getIsOwner())) {
-            if (projectId != null) {
-                requireProjectVisible(me, projectId);
-                result.addAll(locations.findSiteByProjectId(me.getOrgId(), projectId));
-                locations.findCentralByOrgId(me.getOrgId()).ifPresent(result::add);
-            } else {
-                result.addAll(locations.findActiveByOrgId(me.getOrgId()));
-                if (includeInactive) {
-                    jdbc.queryForList(
-                            "select id from stock_location where org_id = ? and active = false and type <> 'HOLDER'",
-                            UUID.class, me.getOrgId())
-                            .forEach(id -> locations.findByIdAndOrgId(id, me.getOrgId()).ifPresent(result::add));
-                }
-            }
-            return result.stream().map(this::toLocationResponse).toList();
-        }
-
-        // Non-owner
-        List<UUID> myProjects = myProjectIds(me);
-        if (projectId != null) {
-            if (!myProjects.contains(projectId)) {
-                // IDOR-safe: no leak — answer as if the project has no stock locations.
-                requireProjectVisible(me, projectId); // throws FORBIDDEN for non-members with context
-            }
-            result.addAll(locations.findSiteByProjectId(me.getOrgId(), projectId));
-        } else {
-            if (!myProjects.isEmpty()) {
-                result.addAll(locations.findSiteForProjects(me.getOrgId(), myProjects));
-            }
-        }
-        // CENTRAL policy: visible to any member of any project in the org.
-        if (projectId == null && isMemberOfAnyProject(me.getId(), me.getOrgId())) {
-            locations.findCentralByOrgId(me.getOrgId()).ifPresent(result::add);
-        } else if (projectId != null) {
-            // Explicit CENTRAL included when filtering by a project of mine
-            // (movement CENTRAL↔SITE needs both ends visible).
-            locations.findCentralByOrgId(me.getOrgId()).ifPresent(result::add);
-        }
-        return result.stream().map(this::toLocationResponse).toList();
-    }
-
-    private void requireProjectVisible(AppUser me, UUID projectId) {
-        if (Boolean.TRUE.equals(me.getIsOwner())) return;
-        if (!isProjectMember(me.getId(), projectId)) {
-            throw new BusinessRuleException("FORBIDDEN", "Projet inaccessible");
-        }
-    }
-
-    private List<UUID> myProjectIds(AppUser me) {
-        return jdbc.queryForList("""
-                select p.id from project p
-                where hydra_sees_project(p.id, ?, 'STOCK_VIEW') and p.org_id = ?
-                """, UUID.class, me.getId(), me.getOrgId());
-    }
-
-    @Transactional
-    public LocationResponse createLocation(Authentication auth, CreateLocationRequest req) {
-        AppUser me = currentUser(auth);
-        requirePermission(auth, "STOCK_ADMIN", "create-location");
-        if (req.name() == null || req.name().isBlank()) {
-            throw new BadRequestException("INVALID_NAME", "Le nom de l'emplacement est requis");
-        }
-        String type = req.type() == null ? "" : req.type().trim().toUpperCase();
-
-        if ("CENTRAL".equals(type)) {
-            if (req.projectId() != null) {
-                throw new BadRequestException("CENTRAL_NO_PROJECT",
-                        "Un dépôt central n'est pas rattaché à un projet");
-            }
-            if (locations.findCentralByOrgId(me.getOrgId()).isPresent()) {
-                throw new BusinessRuleException("CENTRAL_EXISTS",
-                        "Un dépôt central actif existe déjà pour cette organisation");
-            }
-        } else if ("SITE".equals(type)) {
-            if (req.projectId() == null) {
-                throw new BadRequestException("SITE_REQUIRES_PROJECT",
-                        "Un emplacement SITE doit être rattaché à un projet");
-            }
-            Integer cnt = jdbc.queryForObject(
-                    "select count(*) from project where id = ? and org_id = ?",
-                    Integer.class, req.projectId(), me.getOrgId());
-            if (cnt == null || cnt == 0) {
-                throw new ResourceNotFoundException("PROJECT_NOT_FOUND",
-                        "Projet introuvable dans cette organisation");
-            }
-        } else {
-            throw new BadRequestException("INVALID_TYPE", "type doit être CENTRAL ou SITE");
-        }
-
-        StockLocation loc = new StockLocation();
-        loc.setOrgId(me.getOrgId());
-        loc.setType("CENTRAL".equals(type) ? StockLocationType.CENTRAL : StockLocationType.SITE);
-        loc.setProjectId(req.projectId());
-        loc.setCode(req.code() != null && !req.code().isBlank() ? req.code().trim() : null);
-        loc.setName(req.name().trim());
-        loc.setActive(true);
-        loc.setCreatedBy(me.getId());
-        loc.setCreatedAt(java.time.Instant.now());
-        loc.markNew();
-        locations.save(loc);
-        audit.log("STOCK_LOCATION_CREATED", "stock_location", loc.getId(),
-                "{\"type\":\"" + loc.getType() + "\",\"name\":\"" + esc(loc.getName())
-                        + "\",\"projectId\":" + (loc.getProjectId() == null ? "null" : "\"" + loc.getProjectId() + "\"") + "}");
-        return toLocationResponse(loc, null);
-    }
 
     // ══════════════════════════════════════════════════════════════
     //  BALANCES
@@ -543,7 +220,7 @@ public class StockService {
     }
 
     // ══════════════════════════════════════════════════════════════
-    //  MOVES — post / history / reverse / link document
+    //  MOVES — post / history / reverse
     // ══════════════════════════════════════════════════════════════
 
     /**
@@ -614,7 +291,7 @@ public class StockService {
 
         // Optional document — must exist in org and belong to an accessible project.
         if (req.documentId() != null) {
-            assertDocumentAccessible(me, req.documentId());
+            assertPaper(me, req.documentId(), req.blLineId());
         }
 
         // Negative-stock guard (hard block — Part 1.1 decision).
@@ -676,25 +353,6 @@ public class StockService {
             throw new BusinessRuleException("STOCK_NEGATIVE_BALANCE",
                     "Stock insuffisant à « " + loc.getName() + " » : il reste " + StockExitService.number(current)
                             + ", vous demandez " + StockExitService.number(delta.negate()) + ".");
-        }
-    }
-
-    /** Document must exist in org and belong to a project the caller can access. */
-    private void assertDocumentAccessible(AppUser me, UUID documentId) {
-        List<Map<String, Object>> rows = jdbc.queryForList("""
-                select d.id, f.project_id
-                from document d
-                join doc_folder f on f.id = d.folder_id
-                where d.id = ? and d.org_id = ? and d.deleted_at is null
-                """, documentId, me.getOrgId());
-        if (rows.isEmpty()) {
-            throw new ResourceNotFoundException("DOCUMENT_NOT_FOUND",
-                    "Document introuvable dans cette organisation");
-        }
-        UUID docProject = (UUID) rows.get(0).get("project_id");
-        if (!Boolean.TRUE.equals(me.getIsOwner()) && !isProjectMember(me.getId(), docProject)) {
-            throw new BusinessRuleException("DOCUMENT_ACCESS_DENIED",
-                    "Document rattaché à un projet inaccessible");
         }
     }
 
@@ -842,184 +500,9 @@ public class StockService {
         throw new BusinessRuleException("MOVE_REVERSED", "Ce mouvement est déjà annulé.");
     }
 
-    /** Links an existing document to an existing move (V31): the move itself never changes. */
-    @Transactional
-    public Map<String, Object> linkDocument(Authentication auth, UUID moveId, LinkDocumentRequest req) {
-        AppUser me = currentUser(auth);
-        requirePermission(auth, "STOCK_MOVE", "link-document");
-
-        StockMove m = moves.findById(moveId)
-                .filter(x -> x.getOrgId().equals(me.getOrgId()))
-                .orElseThrow(() -> new ResourceNotFoundException("MOVE_NOT_FOUND", "Mouvement introuvable"));
-        if (req.documentId() == null) {
-            throw new BadRequestException("DOCUMENT_REQUIRED", "documentId est requis");
-        }
-        assertDocumentAccessible(me, req.documentId());
-
-        Integer dup = jdbc.queryForObject(
-                "select count(*) from stock_move_document where move_id = ? and document_id = ?",
-                Integer.class, moveId, req.documentId());
-        if (dup != null && dup > 0) {
-            throw new BusinessRuleException("LINK_EXISTS", "Ce document est déjà lié à ce mouvement");
-        }
-        jdbc.update("""
-                insert into stock_move_document (org_id, move_id, document_id, created_by)
-                values (?, ?, ?, ?)
-                """, me.getOrgId(), moveId, req.documentId(), me.getId());
-
-        audit.log("STOCK_MOVE_DOCUMENT_LINKED", "stock_move", moveId,
-                "{\"documentId\":\"" + req.documentId() + "\"}");
-        return Map.of("moveId", moveId, "documentId", req.documentId(), "linked", true);
-    }
-
-    /**
-     * Documents linked to a move: the PRIMARY proof on stock_move.document_id
-     * (set at creation time) + any ADDITIONAL docs linked via the junction
-     * (stock_move_document). Each row carries title / reference / docType so
-     * the frontend dialog can show a human-readable label instead of a raw UUID.
-     */
-    public List<Map<String, Object>> documentsOf(Authentication auth, UUID moveId) {
-        AppUser me = currentUser(auth);
-        requirePermission(auth, "STOCK_VIEW", "move-documents");
-        StockMove m = moves.findById(moveId)
-                .filter(x -> x.getOrgId().equals(me.getOrgId()))
-                .orElseThrow(() -> new ResourceNotFoundException("MOVE_NOT_FOUND", "Mouvement introuvable"));
-        List<Map<String, Object>> out = new ArrayList<>();
-        if (m.getDocumentId() != null) {
-            Map<String, Object> primary = docRow(me.getOrgId(), m.getDocumentId());
-            if (primary != null) {
-                primary.put("primary", true);
-                out.add(primary);
-            } else {
-                // Document was deleted or moved out of org — still report the id so
-                // the UI can show "document introuvable" rather than hide the link.
-                Map<String, Object> stub = new java.util.HashMap<>();
-                stub.put("documentId", m.getDocumentId());
-                stub.put("primary", true);
-                stub.put("title", null);
-                stub.put("reference", null);
-                stub.put("docType", null);
-                out.add(stub);
-            }
-        }
-        jdbc.queryForList("""
-                select smd.document_id as "documentId", d.title, d.reference, d.doc_type::text as "docType",
-                       false as "primary"
-                from stock_move_document smd
-                left join document d on d.id = smd.document_id and d.org_id = ? and d.deleted_at is null
-                where smd.move_id = ?
-                order by smd.created_at
-                """, me.getOrgId(), moveId).forEach(out::add);
-        return out;
-    }
-
-    /** Fetch a single document row (org-scoped, not deleted) → title/reference/docType. */
-    private Map<String, Object> docRow(UUID orgId, UUID documentId) {
-        try {
-            return jdbc.queryForMap("""
-                    select id as "documentId", title, reference, doc_type::text as "docType"
-                    from document where id = ? and org_id = ? and deleted_at is null
-                    """, documentId, orgId);
-        } catch (org.springframework.dao.EmptyResultDataAccessException e) {
-            return null;
-        }
-    }
-
-    // ══════════════════════════════════════════════════════════════
-    //  STOCK DOCUMENT FOLDER HOOK (minimal, non-breaking)
-    // ══════════════════════════════════════════════════════════════
-
-    private static final Map<String, String> STOCK_FOLDER_CODES = Map.of(
-            "BL", "05.01 BL",
-            "BC", "05.02 BC",
-            "FACTURE", "05.03 FACTURE",
-            "AUTRE", "05.04 AUTRE");
-
-    /**
-     * Resolve-or-create the STOCK subfolder (under "05 ACHAT") for a project.
-     * Returns the folderId the frontend passes to the EXISTING upload API —
-     * no upload endpoint is modified (Part 1.2 minimal hook, non-breaking).
-     *
-     *   GET /api/stock/doc-folder?projectId=…&kind=BL
-     *     → { "folderId": "…", "code": "05.01 BL", "created": false }
-     */
-    @Transactional
-    public Map<String, Object> ensureStockFolder(Authentication auth, UUID projectId, String kind) {
-        AppUser me = currentUser(auth);
-        if (!writesPurchases(auth)) requirePermission(auth, "STOCK_VIEW", "doc-folder");
-        requireProjectVisible(me, projectId);
-
-        String code = STOCK_FOLDER_CODES.get(kind == null ? "" : kind.trim().toUpperCase());
-        if (code == null) {
-            throw new BadRequestException("INVALID_KIND", "kind doit être BL, BC, FACTURE ou AUTRE");
-        }
-
-        // Parent = the project's "05 ACHAT" top folder (V9 underscore codes; accept legacy space form).
-        List<Map<String, Object>> parents = jdbc.queryForList("""
-                select id from doc_folder
-                where project_id = ? and parent_id is null and code in ('05_ACHAT', '05 ACHAT')
-                limit 1
-                """, projectId);
-        if (parents.isEmpty()) {
-            throw new ResourceNotFoundException("ACHAT_FOLDER_NOT_FOUND",
-                    "Ce chantier n'a pas encore ses dossiers. Ouvrez sa page une fois : HYDRA les crée, puis recommencez.");
-        }
-        UUID parentId = (UUID) parents.get(0).get("id");
-
-        List<Map<String, Object>> existing = jdbc.queryForList("""
-                select id from doc_folder
-                where project_id = ? and parent_id = ? and code = ?
-                limit 1
-                """, projectId, parentId, code);
-        if (!existing.isEmpty()) {
-            return Map.of("folderId", existing.get(0).get("id"), "code", code, "created", false);
-        }
-        UUID newId = UUID.randomUUID();
-        jdbc.update("""
-                insert into doc_folder (id, project_id, parent_id, code, name, sort_order, created_at)
-                values (?, ?, ?, ?, ?, 10, now())
-                """, newId, projectId, parentId, code, stockFolderName(code));
-        audit.log("STOCK_FOLDER_CREATED", "doc_folder", newId,
-                "{\"projectId\":\"" + projectId + "\",\"code\":\"" + code + "\"}");
-        return Map.of("folderId", newId, "code", code, "created", true);
-    }
-
-    private static String stockFolderName(String code) {
-        return switch (code) {
-            case "05.01 BL" -> "Bons de livraison (stock)";
-            case "05.02 BC" -> "Bons de commande (stock)";
-            case "05.03 FACTURE" -> "Factures fournisseurs (stock)";
-            default -> "Autres documents stock";
-        };
-    }
-
     // ══════════════════════════════════════════════════════════════
     //  MAPPERS / UTILITIES
     // ══════════════════════════════════════════════════════════════
-
-    private static ItemResponse toItemResponse(StockItem i) {
-        return new ItemResponse(i.getId(), i.getOrgId(), i.getCode(), i.getName(),
-                i.getUom(), i.isActive(), i.getCreatedAt());
-    }
-
-    private static AliasResponse toAliasResponse(ItemAlias a) {
-        return new AliasResponse(a.getId(), a.getItemId(), a.getAlias(), a.getCreatedAt());
-    }
-
-    private LocationResponse toLocationResponse(StockLocation l) {
-        String projectName = null;
-        if (l.getProjectId() != null) {
-            List<String> names = jdbc.queryForList(
-                    "select name from project where id = ?", String.class, l.getProjectId());
-            projectName = names.isEmpty() ? null : names.get(0);
-        }
-        return toLocationResponse(l, projectName);
-    }
-
-    private static LocationResponse toLocationResponse(StockLocation l, String projectName) {
-        return new LocationResponse(l.getId(), l.getOrgId(), l.getType().name(), l.getProjectId(),
-                projectName, l.getCode(), l.getName(), l.isActive());
-    }
 
     private static BalanceRow toBalanceRow(Map<String, Object> r) {
         return new BalanceRow(
@@ -1098,14 +581,5 @@ public class StockService {
                 + ",\"documentId\":" + (m.getDocumentId() == null ? "null" : "\"" + m.getDocumentId() + "\"")
                 + ",\"note\":" + (m.getNote() == null ? "null" : "\"" + esc(m.getNote()) + "\"")
                 + "}";
-    }
-
-    private static String esc(String s) {
-        if (s == null) return "";
-        return s.replace("\\", "\\\\").replace("\"", "\\\"");
-    }
-
-    private static String jsonOrNull(String s) {
-        return s == null ? "null" : "\"" + esc(s) + "\"";
     }
 }

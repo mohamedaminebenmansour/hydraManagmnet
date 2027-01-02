@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, model, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, model, output, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
@@ -63,6 +63,8 @@ export class PartyCreateComponent {
   private readonly parties = inject(PartyService);
   private readonly msgs = inject(MessageService);
   readonly open = model(false);
+  /** The words already typed somewhere else. */
+  readonly named = input('');
   readonly created = output<Party>();
 
   protected readonly types = TYPES;
@@ -78,7 +80,7 @@ export class PartyCreateComponent {
 
   constructor() {
     effect(() => {
-      if (this.open()) untracked(() => { for (const s of [this.name, this.phone, this.taxId, this.why]) s.set(''); this.found.set([]); this.missing.set(false); this.type.set('SUPPLIER'); });
+      if (this.open()) untracked(() => { for (const s of [this.name, this.phone, this.taxId, this.why]) s.set(''); this.found.set([]); this.missing.set(false); this.type.set('SUPPLIER'); this.name.set(this.named()); });
     });
   }
 
