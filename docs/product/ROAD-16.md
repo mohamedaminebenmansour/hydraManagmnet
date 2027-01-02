@@ -45,7 +45,7 @@ A group starts when the checks of the group before are green. Server before phon
 | # | Task | What | Finished when | Status |
 |---|---|---|---|---|
 | 18 | T458 | Security, as a person who wants to enter | What fails is corrected; the faults are told to the owner only | review |
-| 19 | T459 | A wrong amount found after a day, after the closing, after the payment | Corrected alone or not, in how many clicks; the three worst corrected | todo |
+| 19 | T459 | A wrong amount found after a day, after the closing, after the payment | Corrected alone or not, in how many clicks; the three worst corrected | review |
 | 20 | T460 | Everything played again, `TRY-BY-HAND.md` with the PC version | The result of each story, or « not played » | todo |
 
 ## 2. Rules of this road

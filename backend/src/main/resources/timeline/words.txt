@@ -126,6 +126,8 @@ amount_tva = TVA | money
 amount_ttc = Montant TTC | money
 withheld_amount = Retenue à la source | money
 credit_of = Avoir de la facture | ref:facture
+corrects_id = Corrige la facture | ref:facture
+correct_reason = Ce qui était faux
 sub_contract_id = Pour le travail du contrat | ref:sub_contract
 sub_other = Pour autre chose que son travail | bool
 document_id = Facture numérisée | file
@@ -277,6 +279,7 @@ received_at = Reçu le | time
 received_by = Reçu par | ref:app_user
 reverses_id = Contre-passe | ref:cash_movement
 no_invoice_reason = Raison sans facture
+redoes_id = -
 party_rib_id = RIB utilisé | ref:party_rib
 for_party_id = Payé pour | ref:party
 

@@ -647,6 +647,7 @@ POST /api/extra-works/{id}/files = CHEF_CHANTIER CHEF_PROJET CONDUCTEUR INGENIEU
 POST /api/extra-works/{id}/take-back = CHEF_PROJET CONDUCTEUR METREUR OWNER
 POST /api/factures = ACHAT FINANCE OWNER
 POST /api/factures/{id}/cancel = ACHAT FINANCE OWNER
+POST /api/factures/{id}/correct = ACHAT FINANCE OWNER
 POST /api/factures/{id}/credits = ACHAT FINANCE OWNER
 POST /api/factures/{id}/documents = ACHAT FINANCE OWNER
 POST /api/factures/{id}/file = ACHAT FINANCE OWNER

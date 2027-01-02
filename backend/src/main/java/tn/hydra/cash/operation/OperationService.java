@@ -115,7 +115,8 @@ public class OperationService {
     private Result pay(Authentication auth, AppUser me, Request r) {
         if (!can(auth, "PERM_CASH_SUBMIT")) throw new AccessDeniedException("CASH_SUBMIT");
         DeliveryRefs.require(r);
-        UUID proof = r.replaces() == null ? null : giveUp(me, r.replaces(), "Corrigée et renvoyée", true);
+        UUID proof = r.replaces() != null ? giveUp(me, r.replaces(), "Corrigée et renvoyée", true)
+                : r.redoes() != null && !replaced.hasBon(me, r.redoes()) ? replaced.ticket(me, r.redoes()) : null;
         UUID party = r.partyId();
         UUID project = r.projectId();
         UUID bc = r.bcId();

@@ -90,10 +90,9 @@ public class UserService {
         setSessionFlag(me.getEmail(), false);
         // all OTHER devices logged out; the current one survives so the user is not
         // logged out right after changing his own password
-        String currentSession = currentSessionId();
+        sessions.forgetLinks(me.getId()); String currentSession = currentSessionId();
         if (currentSession != null) sessions.revokeAllExcept(me.getEmail(), currentSession);
         else sessions.revokeAllFor(me.getEmail());     // non-web fallback: nobody survives
-        sessions.forgetLinks(me.getId());
         audit.log("PASSWORD_CHANGED", "app_user", me.getId(), null);
 
         // U2: send the « changed » email after commit (never breaks the action)
@@ -306,8 +305,7 @@ public class UserService {
             throw new BusinessRuleException("ALREADY_INACTIVE", "Cet utilisateur est déjà désactivé");
 
         jdbc.update("update app_user set is_active = false where id = ?", target.getId());
-        sessions.revokeAllFor(target.getEmail());       // kill switch: logged out everywhere, now
-        sessions.forgetLinks(target.getId());
+        sessions.revokeAllFor(target.getEmail()); sessions.forgetLinks(target.getId()); // kill switch: logged out everywhere, now
         audit.log("USER_DEACTIVATED", "app_user", target.getId(),
                 "{\"email\":\"" + jsonEscape(target.getEmail()) + "\"}");
     }
@@ -346,8 +344,7 @@ public class UserService {
 
         jdbc.update("update app_user set password_hash = ?, must_change_password = true where id = ?",
                 encoder.encode(effectivePassword), target.getId());
-        sessions.revokeAllFor(target.getEmail());       // he must log in again with the new password
-        sessions.forgetLinks(target.getId());
+        sessions.revokeAllFor(target.getEmail()); sessions.forgetLinks(target.getId()); // he must log in again with the new password
         audit.log("PASSWORD_RESET", "app_user", target.getId(),
                 "{\"email\":\"" + jsonEscape(target.getEmail()) + "\"}");
 
@@ -414,8 +411,7 @@ public class UserService {
         if (!isBlank(password)) {
             jdbc.update("update app_user set password_hash = ?, must_change_password = true where id = ?",
                     encoder.encode(password), target.getId());
-            sessions.revokeAllFor(target.getEmail());   // he must log in again with the new password
-            sessions.forgetLinks(target.getId());
+            sessions.revokeAllFor(target.getEmail()); sessions.forgetLinks(target.getId()); // he must log in again with the new password
         }
         audit.log("USER_UPDATED", "app_user", target.getId(),
                 "{\"email\":\"" + jsonEscape(target.getEmail()) + "\"}");

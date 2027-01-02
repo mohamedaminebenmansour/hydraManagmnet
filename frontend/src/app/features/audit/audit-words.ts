@@ -117,7 +117,7 @@ export const ACTIONS: Record<string, string> = {
   STOCK_BL_SURPLUS_KEEP: 'Livré en trop : gardé', STOCK_BL_SURPLUS_RETURN: 'Livré en trop : à rendre', STOCK_BL_SURPLUS_GONE: 'Livré en trop : reparti chez le fournisseur',
   STOCK_BL_DOCUMENT_LINKED: 'Document lié à la réception', PURCHASE_DELIVERY_PRICED: 'Livraison valorisée',
   STOCK_FACTURE_CREATED: 'Facture créée', STOCK_FACTURE_UPDATED: 'Facture modifiée', STOCK_FACTURE_LINE_UPDATED: 'Ligne de facture modifiée',
-  STOCK_FACTURE_LINE_REMOVED: 'Ligne de facture supprimée', STOCK_FACTURE_VALIDATED: 'Facture validée', STOCK_FACTURE_CREDITED: 'Avoir du fournisseur écrit', STOCK_FACTURE_GAP_ACCEPTED: 'Écart de facture accepté',
+  STOCK_FACTURE_LINE_REMOVED: 'Ligne de facture supprimée', STOCK_FACTURE_VALIDATED: 'Facture validée', STOCK_FACTURE_CREDITED: 'Avoir du fournisseur écrit', STOCK_FACTURE_CORRECTED: 'Facture corrigée', STOCK_FACTURE_GAP_ACCEPTED: 'Écart de facture accepté',
   STOCK_FACTURE_CANCELLED: 'Facture annulée', STOCK_FACTURE_DOCUMENT_LINKED: 'Document lié à la facture', INVOICE_MATCH_RULE_CHANGED: 'Règle de contrôle des factures modifiée',
   // stock et coûts
   STOCK_ITEM_CREATED: 'Article créé', STOCK_ITEM_UPDATED: 'Article modifié', STOCK_ITEM_ALIAS_CREATED: "Autre nom d'article ajouté", STOCK_ITEM_ALIAS_DELETED: "Autre nom d'article supprimé",

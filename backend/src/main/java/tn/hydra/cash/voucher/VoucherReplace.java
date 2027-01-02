@@ -48,7 +48,9 @@ public class VoucherReplace {
                    for update of v
                 """, UUID.class, oldMovement, me.getOrgId(), me.getId()).stream().findFirst().orElse(null);
         if (old == null) {
-            if (asked) throw new ResourceNotFoundException("VOUCHER_NOT_FOUND", "Bon pour paiement introuvable");
+            if (!asked) return;
+            ticket(me, oldMovement);
+            jdbc.update("update cash_movement set redoes_id = ? where id = ? and org_id = ?", oldMovement, newMovement, me.getOrgId());
             return;
         }
         if (!"CANCELLED".equals(jdbc.queryForObject("select state from payment_voucher_state where voucher_id = ?", String.class, old))) {
@@ -61,9 +63,37 @@ public class VoucherReplace {
                 + " from cash_movement m where m.id = ?) where v.movement_id = ? and v.org_id = ?", old, oldMovement, newMovement, me.getOrgId());
     }
 
+    /** T459: a ticket paid by a relevé has no bon. Once its payment is reversed it may be done again, with the photo of the ticket. The photo, or null. */
+    public UUID ticket(AppUser me, UUID oldMovement) {
+        jdbc.queryForList("select id from cash_movement where id = ? and org_id = ? for update", oldMovement, me.getOrgId());   // two people at the same second: once
+        jdbc.queryForList("""
+                select coalesce(n.number, 'un paiement en attente') from cash_movement n where n.redoes_id = ? and n.org_id = ? and n.status <> 'VOID'
+                   and not exists (select 1 from cash_movement r where r.reverses_id = n.id and r.status = 'POSTED')
+                """, String.class, oldMovement, me.getOrgId()).stream().findFirst().ifPresent(number -> {
+            throw new BusinessRuleException("VOUCHER_REPLACED", "Ce paiement est déjà refait par " + number + ".");
+        });
+        return jdbc.query("""
+                select m.document_id, m.status = 'VOID' or exists (select 1 from cash_movement r where r.reverses_id = m.id and r.status = 'POSTED') from cash_movement m
+                 where m.id = ? and m.org_id = ? and m.movement_type = 'OUT' and hydra_sees_money(m.project_id, m.from_pot_id, m.to_pot_id, m.created_by, ?)
+                   and not exists (select 1 from payment_voucher v where v.movement_id = m.id)
+                """, rs -> {
+            if (!rs.next()) throw new ResourceNotFoundException("VOUCHER_NOT_FOUND", "Bon pour paiement introuvable");
+            if (!rs.getBoolean(2)) throw new BusinessRuleException("VOUCHER_ALIVE", "Ce paiement est encore valable : contre-passez-le d'abord, puis refaites-le.");
+            return rs.getObject(1, UUID.class);
+        }, oldMovement, me.getOrgId(), me.getId());
+    }
+
+    public boolean hasBon(AppUser me, UUID movementId) {
+        return !jdbc.queryForList("select 1 from payment_voucher where movement_id = ? and org_id = ?", movementId, me.getOrgId()).isEmpty();
+    }
+
     /** What the bon replaces and what replaces it, as far as this person may read the other payment. */
     public Links of(AppUser me, UUID movementId) {
         Link before = link(me, movementId, "mine.replaces_id = other.id", "mine.replace_reason", 1);
+        if (before == null) before = jdbc.query("select m.id, coalesce(m.number, ''), m.amount, mine.amount - m.amount, " + REASON + """
+                 from cash_movement mine join cash_movement m on m.id = mine.redoes_id where mine.id = ? and mine.org_id = ?
+                  and hydra_sees_money(m.project_id, m.from_pot_id, m.to_pot_id, m.created_by, ?)
+                """, VoucherReplace::row, movementId, me.getOrgId(), me.getId()).stream().findFirst().orElse(null);
         Link after = link(me, movementId, "other.replaces_id = mine.id", "other.replace_reason", -1);
         String cancelledFor = jdbc.queryForList("select " + REASON + """
                  from payment_voucher_state s join cash_movement m on m.id = s.movement_id
@@ -78,7 +108,10 @@ public class VoucherReplace {
                 + " join cash_movement mm on mm.id = mine.movement_id join payment_voucher other on " + on
                 + " join cash_movement m on m.id = other.movement_id where mine.movement_id = ? and mine.org_id = ?"
                 + " and hydra_sees_money(m.project_id, m.from_pot_id, m.to_pot_id, m.created_by, ?)",
-                (rs, i) -> new Link(rs.getObject(1, UUID.class), rs.getString(2), rs.getBigDecimal(3), rs.getBigDecimal(4), rs.getString(5)),
-                sign, movementId, me.getOrgId(), me.getId()).stream().findFirst().orElse(null);
+                VoucherReplace::row, sign, movementId, me.getOrgId(), me.getId()).stream().findFirst().orElse(null);
+    }
+
+    private static Link row(java.sql.ResultSet rs, int i) throws java.sql.SQLException {
+        return new Link(rs.getObject(1, UUID.class), rs.getString(2), rs.getBigDecimal(3), rs.getBigDecimal(4), rs.getString(5));
     }
 }

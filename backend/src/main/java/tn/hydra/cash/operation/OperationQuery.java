@@ -138,7 +138,7 @@ public class OperationQuery {
     public Draft draft(Authentication auth, UUID id) {
         AppUser me = me(auth);
         return jdbc.query("""
-                select m.facture_id, m.bc_id, m.no_invoice_reason,
+                select hydra_invoice_now(m.facture_id), m.bc_id, m.no_invoice_reason,
                        (select coalesce(nullif(trim(s.comment), ''), 'Sans motif écrit') from process_step_instance s
                          where s.status = 'REJECTED' and s.instance_id = (   -- a refusal clears the link: look for its last visa
                                  select i.id from process_instance i where i.org_id = m.org_id and i.subject_type = 'CASH_MOVEMENT'

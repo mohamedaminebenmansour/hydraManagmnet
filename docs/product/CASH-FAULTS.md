@@ -23,6 +23,8 @@ What is wrong is what a page does not say, and the money that goes without a wor
 | CF12 | « À payer »: three clicks to the paper of an invoice. Money received from the client: no road to its paper. Money sent to a box: no paper and nothing says so | 450 | « Voir la preuve » on each line, or « Pas de papier » | T452 |
 | CF13 | The payment page shows four equal orange warnings, in no order; on a phone they are under the whole form, after the button of the amount | 449 (18, 24) | The one that loses money first, one sentence with what to do; the others folded; seen on a phone before « Envoyer » | T453 |
 
+**State (T460, 02/01/2027): all thirteen are corrected on the branch `fix/cash-repairs`** and the stories 446 to 450 are green. CF6 is said as an information with a place for the reason, not as a warning: a client who pays in two times is normal.
+
 Each repair has a test that failed first. Every new check **warns on the first day**: the gérant chooses more in « Entreprise », « Contrôles ».
 
 ## Who sees the prices

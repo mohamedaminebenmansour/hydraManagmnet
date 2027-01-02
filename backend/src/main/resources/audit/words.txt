@@ -293,6 +293,7 @@ A STOCK_FACTURE_UPDATED = Facture modifiée
 A STOCK_FACTURE_LINE_UPDATED = Ligne de facture modifiée
 A STOCK_FACTURE_LINE_REMOVED = Ligne de facture supprimée
 A STOCK_FACTURE_CREDITED = Avoir du fournisseur écrit
+A STOCK_FACTURE_CORRECTED = Facture corrigée
 A STOCK_FACTURE_VALIDATED = Facture validée
 A STOCK_FACTURE_GAP_ACCEPTED = Écart de facture accepté
 A STOCK_FACTURE_CANCELLED = Facture annulée

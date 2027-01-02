@@ -1,7 +1,9 @@
 import { LineState } from './match.api';
 
 /** One line being typed. With `from`, it is a line of the order: its name and unit are known, only quantity and price change. */
-export interface LineDraft { from: LineState | null; description: string; qty: number | null; uom: string; unitPrice: number | null }
+export interface LineDraft { from: LineState | null; description: string; qty: number | null; uom: string; unitPrice: number | null;
+  /** T459: what the line of a corrected invoice pointed to. */
+  kept?: { itemId: string | null; bcLineId: string | null; blLineId: string | null } }
 
 export const freeLine = (): LineDraft => ({ from: null, description: '', qty: null, uom: '', unitPrice: null });
 

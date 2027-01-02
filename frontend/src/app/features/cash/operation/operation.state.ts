@@ -1,6 +1,6 @@
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { Observable, Subject, catchError, debounceTime, distinctUntilChanged, forkJoin, map, merge, of, switchMap, tap } from 'rxjs';
+import { Observable, Subject, catchError, debounceTime, distinctUntilChanged, forkJoin, map, merge, of, switchMap, tap, throwError } from 'rxjs';
 import { CashMovement } from '@app/core/models/cash.model';
 import { localDay, payProblem } from '@app/core/models/payable.model';
 import { PayChoiceState } from '@app/core/models/voucher.model';
@@ -332,8 +332,18 @@ export class OperationState {
 
   /** T37 A6: same values, dated today. The old payment is read again: it may have been done again meanwhile. */
   private redo(id: string): void {
-    forkJoin({ m: this.cash.getMovement(id), card: this.vouchers.card(id), x: this.api.draft(id) }).subscribe({
+    forkJoin({ m: this.cash.getMovement(id), card: this.vouchers.card(id).pipe(catchError(err => err?.status === 404 ? of(null) : throwError(() => err))), x: this.api.draft(id) }).subscribe({
       next: ({ m, card, x }) => {
+        if (m && !card) {   // T459: a ticket of a relevé has no bon; its payment is reversed, and its photo follows
+          if (m.status !== 'VOID' && !m.reversedById) return this.loadFailed.set('Ce paiement est encore valable : il ne se refait pas.');
+          this.redoes.set(id);
+          this.redone.set({ number: m.number ?? '', amount: m.amount, reason: 'ticket à corriger' });
+          this.copy(m, true);
+          this.rest(m, x);
+          if (!this.noInvoice() && !x?.factureId) this.noInvoice.set('Ticket de caisse : sa photo est reprise');
+          return;
+        }
+        if (!card) return this.loadFailed.set('Opération introuvable.');
         if (!m || !card.links?.cancelledFor) return this.loadFailed.set(card.links?.replacedBy
           ? `Ce paiement est déjà refait : voir le bon ${card.links.replacedBy.number}.` : 'Ce paiement est encore valable : il ne se refait pas.');
         this.redoes.set(id);

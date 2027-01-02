@@ -73,6 +73,8 @@ T26 (account with the main contractor) and T27 (client décompte) reuse `Account
 
 **« Voir la preuve » (T434).** `preuve-de-ligne.md`: PL1 to PL5. A new kind of line on his account needs its evidence in `LineEvidence`, or the words that say there is none.
 
+**A wrong quantity already validated (T459).** `corriger-un-attachement.md`: CA1 to CA4. The right total is typed, the next attachement carries the difference; the signed paper never changes.
+
 **Above the contract (T442, V249).** `au-dessus-du-contrat.md`: AC1 to AC7. Far above, the attachement stays a draft until a second person confirms; never make it count in another way.
 
 **The retention given back (T443, V250).** `retenue-rendue.md`: RR1 to RR7. Who follows the site asks with the number and the paper; the gérant confirms in « À faire ». Only `RetentionService` writes a reception.

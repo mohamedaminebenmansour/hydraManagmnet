@@ -391,6 +391,32 @@ describe('Attachement: the quantities of the site (T114)', () => {
   }));
 });
 
+/** T459 (docs/modules/subcontract/corriger-un-attachement.md CA1): the person writes the right total, the page finds the difference. */
+describe('Attachement: correct a validated quantity (T459)', () => {
+  it('sends the difference, more or less, and nothing for an unchanged line', fakeAsync(() => {
+    TestBed.configureTestingModule({ providers: [provideZoneChangeDetection(), provideRouter([]), provideHttpClient(), provideHttpClientTesting(), MessageService] });
+    const f = TestBed.createComponent(AttachmentFormComponent), http = TestBed.inject(HttpTestingController);
+    f.componentInstance.show(detail({ validatedCount: 1 }), '2026-12-31');
+    f.componentInstance.correct('n° 1');
+    f.detectChanges();
+    tick(300);
+    const line = { contractLineId: 'k1', designation: 'Fouille', unit: 'm³', unitPrice: 8, contractQuantity: 1000, before: 100.5, period: 0, after: 100.5, periodAmount: 0, afterAmount: 804, over: false, onSite: null, unnamed: 0 };
+    http.expectOne('/api/subcontracts/c1/attachments/preview?end=2026-12-31').flush({ lines: [line, { ...line, contractLineId: 'k2' }], warnings: [], errors: [] });
+    f.detectChanges();
+    const cells = Array.from(document.querySelectorAll<HTMLInputElement>('input.num'));
+    expect(cells.map(c => c.value)).toEqual(['100,5', '100,5']);
+    expect(flat(document.body.textContent!)).toContain("L'ancien attachement ne change pas");
+    cells[0].value = '60,25';
+    cells[0].dispatchEvent(new Event('input'));
+    tick(300);
+    const sent = http.expectOne('/api/subcontracts/c1/attachments/preview?end=2026-12-31');
+    expect(sent.request.body).toEqual([{ contractLineId: 'k1', quantity: -40.25 }]);
+    sent.flush({ lines: [], warnings: [], errors: [] });
+    f.destroy();
+    http.verify();
+  }));
+});
+
 /** T442 (docs/modules/subcontract/au-dessus-du-contrat.md AC3): work above the contract, confirmed by a second person. */
 describe('Attachement above the contract (T442)', () => {
   it('the second person reads who asked and why, and confirms without writing the draft again', fakeAsync(() => {

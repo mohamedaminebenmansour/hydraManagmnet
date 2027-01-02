@@ -233,9 +233,10 @@ export class ContractComponent {
 
   /** T158: « Ouvrir l'attachement » of a gap opens the draft once. */
   private asked(): void {
-    if (this.route.snapshot?.queryParamMap?.get('attachement') !== '1') return;
-    void this.router.navigate([], { relativeTo: this.route, queryParams: { attachement: null }, queryParamsHandling: 'merge', replaceUrl: true });
-    setTimeout(() => this.openAttachment());
+    const asked = this.route.snapshot?.queryParamMap?.get('attachement'), wrong = this.route.snapshot?.queryParamMap?.get('de') ?? '';
+    if (asked !== '1' && asked !== 'corriger') return;
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { attachement: null, de: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    setTimeout(() => { this.openAttachment(); if (asked === 'corriger') this.attachment().correct(wrong); });
   }
 
   protected openAttachment(r?: Record<string, unknown>): void {

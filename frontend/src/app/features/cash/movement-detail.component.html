@@ -38,7 +38,7 @@
         <app-record-chain style="margin-bottom: var(--hy-4)" kind="payments" [id]="m.id" [version]="m" />
         @if (!m.reversedById) { <app-bank-seen [movementId]="m.id" /> }
         @if (m.movementType === 'OUT') { <app-payment-withholding [movementId]="m.id" /> }
-        @if (m.movementType === 'OUT') { <app-voucher-card [movementId]="m.id" />
+        @if (m.movementType === 'OUT') { <app-voucher-card [movementId]="m.id" [reversed]="!!m.reversedById" />
           @if (m.status === 'POSTED') { <app-payment-source [movementId]="m.id" /> } }
         @if (m.paymentMode === 'VIREMENT' && m.partyId) { <app-payment-rib [movementId]="m.id" /> }
         @if (m.movementType === 'OUT' && m.status !== 'VOID') { <app-cost-key-card kind="MOVEMENT" [docId]="m.id" /> <app-machine-paper-card kind="MOVEMENT" [docId]="m.id" [version]="m" /> }
@@ -257,10 +257,11 @@
               <i class="pi pi-lock"></i>
               Opération comptabilisée — elle ne change plus.
               @if (canVoid && !m.reversedById && !m.reversesId) {
-                Mois ouvert : « Annuler ». Mois clôturé : « Contre-passer » (une opération inverse liée, datée d'aujourd'hui).
+                Un montant ou une personne faux : « Corriger », même si le mois est clôturé. Un paiement qui n'a pas eu lieu : « Annuler », ou « Contre-passer » quand le mois est clôturé.
               }
             </div>
             @if (canVoid && !m.reversedById && !m.reversesId) {
+              @if (m.movementType === 'OUT' && canSubmit) { <hydra-button label="Corriger" icon="sign" (press)="showReverseDialog(true)" /> }
               <hydra-button label="Annuler" icon="stop" (press)="showVoidDialog()" />
               <hydra-button label="Contre-passer" icon="redo" (press)="showReverseDialog()" />
             }
@@ -334,10 +335,11 @@
       </p-dialog>
 
       <!-- V1.1 (A3): « Contre-passer » -->
-      <p-dialog header="Contre-passer l'opération" [(visible)]="reverseVisible" [modal]="true"
+      <p-dialog [header]="correcting ? 'Corriger le paiement' : 'Contre-passer l\'opération'" [(visible)]="reverseVisible" [modal]="true"
                 [style]="{ width: '440px' }">
-        <p>Une opération inverse, liée à celle-ci, est créée et comptabilisée aujourd'hui.
-           L'opération d'origine reste visible.</p>
+        @if (correcting) { <p>Le paiement faux est effacé des comptes aujourd'hui et reste lisible. Le formulaire s'ouvre ensuite, déjà rempli : changez ce qui est faux et envoyez-le.</p> }
+        @else { <p>Une opération inverse, liée à celle-ci, est créée et comptabilisée aujourd'hui.
+           L'opération d'origine reste visible.</p> }
         <div class="field">
           <label for="rev-reason">Motif (obligatoire)</label>
           <textarea id="rev-reason" style="display:block; width:100%; margin-top:4px" pInputTextarea [(ngModel)]="reverseReason" rows="3"
@@ -345,7 +347,7 @@
         </div>
         <ng-template pTemplate="footer">
           <hydra-button label="Retour" kind="quiet" (press)="reverseVisible = false" />
-          <hydra-button label="Contre-passer" icon="redo" kind="danger" [busy]="acting()" [disabled]="!reverseReason.trim()" why="Écrivez le motif." (press)="confirmReverse()" />
+          <hydra-button [label]="correcting ? 'Continuer' : 'Contre-passer'" icon="redo" [kind]="correcting ? 'main' : 'danger'" [busy]="acting()" [disabled]="!reverseReason.trim()" why="Écrivez le motif." (press)="confirmReverse()" />
         </ng-template>
       </p-dialog>
 

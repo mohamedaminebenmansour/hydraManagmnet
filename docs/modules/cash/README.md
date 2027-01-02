@@ -57,7 +57,7 @@ Money of the company: bank accounts and cash boxes, payments, bank statement mat
 0m. `docs/modules/cash/demander-un-paiement.md` — asking for a payment, « le travail est fait », three circuits by amount: rules DP-A to DP-F
 0n. `docs/modules/cash/a-payer.md` — « À payer », the same total on every page, « On nous doit »: rules AP-1 to AP-7
 0l. `docs/modules/cash/source-du-paiement.md` — the document behind each payment, or a reason, and the monthly share: rules PS1–PS8
-0i. `docs/modules/cash/bon-remplace.md` — a corrected bon names the one it replaces: rules BR1–BR6
+0i. `docs/modules/cash/bon-remplace.md` — a corrected bon names the one it replaces, and « Corriger » a payment or a ticket: rules BR1–BR9
 0j. `docs/modules/cash/argent-rendu.md` — money given back by a subcontractor or to a client: rules AR1–AR7, view `money_given_back`
 0p. `docs/modules/cash/compte-fournisseur.md` — the account of a supplier, what is left first, his statement beside ours (T451): rules CO1–CO6
 0q. `docs/modules/cash/voir-la-preuve.md` — « Voir la preuve » on every line of money (T452): rules VP1–VP5

@@ -3,7 +3,15 @@
   <hydra-page [title]="(f.creditOf ? 'Avoir ' : 'Facture ') + (f.reference || 'sans numéro')" [sub]="sub()">
     @if (canPay()) { <hydra-button action kind="main" icon="pay" label="Demander le paiement" (press)="paying.set(true)" /> }
 
+    @if (canCorrect()) { <hydra-button action icon="sign" label="Corriger" link="/stock/factures/new" [params]="{ corrige: f.id }" /> }
+
     <div class="stack">
+      @if (f.correctedBy; as now) {
+        <p class="version old" role="note">Facture fausse, gardée pour mémoire. Remplacée par <a [routerLink]="['/stock/factures', now.id]">la facture juste {{ now.reference }}, <hydra-money [value]="now.amountTtc" [unit]="true" /></a>. Ce qui était faux : « {{ now.reason }} », {{ now.by }}, le {{ now.at | date: 'dd/MM/yyyy' }}.</p>
+      }
+      @if (f.corrects; as was) {
+        <p class="version" role="note">Remplace <a [routerLink]="['/stock/factures', was.id]">l'ancienne facture de <hydra-money [value]="was.amountTtc" [unit]="true" /></a>. Ce qui était faux : « {{ was.reason }} », {{ was.by }}, le {{ was.at | date: 'dd/MM/yyyy' }}.</p>
+      }
       <app-record-chain kind="invoices" [id]="f.id" [version]="f" />
       <section class="head">
         <hydra-status [tone]="state().tone" [label]="state().label" />

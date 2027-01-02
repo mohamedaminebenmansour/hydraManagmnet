@@ -54,7 +54,7 @@ Purchase order (BC) → delivery (BL) → supplier invoice (facture), and their 
 
 ## 5. State and next step
 T23 done: invoice, delivery and order compared before validation. Not covered: units to convert (said, not converted), and bills of
-subcontractors (T24). A draft invoice cannot be edited: cancel it and enter it again.
+subcontractors (T24). A wrong invoice, draft, validated or paid, is replaced in one act by « Corriger » (T459, `corriger-une-facture.md`, CF1 to CF8).
 
 Files over 400 lines (18/12/2026). Do not make them longer: put new logic in a new class or component.
 

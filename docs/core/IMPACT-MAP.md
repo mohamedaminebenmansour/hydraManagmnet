@@ -40,7 +40,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `company_start_mark` | V154 | start | auth |  |
 | `control_pass` | V119 | guard | dossier, process, purchase |  |
 | `control_rule` | V119 | guard | dossier |  |
-| `cost_key` | V75 | cost | cash |  |
+| `cost_key` | V75 | cost, purchase | cash | ⚠ |
 | `crew_setting` | V182 | field | — |  |
 | `crew_week_check` | V183 | field | — |  |
 | `ctl_account` | V55 | controle | — |  |
@@ -57,7 +57,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `delivery_problem` | V223 | mobile | field |  |
 | `delivery_setting` | V223 | field | — |  |
 | `delivery_surplus` | V205 | purchase | — |  |
-| `doc_folder` | V8 | cash, config, document, project, stock | find, market, purchase, security, takeout, timeline | ⚠ |
+| `doc_folder` | V8 | cash, config, document, project, stock | find, market, process, purchase, security, takeout, timeline | ⚠ |
 | `doc_folder_template` | V8 | — | config, document, project, security |  |
 | `doc_number_series` | V65 | letter | — |  |
 | `document` | V10 | config | cash, document, dossier, find, letter, market, process, project, purchase, security, stock, subcontract, takeout, ticket, user |  |
@@ -109,7 +109,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `list_import` | V254 | imports | — |  |
 | `list_import_line` | V254 | imports | — |  |
 | `machine_breakdown` | V164 | machine | field, timeline, warning |  |
-| `machine_paper` | V164 | machine | — |  |
+| `machine_paper` | V164 | machine, purchase | — | ⚠ |
 | `material_approval` | V187 | purchase | market |  |
 | `mkt_bill_step` | V107 | market | dossier, process |  |
 | `mkt_caution` | V110 | market | letter |  |
@@ -149,13 +149,13 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `paper_proof` | V195 | proof | dossier, subcontract |  |
 | `party` | V20 | cash, config, withholding | article, check, cost, dossier, field, find, imports, letter, machine, market, mobile, need, opening, period, place, process, proof, purchase, start, stock, subaccess, subcontract, tax, ticket, timeline, trial, voice | ⚠ |
 | `party_rib` | V72 | cash | process |  |
-| `password_token` | V52 | auth | — |  |
-| `payment_allocation` | V70 | cash | check, dossier, period, subcontract, withholding |  |
+| `password_token` | V52 | auth, security | — | ⚠ |
+| `payment_allocation` | V70 | cash, purchase | check, dossier, period, subcontract, withholding | ⚠ |
 | `payment_mode_def` | V77 | cash | — |  |
 | `payment_reason` | V101 | cash | — |  |
 | `payment_voucher` | V77 | cash | dossier, subcontract |  |
 | `payment_voucher_setting` | V77 | cash | — |  |
-| `payment_withholding` | V116 | cash, withholding | purchase | ⚠ |
+| `payment_withholding` | V116 | cash, purchase, withholding | — | ⚠ |
 | `pce_piece` | V192 | place | ticket |  |
 | `pce_plan` | V192 | place | ticket |  |
 | `pce_step` | V192 | place | common |  |
@@ -199,7 +199,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `site_day_line` | V126 | field | article, machine, mobile, place, subaccess, subcontract, warning |  |
 | `site_day_phone` | V138 | mobile | — |  |
 | `site_day_worker` | V182 | field | — |  |
-| `site_entry` | V76 | field | article, cash, config, dossier, draft, home, mobile, notice, period, place, process, project, proof, subcontract, ticket, trial |  |
+| `site_entry` | V76 | field, purchase | article, cash, config, dossier, draft, home, mobile, notice, period, place, process, project, proof, subcontract, ticket, trial | ⚠ |
 | `site_media` | V76 | field | cash, dossier, home, mobile, place, proof, subcontract, ticket |  |
 | `site_meeting` | V185 | field | — |  |
 | `site_meeting_decision` | V185 | field | — |  |

@@ -111,6 +111,27 @@ class VoucherReplaceTest {
         assertThat(post(signIn(gerant), API, redo(ours, "300")).statusCode()).isEqualTo(404);
     }
 
+    /** T459 BR9: a ticket of a relevé has no bon; reversed, it is done again once, and its photo follows. */
+    @Test
+    void aReversedTicket_isDoneAgainOnce_withItsPhoto() {
+        String s = signIn(finance);
+        UUID folder = id("insert into doc_folder (project_id, name) values (?, 'Tickets') returning id", site);
+        UUID photo = id("insert into document (org_id, folder_id, title, doc_type, created_by) values (?, ?, 'ticket.jpg', 'PHOTO', ?) returning id", org, folder, finance);
+        UUID ticket = id("""
+                insert into cash_movement (org_id, movement_type, amount, currency, movement_date, from_pot_id, project_id, document_id, status, created_by, number)
+                values (?, 'OUT', 48, 'TND', current_date, ?, ?, ?, 'POSTED', ?, 'CP-1') returning id
+                """, org, bank, site, photo, finance);
+        assertThat(post(s, API, redo(ticket, "84")).body()).contains("VOUCHER_ALIVE");
+        assertThat(post(s, "/api/cash/movements/" + ticket + "/reverse", "{\"reason\":\"Le ticket dit 84\"}").statusCode()).isEqualTo(403);
+
+        ok(post(signIn(gerant), "/api/cash/movements/" + ticket + "/reverse", "{\"reason\":\"Le ticket dit 84\"}"));
+        UUID again = uuid(ok(post(s, API, redo(ticket, "84"))));
+        assertThat(jdbc.queryForObject("select document_id from cash_movement where id = ?", UUID.class, again)).isEqualTo(photo);
+        assertThat(JsonPath.<Number>read(card(s, again), "$.links.replaces.difference").doubleValue()).isEqualTo(36);
+        assertThat(JsonPath.<String>read(card(s, again), "$.links.replaces.reason")).isEqualTo("Le ticket dit 84");
+        assertThat(post(s, API, redo(ticket, "84")).body()).contains("VOUCHER_REPLACED");
+    }
+
     private String redo(UUID old, String amount) { return payment(amount).replace("\"send\":true", "\"send\":true,\"redoes\":\"" + old + "\""); }
 
     private String payment(String amount) { return payment(UUID.randomUUID(), amount, null); }

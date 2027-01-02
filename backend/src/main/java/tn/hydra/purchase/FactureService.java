@@ -123,7 +123,8 @@ public class FactureService {
                                    Integer lineCount, List<FactureLineResponse> lines,
                                    BigDecimal withheldAmount, FactureQuery.Balance balance,
                                    List<FactureQuery.Payment> payments, List<InvoiceTaxes.Line> taxes,
-                                   UUID creditOf, String creditOfReference, List<FactureQuery.Credit> credits) {}
+                                   UUID creditOf, String creditOfReference, List<FactureQuery.Credit> credits,
+                                   FactureQuery.Version corrects, FactureQuery.Version correctedBy) {}
 
     public record CreateFactureLineRequest(UUID itemId, UUID bcLineId, UUID blLineId,
                                             String description, BigDecimal qty, String uom,
@@ -174,7 +175,11 @@ public class FactureService {
     // ══════════════════════════════════════════════════════════════
 
     @Transactional
-    public FactureResponse create(Authentication auth, CreateFactureRequest req) {
+    public FactureResponse create(Authentication auth, CreateFactureRequest req) { return create(auth, req, null, null); }
+
+    /** corrects: the invoice that this one replaces (InvoiceCorrection, T459), which is cancelled in the same act. */
+    @Transactional
+    public FactureResponse create(Authentication auth, CreateFactureRequest req, UUID corrects, String why) {
         AppUser me = currentUser(auth);
         requirePermission(auth, "INVOICE_WRITE", "create-facture");
         if (req.projectId() == null) throw new BadRequestException("PROJECT_REQUIRED", "projectId est requis");
@@ -243,11 +248,13 @@ public class FactureService {
         f.setWithheldAmount(withheld(req.withheldAmount()));
         f.setDocumentId(req.documentId());
         f.setNotes(req.notes());
+        f.setCorrectsId(corrects);
+        f.setCorrectReason(why);
         f.setCreatedBy(me.getId());
         f.setCreatedAt(now);
         f.setUpdatedAt(now);
         List<InvoiceTaxes.Line> detail = taxes.prepare(f, req.taxes(), req.amountTtc());   // T93: TVA and TTC are the sums of the taxes
-        rules.refuseDuplicate(f.getOrgId(), f.getId(), f.getSupplierPartyId(), f.getReference(), f.getInvoiceDate());
+        rules.refuseDuplicate(f.getOrgId(), corrects == null ? f.getId() : corrects, f.getSupplierPartyId(), f.getReference(), f.getInvoiceDate());
         factures.saveAndFlush(f);
         taxes.store(f, detail, me.getId());
         if (req.sub() != null) forWork.answer(me, f.getId(), req.sub());   // T155: « Pour quelle situation ? »
@@ -687,7 +694,7 @@ public class FactureService {
                 lineCount, lineList,
                 f.getWithheldAmount(), query.balance(f.getOrgId(), f.getId()), query.payments(f.getOrgId(), f.getId()),
                 taxes.of(f.getOrgId(), f.getId()), f.getCreditOf(), f.getCreditOf() == null ? null : factureOrNotFound(f.getOrgId(), f.getCreditOf()).getReference(),
-                query.credits(f.getOrgId(), f.getId()));
+                query.credits(f.getOrgId(), f.getId()), query.version(f.getOrgId(), f.getId(), true), query.version(f.getOrgId(), f.getId(), false));
     }
 
     private static BigDecimal withheld(BigDecimal amount) {

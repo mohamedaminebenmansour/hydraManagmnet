@@ -4,11 +4,13 @@ For the owner. One hour, one computer, one company with invented people. You do 
 A robot did exactly this before you (`frontend/e2e/stories/440-one-hour.mjs`) and read the same words. What only you can say: **is it clear, and would you trust it?**
 
 ## Before: 5 minutes
-1. A test server, never the real one: [DEMO.md](../DEMO.md), « The company of the test ». Give the number of the round, for example `HYDRA_DEMO_TEST=1`.
-2. Sign in as `gerant.essai@demo.hydra.tn`, with the password of the demo.
+**On your own PC** (nothing to build, only Docker Desktop):
+1. Unzip `hydra-pc-….zip` (« Extract All »), open the folder HYDRA and double-click **DEMARRER**. The first start takes some minutes. Write the password on paper: it is shown once.
+2. The browser opens HYDRA. Sign in as `gerant.essai@demo.hydra.tn` with this password. The company of the test is already there.
 3. Take a pen. Each time you stop and search, write the number of the page. That is the most useful result of this hour.
 
-Something went wrong, or you want to begin again? Write the next number of the round and start the server again: a new company is ready in 30 seconds.
+Something went wrong, or you want to begin again? Double-click **NOUVEL-ESSAI**: a new company, as on the first morning, with a new password. **ARRETER** stops and keeps everything.
+Nobody else on your network can open it, so the phone of step 16 needs a test server: [DEMO.md](../DEMO.md), « The company of the test », `HYDRA_DEMO_TEST=1`. The same hour works there too.
 
 ## The hour
 The amounts are the ones you must read, to the millime.
@@ -95,6 +97,11 @@ The amounts are the ones you must read, to the millime.
 ![The code](try-by-hand/19.jpg)
 **Do**: « Sous-traitants », « Accès au téléphone », « Nouveau code ».
 **You must see**: ten digits, good once, for 15 minutes. With an Android phone and the test version (`hydra_v0/docs/TEST-VERSION.md`), type them in the only box of the first page: he reads the same account as you, never the price of the client.
+
+## Ten more minutes: make a mistake on purpose (T459)
+1. « Achats », « Factures », open an invoice, « Corriger ». Change the amount, say what was wrong, « Remplacer la facture ». **You must see**: the right invoice, a link to the old one, and the money already paid on the right one.
+2. « Argent », open a payment that is done, « Corriger ». **You must see**: the form already filled, and « Remplace le bon … ».
+3. « Sous-traitants », his contract, « Attachements », open a validated one, « Corriger une quantité ». Type the right total. **You must see**: the difference, calculated for you.
 
 ## After: 5 minutes
 Send me three things: the numbers of the pages where you searched, your two decisions (8 and 15), and your answer to « would you sign this paper? ».

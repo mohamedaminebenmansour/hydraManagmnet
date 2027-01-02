@@ -148,6 +148,15 @@ public class FactureQuery {
                 (rs, i) -> new Credit(rs.getObject(1, UUID.class), rs.getString(2), rs.getDate(3).toLocalDate(), rs.getBigDecimal(4)), factureId, orgId);
     }
 
+    /** T459: the invoice that this one replaces (before), or the one that replaced it. reason: what was wrong. */
+    public record Version(UUID id, String reference, BigDecimal amountTtc, String reason, String by, java.time.Instant at) {}
+
+    public Version version(UUID orgId, UUID factureId, boolean before) {
+        return jdbc.query("select o.id, o.reference, o.amount_ttc, n.correct_reason, u.full_name, n.created_at from facture n join facture o on o.id = " + (before ? "n.corrects_id" : "n.id")
+                        + " left join app_user u on u.id = n.created_by where " + (before ? "n.id" : "n.corrects_id") + " = ? and n.org_id = ?",
+                (rs, i) -> new Version(rs.getObject(1, UUID.class), rs.getString(2), rs.getBigDecimal(3), rs.getString(4), rs.getString(5), rs.getTimestamp(6).toInstant()), factureId, orgId).stream().findFirst().orElse(null);
+    }
+
     private static String order(Filter f) {
         return f.toPay() ? " order by f.due_date nulls last, f.invoice_date, f.id"
                 : " order by f.invoice_date desc, f.created_at desc, f.id";

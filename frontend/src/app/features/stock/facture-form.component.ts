@@ -3,6 +3,8 @@ import { DatePipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { MessageService } from 'primeng/api';
+import { Facture } from '@app/core/models/stock.model';
+import { PurchaseService } from '@app/core/services/purchase.service';
 import { SiteEntryDetail } from '@app/core/models/site-entry.model';
 import { SiteEntryService } from '@app/core/services/site-entry.service';
 import { EntryMediaComponent } from '@app/shared/entry-media.component';
@@ -21,8 +23,10 @@ export { factureMissing } from './invoice/invoice-line';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(window:beforeunload)': 'dirty() && $event.preventDefault()' },
   template: `
-    <hydra-page title="Nouvelle facture" sub="Recopiez la facture du fournisseur. HYDRA la compare avec ce qui a été reçu.">
-      @if (!paperId) { <app-invoice-form (done)="done($event)" /> }
+    <hydra-page [title]="wrongId ? 'Corriger la facture ' + (wrong()?.reference ?? '') : 'Nouvelle facture'" [sub]="wrongId ? 'Changez seulement ce qui est faux.' : 'Recopiez la facture du fournisseur. HYDRA la compare avec ce qui a été reçu.'">
+      @if (wrong(); as old) { <app-invoice-form [corrects]="old" (done)="done($event)" /> }
+      @else if (wrongId) { @if (failed()) { <hydra-error text="Impossible d'ouvrir cette facture." (retry)="reopen()" /> } @else { <hydra-loading shape="page" /> } }
+      @else if (!paperId) { <app-invoice-form (done)="done($event)" /> }
       @else if (paper(); as p) {
         @if (p.detail.entry.status === 'PENDING' && p.detail.entry.canCheck) {
           <div class="with-paper">
@@ -56,7 +60,17 @@ export class FactureFormComponent implements Unsaved {
   protected readonly paper = signal<{ detail: SiteEntryDetail; supplierId: string | null } | null>(null);
   protected readonly failed = signal(false);
 
-  constructor() { if (this.paperId) this.load(); }
+  /** T459: `?corrige=`, the wrong invoice opens in the same form. */
+  protected readonly wrongId = inject(ActivatedRoute).snapshot.queryParamMap.get('corrige');
+  protected readonly wrong = signal<Facture | null>(null);
+  private readonly purchase = inject(PurchaseService);
+
+  constructor() { if (this.wrongId) this.reopen(); else if (this.paperId) this.load(); }
+
+  protected reopen(): void {
+    this.failed.set(false);
+    this.purchase.getFacture(this.wrongId!).subscribe(f => f ? this.wrong.set(f) : this.failed.set(true));
+  }
 
   protected load(): void {
     this.failed.set(false);
@@ -69,7 +83,7 @@ export class FactureFormComponent implements Unsaved {
   dirty(): boolean { return this.form()?.dirty() ?? false; }
 
   protected done(id: string): void {
-    this.msgs.add({ severity: 'success', summary: 'Facture enregistrée', detail: 'Regardez la comparaison, puis validez.' });
+    this.msgs.add({ severity: 'success', summary: this.wrongId ? 'Facture corrigée' : 'Facture enregistrée', detail: 'Regardez la comparaison, puis validez.' });
     void this.router.navigate(['/stock/factures', id]);
   }
 }

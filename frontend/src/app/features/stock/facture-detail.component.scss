@@ -21,3 +21,6 @@ li strong { margin-left: auto; }
 .ask span { flex: 1 1 260px; }
 
 @media (max-width: 640px) { section { padding: var(--hy-4); } dl { gap: var(--hy-3) var(--hy-5); } dl div:has(.big) { flex: 1 1 100%; } }
+.version { margin: 0; padding: var(--hy-3) var(--hy-4); border-radius: var(--hy-r); background: var(--hy-info-soft); }
+.version.old { background: var(--hy-bad-soft); }
+.version a { color: var(--hy-brand); font-weight: 600; }

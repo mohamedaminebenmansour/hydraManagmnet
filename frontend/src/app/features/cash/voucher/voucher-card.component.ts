@@ -43,7 +43,7 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
         <app-sum-lines [lines]="c.reckoning ?? []" />
         <app-deliveries [movementId]="c.movementId" />
         @if (c.links?.replaces; as old) {
-          <p class="line">Remplace le bon <a [routerLink]="['/tresorerie/operations', old.movementId]">{{ old.number }}</a> de {{ money(old.amount) }}&nbsp;TND{{ change(old.difference) }}. Motif&nbsp;: «&nbsp;{{ old.reason }}&nbsp;»</p>
+          <p class="line">Remplace {{ old.number.startsWith('OP-') ? 'le paiement' : 'le bon' }} <a [routerLink]="['/tresorerie/operations', old.movementId]">{{ old.number }}</a> de {{ money(old.amount) }}&nbsp;TND{{ change(old.difference) }}. Motif&nbsp;: «&nbsp;{{ old.reason }}&nbsp;»</p>
         }
         @if (c.links?.replacedBy; as next) {
           <p class="line">Remplacé par le bon <a [routerLink]="['/tresorerie/operations', next.movementId]">{{ next.number }}</a> de {{ money(next.amount) }}&nbsp;TND.</p>
@@ -55,6 +55,8 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
           <p class="line">{{ c.ownPaper ? 'Le bon signé' : 'Justificatif' }} : <app-document-file-actions [documentId]="c.proofDocumentId" [autoLoadLatest]="true" /></p>
         }
       </section>
+    } @else if (none() && reversed() && canSubmit) {
+      <hydra-button label="Refaire ce paiement" icon="redo" [params]="{ redo: movementId() }" link="/tresorerie/operations/new" />
     }
   `,
     styles: [`
@@ -76,6 +78,9 @@ export class VoucherCardComponent {
   private destroyRef = inject(DestroyRef);
 
   movementId = input.required<string>();
+  /** T459 BR9: a ticket of a relevé has no bon; reversed, it can still be done again from here. */
+  reversed = input(false);
+  none = signal(false);
   card = signal<VoucherCard | null>(null);
   opening = signal(false);
   sending = signal(false);
@@ -90,7 +95,7 @@ export class VoucherCardComponent {
     effect(onCleanup => {
       const id = this.movementId();
       if (!this.auth.can(PERM.CASH_READ)) return;
-      const sub = this.svc.card(id).subscribe({ next: c => this.card.set(c), error: () => this.card.set(null) });
+      const sub = this.svc.card(id).subscribe({ next: c => this.card.set(c), error: e => { this.card.set(null); this.none.set(e.status === 404); } });
       onCleanup(() => sub.unsubscribe());
     });
   }

@@ -88,6 +88,9 @@ export class FactureDetailComponent {
   protected readonly canCancel = computed(() => this.mayWrite && (this.fac()?.status === 'DRAFT'
     || this.fac()?.status === 'VALIDATED' && !this.fac()?.credits?.length && !(this.fac()?.payments ?? []).some(p => p.state !== 'NONE')));
 
+  /** T459: wrong after a day, after the closing or after the payment. A credit note and a payment that waits come first (the server says it). */
+  protected readonly canCorrect = computed(() => { const f = this.fac(); return this.mayWrite && !!f && f.status !== 'CANCELLED' && !f.creditOf && !f.credits?.length && !(f.payments ?? []).some(p => p.state === 'IN_PROGRESS'); });
+
   /** T155: what the account of the subcontractor already settled or keeps on this invoice, so the figures of the page add up. */
   protected readonly byAccount = computed(() => {
     const b = this.fac()?.balance, answer = this.answer();

@@ -42,8 +42,10 @@ public class FactureController {
     private final Editions editions;
     private final InvoicePaper papers;
     private final CreditNotes credits;
+    private final InvoiceCorrection corrections;
 
-    public FactureController(FactureService service, Editions editions, InvoicePaper papers, CreditNotes credits) {
+    public FactureController(FactureService service, Editions editions, InvoicePaper papers, CreditNotes credits, InvoiceCorrection corrections) {
+        this.corrections = corrections;
         this.credits = credits;
         this.papers = papers;
         this.editions = editions;
@@ -152,6 +154,13 @@ public class FactureController {
     public FactureService.FactureResponse credit(@PathVariable UUID id, @RequestBody CreditNotes.Request body, Authentication auth) {
         service.detail(auth, id);
         return service.detail(auth, credits.write(auth, id, body));
+    }
+
+    /** T459: a wrong invoice, replaced by the right one. The answer is the right one, to validate. */
+    @PostMapping("/{id}/correct")
+    @PreAuthorize("hasAuthority('PERM_INVOICE_WRITE')")
+    public FactureService.FactureResponse correct(@PathVariable UUID id, @RequestBody InvoiceCorrection.Request body, Authentication auth) {
+        return service.detail(auth, corrections.correct(auth, id, body));
     }
 
     /** T362: the PDF or the photo of the invoice, from its page. */

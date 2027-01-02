@@ -40,7 +40,9 @@ import { qtyText, readNumber, typedQty } from './subcontract-words';
           </div>
         </div>
         @if (draft()?.overBy; as who) { <p class="warn"><hydra-icon name="team" /> {{ who }} demande de dépasser le contrat : « {{ draft()?.overReason }} ». Cela ne compte pas encore. Vous le confirmez en validant.</p> }
-        <p class="hint">Saisissez la quantité <strong>de la période</strong>. Le cumul est calculé. Une erreur se corrige par une quantité négative.</p>
+        @if (asTotal()) { <p class="hint">Écrivez la quantité <strong>juste, depuis le début</strong>. HYDRA calcule la différence, en plus ou en moins. L'ancien attachement ne change pas et reste lisible.</p> }
+        @else { <p class="hint">Saisissez la quantité <strong>de la période</strong>. Le cumul est calculé.</p>
+          @if (detail()?.validatedCount) { <div><hydra-button kind="quiet" icon="sign" label="Corriger une quantité déjà validée" (press)="correct('')" /></div> } }
         @if (site().length) { <div><hydra-button icon="work" label="Prendre les quantités du chantier" (press)="takeSite()" /></div> }
         @if (preview()?.changes?.length) {
           <div class="changes"><strong>Changé depuis le papier précédent</strong><ul>@for (c of preview()!.changes; track $index) { <li>{{ c }}</li> }</ul></div>
@@ -50,9 +52,12 @@ import { qtyText, readNumber, typedQty } from './subcontract-words';
             <li [class.over]="l.over">
               <span class="what">{{ l.designation }}</span>
               <label class="qty">
-                <span class="sr">Quantité de la période, {{ l.designation }}</span>
+                <span class="sr">{{ asTotal() ? 'Quantité juste depuis le début' : 'Quantité de la période' }}, {{ l.designation }}</span>
+                @if (asTotal()) {
+                  <input class="hy-input num" inputmode="decimal" [value]="totals()[l.contractLineId] ?? plain(l.after)" (input)="typeTotal(l.contractLineId, l.before, $any($event.target).value)" />
+                } @else {
                 <input class="hy-input num" inputmode="decimal" [value]="typed()[l.contractLineId] ?? ''" placeholder="0"
-                       (input)="type(l.contractLineId, $any($event.target).value)" />
+                       (input)="type(l.contractLineId, $any($event.target).value)" /> }
                 <span class="unit">{{ l.unit }}</span>
               </label>
               <span class="cumul">Avant {{ qty(l.before) }} → <strong>{{ qty(l.after) }}</strong> sur {{ qty(l.contractQuantity) }}@if (l.onSite != null) { · accepté sur le chantier {{ qty(l.onSite) }} }
@@ -123,6 +128,22 @@ export class AttachmentFormComponent {
   protected readonly qty = qtyText;
   protected readonly proofs = proofText;
 
+  /** T459: the person writes the right total, and not the difference with a minus sign. */
+  protected readonly asTotal = signal(false);
+  protected readonly totals = signal<Partial<Record<string, string>>>({});
+  protected readonly plain = typedQty;
+
+  correct(paper: string): void {
+    this.asTotal.set(true);
+    if (paper && !this.note()) this.note.set(`Corrige l'attachement ${paper}`);
+  }
+
+  protected typeTotal(id: string, before: number, text: string): void {
+    this.totals.update(t => ({ ...t, [id]: text }));
+    const right = readNumber(text), change = right === null ? 0 : Math.round((right - before) * 10000) / 10000;
+    this.type(id, change ? typedQty(change) : '');
+  }
+
   protected readonly title = computed(() => {
     const d = this.detail(), n = this.draft()?.number ?? ((d?.lastNumber ?? d?.attachments.filter(a => a.status === 'VALIDATED').length ?? 0) + 1);
     return `Attachement n°${n}` + (this.draft() ? ' (brouillon)' : '');
@@ -152,6 +173,8 @@ export class AttachmentFormComponent {
     this.note.set(draft?.note ?? '');
     this.typed.set(Object.fromEntries((draft?.lines ?? []).map(q => [q.contractLineId, String(q.quantity).replace('.', ',')])));
     this.reason.set(draft?.overReason ?? '');
+    this.asTotal.set(false);
+    this.totals.set({});
     this.preview.set(null);
     this.tried.set(false);
     this.dirty.set(false);

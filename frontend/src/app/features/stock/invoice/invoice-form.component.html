@@ -1,5 +1,13 @@
 <form (submit)="$event.preventDefault()" novalidate>
   <div class="fields">
+    @if (corrects(); as old) {
+      <section>
+        <p class="hint">L'ancienne facture, {{ money(old.amountTtc) }} TND, sera annulée et restera lisible.@if (old.balance?.paid) { Ce qui est déjà payé, {{ money(old.balance!.paid) }} TND, passe sur la facture juste. }</p>
+        <hydra-field label="Qu'est-ce qui était faux ?" for="f-why" [error]="errors().why" help="Par exemple : montant mal recopié.">
+          <input #wrong id="f-why" class="hy-input" maxlength="300" autocomplete="off" [value]="why()" [attr.aria-invalid]="errors().why ? true : null" (input)="why.set(wrong.value)" />
+        </hydra-field>
+      </section>
+    }
     <section>
       <h2>De qui, pour quoi</h2>
       @if (seesOrders) {
@@ -36,7 +44,7 @@
         </hydra-field>
       </div>
       @if (monthSaid()) { <p class="wait" role="status"><hydra-icon name="late" /> {{ monthSaid() }}</p> }
-      @if (!from()) { <hydra-field label="Photo ou PDF de la facture" for="f-file" [optional]="true"><hydra-file-input inputId="f-file" [(file)]="file" /></hydra-field> }
+      @if (!from()) { <hydra-field [label]="corrects()?.documentId ? 'Autre photo ou PDF' : 'Photo ou PDF de la facture'" for="f-file" [optional]="true" [help]="corrects()?.documentId ? 'Le papier déjà joint est repris.' : ''"><hydra-file-input inputId="f-file" [(file)]="file" /></hydra-field> }
     </section>
 
     @if (question(); as q) {
@@ -95,7 +103,7 @@
       <p class="refused" role="alert" tabindex="-1"><hydra-icon name="refused" />
         <span>{{ refused() }} @if (existing(); as id) { <a [routerLink]="['/stock/factures', id]">Ouvrir la facture existante</a> @if (from()) { <button type="button" (click)="join(id)">Joindre ce papier à cette facture</button> } }</span></p>
     }
-    <hydra-button kind="main" icon="ok" [label]="from() ? 'Créer la facture' : 'Enregistrer la facture'" [busy]="busy()" (press)="submit()" />
+    <hydra-button kind="main" icon="ok" [label]="corrects() ? 'Remplacer la facture' : from() ? 'Créer la facture' : 'Enregistrer la facture'" [busy]="busy()" (press)="submit()" />
     <p class="hint">Elle reste en brouillon jusqu'à sa validation.</p>
   </aside>
 </form>

@@ -7,7 +7,7 @@ Update this file **in the same branch** as the work. Newest handoff note first.
 **Current phase (29/12/2026): the chain from the photo to the money, then the site mode, then three people.**
 **The order of work is `docs/product/ROAD-16.md`** (owner, 02/01/2027): twenty steps that need no real person, in five stacked branches: `fix/money-doors`, `feature/cash-and-supplier-story`, `fix/cash-repairs`, `feature/easy-to-begin`, `chore/second-hard-test`. ROAD-15 is merged; the older ones are history; steps 24 to 30 of ROAD-14 have no go.
 **Next for the owner and real people**: steps 11, 13 and 16 of ROAD-14 (T397 real phone, T231 three people, T232 one real month). Nobody else marks them done. For the owner at the same time: §6 of ROAD-14.
-Next free on 02/01/2027: task **T461** (T441 to T460 are ROAD-16), decision **D366**, migration **V258**.
+Next free on 02/01/2027: task **T461** (T441 to T460 are ROAD-16), decision **D366**, migration **V259**.
 
 ## Road (what we build, and when; the detail is in each task)
 

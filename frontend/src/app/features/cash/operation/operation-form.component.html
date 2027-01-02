@@ -7,7 +7,7 @@
         <p class="why"><hydra-icon name="refused" /><span><b>Refusé.</b> « {{ why }} » Corrigez, puis renvoyez : la nouvelle demande remplace l'ancienne.</span></p>
       }
       @if (s.redone(); as old) {
-        <p class="why"><hydra-icon name="refused" /><span><b>Remplace le bon {{ old.number }}</b> de {{ money(old.amount) }}&nbsp;TND, annulé&nbsp;: «&nbsp;{{ old.reason }}&nbsp;» Le nouveau bon le dira.</span></p>
+        <p class="why"><hydra-icon name="refused" /><span><b>Remplace {{ old.number.startsWith('OP-') ? 'le paiement' : 'le bon' }} {{ old.number }}</b> de {{ money(old.amount) }}&nbsp;TND, annulé&nbsp;: «&nbsp;{{ old.reason }}&nbsp;» Le nouveau bon le dira.</span></p>
       }
       @if (!start().factureId && !start().editId && !start().redoId) {
         <hydra-choice label="Type d'opération" [options]="kinds" [value]="s.kind()" (valueChange)="kind($event)" />
