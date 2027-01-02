@@ -13,6 +13,7 @@ import tn.hydra.stock.domain.StockMove;
 import tn.hydra.stock.repository.StockItemRepository;
 import tn.hydra.stock.repository.StockLocationRepository;
 import tn.hydra.stock.repository.StockMoveRepository;
+import tn.hydra.security.FolderAccessService;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 
@@ -28,8 +29,8 @@ public class StockPapers extends StockAccess {
     private final StockMoveRepository moves;
 
     public StockPapers(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit, StockItemRepository items,
-                       StockLocationRepository locations, StockMoveRepository moves) {
-        super(jdbc, users, audit, items, locations);
+                       StockLocationRepository locations, StockMoveRepository moves, FolderAccessService folders) {
+        super(jdbc, users, audit, items, locations, folders);
         this.moves = moves;
     }
 
@@ -45,7 +46,7 @@ public class StockPapers extends StockAccess {
         if (req.documentId() == null) {
             throw new BadRequestException("DOCUMENT_REQUIRED", "documentId est requis");
         }
-        assertDocumentAccessible(me, req.documentId());
+        assertPaper(me, req.documentId(), null);
 
         Integer dup = jdbc.queryForObject(
                 "select count(*) from stock_move_document where move_id = ? and document_id = ?",

@@ -14,6 +14,7 @@ import tn.hydra.process.ProcessService.CompleteStepRequest;
 import tn.hydra.process.ProcessService.StepResult;
 import tn.hydra.process.chain.StepOpener;
 import tn.hydra.process.template.ProcessAccess;
+import tn.hydra.security.FolderAccessService;
 import tn.hydra.user.AppUser;
 
 import java.math.BigDecimal;
@@ -38,9 +39,10 @@ public class StepApproval {
     private final StepRights stepRights;
     private final StepOpener opener;
     private final RequestEnd end;
+    private final FolderAccessService folders;
 
     public StepApproval(JdbcTemplate jdbc, EventLogService audit, DomainEventService domainEvents, ProcessAccess processAccess, StepRights stepRights,
-                        StepOpener opener, RequestEnd end) {
+                        StepOpener opener, RequestEnd end, FolderAccessService folders) {
         this.jdbc = jdbc;
         this.audit = audit;
         this.domainEvents = domainEvents;
@@ -48,6 +50,7 @@ public class StepApproval {
         this.stepRights = stepRights;
         this.opener = opener;
         this.end = end;
+        this.folders = folders;
     }
 
     @Transactional
@@ -130,6 +133,7 @@ public class StepApproval {
         //   (b) the payment-proof document already on the linked movement
         //       (movement.document_id, uploaded via the cash attachment endpoint).
         // Either counts. If neither is present → French 400 ATTACHMENT_REQUIRED.
+        if (req.documentIds() != null) for (UUID paper : req.documentIds()) requireHisPaper(me, paper, projectId);
         boolean hasStepDocs = req.documentIds() != null && !req.documentIds().isEmpty();
         boolean hasMovementDoc = false;
         BigDecimal assessedAmount = null;
@@ -319,5 +323,12 @@ public class StepApproval {
                         "stepKey", stepKey, "subjectType", subjectType, "subjectId", subjectId));
 
         return new StepResult(stepInstanceId, "DONE");
+    }
+
+    /** T458: the proof of a decision is a paper of this company that this person may use, and of the same chantier when the request has one. */
+    private void requireHisPaper(AppUser me, UUID paper, UUID projectId) {
+        folders.assertMayTie(me.getId(), paper);
+        if (projectId == null || !jdbc.queryForList("select 1 from document d join doc_folder f on f.id = d.folder_id where d.id = ? and f.project_id = ?", paper, projectId).isEmpty()) return;
+        throw new BadRequestException("PAPER_OF_ANOTHER_SITE", "Ce papier est celui d'un autre chantier. Choisissez un papier de ce chantier.");
     }
 }

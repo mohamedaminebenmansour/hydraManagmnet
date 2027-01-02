@@ -19,6 +19,7 @@ import tn.hydra.purchase.repository.PurchaseOrderLineRepository;
 import tn.hydra.purchase.repository.PurchaseOrderRepository;
 import tn.hydra.stock.domain.StockItem;
 import tn.hydra.stock.repository.StockItemRepository;
+import tn.hydra.security.FolderAccessService;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 
@@ -60,8 +61,8 @@ public class PurchaseOrderService extends PurchaseOrderReads {
                                 StockItemRepository items,
             DomainEventService domainEvents,
             PurchaseOrderApproval approval,
-            tn.hydra.common.numbering.DocumentNumbering numbering, LineStateQuery lineStates) {
-        super(jdbc, users, pos, lines, items, approval, lineStates);
+            tn.hydra.common.numbering.DocumentNumbering numbering, LineStateQuery lineStates, FolderAccessService folders) {
+        super(jdbc, users, pos, lines, items, approval, lineStates, folders);
         this.domainEvents = domainEvents;
         this.numbering = numbering;
         this.audit = audit;

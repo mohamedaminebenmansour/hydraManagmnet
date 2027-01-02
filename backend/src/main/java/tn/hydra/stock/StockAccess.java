@@ -11,6 +11,7 @@ import tn.hydra.stock.domain.StockLocation;
 import tn.hydra.stock.domain.StockLocationType;
 import tn.hydra.stock.repository.StockItemRepository;
 import tn.hydra.stock.repository.StockLocationRepository;
+import tn.hydra.security.FolderAccessService;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 
@@ -26,14 +27,16 @@ abstract class StockAccess {
     protected final EventLogService audit;
     protected final StockItemRepository items;
     protected final StockLocationRepository locations;
+    private final FolderAccessService folders;
 
     protected StockAccess(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit,
-                          StockItemRepository items, StockLocationRepository locations) {
+                          StockItemRepository items, StockLocationRepository locations, FolderAccessService folders) {
         this.jdbc = jdbc;
         this.users = users;
         this.audit = audit;
         this.items = items;
         this.locations = locations;
+        this.folders = folders;
     }
 
     protected AppUser currentUser(Authentication auth) {
@@ -122,8 +125,16 @@ abstract class StockAccess {
                 """, UUID.class, me.getId(), me.getOrgId());
     }
 
+    /** The paper of a move: the one of its delivery, or one the person may open. */
+    protected void assertPaper(AppUser me, UUID documentId, UUID blLineId) {
+        assertDocumentAccessible(me, documentId);
+        boolean ofDelivery = blLineId != null && !jdbc.queryForList("select 1 from bon_livraison_line l join bon_livraison b on b.id = l.bon_livraison_id where l.id = ? and b.org_id = ? and b.document_id = ?",
+                blLineId, me.getOrgId(), documentId).isEmpty();
+        if (!ofDelivery) folders.assertMayTie(me.getId(), documentId);
+    }
+
     /** Document must exist in org and belong to a project the caller can access. */
-    protected void assertDocumentAccessible(AppUser me, UUID documentId) {
+    private void assertDocumentAccessible(AppUser me, UUID documentId) {
         List<Map<String, Object>> rows = jdbc.queryForList("""
                 select d.id, f.project_id
                 from document d

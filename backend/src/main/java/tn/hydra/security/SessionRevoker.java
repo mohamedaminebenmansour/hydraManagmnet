@@ -3,6 +3,8 @@ package tn.hydra.security;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
+import java.util.UUID;
+
 @Service
 public class SessionRevoker {
 
@@ -23,6 +25,11 @@ public class SessionRevoker {
         jdbc.update("delete from spring_session where principal_name = ? and session_id <> ?",
                 email, keepSessionId);
         silence(email);
+    }
+
+    /** T458: the password is new, or the person left: a link asked before opens nothing any more. */
+    public void forgetLinks(UUID user) {
+        jdbc.update("update password_token set used_at = now() where user_id = ? and used_at is null", user);
     }
 
     /** T184: a device whose session is ended is told nothing more. The one that stays signed in says its yes again by itself. */

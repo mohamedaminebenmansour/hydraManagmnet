@@ -14,6 +14,7 @@ import tn.hydra.purchase.repository.PurchaseOrderLineRepository;
 import tn.hydra.purchase.repository.PurchaseOrderRepository;
 import tn.hydra.stock.domain.StockItem;
 import tn.hydra.stock.repository.StockItemRepository;
+import tn.hydra.security.FolderAccessService;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 import tn.hydra.purchase.PurchaseOrderService.BcLineResponse;
@@ -42,9 +43,10 @@ abstract class PurchaseOrderReads {
     /** F7: visa of a BC above the threshold (D135). */
     final PurchaseOrderApproval approval;
     final LineStateQuery lineStates;
+    private final FolderAccessService folders;
 
     PurchaseOrderReads(JdbcTemplate jdbc, AppUserRepository users, PurchaseOrderRepository pos, PurchaseOrderLineRepository lines,
-                       StockItemRepository items, PurchaseOrderApproval approval, LineStateQuery lineStates) {
+                       StockItemRepository items, PurchaseOrderApproval approval, LineStateQuery lineStates, FolderAccessService folders) {
         this.jdbc = jdbc;
         this.users = users;
         this.pos = pos;
@@ -52,6 +54,7 @@ abstract class PurchaseOrderReads {
         this.items = items;
         this.approval = approval;
         this.lineStates = lineStates;
+        this.folders = folders;
     }
 
     // ══════════════════════════════════════════════════════════════
@@ -249,6 +252,7 @@ abstract class PurchaseOrderReads {
             throw new BusinessRuleException("DOCUMENT_ACCESS_DENIED",
                     "Document rattaché à un projet inaccessible");
         }
+        folders.assertMayTie(me.getId(), documentId);
     }
 
     String projectName(UUID projectId) {

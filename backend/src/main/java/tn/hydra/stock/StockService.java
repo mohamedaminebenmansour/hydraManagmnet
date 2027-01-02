@@ -15,6 +15,7 @@ import tn.hydra.stock.domain.StockMoveType;
 import tn.hydra.stock.repository.StockItemRepository;
 import tn.hydra.stock.repository.StockLocationRepository;
 import tn.hydra.stock.repository.StockMoveRepository;
+import tn.hydra.security.FolderAccessService;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 
@@ -74,8 +75,8 @@ public class StockService extends StockAccess {
     private final StockMoveRepository moves;
 
     public StockService(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit, StockItemRepository items,
-                        StockLocationRepository locations, StockMoveRepository moves) {
-        super(jdbc, users, audit, items, locations);
+                        StockLocationRepository locations, StockMoveRepository moves, FolderAccessService folders) {
+        super(jdbc, users, audit, items, locations, folders);
         this.moves = moves;
     }
 
@@ -290,7 +291,7 @@ public class StockService extends StockAccess {
 
         // Optional document — must exist in org and belong to an accessible project.
         if (req.documentId() != null) {
-            assertDocumentAccessible(me, req.documentId());
+            assertPaper(me, req.documentId(), req.blLineId());
         }
 
         // Negative-stock guard (hard block — Part 1.1 decision).

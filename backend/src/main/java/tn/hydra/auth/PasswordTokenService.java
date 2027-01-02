@@ -213,6 +213,7 @@ public class PasswordTokenService {
 
         // Step 5: revoke ALL sessions of the user
         sessions.revokeAllFor(user.getEmail());
+        sessions.forgetLinks(userId);
 
         // Step 6: audit
         String action = "INVITE".equals(purpose) ? "ACCOUNT_ACTIVATED" : "PASSWORD_RESET_BY_TOKEN";

@@ -89,6 +89,7 @@ public class RevisionService {
             throw new BadRequestException("FILE_UNREADABLE", "Fichier illisible");
         }
 
+        FileContent.check(file.getOriginalFilename(), bytes);
         String revLabel = resolveRevLabel(documentId, revision);
         DocFolder folder = doc.getFolder();
         String projectCode = folder.getProject().getCode();

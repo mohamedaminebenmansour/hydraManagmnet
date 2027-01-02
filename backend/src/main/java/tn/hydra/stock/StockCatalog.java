@@ -21,6 +21,7 @@ import tn.hydra.stock.domain.StockLocationType;
 import tn.hydra.stock.repository.ItemAliasRepository;
 import tn.hydra.stock.repository.StockItemRepository;
 import tn.hydra.stock.repository.StockLocationRepository;
+import tn.hydra.security.FolderAccessService;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 
@@ -35,8 +36,8 @@ public class StockCatalog extends StockAccess {
     private final ItemAliasRepository aliases;
 
     public StockCatalog(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit,
-                        StockItemRepository items, ItemAliasRepository aliases, StockLocationRepository locations) {
-        super(jdbc, users, audit, items, locations);
+                        StockItemRepository items, ItemAliasRepository aliases, StockLocationRepository locations, FolderAccessService folders) {
+        super(jdbc, users, audit, items, locations, folders);
         this.aliases = aliases;
     }
 

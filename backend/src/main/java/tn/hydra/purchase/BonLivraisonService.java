@@ -27,6 +27,7 @@ import tn.hydra.stock.domain.StockLocation;
 import tn.hydra.stock.domain.StockLocationType;
 import tn.hydra.stock.repository.StockItemRepository;
 import tn.hydra.stock.repository.StockLocationRepository;
+import tn.hydra.security.FolderAccessService;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 
@@ -70,12 +71,15 @@ public class BonLivraisonService {
 
     private final DomainEventService domainEvents;
 
+    private final FolderAccessService folders;
+
     public BonLivraisonService(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit,
                                 BonLivraisonRepository bls, BonLivraisonLineRepository blLines,
                                 PurchaseOrderRepository pos, PurchaseOrderLineRepository poLines,
                                 StockItemRepository items, StockLocationRepository locations,
                                 DeliveryMoves deliveryMoves, AboveOrder above,
-            DomainEventService domainEvents) {
+            DomainEventService domainEvents, FolderAccessService folders) {
+        this.folders = folders;
         this.domainEvents = domainEvents;
         this.jdbc = jdbc;
         this.users = users;
@@ -134,9 +138,12 @@ public class BonLivraisonService {
     // ══════════════════════════════════════════════════════════════
 
     @Transactional
-    public BlResponse create(Authentication auth, CreateBlRequest req) { return create(auth, req, false); }
+    public BlResponse create(Authentication auth, CreateBlRequest req) {
+        if (req.documentId() != null) folders.assertMayTie(currentUser(auth).getId(), req.documentId());
+        return create(auth, req, false);
+    }
 
-    /** counted (T316): more than the order was really counted; the buyer decides after. */
+    /** counted (T316): more than the order was really counted; the buyer decides after. Called by another module, whose paper is the one of its own entry. */
     @Transactional
     public BlResponse create(Authentication auth, CreateBlRequest req, boolean counted) {
         AppUser me = currentUser(auth);
@@ -483,6 +490,7 @@ public class BonLivraisonService {
             throw new BadRequestException("DOCUMENT_REQUIRED", "documentId est requis");
         }
         assertDocumentAccessible(me, req.documentId());
+        folders.assertMayTie(me.getId(), req.documentId());
         if (bl.getDocumentId() != null && !bl.getDocumentId().equals(req.documentId())) {
             throw new BusinessRuleException("BL_DOCUMENT_ALREADY_LINKED",
                     "Ce BL a déjà un document principal. Utilisez PATCH pour le changer.");

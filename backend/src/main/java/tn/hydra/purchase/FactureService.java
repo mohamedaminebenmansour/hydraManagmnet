@@ -26,6 +26,7 @@ import tn.hydra.purchase.repository.FactureRepository;
 import tn.hydra.purchase.repository.PurchaseOrderRepository;
 import tn.hydra.stock.domain.StockItem;
 import tn.hydra.stock.repository.StockItemRepository;
+import tn.hydra.security.FolderAccessService;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 
@@ -78,11 +79,14 @@ public class FactureService {
     private final SubInvoices forWork;
     private final OrderPrices prices;
 
+    private final FolderAccessService folders;
+
     public FactureService(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit,
                           FactureRepository factures, FactureLineRepository facLines,
                           PurchaseOrderRepository pos, BonLivraisonRepository bls,
                           StockItemRepository items,
-            DomainEventService domainEvents, FactureRules rules, FactureQuery query, InvoiceMatch match, InvoiceTaxes taxes, SubInvoices forWork, OrderPrices prices) {
+            DomainEventService domainEvents, FactureRules rules, FactureQuery query, InvoiceMatch match, InvoiceTaxes taxes, SubInvoices forWork, OrderPrices prices, FolderAccessService folders) {
+        this.folders = folders;
         this.prices = prices;
         this.forWork = forWork;
         this.taxes = taxes;
@@ -585,6 +589,7 @@ public class FactureService {
             throw new BusinessRuleException("DOCUMENT_ACCESS_DENIED",
                     "Document rattaché à un projet inaccessible");
         }
+        folders.assertMayTie(me.getId(), documentId);
     }
 
     private String projectName(UUID projectId) {
