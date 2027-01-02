@@ -47,7 +47,7 @@ public class CostQuery {
                            BigDecimal totalPaid, int page, int size) {}
 
     private record Totals(BigDecimal cost, BigDecimal assigned, BigDecimal withArticle, long toAssign, BigDecimal toAssignAmount,
-                          long unpriced, long documents, BigDecimal committed, BigDecimal paid) {}
+                          long unpriced, long documents, BigDecimal committed, BigDecimal paid, BigDecimal written) {}
 
     private final JdbcTemplate jdbc;
 
@@ -78,23 +78,25 @@ public class CostQuery {
                 """, (rs, i) -> lot(rs.getString("place"), rs.getString("lot"), rs.getBigDecimal("market"),
                         rs.getBigDecimal("committed"), rs.getBigDecimal("cost"), rs.getBigDecimal("paid"), rs.getLong("docs")),
                 me.getOrgId(), projectId, me.getOrgId(), projectId, n, n);
+        // A share is asked of all that is written: money taken back from a subcontractor is a cost below zero, and a share of the sum could pass 100 % (T439).
         Totals t = jdbc.queryForObject("""
-                select coalesce(sum(cost), 0), coalesce(sum(cost) filter (where place <> 'TODO'), 0),
-                       coalesce(sum(cost) filter (where article_key is not null), 0),
+                select coalesce(sum(cost), 0), coalesce(sum(abs(cost)) filter (where place <> 'TODO'), 0),
+                       coalesce(sum(abs(cost)) filter (where article_key is not null), 0),
                        count(distinct id) filter (where place = 'TODO'),
                        coalesce(sum(greatest(cost, committed)) filter (where place = 'TODO'), 0),
                        count(distinct id) filter (where unpriced), count(distinct id),
-                       coalesce(sum(committed), 0), coalesce(sum(paid), 0)
+                       coalesce(sum(committed), 0), coalesce(sum(paid), 0),
+                       coalesce(sum(abs(cost)), 0)
                   from cost_part where org_id = ? and project_id = ? and (?::text is null or nature = ?)
                 """, (rs, i) -> new Totals(rs.getBigDecimal(1), rs.getBigDecimal(2), rs.getBigDecimal(3), rs.getLong(4),
-                        rs.getBigDecimal(5), rs.getLong(6), rs.getLong(7), rs.getBigDecimal(8), rs.getBigDecimal(9)),
+                        rs.getBigDecimal(5), rs.getLong(6), rs.getLong(7), rs.getBigDecimal(8), rs.getBigDecimal(9), rs.getBigDecimal(10)),
                 me.getOrgId(), projectId, n, n);
         boolean bordereau = Boolean.TRUE.equals(project.get("bq"));
         BigDecimal market = bordereau ? rows.stream().map(LotRow::market).filter(Objects::nonNull)
                 .reduce(BigDecimal.ZERO, BigDecimal::add) : null;
         return new Summary(projectId, (String) project.get("name"), (String) project.get("kind"), bordereau, rows,
                 lot("TOTAL", null, market, t.committed(), t.cost(), t.paid(), t.documents()),
-                percent(t.assigned(), t.cost()), percent(t.withArticle(), t.cost()), t.toAssign(), money(t.toAssignAmount()), t.unpriced());
+                percent(t.assigned(), t.written()), percent(t.withArticle(), t.written()), t.toAssign(), money(t.toAssignAmount()), t.unpriced());
     }
 
     public byte[] exportSummary(AppUser me, UUID projectId, String nature) {

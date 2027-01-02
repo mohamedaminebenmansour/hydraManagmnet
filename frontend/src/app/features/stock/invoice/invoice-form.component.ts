@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { DateInputComponent } from '@app/shared/forms/date-input.component';
+import { dayOfNow } from '@app/shared/forms/day-of-now';
 import { toObservable, toSignal, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpClient } from '@angular/common/http';
 import { MessageService } from 'primeng/api';
@@ -7,7 +8,6 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Observable, Subject, catchError, debounceTime, map, of, switchMap, tap } from 'rxjs';
 import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
-import { localDay } from '@app/core/models/payable.model';
 import { serverMessage } from '@app/core/services/bank.service';
 import { AcceptBody, SiteEntry } from '@app/core/models/site-entry.model';
 import { SiteEntryService } from '@app/core/services/site-entry.service';
@@ -76,7 +76,7 @@ export class InvoiceFormComponent {
   protected readonly supplier = signal<Named | null>(null);
   protected readonly projectId = signal<string | null>(null);
   protected readonly reference = signal('');
-  protected readonly date = signal(localDay(new Date()));
+  protected readonly date = dayOfNow();
   protected readonly due = signal('');
   protected readonly ht = signal<number | null>(null);
   /** T93: the TVA first, then what the person adds from the list of the company. */

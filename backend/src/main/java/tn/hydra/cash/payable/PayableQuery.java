@@ -57,30 +57,39 @@ public class PayableQuery {
         List<Object> args = new ArrayList<>();
         Map<UUID, SubDues.Due> said = dues.of(me);
         String where = from(said, args) + where(me, permission, f, args);
-        Object[] t = jdbc.queryForObject("select count(*), coalesce(sum(v.left_to_pay), 0), coalesce(sum(v.left_to_pay) filter (where v.kind = 'SUBCONTRACT'), 0)" + where,
-                (rs, i) -> new Object[] {rs.getLong(1), rs.getBigDecimal(2), rs.getBigDecimal(3)}, args.toArray());
-        return new Page(rows(said, where, args, " limit " + n + " offset " + (long) at * n), (Long) t[0], (BigDecimal) t[1], (BigDecimal) t[2], at, n);
+        // The totals come with the lines: what is owed is the longest calculation of HYDRA, it is made once for a page (T439). A page after the last one has no line to carry them.
+        Object[] t = {0L, BigDecimal.ZERO, BigDecimal.ZERO};
+        List<Row> rows = rows(said, where, args, " limit " + n + " offset " + (long) at * n, t);
+        if (rows.isEmpty() && at > 0) rows(said, where, args, " limit 1", t);
+        return new Page(rows, (Long) t[0], (BigDecimal) t[1], (BigDecimal) t[2], at, n);
     }
 
     public byte[] export(AppUser me, String permission, Filter f) {
         List<Object> args = new ArrayList<>();
         Map<UUID, SubDues.Due> said = dues.of(me);
-        List<Object[]> lines = rows(said, from(said, args) + where(me, permission, f, args), args, " limit 20000").stream().map(r -> new Object[] {
+        List<Object[]> lines = rows(said, from(said, args) + where(me, permission, f, args), args, " limit 20000", new Object[3]).stream().map(r -> new Object[] {
                 "INVOICE".equals(r.kind()) ? "Facture" : "Travail validé, facture à recevoir", r.reference(), r.supplierName(), r.projectName(), r.invoiceDate(), r.dueDate(),
                 r.netToPay(), r.paid(), r.inProgress(), r.leftToPay(), r.note()}).toList();
         return ExcelTable.write("À payer", new String[] {"Document", "N°", "Fournisseur ou sous-traitant", "Chantier", "Date", "Échéance", "Net à payer", "Payé", "En validation", "Reste à payer", "Pourquoi cette échéance"}, lines);
     }
 
-    /** Late, or due within 7 days: the lines of « Accueil » and the figure of the dashboard. */
-    public Due due(AppUser me, String permission, String band) {
+    /** late, and due within 7 days: the lines of « Accueil » and the figure of the dashboard. all: everything on « À payer ». */
+    public record Soon(Due late, Due week, Due all) {}
+
+    public Soon soon(AppUser me, String permission) {
         List<Object> args = new ArrayList<>();
-        String where = from(dues.of(me), args) + where(me, permission, new Filter(null, null, null, band, null), args);
-        return jdbc.queryForObject("select count(*), coalesce(sum(v.left_to_pay), 0), min(v.due_date)" + where, (rs, i) -> new Due(rs.getLong(1), rs.getBigDecimal(2), day(rs, 3)), args.toArray());
+        String where = from(dues.of(me), args) + where(me, permission, new Filter(null, null, null, null, null), args), late = " filter (where v.due_date < current_date)",
+                week = " filter (where v.due_date between current_date and current_date + 7)", sums = "count(*)%1$s, coalesce(sum(v.left_to_pay)%1$s, 0), min(v.due_date)%1$s";
+        return jdbc.queryForObject("select " + sums.formatted(late) + ", " + sums.formatted(week) + ", " + sums.formatted("") + where, (rs, i) -> new Soon(due(rs, 1), due(rs, 4), due(rs, 7)), args.toArray());
     }
 
-    private List<Row> rows(Map<UUID, SubDues.Due> said, String where, List<Object> args, String tail) {
+    private static Due due(ResultSet rs, int from) throws SQLException { return new Due(rs.getLong(from), rs.getBigDecimal(from + 1), day(rs, from + 2)); }
+
+    /** totals: filled with the count, the sum and the sum without invoice of everything asked, not only of this page. */
+    private List<Row> rows(Map<UUID, SubDues.Due> said, String where, List<Object> args, String tail, Object[] totals) {
         return jdbc.query("select v.kind, v.id, v.project_id, p.name as project_name, v.party_id, s.name as party_name, v.reference, v.doc_date, v.due_date, current_date - v.due_date as days_late,"
-                + " v.net_to_pay, v.paid, v.in_progress, v.left_to_pay" + where + " order by v.due_date nulls last, v.doc_date, v.id" + tail, (rs, i) -> {
+                + " v.net_to_pay, v.paid, v.in_progress, v.left_to_pay, count(*) over () as all_count, sum(v.left_to_pay) over () as all_left, coalesce(sum(v.left_to_pay) filter (where v.kind = 'SUBCONTRACT') over (), 0) as all_waiting" + where + " order by v.due_date nulls last, v.doc_date, v.id" + tail, (rs, i) -> {
+            if (i == 0) { totals[0] = rs.getLong("all_count"); totals[1] = rs.getBigDecimal("all_left"); totals[2] = rs.getBigDecimal("all_waiting"); }
             Integer late = rs.getObject("days_late", Integer.class);
             SubDues.Due from = said.get(rs.getObject("id", UUID.class));
             return new Row(rs.getString("kind"), rs.getObject("id", UUID.class), rs.getObject("project_id", UUID.class), rs.getString("project_name"), rs.getObject("party_id", UUID.class),

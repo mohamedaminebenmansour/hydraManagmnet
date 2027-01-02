@@ -243,6 +243,14 @@ public final class TestCompany {
                 body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(body));
     }
 
+    /** T439: a writing with the number of its press, sent without waiting for its answer. */
+    public java.util.concurrent.CompletableFuture<HttpResponse<String>> pressed(String session, String path, String body, String press) {
+        String csrf = UUID.randomUUID().toString();
+        HttpRequest.Builder request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path)).header("Content-Type", "application/json").header("X-XSRF-TOKEN", csrf)
+                .header("Cookie", "XSRF-TOKEN=" + csrf + "; " + session).POST(HttpRequest.BodyPublishers.ofString(body));
+        return HTTP.sendAsync((press == null ? request : request.header("X-Press", press)).build(), HttpResponse.BodyHandlers.ofString());
+    }
+
     private HttpResponse<String> send(String session, String method, String path, String type, HttpRequest.BodyPublisher body) {
         String csrf = UUID.randomUUID().toString();
         HttpRequest request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))

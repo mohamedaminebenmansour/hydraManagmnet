@@ -140,6 +140,20 @@ class AdvanceRepaidTest extends WebCompany {
         assertThat(num(ok(get(gerant, "/api/cash/insight/dashboard/projects/" + otherSite)), "$.advanced")).as("another chantier").isEqualByComparingTo("0");
     }
 
+    /** T439: what is taken back from him is a cost below zero; « Coûts par lot » says a share, never more than 100 %. */
+    @Test
+    void theShareOfTheCost_staysUnderHundred_withMoneyTakenBack() {
+        UUID v = UUID.fromString(jdbc.queryForObject("insert into bordereau_version (org_id, project_id, version_no, label, status) values (?, ?, 1, 'V1', 'ACTIVE') returning id::text", String.class, org, site));
+        jdbc.update("insert into bordereau_line (org_id, version_id, section_path, article_no, sort_order, designation, unit, quantity, unit_price) values (?, ?, array['Lot 1'], '1', 1, 'Pose', 'ML', 1000, 10)", org, v);
+        jdbc.update("update sub_contract_line set article_id = (select article_id from bordereau_line where version_id = ?) where contract_id = ?::uuid", v, contract);
+        work(4000, 10);                                                             // 40 000 with the tax: 33 613,445 on the article
+        jdbc.update("insert into sub_charge (org_id, contract_id, source, unit_price, decision, decided_by, created_by, lent_ref, lent_day, lent_name) values (?, ?::uuid, 'LATE', 30000, 'DEDUCT', ?, ?, ?::uuid, current_date, 'Retard')", org, contract, gerantId, gerantId, contract);
+        String page = ok(get(gerant, "/api/costs/summary?projectId=" + site));
+        assertThat(num(page, "$.total.cost")).isEqualByComparingTo("3613.445");
+        assertThat(num(page, "$.articlePercent")).as("33 613,445 of 63 613,445 written, and not 930 %").isEqualByComparingTo("53");
+        assertThat(num(page, "$.assignedPercent")).isEqualByComparingTo("100");
+    }
+
     /** T55 stays true: 0 changes nothing, and an advance of before HYDRA is repaid by the situations that follow. */
     @Test
     void theStartingPosition_keepsItsAdvance() {

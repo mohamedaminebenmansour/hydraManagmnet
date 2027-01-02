@@ -123,7 +123,8 @@ public class CompanyDashboardQuery {
         SiteMoney.Sources paid = money.sources(me, p.from(), p.to());
         Sources sources = new Sources(paid.percent(), money.sources(me, p.beforeFrom(), p.beforeTo()).percent(), paid.sourced(), paid.explained(), paid.missing(), paid.count());
         ToPay toPay = can(auth, "CASH_SUBMIT") ? toPay(me) : null;
-        List<AlertQuery.Alert> all = alerts.state(auth).alerts();
+        ForecastQuery.Plan plan = forecast.plan(auth);
+        List<AlertQuery.Alert> all = alerts.state(auth, plan).alerts();
         List<AlertQuery.Alert> awake = all.stream().filter(a -> !a.snoozed()).toList();
         Watch watch = new Watch((int) awake.stream().filter(AlertQuery.Alert::red).count(), (int) awake.stream().filter(a -> !a.red()).count());
         List<MyActionsService.Action> waiting = actions.biggest(auth, DECISIONS, DECISIONS_COUNTED);
@@ -139,7 +140,6 @@ public class CompanyDashboardQuery {
         List<String> sentence = DashboardWords.company(new DashboardWords.CompanyFacts(m.available(), m.countFirst(), m.oldestBank(), m.oldestStatement(),
                 m.oldestBank() != null, waiting.size(), decisions.isEmpty() ? null : decisions.getFirst().amount(),
                 toPay == null ? null : toPay.amount(), toPay == null ? 0 : toPay.late(), watch.red(), shortSites, today));
-        ForecastQuery.Plan plan = forecast.plan(auth);
         if (plan.low() != null && !"OK".equals(plan.low().state())) {             // T31: said when it needs a look, like the alerts
             sentence = new ArrayList<>(sentence);
             sentence.add(Math.min(1, sentence.size()), ForecastWords.low(plan.low()));
@@ -209,15 +209,8 @@ public class CompanyDashboardQuery {
 
     /** The same two lists as the home page: late, then due within 7 days (HomeQuery.payable). */
     private ToPay toPay(AppUser me) {
-        BigDecimal amount = BigDecimal.ZERO;
-        long count = 0, late = 0;
-        for (String due : List.of("LATE", "WEEK")) {
-            PayableQuery.Due p = owed.due(me, "CASH_SUBMIT", due);
-            amount = amount.add(p.left());
-            count += p.count();
-            if ("LATE".equals(due)) late = p.count();
-        }
-        return new ToPay(amount, count, late);
+        PayableQuery.Soon s = owed.soon(me, "CASH_SUBMIT");
+        return new ToPay(s.late().left().add(s.week().left()), s.late().count() + s.week().count(), s.late().count());
     }
 
     /** Chantiers in progress that this person may open; the worst first (the lowest encaissé − payé). */

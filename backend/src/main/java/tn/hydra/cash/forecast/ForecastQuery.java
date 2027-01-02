@@ -109,9 +109,10 @@ public class ForecastQuery {
                 taxes.read(me.getOrgId()).defaults(), items.list(me));
     }
 
-    /** PV7 for the alerts and the dashboard: null without a start. */
+    /** PV7 for the alerts: null without a start, and without a minimum on an account: there is no alert then, so the 13 weeks are not calculated (T439, the home page). */
     @Transactional(readOnly = true)
     public Low low(AppUser me, boolean countFirst) {
+        if (((BigDecimal) start(me, Boolean.TRUE.equals(me.getIsOwner()), LocalDate.now(TUNIS))[3]).signum() <= 0) return null;
         return plan(me, countFirst, LocalDate.now(TUNIS)).low();
     }
 

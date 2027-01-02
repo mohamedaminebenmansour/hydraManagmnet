@@ -160,6 +160,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `phone_code` | V143 | auth | — |  |
 | `place_setting` | V190 | place | — |  |
 | `plc_problem` | V193 | ticket | place |  |
+| `press_key` | V247 | common | — |  |
 | `price_request` | V144 | purchase | — |  |
 | `price_request_line` | V144 | purchase | stock |  |
 | `process_instance` | V17 | cash, config, process, purchase | check, dossier, market, mobile, need, notice, period, project, subcontract, withholding | ⚠ |

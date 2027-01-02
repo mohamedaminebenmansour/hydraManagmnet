@@ -454,6 +454,7 @@ Tests: `backend/src/test/java/tn/hydra/<package>/`. Test DB: `hydra_test` on
 - `core/SCREEN-TESTS.md` — the robot that opens every page of the menu on GitHub (Playwright, job `screens`), and where its pictures are
 - `product/SCENARIOS-2.md` — every scenario of ROAD-2 played in the real application; programs in `frontend/e2e/stories/` (`lib.mjs` makes the invented company)
 - `product/TEN-TASKS.md` — ten tasks for each role: presses, pages, words, counted by a robot (T437)
+- `product/HARD-TEST.md` — the money pages tried hard: twice, together, cut, yesterday, new year, 104 000 records; rules for a new writing (T439)
 - `product/TRY-BY-HAND.md` — for the owner: what only a person can prove, in order (T202)
 - `core/UPDATE-PROOF.md` — an old database becomes the last version: no line changes, every page opens (T416): `e2e/stories/upgrade.mjs`, `416-every-page.mjs`
 - `product/TEST-THREE-PEOPLE.md` — the kit of T231: five timed tasks for the chef de chantier, the office and the subcontractor, pages to print, table to fill in (T418)

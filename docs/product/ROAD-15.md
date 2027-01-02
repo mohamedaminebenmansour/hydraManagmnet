@@ -46,7 +46,7 @@ What was found, and where each thing is repaired: [FINANCE-FAULTS.md](FINANCE-FA
 ### Group E — `chore/hard-test`
 | # | Task | What | Finished when | Status |
 |---|---|---|---|---|
-| 19 | T439 | Try to break the money pages | Each fault has its failing test first | todo |
+| 19 | T439 | Try to break the money pages | Each fault has its failing test first (`docs/product/HARD-TEST.md`) | review |
 | 20 | T440 | Play everything again, then rewrite `TRY-BY-HAND.md` | One hour for the owner, one picture for each page | todo |
 
 ## 2. Rules of this road

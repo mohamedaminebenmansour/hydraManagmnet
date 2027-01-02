@@ -6,6 +6,7 @@ import { catchError, map, switchMap, throwError } from 'rxjs';
 import { AskService } from '@app/shared/ui/ask.service';
 import { AuthService } from './auth.service';
 import { changedByOther, withEdition } from './edition';
+import { answered, pressed } from './press';
 
 /** T127: without network the browser answers « Failed to fetch », in English. Every page shows the message of the answer, so it is written here once. */
 export const NO_NETWORK = 'Pas de connexion internet. Vérifiez le réseau, puis réessayez.';
@@ -19,14 +20,16 @@ const again = <T>(req: HttpRequest<T>): HttpRequest<T> => {
   return token && req.method !== 'GET' ? req.clone({ setHeaders: { 'X-XSRF-TOKEN': decodeURIComponent(token) } }) : req;
 };
 
-export const apiInterceptor: HttpInterceptorFn = (req, next) => {
+export const apiInterceptor: HttpInterceptorFn = (asked, next) => {
+  const req = pressed(asked);
   const router = inject(Router);
   const msgs = inject(MessageService);
   const asker = inject(AskService);
   const services = inject(Injector);
   return next(req).pipe(
-    map(e => e instanceof HttpResponse ? withEdition(e) : e),
+    map(e => { if (!(e instanceof HttpResponse)) return e; answered(req); return withEdition(e); }),
     catchError(err => {
+      answered(req, err);
       // T201: the hour of the support came: no password brings it back.
       if (err.status === 401 && err?.error?.code === 'SUPPORT_ENDED') { location.assign('/support?fini=1'); return throwError(() => said(err)); }
       if (err.status === 401 && !req.url.startsWith('/api/auth/') && !req.url.startsWith('/api/support/')) {

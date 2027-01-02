@@ -66,19 +66,22 @@ public class PartyListQuery {
         Built all = build(me, sees, new Filter(f.q(), f.type(), null, f.owed(), f.todo()));
         jdbc.query("select state, count(*) from (" + all.from() + ") x group by state", rs -> { states.put(rs.getString(1), rs.getLong(2)); }, all.args().toArray());
         Built b = build(me, sees, f);
-        Object[] t = jdbc.queryForObject("select count(*), sum(owed) from (" + b.from() + ") x", (rs, i) -> new Object[] {rs.getLong(1), rs.getBigDecimal(2)}, b.args().toArray());
-        return new Page(rows(b, " limit " + s + " offset " + (long) p * s), (Long) t[0], p, s, (BigDecimal) t[1], states, sees);
+        Object[] t = {0L, null};                                                      // the totals come with the lines: what is owed is calculated once (T439)
+        List<Row> rows = rows(b, " limit " + s + " offset " + (long) p * s, t);
+        if (rows.isEmpty() && p > 0) rows(b, " limit 1", t);
+        return new Page(rows, (Long) t[0], p, s, (BigDecimal) t[1], states, sees);
     }
 
     @Transactional(readOnly = true)
     public byte[] export(Authentication auth, Filter f) {
-        List<Object[]> lines = rows(build(me(auth), seesOwed(auth), f), " limit 20000").stream().map(r -> new Object[] {r.name(), typeWord(r), r.phone(), r.taxId(),
+        List<Object[]> lines = rows(build(me(auth), seesOwed(auth), f), " limit 20000", new Object[2]).stream().map(r -> new Object[] {r.name(), typeWord(r), r.phone(), r.taxId(),
                 r.sells(), r.owed(), r.oldest(), stateWord(r.state()), r.missing()}).toList();
         return ExcelTable.write("Tiers", new String[] {"Nom", "Type", "Téléphone", "Matricule fiscal", "Ce qu'il vend", "À payer", "Première échéance", "État", "À compléter"}, lines);
     }
 
-    private List<Row> rows(Built b, String tail) {
-        return jdbc.query("select * from (" + b.from() + ") x order by x.owed desc nulls last, lower(x.name), x.id" + tail, (rs, i) -> {
+    private List<Row> rows(Built b, String tail, Object[] totals) {
+        return jdbc.query("select x.*, count(*) over () as all_count, sum(x.owed) over () as all_owed from (" + b.from() + ") x order by x.owed desc nulls last, lower(x.name), x.id" + tail, (rs, i) -> {
+            if (i == 0) { totals[0] = rs.getLong("all_count"); totals[1] = rs.getBigDecimal("all_owed"); }
             Date oldest = rs.getDate("oldest");
             return new Row(rs.getObject("id", UUID.class), rs.getString("name"), rs.getString("type"), rs.getString("phone"), rs.getString("tax_id"), rs.getString("state"),
                     rs.getBigDecimal("owed"), rs.getObject("invoices", Long.class), oldest == null ? null : oldest.toLocalDate(), rs.getBoolean("late"),

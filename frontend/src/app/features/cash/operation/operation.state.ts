@@ -7,6 +7,7 @@ import { PayChoiceState } from '@app/core/models/voucher.model';
 import { CashService } from '@app/core/services/cash.service';
 import { ProjectService } from '@app/core/services/project.service';
 import { VoucherService } from '@app/core/services/voucher.service';
+import { dayOfNow } from '@app/shared/forms/day-of-now';
 import { DraftExtra, OpenInvoice, OperationApi, OperationBody, OperationKind, OperationResult, Prepared, Preview, USUAL_RULE, WithheldChoice } from './operation.api';
 
 /** Where the form was opened from. `factureId`: « Payer » of an invoice, the choice Payer/Encaisser is then already made. */
@@ -37,7 +38,7 @@ export class OperationState {
   readonly kind = signal<OperationKind>('OUT');
   readonly amount = signal<number | null>(null);
   readonly badAmount = signal(false);
-  readonly date = signal(localDay(new Date()));
+  readonly date = dayOfNow();
   readonly from = signal<string | null>(null);
   readonly to = signal<string | null>(null);
   readonly accountOrigin = signal<string | null>(null);

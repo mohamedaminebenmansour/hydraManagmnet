@@ -26,6 +26,7 @@ Seconds on the test machine, large company. The amounts and the rights did not c
 | Page | Before | After | Why it was slow |
 |---|---|---|---|
 | « Accueil » and the count « À faire » of a chef de chantier | 70 | 0,6 | « Whose turn is it » asked for every request and every message, then for every person of the company |
+| « À payer », « Tiers », the dashboard (T439, V248) | 4,0, 3,9, 6,7 | 0,9, 0,9, 3,0 | The rest of each contract was calculated three times in `payable`, and `payable` was read once for the totals, once for the lines and once for each figure |
 | « Demandes du chantier » | 15,8 | 0,2 | The names of who must serve, looked for again for each request |
 | « À vérifier » (« Terrain ») | 1,6 | 0,2 | The right to check, asked line by line |
 | « Travaux en plus », « Essais » | 1,3 to 1,9 | 0,2 to 0,5 | The planner thought that a right costs nothing, and asked it 22 times per line |
