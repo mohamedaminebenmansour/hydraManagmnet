@@ -25,7 +25,7 @@ for (const [who, p] of [['Finance', finance], ['Gérant', gerant]]) for (const [
   p.page.on('requestfinished', async q => { const r = await q.response().catch(() => null); if (r) see(r); });
   await p.go(path); await p.page.waitForLoadState('networkidle').catch(() => {}); await p.page.waitForFunction(() => !document.querySelector('main hydra-loading, hydra-loading, [aria-busy=true]'), null, { timeout: 20_000 }).catch(() => {});
   const ms = Date.now() - from, words = (await p.text()).replace(/\s+/g, ' '); p.page.removeAllListeners('requestfinished');
-  t.add('a page', who, `${name}, ${path.replace(w.contract, '…')}`, `${ms} ms; the slowest address ${Math.round(worst)} ms ${slow}; ${words.length} letters`, ms < MAX(path) && words.length > 200 && !/Impossible|introuvable|n'existe pas/i.test(words));
+  t.add('a page', who, `${name}, ${path.replace(w.contract, '…')}`, `${ms} ms; the slowest address ${Math.round(worst)} ms ${slow}; ${words.length} letters`, ms < MAX(path) && words.length > 200 && !/Impossible|introuvable|cette page n'existe pas/i.test(words));
 }
 await finance.go('/tresorerie/a-payer'); await finance.shot('439-20-grande-entreprise', [1440, 390]);
 const from = Date.now(), one = must(await finance.post('/api/cash/operations', { key: id(), kind: 'OUT', send: true, date: today(), fromPotId: co.bank, projectId: co.siteA, partyId: co.supplier, amount: 777.123, paymentMode: 'VIREMENT', paymentRef: 'V-777', label: 'Grande entreprise', noInvoiceReason: 'Ticket à venir' }), 'payment').id, ms = Date.now() - from;

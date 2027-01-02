@@ -47,10 +47,17 @@ What was found, and where each thing is repaired: [FINANCE-FAULTS.md](FINANCE-FA
 | # | Task | What | Finished when | Status |
 |---|---|---|---|---|
 | 19 | T439 | Try to break the money pages | Each fault has its failing test first (`docs/product/HARD-TEST.md`) | review |
-| 20 | T440 | Play everything again, then rewrite `TRY-BY-HAND.md` | One hour for the owner, one picture for each page | todo |
+| 20 | T440 | Play everything again, then rewrite `TRY-BY-HAND.md` | One hour for the owner, one picture for each page (`docs/core/UPDATE-PROOF.md`, §3) | review |
 
 ## 2. Rules of this road
 - Invented people, amounts and papers only. Each expected amount is written by hand **before** the page is opened.
 - A test is never changed or deleted to make it pass. An old migration is never edited. No AI inside HYDRA (D160).
 - An open security gap is told to the owner only, never written here.
 - What was not played is written « not played ».
+
+## 3. Everything played again (T440, 02/01/2027)
+On servers started as a real one, with the limited user of the database (`frontend/e2e/stories/run-all.sh`).
+- **Green**: all the stories of the folder; the invented month day by day (96 lines), the month of a subcontractor (33), the night of the new year (12), 104,000 records (33), the hour of the owner (19 screens); the update V244 to V248; the restore and the server from zero in GitHub.
+- **429 stays red on purpose for two problems**: the same paper number (one paper may pay several lines, D359) and « dinars ou millimes » (it may be a good amount, T338) warn, they do not ask a reason.
+- **Found by playing again, and corrected**: « Fiches du jour » asked a part that was closed; two settings pages showed a piece of program code; « est-il fait ? » was asked twice; three internal codes had no French words.
+- **Not played**: a real phone (T397), real people (T231), a real month (T232), the real data, a screen reader.

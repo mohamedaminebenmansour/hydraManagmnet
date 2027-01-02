@@ -19,7 +19,7 @@ simple() { ( up 5 && for s in 436-stretches-together 439-press-twice 439-break-t
 voice() { ( export PUSH=1; up 3 && { play 23-told-at-once; play 24-fast-listener; play 22-say-offline; if [ -n "$HYDRA_V0" ]; then play 197-voice-first; else say 197-voice-first "not played: HYDRA_V0 is not said"; fi; }; "$HERE/stack.sh" stop 3 )
           ( export LASTS=false; up 3 && play 25-private-sounds; "$HERE/stack.sh" stop 3 ) }
 clock() { ls /usr/lib/*/faketime/libfaketimeMT.so.1 > /dev/null 2>&1 || [ -n "$CLOCK_LIB" ] || { say "199, 409" "not played: no faketime"; return; }
-          for s in 199-invented-month 409-the-month 439-new-year; do ( [ $s = 439-new-year ] && export DAY0=2026-12-31; export OWNER_PASSWORD=Essai-$(openssl rand -hex 8) OWNER_EMAIL=gerant@essai.test; "$HERE/clock.sh" start > "$ALL/clock.txt" 2>&1 && play $s HYDRA_URL=http://localhost:3006 PGHOST=127.0.0.1 PGUSER=postgres PGPASSWORD=hydra PGPORT=5544 PGDATABASE=hydra_month; "$HERE/clock.sh" stop ); done; }
+          for s in 199-invented-month 409-the-month 439-new-year; do ( [ $s = 439-new-year ] && export DAY0=2026-12-31; export OWNER_PASSWORD=Essai-$(openssl rand -hex 8) OWNER_EMAIL=gerant@essai.test; if "$HERE/clock.sh" start > "$ALL/clock.txt" 2>&1; then play $s HYDRA_URL=http://localhost:3006 PGHOST=127.0.0.1 PGUSER=postgres PGPASSWORD=hydra PGPORT=5544 PGDATABASE=hydra_month; else say "$s" "RED    the server with the moved clock does not start"; fi; "$HERE/clock.sh" stop ); done; }
 alone() { ( up 1 && { play 26-fast; play 439-large-company; }; "$HERE/stack.sh" stop 1 ) }
 say "416, upgrade" "not played here: they need the database of an older version, docs/core/UPDATE-PROOF.md"
 [ $# = 0 ] && set -- one two money simple voice clock alone

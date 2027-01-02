@@ -380,8 +380,8 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T436 | Accept a stretch: the right page, several together (`docs/product/ROAD-15.md`, step 16) | claude | review (PR #363) | `feature/simple-screens` | T435 |
 | T437 | The ten frequent tasks of each role, counted (`docs/product/ROAD-15.md`, step 17) | claude | review (PR #363) | `feature/simple-screens` | T436 |
 | T438 | 360 px, 200 %, Arabic, keyboard, sun (`docs/product/ROAD-15.md`, step 18) | claude | review (PR #363) | `feature/simple-screens` | T437 |
-| T439 | Try to break the money pages (`docs/product/ROAD-15.md`, step 19) | claude | review | `chore/hard-test` | T438 |
-| T440 | Everything again, and one hour for the owner (`docs/product/ROAD-15.md`, step 20) | claude | todo | `chore/hard-test` | T439 |
+| T439 | Try to break the money pages (`docs/product/ROAD-15.md`, step 19) | claude | review (PR #364) | `chore/hard-test` | T438 |
+| T440 | Everything again, and one hour for the owner (`docs/product/ROAD-15.md`, step 20) | claude | review (PR #364) | `chore/hard-test` | T439 |
 | T42 | **Road step 34.** What is missing: before the work of a subcontractor (G0), before the month closes (G7) | claude | done | `feature/what-is-missing-before` | T200 |
 | T66 | **New « Prévision »**: picture of the 13 weeks, minimum and lowest week, a line tried in another week by drag or buttons, nothing stored (`docs/modules/cash/prevision-13-semaines.md` PV11, D186). No migration | claude | done (PR #176) | `claude/project-thread-b5p9kp` | T31, T45 |
 | T67 | **Design study, step 1**: menu that can be narrowed, « Bon de caisse » button on site, right main button for finance, header number (`docs/product/design-study-2026-12/README.md`). Front only. Left: the five pages of the site manager | account2 | done (PR #191) | `feature/design-step-1` | T56, T58, T60 |
@@ -579,6 +579,11 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 | 10 | The old sentence that quoted the decree beside the agreement of the public buyer is now a question | `contract-proofs.component.ts` |
 
 ## Handoff notes
+
+**ROAD-15 (T421 to T440, 02/01/2027), claude: the twenty steps are in review.** Merge in this order: #360, hydra_v0 #19, #361, #362, hydra_v0 #20, #363, hydra_v0 #21, #364. Each branch is cut from the one before; the server goes before the phone.
+What was found: `docs/product/FINANCE-FAULTS.md`, `TEN-TASKS.md`, `HARD-TEST.md`, `docs/core/SMALL-AND-LARGE.md`; what was played again: `docs/product/ROAD-15.md` §3; the hour of the owner: `docs/product/TRY-BY-HAND.md`.
+Choices that bind later work: a new control warns on the first day, the gérant chooses a ready set; the code of a subcontractor begins with 9; a new web writing calls `PressOnce`; a proposed date is `dayOfNow()`; `payable` is read once for a page.
+Left: the evidence of the tax line says « vous n'avez pas ce droit » to the gérant when the part « Achats » is closed; the phone writes « 825,5 » where the office writes « 825,500 ». Next, by the owner: merge, choose the set of controls, then T397, T231, T232. Next free: T441, D366, V249.
 
 **01/01/2027, ready for three people (claude).** Branch `fix/ready-for-people` in both repositories, cut from `main` after PR 356 and `hydra_v0` PR 17. One pull request in each; **merge the server before the phone**. T414: a refused step of a piece of a reservoir is not done until it is corrected (V242). T415: the two marks of a rock wait for nobody, « Notée », and may still be refused (V243). T416: a V228 database of 13 companies updated to V244, no old line changed, every page opens (`docs/core/UPDATE-PROOF.md`). T417: the company of the test, new again at each number of `HYDRA_DEMO_TEST` (`docs/DEMO.md`). T418: the kit of T231 (`docs/product/TEST-THREE-PEOPLE.md`), its fifteen tasks played.
 Found on the way and corrected: T419 (V244), a missing grant stopped the office from accepting a stretch of a line when the server runs with the limited user of the database; the tests run as the owner of the tables and did not see it, so `AppRoleMayWriteTest` now asks the right for every table that the code writes. T420: a correction sent by the phone repeated the wrong place beside the right one.

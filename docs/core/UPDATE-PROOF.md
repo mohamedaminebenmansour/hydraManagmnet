@@ -1,8 +1,17 @@
-# The update from V228 to the last version, proved (T416)
+# The update to the last version, proved (T416, T440)
 
 Read it before an update of a server that already holds data, or to play the proof again. Same method as `EVERYTHING-TOGETHER.md` (V166 to V176).
 
-## Result on 01/01/2027
+## V244 to V248, on 02/01/2027 (T440)
+| What | Result |
+|---|---|
+| Database before | V244, filled by the server of that version: « HYDRA Démo » with its money, and the companies of the stories 367, 371, 398, 39, 41, 42, 21 and 30. 274 tables, 144 with lines, 5,980 lines, 12 companies |
+| After V248 | **No old line changed**: the same values, the same money in each company. `change_log`: its 2,632 old lines are the same, 2 new ones. `module_part`: two lines more, the two new controls of V245 |
+| Pages | The gérant of each company and each role of the demo company: every page opens, 39 lines, 0 fault |
+
+« before » and « after » are read in the same time zone (`PGTZ=Africa/Tunis`), or every date with an hour looks different.
+
+## V228 to V244, on 01/01/2027
 | What | Result |
 |---|---|
 | Database before | V228, filled by the server of that version: « HYDRA Démo » with its money, and 12 invented companies made by the stories 367, 371, 398, 39, 41, 42, 21 and 30. 257 tables, 153 with lines, 6,663 lines |

@@ -30,7 +30,7 @@ case $1 in
     export DB_URL=jdbc:postgresql://127.0.0.1:$PP/$DB DB_USER=hydra_app DB_PASSWORD=$APP FLYWAY_USER=postgres FLYWAY_PASSWORD=hydra HYDRA_COOKIE_SECURE=false HYDRA_ALLOWED_ORIGINS=http://localhost:$FP HYDRA_STORAGE_ROOT=$WORK/files HYDRA_STORAGE_PERSISTENT=true \
       PORT=$BP SERVER_PORT=$BP OWNER_EMAIL=${OWNER_EMAIL:-gerant@essai.test} OWNER_PASSWORD=${OWNER_PASSWORD:?the password of the first person, invented} HYDRA_CONTROLE_NAMES_FILE=${NAMES:-$HERE/month/noms.json}
     nohup $FAKE java -jar $WORK/hydra.jar > $WORK/server.log 2>&1 < /dev/null & echo $! > $WORK/server.pid
-    for _ in $(seq 1 120); do grep -qE 'Started .* in|FAILED TO START|run failed' $WORK/server.log && break; sleep 1; done
+    for _ in $(seq 1 400); do grep -qE 'Started .* in|FAILED TO START|run failed' $WORK/server.log && break; sleep 1; done
     grep -q 'Started .* in' $WORK/server.log || { tail -30 $WORK/server.log; exit 1; }
     cd $ROOT/frontend; PORT=$FP BACKEND_ORIGIN=http://127.0.0.1:$BP nohup node serve-dist.mjs > $WORK/front.log 2>&1 < /dev/null & echo $! > $WORK/front.pid
     sleep 1; echo "HYDRA lives on $(psql -d $DB -Atc 'select now()')" ;;

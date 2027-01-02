@@ -91,7 +91,7 @@ const heard = [];
 for (const path of ['/start', '/work', '/entries', '/proposals', '/words']) heard.push((await phone.call('GET', path)).text);
 const all = flat(heard.join(' ')), secret = { 'the price of the client': '97.5', 'the price of the pipe at the supplier': '26.9', 'ST-2': 'ST-2', 'the supplier': 'Fournisseur Alpha', 'a person of the office': 'Finance Un', 'a note of the store': 'Bon de sortie 14', margin: 'marge' };
 for (const [what, words] of Object.entries(secret)) t.add('never', 'ST-1', `sees ${what}`, all.includes(words) ? 'HE SEES IT' : 'no', !all.includes(words));
-if (live) writeFileSync(process.env.PHONE, `# His account, on the real app\ntap Taper les chiffres\ntap mon code a 10 chiffres\nkeys ${live.replace(/\D/g, '')}\nwait 3\nshot tel-1-ses-contrats\ntap CT-F1\nwait 2\nshot tel-2-reste\nsay\ndown\nshot tel-3-suite\ndown\nshot tel-4-suite\ndown\nshot tel-5-fin\n`);
+if (live) writeFileSync(process.env.PHONE, `# His account, on the real app\ntap Taper les chiffres\nshot tel-0-une-seule-case\nkeys ${live.replace(/\D/g, '')}\nwait 3\nshot tel-1-ses-contrats\ntap CT-F1\nwait 2\nshot tel-2-reste\nsay\ndown\nshot tel-3-suite\ndown\nshot tel-4-suite\ndown\nshot tel-5-fin\n`);
 const bad = t.end(chefProjet, finance, gerant);
 await done();
 process.exit(bad ? 1 : 0);
