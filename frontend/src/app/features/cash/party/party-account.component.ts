@@ -39,7 +39,7 @@ const FIRST = 5;
           <ul>
             @for (i of shown(); track i.id) {
               <li>
-                <span><a [routerLink]="['/stock/factures', i.id]">{{ i.reference || 'Sans numéro' }}</a> <small>{{ i.date | date: 'dd/MM/yyyy' }} · {{ i.projectName }}</small></span>
+                <span><a [routerLink]="['/stock/factures', i.id]">{{ i.reference || 'Sans numéro' }}</a>&ngsp;<small>{{ i.date | date: 'dd/MM/yyyy' }} · {{ i.projectName }}</small></span>
                 <hydra-status [tone]="states[i.state].tone" [label]="states[i.state].label" />
                 <span class="sum"><hydra-money [value]="i.state === 'TO_PAY' || i.state === 'LATE' ? i.left : i.amount" />
                   @if (i.left && i.left !== i.amount) { <small>sur {{ text(i.amount) }}</small> }</span>

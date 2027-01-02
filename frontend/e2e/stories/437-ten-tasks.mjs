@@ -94,7 +94,7 @@ const TASKS = {
     ['Answer what the site needs', 3, ['link', /^Chantiers/], ['press', 'main details > summary:has-text("Plus")'], ['link', /Demandes|Besoins/], ['see', 'Coude DN 200']],
   ],
   conducteur: [
-    ['The sheet of the day', 4, ['link', 'Fiche du jour'], ['see', /Engin|Métier/], ['button', /^Enregistrer/], ['see', /enregistrée/i]],
+    ['The sheet of the day', 4, ['link', 'Fiche du jour'], ['see', /Engin|Métier/], ['press', 'app-day-fuel button >> nth=0'], ['button', /^Enregistrer/], ['see', /enregistrée/i]],
     ['How far the team is', 4, ['link', /Jusqu'où/], ['choose', /Jusqu'au point/, 'R4'], ['file', undefined], ['button', /^Enregistrer/], ['see', /environ 166 m/]],
     ['I need…', 5, ['link', /J'ai besoin/], ['press', '[role=radio]:has-text("Matériel")'], ['type', /Quel matériel/, 'Colle'], ['text', /Écrire : /], ['type', /^Combien/, '4'], ['type', 'Unité', 'U'], ['button', 'Envoyer la demande'], ['see', /envoyée/i]],
     ['A problem', 3, ['link', 'Signaler un problème'], ['button', 'Rocher'], ['button', 'Enregistrer'], ['see', 'Marquer résolu']],

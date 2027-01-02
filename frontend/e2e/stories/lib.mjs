@@ -85,6 +85,8 @@ export class Person {
   async go(path) { await this.page.goto(path); await this.quiet(); return this.page; }
   async quiet() { await this.page.waitForLoadState('networkidle'); await this.page.waitForTimeout(250); }
   async press(name, inside = this.page) { await inside.getByRole('button', { name, exact: typeof name === 'string' }).first().click(); await this.page.waitForTimeout(150); }
+  /** T453: the page says the dangerous point first; the others are one press away. */
+  async unfold() { const more = this.page.getByRole('button', { name: /^Voir \d+ autres? points?/ }).first(); if (await more.waitFor({ timeout: 3000 }).then(() => true, () => false)) await more.click(); }
   async see(text) { await this.page.getByText(text).first().waitFor({ timeout: 10_000 }); }
   async text() { return (await this.page.locator('body').innerText()).replace(/\u202f|\u00a0/g, ' '); }
 

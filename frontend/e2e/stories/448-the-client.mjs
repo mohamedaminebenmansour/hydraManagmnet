@@ -54,7 +54,7 @@ line('warn', 'Finance Un', 'types 19 384,500 for a décompte of 20 884,500: HYDR
 await receive(H.paid, 'VC-1', 'Décompte 1, pénalité retenue 1 500');
 let m = await read(); money('Finance Un', 'left on the décompte 1', H.left1, m.life.bills.find(b => b.id === d1).left); money('Finance Un', 'left to receive on the market', H.left, m.account.left); money('Finance Un', 'the retention he keeps', H.kept, m.account.retentionKept);
 await finance.go(`/marches/${market}?onglet=decomptes&voir=${d1}`); await finance.press('Dire pourquoi il manque'); await finance.page.fill('#bill-note', 'Pénalité de retard, lettre du client'); await finance.press('Enregistrer la raison'); await finance.quiet();
-line('good', 'Finance Un', 'writes why 1 500 is missing (a penalty of the client)', 'said on the décompte, kept in its steps', (await finance.text()).includes('Pénalité de retard, lettre du client')); await finance.shot('448-06-pourquoi-il-manque');
+line('good', 'Finance Un', 'writes why 1 500 is missing (a penalty of the client)', 'said on the décompte, kept in its steps', (await finance.text()).includes('Pénalité de retard, lettre du client')); await finance.shot('448-06-pourquoi-il-manque', [1440, 390], 'text=Pénalité de retard');
 await shot(finance, '448-03-encaissement', `/marches/${market}?onglet=encaissements`, ['19 384,500']);
 
 // ── The retention comes back against a guarantee
@@ -67,7 +67,7 @@ money('Gérante Un', 'the bank', H.bank, must(await gerant.get(`/api/cash/pots/$
 const f = must(await finance.post('/api/factures', { projectId: co.siteA, supplierPartyId: co.supplier, reference: 'FA-9', invoiceDate: today(-20), dueDate: today(10), amountHt: 4000, amountTva: 760, amountTtc: 4760, notes: null, lines: [{ description: 'Sable', qty: 1, uom: 'F', unitPrice: 4000, lineHt: 4000 }] }), 'invoice').id; must(await finance.post(`/api/factures/${f}/validate`, { reason: 'Livré au chantier' }), 'validate');
 const dash = must(await gerant.get(`/api/cash/insight/dashboard/projects/${co.siteA}`));
 line('good', 'Gérante Un', 'one page says: the client owes 14 030,700 and we owe 4 760,000 here', dash.sentence.join(' '), /doit encore 14.030,700/.test(dash.sentence.join(' ')) && /devez 4.760,000/.test(dash.sentence.join(' ')));
-await shot(gerant, '448-05-le-chantier', `/projects/${co.siteA}`, []); await shot(gerant, '448-06-on-nous-doit', '/tresorerie/a-payer/on-nous-doit', [fr(H.left1), fr(H.two.net)]); await shot(gerant, '448-07-a-payer', '/tresorerie/a-payer', [fr(H.owe)]);
+await shot(gerant, '448-05-le-chantier', `/projects/${co.siteA}`, [], 'text=à vos fournisseurs'); await shot(gerant, '448-06-on-nous-doit', '/tresorerie/a-payer/on-nous-doit', [fr(H.left1), fr(H.two.net)]); await shot(gerant, '448-07-a-payer', '/tresorerie/a-payer', [fr(H.owe)]);
 let r = await chef.get(`/api/markets/${market}`); line('mistake', 'Chef Chantier Un', 'opens the market', say(r), r.status === 403);
 const x = await finance.get('/api/markets/owed'); money('Finance Un', '« On nous doit », total', H.left, x.json?.totalAmount);
 const bad = t.end(gerant, finance, chefProjet, metreur, chef); await done(); process.exit(bad ? 1 : 0);
