@@ -41,6 +41,8 @@ describe('The credit note, the account of a supplier, the reason of the client (
     http.expectOne('/api/parties/p1/account').flush({ left: 1428, unlinked: 0, drafts: 1, draftAmount: 357, invoices: [{ id: 'i1', reference: 'FA-1', projectName: 'PRJ-A', date: '2026-12-12', state: 'TO_PAY', amount: 1190, paid: 0, left: 1190, documentId: null }] });
     f.detectChanges();
     expect(words(f.nativeElement)).toContain('1 facture attend une validation : 357,000 TND');
+    http.expectOne(r => r.url === '/api/evidence/invoices').flush([{ key: 'i1', papers: 0, missing: 'ni scan ni photo', more: 0, items: [] }]);   // T452: the server says which paper is there
+    f.detectChanges();
     expect(words(f.nativeElement)).toContain('Pas de papier');
     const p = f.componentInstance as unknown as { his: { set(v: number): void }; compare(): void };
     p.his.set(1785); p.compare();

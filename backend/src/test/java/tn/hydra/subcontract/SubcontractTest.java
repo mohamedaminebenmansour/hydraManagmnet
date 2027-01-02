@@ -134,9 +134,9 @@ class SubcontractTest {
         // ST5: a validated attachement is frozen by the database, and its contract lines keep their price.
         assertThatThrownBy(() -> jdbc.update("update sub_attachment_line set quantity = 1 where attachment_id = ?::uuid", att2)).hasMessageContaining("SUB_ATTACHMENT_LOCKED");
         assertThatThrownBy(() -> jdbc.update("update sub_contract_line set unit_price = 9 where id = ?::uuid", lines.get(0))).hasMessageContaining("SUB_LINE_LOCKED");
-        // ST11: the reception frees the guarantee.
+        // ST11, RR1 (T443): the bank guarantee, by its number, frees the retention.
         int version = JsonPath.read(ok(get(owner, API + "/" + id)), "$.contract.version");
-        ok204(put(owner, API + "/" + id + "/reception", "{\"receivedOn\":\"" + today + "\",\"version\":" + version + "}"));
+        ok204(put(owner, API + "/" + id + "/reception", "{\"receivedOn\":\"" + today + "\",\"version\":" + version + ",\"basis\":\"CAUTION\",\"reference\":\"CB-7\"}"));
         assertThat(num(ok(get(owner, API + "/" + id)), "$.account.left")).isEqualByComparingTo("25000");
     }
 
