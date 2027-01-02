@@ -20,7 +20,7 @@ A group starts when the checks of the group before are green. Server before phon
 ### Group B — `feature/cash-and-supplier-story`: test first, correct later
 | # | Task | What | Finished when | Status |
 |---|---|---|---|---|
-| 6 | T446 | The site cash box, one month | The cash in the box = HYDRA, every day | todo |
+| 6 | T446 | The site cash box, one month | The cash in the box = HYDRA, every day | review |
 | 7 | T447 | The supplier, from the need to the bank | Every amount written by hand before equals the page; who sees the prices at each step | todo |
 | 8 | T448 | The client, from the site to the bank | The same | todo |
 | 9 | T449 | Thirty problems of these three stories | For each: nothing, warning, reason or block; the words; who can pass it; the history | todo |
