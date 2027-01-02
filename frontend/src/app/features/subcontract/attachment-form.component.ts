@@ -53,11 +53,8 @@ import { qtyText, readNumber, typedQty } from './subcontract-words';
               <span class="what">{{ l.designation }}</span>
               <label class="qty">
                 <span class="sr">{{ asTotal() ? 'Quantité juste depuis le début' : 'Quantité de la période' }}, {{ l.designation }}</span>
-                @if (asTotal()) {
-                  <input class="hy-input num" inputmode="decimal" [value]="totals()[l.contractLineId] ?? plain(l.after)" (input)="typeTotal(l.contractLineId, l.before, $any($event.target).value)" />
-                } @else {
-                <input class="hy-input num" inputmode="decimal" [value]="typed()[l.contractLineId] ?? ''" placeholder="0"
-                       (input)="type(l.contractLineId, $any($event.target).value)" /> }
+                <input class="hy-input num" inputmode="decimal" [value]="asTotal() ? totals()[l.contractLineId] ?? plain(l.after) : typed()[l.contractLineId] ?? ''" placeholder="0"
+                       (input)="write(l, $any($event.target).value)" />
                 <span class="unit">{{ l.unit }}</span>
               </label>
               <span class="cumul">Avant {{ qty(l.before) }} → <strong>{{ qty(l.after) }}</strong> sur {{ qty(l.contractQuantity) }}@if (l.onSite != null) { · accepté sur le chantier {{ qty(l.onSite) }} }
@@ -138,7 +135,11 @@ export class AttachmentFormComponent {
     if (paper && !this.note()) this.note.set(`Corrige l'attachement ${paper}`);
   }
 
-  protected typeTotal(id: string, before: number, text: string): void {
+  protected write(l: { contractLineId: string; before: number }, text: string): void {
+    if (this.asTotal()) this.typeTotal(l.contractLineId, l.before, text); else this.type(l.contractLineId, text);
+  }
+
+  private typeTotal(id: string, before: number, text: string): void {
     this.totals.update(t => ({ ...t, [id]: text }));
     const right = readNumber(text), change = right === null ? 0 : Math.round((right - before) * 10000) / 10000;
     this.type(id, change ? typedQty(change) : '');
