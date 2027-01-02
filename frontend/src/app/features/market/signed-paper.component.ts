@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output, si
 import { MessageService } from 'primeng/api';
 import { switchMap } from 'rxjs';
 import { serverMessage } from '@app/core/services/bank.service';
-import { DocumentFileActionsComponent } from '@app/shared/document-file-actions.component';
 import { DateInputComponent } from '@app/shared/forms/date-input.component';
 import { dateText } from '@app/shared/forms/date-text';
 import { FieldComponent } from '@app/shared/forms/field.component';
@@ -19,7 +18,7 @@ import { FILE_LOST, sendFile } from './test-form.component';
 /** The attachement signed by the client, next to its décompte (PF3, PF5): the cumul of the paper is the reference, every difference is said. */
 @Component({
   selector: 'app-signed-paper',
-  imports: [ButtonComponent, DateInputComponent, DocumentFileActionsComponent, FieldComponent, FileInputComponent, PanelComponent, ReasonButtonComponent, StatusComponent],
+  imports: [ButtonComponent, DateInputComponent, FieldComponent, FileInputComponent, PanelComponent, ReasonButtonComponent, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="card">
@@ -40,7 +39,7 @@ import { FILE_LOST, sendFile } from './test-form.component';
           <p class="hint">Quantités cumulées. {{ p.issued ? 'Un décompte émis ne change plus : corrigez sur le suivant.' : 'Reprenez les quantités signées dans le brouillon, ou faites corriger le papier.' }}</p>
         }
         <div class="acts">
-          @if (p.documentId) { <app-document-file-actions [documentId]="p.documentId" [autoLoadLatest]="true" /> }
+          @if (p.documentId) { <a class="link" [href]="'/api/evidence/bills/' + decompte().id + '/' + p.documentId" target="_blank" rel="noopener">Ouvrir le papier signé</a> }
           @else if (page().canWrite) { <label class="link">Ajouter le fichier<input type="file" accept="image/*,application/pdf" (change)="addFile(p, $event)" /></label> }
           @if (page().canWrite) { <hydra-reason-button inputId="signed-why" label="Annuler ce papier" [busy]="busy()" (confirmed)="cancel(p, $event)" /> }
         </div>

@@ -146,7 +146,7 @@ public class LineEvidence {
     }
 
     /** The first page of a document: its name and its type. */
-    private static final String DOC = " left join lateral (select d.id, r.file_name, r.mime_type from document d join document_revision r on r.document_id = d.id where d.id = %s and d.deleted_at is null order by r.id limit 1) d on true ";
+    public static final String DOC = " left join lateral (select d.id, r.file_name, r.mime_type from document d join document_revision r on r.document_id = d.id where d.id = %s and d.deleted_at is null order by r.id limit 1) d on true ";
 
     private static final String QTY = "trim(to_char(%s, 'FM999999990.999'), '.')";
 
@@ -186,7 +186,7 @@ public class LineEvidence {
             + " where c.org_id = ? and c.id = ? and hydra_sees_money(m.project_id, m.from_pot_id, m.to_pot_id, m.created_by, ?) order by m.movement_date, y.place, y.what, d.id";
 
     /** The bon, its signed paper, what was joined, the invoices it pays. */
-    private static String papersOf(String movement) {
+    public static String papersOf(String movement) {
         return """
                 select v.id, 'Bon pour paiement ' || coalesce(v.own_number, v.number) as what, coalesce(u.full_name, u.email) as who, (v.created_at at time zone 'Africa/Tunis')::date as day, case when 'SIGNED' = any (t.missing) then 'il manque le bon signé par lui' when 'BANK' = any (t.missing) then 'il manque la preuve de la banque' when 'DOCUMENT' = any (t.missing) then 'il manque le reçu' end as note, w.doc, 1 as place
                   from payment_voucher v join payment_voucher_state t on t.voucher_id = v.id join app_user u on u.id = v.created_by left join lateral (select v.proof_document_id as doc where v.proof_document_id is not null union select v.document_id where v.document_id is not null) w on true where v.movement_id = #

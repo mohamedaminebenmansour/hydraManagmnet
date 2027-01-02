@@ -240,3 +240,9 @@
 
 // T319: under an amount or a label, in the only list.
 .pd-movements td small, .mv-right small { display: block; color: var(--hy-ink-2); font-size: var(--hy-text-s); font-weight: 400; }
+
+/* T452: « Voir la preuve » on each operation. */
+.proof { color: var(--hy-ink-2); font-size: var(--hy-text-s); white-space: normal; }
+td.proof { min-width: 130px; }
+.proof button { min-height: var(--hy-touch); padding: 0; border: 0; background: none; color: var(--hy-brand-strong); font: inherit; text-align: start; text-decoration: underline; cursor: pointer; }
+.proof button:focus-visible { outline: 3px solid var(--hy-focus); outline-offset: 2px; }

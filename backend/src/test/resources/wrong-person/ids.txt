@@ -168,6 +168,7 @@
 {documentId} = document
 {movementId} = cash_movement
 {factureId} = facture
+{decompteId} = mkt_decompte
 {articleId} = project_article
 {a} = project_article
 /api/places/sites/{projectId}/position = project

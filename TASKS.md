@@ -394,7 +394,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T450 | Evidence and totals, `CASH-FAULTS.md` (`docs/product/ROAD-16.md`, step 10) | claude | review | `feature/cash-and-supplier-story` | T449 |
 | T451 | Repairs: amounts and silent losses (`docs/product/ROAD-16.md`, step 11) | claude | review | `fix/cash-repairs` | T450 |
 | T452 | « Voir la preuve » on every line (`docs/product/ROAD-16.md`, step 12) | claude | review | `fix/cash-repairs` | T451 |
-| T453 | The payment page: the dangerous warning first (`docs/product/ROAD-16.md`, step 13) | claude | todo | `fix/cash-repairs` | T452 |
+| T453 | The payment page: the dangerous warning first (`docs/product/ROAD-16.md`, step 13) | claude | review | `fix/cash-repairs` | T452 |
 | T454 | An empty company to its first payment (`docs/product/ROAD-16.md`, step 14) | claude | todo | `feature/easy-to-begin` | T453 |
 | T455 | Import what a company has in Excel, and take it back (`docs/product/ROAD-16.md`, step 15) | claude | todo | `feature/easy-to-begin` | T454 |
 | T456 | Two companies by settings only (`docs/product/ROAD-16.md`, step 16) | claude | todo | `feature/easy-to-begin` | T455 |

@@ -6,6 +6,8 @@ import { serverMessage } from '@app/core/services/bank.service';
 import { FieldComponent } from '@app/shared/forms/field.component';
 import { MoneyInputComponent } from '@app/shared/forms/money-input.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
+import { LineProofComponent } from '@app/features/subcontract/line-proof.component';
+import { moneyProofs } from '../proof/money-proofs';
 import { MoneyComponent, moneyText } from '@app/shared/ui/money.component';
 import { StatusComponent, Tone } from '@app/shared/ui/status.component';
 
@@ -24,7 +26,7 @@ const FIRST = 5;
 /** T451 (docs/modules/cash/compte-fournisseur.md): what we owe this supplier, invoice by invoice, and his own statement beside ours. */
 @Component({
   selector: 'app-party-account',
-  imports: [ButtonComponent, DatePipe, FieldComponent, MoneyComponent, MoneyInputComponent, RouterLink, StatusComponent],
+  imports: [ButtonComponent, DatePipe, FieldComponent, LineProofComponent, MoneyComponent, MoneyInputComponent, RouterLink, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (account(); as a) {
@@ -41,7 +43,7 @@ const FIRST = 5;
                 <hydra-status [tone]="states[i.state].tone" [label]="states[i.state].label" />
                 <span class="sum"><hydra-money [value]="i.state === 'TO_PAY' || i.state === 'LATE' ? i.left : i.amount" />
                   @if (i.left && i.left !== i.amount) { <small>sur {{ text(i.amount) }}</small> }</span>
-                <small class="paper">@if (i.documentId) { <a [routerLink]="['/stock/factures', i.id]">Voir le papier</a> } @else { Pas de papier }</small>
+                <small class="paper">@if (proofs.door(i.id); as d) { @if (d.open) { <button type="button" (click)="proof.show('facture ' + (i.reference || 'sans numéro'), proofs.of(i.id))">{{ d.label }}</button> } @else { {{ d.label }} } }</small>
               </li>
             }
           </ul>
@@ -56,6 +58,7 @@ const FIRST = 5;
               @for (w of r.why; track $index) { <p>{{ w }}</p> }
             </div>
           }
+          <app-line-proof #proof />
           @if (wrong()) { <p class="wait">{{ wrong() }}</p> }
         </section>
       }
@@ -68,12 +71,14 @@ const FIRST = 5;
     h2, p, ul { margin: 0; }
     h2 { font-size: var(--hy-text-l); }
     ul { padding: 0; list-style: none; }
-    li { display: grid; grid-template-columns: minmax(0, 1fr) auto 150px 110px; align-items: center; gap: var(--hy-2) var(--hy-3); padding-block: var(--hy-2); border-top: 1px solid var(--hy-line); }
+    li { display: grid; grid-template-columns: minmax(0, 1fr) auto 150px 150px; align-items: center; gap: var(--hy-2) var(--hy-3); padding-block: var(--hy-2); border-top: 1px solid var(--hy-line); }
     .soft, small { color: var(--hy-ink-2); font-size: var(--hy-text-s); }
     .sum { text-align: end; font-weight: 700; }
     .sum small { display: block; font-weight: 400; }
     .wait { color: var(--hy-wait); font-weight: 600; }
     a { color: var(--hy-brand); font-weight: 600; }
+    .paper button { min-height: var(--hy-touch); padding: 0; border: 0; background: none; color: var(--hy-brand-strong); font: inherit; text-align: start; text-decoration: underline; cursor: pointer; }
+    .paper button:focus-visible { outline: 3px solid var(--hy-focus); outline-offset: 2px; }
     .compare { display: flex; flex-wrap: wrap; align-items: end; gap: var(--hy-2); }
     .compare hydra-field { flex: 0 1 260px; }
     .answer { display: grid; gap: var(--hy-1); padding: var(--hy-3); border-radius: var(--hy-r); background: var(--hy-info-soft); }
@@ -85,6 +90,7 @@ export class PartyAccountComponent {
   readonly mayLink = input(false);
   private readonly http = inject(HttpClient);
   protected readonly account = signal<PartyAccount | null>(null);
+  protected readonly proofs = moneyProofs();
   protected readonly all = signal(false);
   protected readonly his = signal<number | null>(null);
   protected readonly answer = signal<Compared | null>(null);
@@ -98,7 +104,7 @@ export class PartyAccountComponent {
   constructor() {
     effect(() => {
       const id = this.partyId();
-      untracked(() => this.http.get<PartyAccount>(`/api/parties/${id}/account`).subscribe({ next: a => this.account.set(a), error: e => this.wrong.set(serverMessage(e, 'Son compte n\'a pas pu être lu.')) }));
+      untracked(() => this.http.get<PartyAccount>(`/api/parties/${id}/account`).subscribe({ next: a => { this.account.set(a); this.proofs.ask('invoices', a.invoices.map(i => i.id)); }, error: e => this.wrong.set(serverMessage(e, 'Son compte n\'a pas pu être lu.')) }));
     });
   }
 

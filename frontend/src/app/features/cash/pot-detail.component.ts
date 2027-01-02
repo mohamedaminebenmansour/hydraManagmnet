@@ -1,7 +1,7 @@
 import { LoadErrorComponent } from '@app/shared/load-error.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { OperationList } from './operation-list';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DatePickerModule } from 'primeng/datepicker';
@@ -11,6 +11,8 @@ import { PartyService } from '@app/core/services/party.service';
 import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
 import { ViewModeService } from '@app/core/view-mode.service';
+import { LineProofComponent } from '@app/features/subcontract/line-proof.component';
+import { moneyProofs } from './proof/money-proofs';
 import { PotLedgerPanelComponent } from './pot-ledger-panel.component';
 import { CashBoxCardComponent } from './count/cash-box-card.component';
 import { BankAccountCardComponent } from './bank/bank-account-card.component';
@@ -31,7 +33,7 @@ import { LoadingComponent } from '@app/shared/ui/loading.component';
  */
 @Component({
     selector: 'app-pot-detail',
-    imports: [LoadingComponent, ButtonComponent, LoadErrorComponent, StartMarkComponent, HistoryComponent, RouterLink, FormsModule, DatePickerModule, TooltipModule, PotLedgerPanelComponent, CashBoxCardComponent, BankAccountCardComponent],
+    imports: [LoadingComponent, LineProofComponent, ButtonComponent, LoadErrorComponent, StartMarkComponent, HistoryComponent, RouterLink, FormsModule, DatePickerModule, TooltipModule, PotLedgerPanelComponent, CashBoxCardComponent, BankAccountCardComponent],
     styleUrl: './pot-detail.component.scss',
     templateUrl: './pot-detail.component.html'
 })
@@ -53,6 +55,10 @@ export class PotDetailComponent implements OnInit {
   readonly balanceText = balanceText;
 
   readonly operations = new OperationList((size, skip) => this.cashService.listMovements({ potId: this.potId, size, skip, from: this.ymd(this.from), to: this.ymd(this.to) }));
+
+  /** T452: the paper behind each operation, or the words that say there is none. */
+  protected readonly proofs = moneyProofs();
+  private readonly asks = effect(() => this.proofs.ask('operations', this.operations.rows().map(m => m.id)));
 
   // Dual view toggle — defaults to 'table' (Excel mental model for BTP users)
   mvViewMode = this.viewModeService.forPage('movements', matchMedia('(max-width: 600px)').matches ? 'cards' : 'table'); // on a phone the table hides the amounts

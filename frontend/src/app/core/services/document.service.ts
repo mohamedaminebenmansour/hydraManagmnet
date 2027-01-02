@@ -180,8 +180,9 @@ export class DocumentService {
     return this.fetchBlobGuarded(id, revId, (blob, mime) => {
       if (isPreviewable(mime)) {
         const url = URL.createObjectURL(blob);
-        const win = window.open(url, '_blank', 'noopener');
+        const win = window.open(url, '_blank');   // with 'noopener' the answer is always null: every file was downloaded instead (T452)
         if (win) {
+          win.opener = null;
           setTimeout(() => URL.revokeObjectURL(url), 60_000);
           return { kind: 'opened' };
         }
