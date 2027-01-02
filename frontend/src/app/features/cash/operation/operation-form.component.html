@@ -49,6 +49,7 @@
         <hydra-money-input inputId="op-amount" [big]="true" [value]="s.amount()" [invalid]="!!errors().amount" (valueChange)="amount($event)"
                            (unreadable)="s.badAmount.set($event)" />
       </hydra-field>
+      <hydra-next-first [lines]="s.preview().lines" />
       @if (s.kind() === 'OUT') { <app-operation-withholding /> }
 
       @if (s.kind() !== 'IN') {
@@ -126,6 +127,7 @@
     </div>
 
     <aside>
+      <hydra-control-points [points]="s.preview().points ?? []" [(reason)]="s.controlReason" (correct)="s.amount.set($event)" />
       <hydra-next [lines]="s.preview().lines" [busy]="s.checking()" />
       @if (s.preview().missing; as m) {
         <div class="missing">
@@ -133,7 +135,6 @@
           @if (mayDraft) { <hydra-button icon="receive" label="Une entrée manque ?" (press)="writeEntry()" /> }
         </div>
       }
-      <hydra-control-points [points]="s.preview().points ?? []" [(reason)]="s.controlReason" (correct)="s.amount.set($event)" />
       @if (refused()) { <p class="refused" role="alert" tabindex="-1"><hydra-icon name="refused" /> {{ refused() }}</p> }
       <div class="acts">
         <hydra-button kind="main" [icon]="s.kind() === 'OUT' ? 'send' : 'ok'" [label]="mainLabel()" [busy]="busy()" (press)="submit(direct())" />

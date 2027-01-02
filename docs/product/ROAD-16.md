@@ -31,7 +31,7 @@ A group starts when the checks of the group before are green. Server before phon
 |---|---|---|---|---|
 | 11 | T451 | Every wrong amount and every loss that passes without a word | Each fault of group B has its test | review |
 | 12 | T452 | « Voir la preuve » on every line | 2 clicks at most | review |
-| 13 | T453 | The payment page: the dangerous warning first, the others folded | One sentence each, with what to do | todo |
+| 13 | T453 | The payment page: the dangerous warning first, the others folded | One sentence each, with what to do | review |
 
 ### Group D — `feature/easy-to-begin`
 | # | Task | What | Finished when | Status |

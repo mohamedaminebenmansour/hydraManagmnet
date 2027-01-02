@@ -20,7 +20,7 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { moneyText } from '@app/shared/ui/money.component';
-import { NextComponent } from '@app/shared/ui/next.component';
+import { NextComponent, NextFirstComponent } from '@app/shared/ui/next.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
 import { PeekComponent } from '@app/shared/ui/peek.component';
 import { OpenInvoice, OperationApi, OperationKind, OperationResult } from './operation.api';
@@ -40,7 +40,7 @@ const TYPES: Record<string, string> = { SUPPLIER: 'Fournisseur', SUB: 'Sous-trai
  */
 @Component({
   selector: 'app-operation-form',
-  imports: [BarComponent, DatePipe, ButtonComponent, ChoiceComponent, ControlPointsComponent, CountDialogComponent, ErrorComponent, FieldComponent, FileInputComponent, IconComponent, MoneyInputComponent, NextComponent,
+  imports: [BarComponent, DatePipe, ButtonComponent, ChoiceComponent, ControlPointsComponent, CountDialogComponent, ErrorComponent, FieldComponent, FileInputComponent, IconComponent, MoneyInputComponent, NextComponent, NextFirstComponent,
     OperationOptionsComponent, OperationWentComponent, OperationWithholdingComponent, PanelComponent, PeekComponent, PickComponent, SourceReasonComponent],
   providers: [OperationState],
   changeDetection: ChangeDetectionStrategy.OnPush,
