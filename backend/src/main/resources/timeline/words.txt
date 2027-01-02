@@ -1271,6 +1271,13 @@ pay_circuit = Qui valide un paiement | SOUPLE:Souple, EQUILIBREE:Équilibrée, S
 pay_finance_upto = La finance paie seule jusqu'à | money
 pay_owner_above = Le gérant décide au-dessus de | money
 company_size = Qui décide des commandes, taille | PETITE:Petite, MOYENNE:Moyenne, STRUCTUREE:Structurée
+usual_sub_basis = Sous-traitant, prix habituels | HT:Hors taxe, TTC:TTC
+usual_sub_retention = Sous-traitant, retenue habituelle | percent
+usual_sub_advance_cap = Sous-traitant, avance habituelle au plus | percent
+usual_sub_supply = Sous-traitant, fournitures | DEDUCT:Déduire de son décompte, OFFERED:Offert, ASK:Demander à chaque fois
+usual_sub_back_days = Sous-traitant, jours avant de rendre la retenue
+usual_market_retention = Client, retenue habituelle | percent
+usual_market_base = Client, retenue calculée sur | HT:Hors taxe, TTC:TTC
 
 [notice_setting] E-mails automatiques
 daily_on = E-mail du matin | bool
@@ -1406,8 +1413,8 @@ nature = Nature de l'étape | WORK:Travail, PROOF:Essai, COVER:Couvre le reste
 picture = Image sur le téléphone | layPipe:Pose de conduite, dig:Fouille, backfill:Remblai, concrete:Béton, manhole:Regard, valve:Vanne, pump:Pompe, test:Essai, mason:Maçon, work:Autre travail
 stopped_at = Retiré le | time
 
-[number_format] Numéro des commandes
-doc_type = -
+[number_format] Numéro des papiers
+doc_type = Papier | BC:Bon de commande, BP:Bon pour paiement, OP:Opération, RC:Relevé de caisse, PV:Comptage de caisse
 pattern = Modèle
 
 [article_test_need] Essai demandé (title = article_id)

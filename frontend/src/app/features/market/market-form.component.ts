@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, output, signal } from '@angular/core';
 import { MessageService } from 'primeng/api';
 import { serverMessage } from '@app/core/services/bank.service';
+import { PaperSettingsService } from '@app/core/services/paper-settings.service';
 import { RateKind, TaxRateService } from '@app/core/services/tax-rate.service';
 import { ChoiceComponent, ChoiceOption } from '@app/shared/forms/choice.component';
 import { DateInputComponent } from '@app/shared/forms/date-input.component';
@@ -78,6 +79,7 @@ export class MarketFormComponent {
   private readonly api = inject(MarketApi);
   private readonly msgs = inject(MessageService);
   private readonly taxes = inject(TaxRateService);
+  private readonly papers = inject(PaperSettingsService);
 
   protected readonly bases: ChoiceOption[] = [{ value: 'TTC', label: 'Retenue de garantie sur le TTC', icon: 'money' }, { value: 'HT', label: 'Retenue de garantie sur le HT', icon: 'taxes' }];
   protected readonly rates = [
@@ -125,7 +127,7 @@ export class MarketFormComponent {
     this.signedOn.set(m?.signedOn ?? '');
     this.base.set(m?.retentionBase ?? 'TTC');
     this.note.set(m?.note ?? '');
-    if (!d) this.start();
+    if (!d) { this.start(); this.propose(); }
     this.values.set({ vatRate: text(m?.vatRate, '19'), retentionRate: text(m?.retentionRate, '10'), rsRate: text(m?.rsRate, '1,5'),
       vatWithholdingRate: text(m?.vatWithholdingRate, '25'), advanceAmount: text(m?.advanceAmount, '0'), advanceRecoveryRate: text(m?.advanceRecoveryRate, '0') });
     this.tried.set(false);
@@ -135,6 +137,14 @@ export class MarketFormComponent {
       error: () => this.msgs.add({ severity: 'error', summary: 'Listes indisponibles', detail: 'Réessayez dans un instant.' }),
     });
     this.open.set(true);
+  }
+
+  /** T456 (DE2): the retention this company usually has with its clients. */
+  private propose(): void {
+    this.papers.usual().subscribe({
+      next: u => { if (this.dirty() || this.detail()) return; this.base.set(u.marketBase); this.values.update(v => ({ ...v, retentionRate: String(u.marketRetention).replace('.', ',') })); },
+      error: () => undefined,
+    });
   }
 
   /** T85 (TX4): a new market starts with the rates of the company today, unless the person already typed. */

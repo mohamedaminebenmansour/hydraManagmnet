@@ -199,6 +199,7 @@ A CASH_POT_HOLDER_SET = Responsable de caisse désigné
 A CASH_BOX_SETTINGS = Réglages de la caisse modifiés
 A CASH_SETTINGS_CHANGED = Réglages de la trésorerie modifiés
 A PAY_CIRCUIT_CHOSEN = Choix de qui valide les paiements
+A USUAL_CONDITIONS_CHANGED = Conditions habituelles des contrats modifiées
 A PAYMENT_SETTINGS_SAVED = Réglages des paiements modifiés
 A CASH_MOVEMENT_CREATED = Opération créée
 A CASH_MOVEMENT_SUBMITTED = Opération envoyée au visa

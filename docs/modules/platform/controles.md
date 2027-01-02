@@ -72,7 +72,7 @@ Before any control, the number fields read what people type: a dot is a comma (1
 `control_rule` (company, code, mode, from, limit) · `control_pass` · `company_list_item`. No row in `control_rule` = the value written in `Control`. Isolation, history on all.
 
 ## 4. API and screen
-`GET /api/controls`, `PUT /api/controls/{code}`, `POST|PUT /api/controls/lists/{TEST|CLAUSE}`, `PUT /api/controls/order-number`, `GET /api/controls/passes`. Screen: « Entreprise », tab « Contrôles ».
+`GET /api/controls`, `PUT /api/controls/{code}`, `POST|PUT /api/controls/lists/{TEST|CLAUSE}`, `PUT /api/controls/order-number`, `GET /api/controls/passes`. Screen: « Entreprise », tab « Contrôles ». The look of the numbers moved to « Logo et numéros » (T456).
 On every other screen: `<hydra-control-points [points] [(reason)] />` and `mayGoOn(points, reason)`.
 
 `GET /api/controls/sets`, `POST /api/controls/sets/{set}` (T433): the sets with their effect, the choice. No table: a set writes the same rules as a person. Test: `ControlSetTest`.

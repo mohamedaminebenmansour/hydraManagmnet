@@ -32,6 +32,7 @@
 /api/contract-models/{id} = sub_model
 /api/controle/justifications/{lineKey} = 'VOISIN'
 /api/controle/validations/{key} = 'VOISIN'
+/api/company/papers/numbers/{type} = 'BP'
 /api/controls/lists/{list} = 'CLAUSE'
 /api/controls/lists/{list}/{id} = company_list_item
 /api/controls/lists/{list}/{id}/up = company_list_item

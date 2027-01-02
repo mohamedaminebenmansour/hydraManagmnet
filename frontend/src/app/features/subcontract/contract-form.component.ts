@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, output, signal } 
 import { MessageService } from 'primeng/api';
 import { serverMessage } from '@app/core/services/bank.service';
 import { TaxRateService } from '@app/core/services/tax-rate.service';
+import { PaperSettingsService } from '@app/core/services/paper-settings.service';
 import { ChoiceComponent, ChoiceOption } from '@app/shared/forms/choice.component';
 import { DateInputComponent } from '@app/shared/forms/date-input.component';
 import { FieldComponent } from '@app/shared/forms/field.component';
@@ -29,6 +30,7 @@ export class ContractFormComponent {
   private readonly api = inject(SubcontractApi);
   private readonly msgs = inject(MessageService);
   private readonly taxes = inject(TaxRateService);
+  private readonly papers = inject(PaperSettingsService);
 
   protected readonly bases: ChoiceOption[] = [{ value: 'TTC', label: 'Prix TTC', icon: 'money' }, { value: 'HT', label: 'Prix HT + TVA', icon: 'taxes' }];
   protected readonly rules = SUPPLY_RULES;
@@ -87,6 +89,7 @@ export class ContractFormComponent {
     this.basis.set(c?.priceBasis ?? 'TTC');
     this.vat.set(String(c?.vatRate ?? 19).replace('.', ','));
     if (!d) this.taxes.current().subscribe({ next: now => { const v = now.find(n => n.kind === 'VAT'); if (v && !this.dirty() && !this.detail()) this.vat.set(String(v.rate).replace('.', ',')); }, error: () => undefined });
+    if (!d) this.propose();
     this.retention.set(String(c?.retentionRate ?? 5).replace('.', ','));
     this.backDays.set(d?.retention?.backDays == null ? '' : String(d.retention.backDays));
     this.cap.set(String(c?.advanceCapRate ?? 10).replace('.', ','));
@@ -104,6 +107,18 @@ export class ContractFormComponent {
       error: () => this.msgs.add({ severity: 'error', summary: 'Listes indisponibles', detail: 'Réessayez dans un instant.' }),
     });
     this.open.set(true);
+  }
+
+  /** T456 (DE2): a new contract begins with what this company usually signs, unless the person already typed. */
+  private propose(): void {
+    this.papers.usual().subscribe({
+      next: u => {
+        if (this.dirty() || this.detail()) return;
+        const text = (n: number | null) => (n == null ? '' : String(n).replace('.', ','));
+        this.basis.set(u.subBasis); this.retention.set(text(u.subRetention)); this.cap.set(text(u.subAdvanceCap)); this.rule.set(u.subSupply); this.backDays.set(text(u.subBackDays));
+      },
+      error: () => undefined,      // the values of HYDRA stay in the fields
+    });
   }
 
   protected shown(key: string): string | null { return this.tried() ? this.errors()[key] ?? null : null; }

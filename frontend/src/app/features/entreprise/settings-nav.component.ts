@@ -13,12 +13,12 @@ export const SETTINGS: SettingsGroup[] = [
     { key: 'identite', label: 'Identité', says: 'Nom, matricule fiscal, RNE, capital' },
     { key: 'adresse', label: 'Adresse et contact', says: 'Adresse, téléphone, e-mail' },
     { key: 'banque', label: 'Banque', says: 'Votre RIB, demandé avant de facturer un client' },
-    { key: 'logo', label: 'Logo', says: 'L\'image de vos papiers' },
+    { key: 'logo', label: 'Logo et numéros', says: 'L\'image et les numéros de vos papiers' },
     { key: 'groupements', label: 'Groupements', says: 'Les marchés faits avec d\'autres entreprises' }] },
   { label: 'Argent et validations', icon: 'money', items: [
     { key: 'commandes', label: 'Commandes', says: 'Qui valide un achat, selon le montant', who: 'PAY' },
     { key: 'paiements', label: 'Paiements', says: 'Qui valide un paiement, selon le montant', who: 'PAY' },
-    { key: 'taux', label: 'Taux', says: 'TVA, retenues, autres taxes' },
+    { key: 'taux', label: 'Taux et contrats', says: 'TVA, retenues, conditions habituelles' },
     { key: 'controles', label: 'Contrôles', says: 'Ce que HYDRA vérifie, et ses listes' }] },
   { label: 'Messages et dossiers', icon: 'bell', items: [
     { key: 'emails', label: 'E-mails et notifications', says: 'Qui est prévenu, et de quoi' },

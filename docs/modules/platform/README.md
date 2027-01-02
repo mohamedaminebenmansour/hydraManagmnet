@@ -18,6 +18,7 @@ What every module uses: company isolation, history of every change, events, numb
 
 ## 3. Rules not to break
 - Every new table has `org_id`, a row-level-security policy and `select hydra_enable_history('t');`.
+- A difference between two companies is a setting, never a copy of the code; what still needs a developer is listed (T456, `deux-entreprises.md`).
 - An import only creates, after a person has seen every line; it uses the service of the form, never its own insert (T82, `import-excel.md`).
 - A line table gives its parent (`hydra_enable_history('t', 'parent_id')`), and every column of a record has its French word, or « - », in `resources/timeline/words.txt` (T83, `historique.md`). A page of a record ends with `<hydra-history>`.
 - A legal number comes from `common/numbering/DocumentNumbering`, inside the validation transaction.

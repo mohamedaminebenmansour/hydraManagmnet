@@ -64,15 +64,6 @@ const SIZE = 10;
           </ul>
         </section>
       }
-      <section aria-label="Numéro des bons de commande">
-        <h2>Numéro des bons de commande</h2>
-        <div class="line">
-          <label class="wide">Modèle <input #n class="hy-input" maxlength="60" [value]="p.orderNumber.pattern" list="number-models" (change)="writeNumber(n.value)" /></label>
-          <span>Exemple : <strong>{{ p.orderNumber.example }}</strong></span>
-        </div>
-        <datalist id="number-models">@for (c of p.orderNumber.choices; track c) { <option [value]="c"></option> }</datalist>
-        <p class="hint">Gardez {{ '{' }}ANNEE{{ '}' }} et {{ '{' }}NUMERO{{ '}' }}. Ajoutez {{ '{' }}CHANTIER{{ '}' }} pour le code du chantier. Le compteur reste unique pour toute l'entreprise ; les anciens numéros ne changent pas.</p>
-      </section>
       @for (l of lists; track l.key) {
         <section [attr.aria-label]="l.label">
           <h2>{{ l.label }}</h2>
@@ -184,10 +175,6 @@ export class ControlsComponent {
     const next = { mode: c.mode, fromAmount: c.fromAmount, limit: c.limit, ...change };
     if (Number.isNaN(next.fromAmount) || Number.isNaN(next.limit ?? 0)) return this.fail('Écrivez un nombre.');
     this.api.change(c.code, next).subscribe({ next: () => this.done(c.label), error: e => this.fail(serverMessage(e, 'Réessayez.')) });
-  }
-
-  protected writeNumber(pattern: string): void {
-    this.api.orderNumber(pattern).subscribe({ next: () => this.done('Numéro des bons de commande'), error: e => this.fail(serverMessage(e, 'Réessayez.')) });
   }
 
   protected add(list: ListKind, box: HTMLInputElement): void {

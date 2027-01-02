@@ -1,5 +1,6 @@
 package tn.hydra.subcontract;
 
+import tn.hydra.organization.UsualConditions;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -55,6 +56,7 @@ public class ContractService {
     @Transactional
     public UUID create(AppUser me, ContractRequest r) {
         check(me, r);
+        UsualConditions.Usual usual = UsualConditions.of(jdbc, me.getOrgId());
         AdvanceService.Way way = AdvanceService.way(r.advanceWay(), r.advanceShare(), r.advanceFixed());
         checkLines(r.lines());
         if (!access.sees(me, r.projectId(), SubcontractAccess.WRITE)) throw new BadRequestException("SUBCONTRACT_PROJECT_UNKNOWN", "Chantier inconnu.");
@@ -67,7 +69,7 @@ public class ContractService {
                                               advance_cap_rate, supply_rule, note, created_by, advance_way, advance_share, advance_fixed, retention_back_days)
                     values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) returning id
                     """, UUID.class, me.getOrgId(), clean(r.reference()), clean(r.title()), r.projectId(), r.partyId(), date(r.signedOn()),
-                    r.priceBasis(), rate(r.vatRate(), 19), rate(r.retentionRate(), 5), rate(r.advanceCapRate(), 10), r.supplyRule(), note(r.note()), me.getId(),
+                    r.priceBasis(), rate(r.vatRate(), BigDecimal.valueOf(19)), rate(r.retentionRate(), usual.subRetention()), rate(r.advanceCapRate(), usual.subAdvanceCap()), r.supplyRule(), note(r.note()), me.getId(),
                     way.way(), way.share(), way.fixed(), r.retentionBackDays());
         } catch (DuplicateKeyException e) {
             throw new BusinessRuleException("SUBCONTRACT_REFERENCE_TAKEN", "La référence « " + clean(r.reference()) + " » existe déjà. Choisissez-en une autre.");
@@ -82,6 +84,7 @@ public class ContractService {
     public void change(AppUser me, UUID id, ContractRequest r) {
         Header h = access.header(me, id, SubcontractAccess.WRITE);
         check(me, r);
+        UsualConditions.Usual usual = UsualConditions.of(jdbc, me.getOrgId());
         if (r.version() == null || r.version() != h.version()) changed();
         boolean signed = signed(me, id), validated = validated(me, id) || signed;
         String since = signed ? "Le contrat est signé" : "Un attachement est validé";
@@ -92,7 +95,7 @@ public class ContractService {
         }
         if (!validated) checkLines(r.lines());
         if (validated && (!h.projectId().equals(r.projectId()) || !h.partyId().equals(r.partyId()) || !h.priceBasis().equals(r.priceBasis())
-                || h.vatRate().compareTo(rate(r.vatRate(), 19)) != 0 || h.retentionRate().compareTo(rate(r.retentionRate(), 5)) != 0)) {
+                || h.vatRate().compareTo(rate(r.vatRate(), BigDecimal.valueOf(19))) != 0 || h.retentionRate().compareTo(rate(r.retentionRate(), usual.subRetention())) != 0)) {
             throw new BusinessRuleException("SUBCONTRACT_TERMS_LOCKED",
                     since + " : le chantier, le sous-traitant, HT ou TTC, la TVA et la retenue ne changent plus (ST12).");
         }
@@ -106,8 +109,8 @@ public class ContractService {
                     update sub_contract set reference = ?, title = ?, project_id = ?, party_id = ?, signed_on = ?, price_basis = ?, vat_rate = ?,
                            retention_rate = ?, advance_cap_rate = ?, supply_rule = ?, note = ?, retention_back_days = ?, version = version + 1, updated_by = ?, updated_at = now()
                      where id = ? and org_id = ? and version = ?
-                    """, clean(r.reference()), clean(r.title()), r.projectId(), r.partyId(), date(r.signedOn()), r.priceBasis(), rate(r.vatRate(), 19),
-                    rate(r.retentionRate(), 5), rate(r.advanceCapRate(), 10), r.supplyRule(), note(r.note()), r.retentionBackDays(), me.getId(), id, me.getOrgId(), h.version());
+                    """, clean(r.reference()), clean(r.title()), r.projectId(), r.partyId(), date(r.signedOn()), r.priceBasis(), rate(r.vatRate(), BigDecimal.valueOf(19)),
+                    rate(r.retentionRate(), usual.subRetention()), rate(r.advanceCapRate(), usual.subAdvanceCap()), r.supplyRule(), note(r.note()), r.retentionBackDays(), me.getId(), id, me.getOrgId(), h.version());
         } catch (DuplicateKeyException e) {
             throw new BusinessRuleException("SUBCONTRACT_REFERENCE_TAKEN", "La référence « " + clean(r.reference()) + " » existe déjà. Choisissez-en une autre.");
         }
@@ -267,8 +270,8 @@ public class ContractService {
         if (v != null && (v.signum() < 0 || v.compareTo(BigDecimal.valueOf(max)) > 0 || v.stripTrailingZeros().scale() > 2)) throw new BadRequestException(code, text);
     }
 
-    private static BigDecimal rate(BigDecimal v, int fallback) {
-        return v == null ? BigDecimal.valueOf(fallback) : v;
+    private static BigDecimal rate(BigDecimal v, BigDecimal fallback) {
+        return v == null ? fallback : v;
     }
 
     static void changed() {

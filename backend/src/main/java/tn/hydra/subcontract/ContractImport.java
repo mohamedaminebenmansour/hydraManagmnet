@@ -1,5 +1,6 @@
 package tn.hydra.subcontract;
 
+import tn.hydra.organization.UsualConditions;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -52,7 +53,8 @@ public class ContractImport {
     /** One line whose unit is the dinar: the amount stays exact, and the next attachement says how much more was done. */
     @Transactional
     public UUID create(AppUser me, UUID party, UUID project, Start s) {
-        UUID id = contracts.create(me, new ContractRequest(s.reference() == null ? free(me) : s.reference(), s.title(), project, party, s.signed(), "HT", s.vat(), s.retention(), BigDecimal.TEN, "ASK",
+        UsualConditions.Usual usual = UsualConditions.of(jdbc, me.getOrgId());
+        UUID id = contracts.create(me, new ContractRequest(s.reference() == null ? free(me) : s.reference(), s.title(), project, party, s.signed(), "HT", s.vat(), s.retention(), usual.subAdvanceCap(), usual.subSupply(),
                 "Repris depuis Excel. La ligne est en dinars HT : la quantité est le montant des travaux.", List.of(new LineRequest(null, null, "Travaux du contrat", "TND", s.contract(), BigDecimal.ONE)), null));
         if (s.works().signum() == 0 && s.paid().signum() == 0) return id;
         UUID line = jdbc.queryForObject("select id from sub_contract_line where contract_id = ?", UUID.class, id);

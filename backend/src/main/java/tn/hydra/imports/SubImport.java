@@ -1,5 +1,6 @@
 package tn.hydra.imports;
 
+import tn.hydra.organization.UsualConditions;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
@@ -104,7 +105,7 @@ class SubImport implements ListImport {
         if (works == null || works.signum() < 0) return wrong("Montant des travaux faits illisible.");
         if (paid == null || paid.signum() < 0) return wrong("Montant déjà payé illisible.");
         if (works.compareTo(contract) > 0) return wrong("Les travaux faits dépassent le contrat de " + ImportDesk.text(works.subtract(contract)) + " TND. Corrigez le montant du contrat, avec ses avenants.");
-        BigDecimal vat = rate(row.get("vat"), "19"), retention = rate(row.get("retention"), "5");
+        BigDecimal vat = rate(row.get("vat"), "19"), retention = rate(row.get("retention"), row.get("retention").isBlank() ? UsualConditions.of(jdbc, me.getOrgId()).subRetention().toPlainString() : "0");
         if (vat == null || vat.compareTo(new BigDecimal("30")) > 0) return wrong("La TVA est entre 0 et 30 %.");
         if (retention == null || retention.compareTo(new BigDecimal("20")) > 0) return wrong("La retenue de garantie est entre 0 et 20 %.");
         LocalDate day = ImportDesk.day(row.get("day"), ImportDesk.today()), signed = ImportDesk.day(row.get("signed"), null);

@@ -55,7 +55,6 @@ export class ControlService {
     return this.http.put<void>(`${this.base}/lists/${list}/${item.id}`, { label: item.label, words: item.words, stopped: item.stopped, nature: item.nature ?? null, picture: item.picture ?? '' });
   }
   raiseItem(list: ListKind, id: string): Observable<void> { return this.http.post<void>(`${this.base}/lists/${list}/${id}/up`, {}); }
-  orderNumber(pattern: string): Observable<NumberLook> { return this.http.put<NumberLook>(`${this.base}/order-number`, { pattern }); }
   sets(): Observable<ControlSetLook[]> { return this.http.get<ControlSetLook[]>(`${this.base}/sets`); }
   choose(set: string): Observable<void> { return this.http.post<void>(`${this.base}/sets/${set}`, {}); }
   passes(page: number, size: number): Observable<{ items: ControlPass[]; total: number }> {

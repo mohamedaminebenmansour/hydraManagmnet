@@ -15,7 +15,7 @@ import java.util.UUID;
 @Component
 public class DocumentNumbering {
 
-    /** Document type → default prefix. A company prefix screen comes later; the prefix is stored per series. */
+    /** Document type → prefix of the first day, stored per series. The look is chosen by the company ({@link NumberFormats}). */
     static final Map<String, String> PREFIXES = Map.of("BC", "BC", "OP", "OP", "PV", "PV", "BP", "BP", "RC", "RC");
 
     private final JdbcTemplate jdbc;
@@ -32,7 +32,7 @@ public class DocumentNumbering {
     }
 
     public String next(UUID orgId, String docType, int year) {
-        return format(PREFIXES.get(docType), year, take(orgId, docType, year));
+        return formats.write(orgId, docType, year, take(orgId, docType, year));
     }
 
     private int take(UUID orgId, String docType, int year) {
