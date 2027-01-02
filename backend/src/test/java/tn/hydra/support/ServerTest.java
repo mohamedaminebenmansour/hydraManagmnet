@@ -157,11 +157,13 @@ public abstract class ServerTest {
 
     protected URI uri(String path) { return URI.create("http://127.0.0.1:" + port + path); }
 
+    /** An address that does not answer is a failure with its name, not a run that hangs until GitHub stops it. */
     protected HttpResponse<String> send(HttpRequest.Builder request) {
+        HttpRequest asked = request.timeout(java.time.Duration.ofMinutes(2)).build();
         try {
-            return http.send(request.build(), HttpResponse.BodyHandlers.ofString());
+            return http.send(asked, HttpResponse.BodyHandlers.ofString());
         } catch (Exception e) {
-            throw new IllegalStateException(e);
+            throw new IllegalStateException(asked.method() + " " + asked.uri(), e);
         }
     }
 }

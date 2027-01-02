@@ -45,7 +45,7 @@ class ClientDue {
         return out;
     }
 
-    /** CF6, CF7: the papers this money pays, the oldest first as the page of the market does (CB4), and the one it does not finish. */
+    /** CF6, CF7: the papers this money pays, the oldest first as the page of the market does (CB4), and the one it does not finish. A client often pays in parts: said, never a warning (F3 of the month). */
     static List<Line> paid(List<MarketBills.Waiting> bills, BigDecimal amount) {
         List<Line> out = new ArrayList<>();
         List<String> words = new ArrayList<>();
@@ -55,7 +55,7 @@ class ClientDue {
             BigDecimal part = rest.min(w.left()), missing = w.left().subtract(part);
             rest = rest.subtract(part);
             words.add(w.name() + " : " + tnd(part));
-            if (missing.compareTo(ROUNDING) > 0) out.add(new Line("WARN", "money", "Il manque " + tnd(missing) + " TND sur le " + w.name()
+            if (missing.compareTo(ROUNDING) > 0) out.add(new Line("INFO", "money", "Il manque " + tnd(missing) + " TND sur le " + w.name()
                     + ". Écrivez pourquoi sur ce décompte : pénalité, retenue ou erreur du client."));
         }
         // One paper needs no answer. Several: only the client knows how he shared it, so it is asked (CB5).
