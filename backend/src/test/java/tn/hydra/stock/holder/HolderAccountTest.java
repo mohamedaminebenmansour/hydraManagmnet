@@ -180,6 +180,47 @@ class HolderAccountTest extends WebCompany {
         assertThat(num(page(keeper, his), "$.rows[0].toExplain")).isEqualByComparingTo("-50");
     }
 
+    /** EM10 (T445): 50 m given by ST-A to ST-B in one act. Both accounts of quantities and both of money move together, the store does not; taken back together, never by half. */
+    @Test
+    void givenToAnother_movesBothAccounts() {
+        ok(give(tube, 600));
+        need();
+        String mine = holder(), first = contract;
+        UUID a = st, b = party("SUB", "ST-B");
+        refused(lend(keeper, mine, UUID.randomUUID(), b, 50), 400, "HOLDER_UNKNOWN");
+        String ct = text(ok(post(gerant, "/api/subcontracts", "{\"reference\":\"CT-2\",\"title\":\"Pose\",\"projectId\":\"" + site + "\",\"partyId\":\"" + b
+                + "\",\"priceBasis\":\"TTC\",\"vatRate\":19,\"retentionRate\":0,\"advanceCapRate\":10,\"supplyRule\":\"OFFERED\",\"note\":null,"
+                + "\"lines\":[{\"designation\":\"Pose\",\"unit\":\"ML\",\"quantity\":500,\"unitPrice\":10,\"articleId\":\"" + article + "\"}]}")), "$.id");
+        BigDecimal before = inStore();
+        assertThat(JsonPath.<List<String>>read(page(keeper, mine), "$.others[*].name")).containsExactly("ST-B");
+        refused(lend(keeper, mine, UUID.randomUUID(), a, 50), 400, "HANDS_OTHER");
+        refused(lend(keeper, mine, UUID.randomUUID(), b, 601), 409, "HANDS_TOO_MUCH");
+        UUID once = UUID.randomUUID();
+        ok(lend(keeper, mine, once, b, 50));
+        ok(lend(keeper, mine, once, b, 50));
+        String his = jdbc.queryForObject("select id::text from stock_location where org_id = ? and type = 'HOLDER' and party_id = ?", String.class, org, b);
+        assertThat(num(page(keeper, mine), "$.rows[0].returned")).isEqualByComparingTo("50");
+        assertThat(num(page(keeper, his), "$.rows[0].received")).isEqualByComparingTo("50");
+        assertThat(inStore()).as("the store is not touched").isEqualByComparingTo(before);
+        assertThat(JsonPath.<List<String>>read(page(keeper, mine), "$.acts[?(@.kind == 'LENT')].place")).containsExactly("ST-B");
+        assertThat(JsonPath.<List<String>>read(page(keeper, his), "$.acts[*].place")).containsExactly("ST-A");
+        assertThat(JsonPath.<List<Object>>read(ok(get(gerant, "/api/subcontracts/" + ct)), "$.handed[*].quantity").toString()).contains("50");
+        assertThat(JsonPath.<List<Object>>read(ok(get(gerant, "/api/subcontracts/" + first)), "$.handed[*].quantity").toString()).contains("-50");
+
+        String move = jdbc.queryForObject("select move_id::text from holder_act where org_id = ? and kind = 'BORROWED'", String.class, org);
+        refused(post(keeper, "/api/stock/moves/" + move + "/reverse", "{\"reason\":\"Erreur\"}"), 409, "MOVE_OF_LOAN");
+        ok(post(keeper, "/api/stock/holders/" + his + "/acts/" + move + "/cancel", "{\"reason\":\"Pas donné\"}"));
+        assertThat(num(page(keeper, mine), "$.rows[0].returned")).isEqualByComparingTo("0");
+        assertThat(JsonPath.<List<Object>>read(page(keeper, his), "$.rows")).isEmpty();
+        assertThat(inStore()).isEqualByComparingTo(before);
+    }
+
+    private BigDecimal inStore() { return jdbc.queryForObject("select balance_qty from stock_balance where location_id = ? and item_id = ?", BigDecimal.class, store, tube); }
+
+    private HttpResponse<String> lend(String who, String holder, UUID id, UUID to, int quantity) {
+        return form(who, "/api/stock/holders/" + holder + "/acts", "act", "{\"id\":\"" + id + "\",\"itemId\":\"" + tube + "\",\"kind\":\"LENT\",\"quantity\":" + quantity + ",\"toPartyId\":\"" + to + "\"}", "paper", "image/png", 0);
+    }
+
     @Test
     void anotherChantierAndAnotherCompany_seeNothing() {
         ok(give(tube, 100));

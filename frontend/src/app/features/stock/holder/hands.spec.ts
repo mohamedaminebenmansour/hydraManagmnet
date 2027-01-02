@@ -50,6 +50,25 @@ describe('T144 what he has in his hands', () => {
     expect(f.nativeElement.querySelectorAll('.acts hydra-button').length).toBe(1);
   });
 
+  it('a loan between two is written once, from the page of the one who laid too much too (T445)', () => {
+    const f = TestBed.createComponent(HandsComponent), http = TestBed.inject(HttpTestingController);
+    f.detectChanges();
+    http.expectOne('/api/stock/holders/h').flush({ id: 'h', partyId: 'p', party: 'ST-A', projectId: 's', project: 'PRJ-A', rows: [row({ toExplain: -30, state: 'OVER' })],
+      details: [{ itemId: 'i', toLay: 0, tooMuch: null, works: [], lends: [{ holderId: 'h2', party: 'ST-B', quantity: 50 }] }], acts: [], stores: [], toConfirm: 0, canReturn: true, canExplain: false, canWriteNeed: false,
+      others: [{ id: 'p2', name: 'ST-B' }] });
+    f.detectChanges();
+    const press = (label: string) => { Array.from(document.querySelectorAll('button')).find(b => b.textContent!.trim() === label)!.click(); f.detectChanges(); };
+    press('C\'est un prêt : l\'écrire');
+    expect(document.body.textContent).toContain('Quitte le compte de ST-B');
+    press('Enregistrer');
+    const call = http.expectOne('/api/stock/holders/h2/acts');
+    (call.request.body as FormData).forEach((v, k) => { if (k === 'act') void (v as Blob).text().then(t => expect(JSON.parse(t)).toEqual(jasmine.objectContaining({ kind: 'LENT', toPartyId: 'p', quantity: 30 }))); });
+    call.flush({ message: 'Il n\'a que 10 de ce matériel à son nom.' }, { status: 409, statusText: 'x' });
+    f.detectChanges();
+    expect(document.body.textContent).toContain('Il n\'a que 10');
+    f.destroy();
+  });
+
   it('is on his account before he is paid, and silent when he has nothing of ours', () => {
     const f = TestBed.createComponent(ContractHandsComponent), http = TestBed.inject(HttpTestingController);
     f.componentRef.setInput('contract', 'c');

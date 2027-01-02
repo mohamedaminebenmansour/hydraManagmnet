@@ -386,7 +386,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T442 | Work above the contract, a second person (`docs/product/ROAD-16.md`, step 2) | claude | review | `fix/money-doors` | T441 |
 | T443 | The retention: the paper, asked and confirmed (`docs/product/ROAD-16.md`, step 3) | claude | review | `fix/money-doors` | T442 |
 | T444 | Diesel: our store or a station (`docs/product/ROAD-16.md`, step 4) | claude | review | `fix/money-doors` | T443 |
-| T445 | Small faults left (`docs/product/ROAD-16.md`, step 5) | claude | todo | `fix/money-doors` | T444 |
+| T445 | Small faults left (`docs/product/ROAD-16.md`, step 5) | claude | review | `fix/money-doors` | T444 |
 | T446 | The site cash box, one month (`docs/product/ROAD-16.md`, step 6) | claude | todo | `feature/cash-and-supplier-story` | T445 |
 | T447 | The supplier, from the need to the bank (`docs/product/ROAD-16.md`, step 7) | claude | todo | `feature/cash-and-supplier-story` | T446 |
 | T448 | The client, from the site to the bank (`docs/product/ROAD-16.md`, step 8) | claude | todo | `feature/cash-and-supplier-story` | T447 |

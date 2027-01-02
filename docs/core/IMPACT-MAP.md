@@ -186,7 +186,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `push_device` | V171 | notice, security | — | ⚠ |
 | `quality_test` | V119 | quality | field, market |  |
 | `role` | V1 | config, role | auth, dossier, need, process, project, security, start, ticket, timeline, user |  |
-| `role_permission` | V1 | config, role | cash, field, process, project, security |  |
+| `role_permission` | V1 | config, role | cash, field, process, project, security, subcontract |  |
 | `second_step` | V133 | auth | — |  |
 | `second_step_code` | V133 | auth | — |  |
 | `second_step_setting` | V133 | auth | — |  |
@@ -281,7 +281,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `toxic_pair_override` | V1 | user | — |  |
 | `trial_setting` | V175 | trial | — |  |
 | `trouble` | V175 | trial | — |  |
-| `user_role` | V1 | auth, config, user | cash, field, process, project, role, security, start, ticket | ⚠ |
+| `user_role` | V1 | auth, config, user | cash, field, process, project, role, security, start, subcontract, ticket | ⚠ |
 | `voice_phone` | V168 | voice | — |  |
 | `voice_setting` | V166 | voice | need, trial |  |
 | `warning_word` | V240 | warning | guard |  |

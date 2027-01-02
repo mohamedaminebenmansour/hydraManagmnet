@@ -2,9 +2,10 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, outpu
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MessageService } from 'primeng/api';
 import { serverMessage } from '@app/core/services/bank.service';
-import { num, qty } from '@app/features/field/site-day-words';
+import { qty } from '@app/features/field/site-day-words';
 import { dateText } from '@app/shared/forms/date-text';
 import { FieldComponent } from '@app/shared/forms/field.component';
+import { NumberInputComponent } from '@app/shared/forms/number-input.component';
 import { ReasonButtonComponent } from '@app/shared/forms/reason-button.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
@@ -15,7 +16,7 @@ import { FuelAlready, FuelAnswer, FuelExitApi, FuelStart, FuelWait } from './fue
 /** T444 (GD3 to GD6) « Gasoil sorti du dépôt »: the exit is ready, the storekeeper reads the litres and confirms. Nothing is shown when nothing waits. */
 @Component({
   selector: 'app-fuel-to-confirm',
-  imports: [ButtonComponent, FieldComponent, IconComponent, LoadingComponent, PanelComponent, ReasonButtonComponent],
+  imports: [ButtonComponent, FieldComponent, IconComponent, LoadingComponent, NumberInputComponent, PanelComponent, ReasonButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (waits().length) {
@@ -50,7 +51,7 @@ import { FuelAlready, FuelAnswer, FuelExitApi, FuelStart, FuelWait } from './fue
                   @for (x of s.stores; track x.locationId + x.itemId) { <option [value]="x.locationId + '|' + x.itemId" [selected]="store() === x.locationId + '|' + x.itemId">{{ x.location }} : {{ x.item }} ({{ n(x.inStock) }} L)</option> }
                 </select>
               </hydra-field>
-              <hydra-field label="Litres sortis" for="fuel-litres"><input id="fuel-litres" class="hy-input" inputmode="decimal" [value]="litres()" (input)="litres.set($any($event.target).value)" /></hydra-field>
+              <hydra-field label="Litres sortis" for="fuel-litres"><hydra-number-input inputId="fuel-litres" [value]="litres()" (valueChange)="litres.set($event)" /></hydra-field>
             </div>
           }
           @if (problem()) { <p class="bad" role="alert"><hydra-icon name="refused" /> {{ problem() }}</p> }
@@ -69,7 +70,6 @@ import { FuelAlready, FuelAnswer, FuelExitApi, FuelStart, FuelWait } from './fue
     small { display: block; color: var(--hy-ink-2); font-size: var(--hy-text-s); }
     .form { display: grid; gap: var(--hy-4); }
     .two { display: grid; grid-template-columns: minmax(0, 1fr) 140px; gap: var(--hy-3); }
-    .two input { text-align: end; }
     .note { color: var(--hy-ink-2); }
     .same { display: grid; gap: var(--hy-2); padding: var(--hy-3); border-radius: var(--hy-r); background: var(--hy-wait-soft); }
     .bad { color: var(--hy-bad); font-weight: 600; }
@@ -89,7 +89,7 @@ export class FuelToConfirmComponent {
   protected readonly start = signal<FuelStart | null>(null);
   protected readonly another = signal(false);
   protected readonly store = signal('');
-  protected readonly litres = signal('');
+  protected readonly litres = signal<number | null>(null);
   protected readonly busy = signal(false);
   protected readonly problem = signal('');
   protected readonly n = qty;
@@ -109,7 +109,7 @@ export class FuelToConfirmComponent {
     this.problem.set('');
     this.open.set(true);
     this.api.start(w).pipe(takeUntilDestroyed(this.gone)).subscribe({
-      next: s => { this.start.set(s); this.litres.set(qty(s.ask.litres)); this.store.set(s.stores.length ? s.stores[0].locationId + '|' + s.stores[0].itemId : ''); },
+      next: s => { this.start.set(s); this.litres.set(s.ask.litres); this.store.set(s.stores.length ? s.stores[0].locationId + '|' + s.stores[0].itemId : ''); },
       error: e => { this.open.set(false); this.load(); this.msgs.add({ severity: 'warn', summary: 'Gasoil', detail: serverMessage(e, 'Réessayez dans un instant.'), life: 8000 }); },
     });
   }
@@ -117,8 +117,8 @@ export class FuelToConfirmComponent {
   protected same(a: FuelAlready): void { this.send({ moveId: a.moveId }); }
 
   protected confirm(): void {
-    const litres = num(this.litres()), [locationId, itemId] = this.store().split('|');
-    if (!litres || Number.isNaN(litres)) { this.problem.set('Écrivez les litres sortis du dépôt.'); return; }
+    const litres = this.litres(), [locationId, itemId] = this.store().split('|');
+    if (!litres || litres < 0) { this.problem.set('Écrivez les litres sortis du dépôt.'); return; }
     this.send({ litres, locationId, itemId, ...(this.another() ? { another: true } : {}) });
   }
 

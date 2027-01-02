@@ -7,7 +7,8 @@ import { StatusLook } from '@app/shared/list/grid.component';
 
 /** T144 (docs/modules/stock/entre-ses-mains.md): what each subcontractor has in his hands. The figures are the server's. */
 export type HandsState = 'LEFT' | 'SMALL' | 'OVER' | 'UNKNOWN' | 'OK';
-export type ActKind = 'RETURN' | 'OFFCUT' | 'LOSS' | 'OWED';
+/** LENT, BORROWED (T445): given by one subcontractor to another, written once for both. */
+export type ActKind = 'RETURN' | 'OFFCUT' | 'LOSS' | 'OWED' | 'LENT' | 'BORROWED';
 /** laid and toExplain: null when nobody wrote how much one unit of the work needs. */
 export interface HandsRow {
   holderId: string; partyId: string; party: string; projectId: string; project: string; itemId: string; item: string; unit: string;
@@ -27,9 +28,11 @@ export interface HandsAct {
 export interface Hands {
   id: string; partyId: string; party: string; projectId: string; project: string; rows: HandsRow[]; acts: HandsAct[]; stores: { id: string; name: string }[]; toConfirm: number;
   canReturn: boolean; canExplain: boolean; canWriteNeed: boolean; details?: HandsDetail[];
+  /** The other subcontractors of this chantier, for « Donné à un autre ». */
+  others?: { id: string; name: string }[];
 }
 export interface HandsSummary { holderId: string | null; open: HandsRow[]; unknown: number; materials: number }
-export interface NewAct { id: string; itemId: string; kind: ActKind; quantity: number; day: string; toLocationId: string | null; reason: string | null }
+export interface NewAct { id: string; itemId: string; kind: ActKind; quantity: number; day: string; toLocationId: string | null; reason: string | null; toPartyId?: string }
 
 /** Never red: what is not explained is a question, not a fault. */
 export const HANDS_LOOK: Record<HandsState, StatusLook> = {
@@ -40,7 +43,7 @@ export const HANDS_LOOK: Record<HandsState, StatusLook> = {
   OK: { label: 'Juste', icon: 'pi-check', color: 'var(--hy-ok)', soft: 'var(--hy-ok-soft)' },
 };
 
-export const ACT_WORDS: Record<HandsAct['kind'], string> = { GIVEN: 'Reçu', RETURN: 'Rendu', OFFCUT: 'Chutes', LOSS: 'Perdu ou cassé', OWED: 'À sa charge' };
+export const ACT_WORDS: Record<HandsAct['kind'], string> = { GIVEN: 'Reçu', RETURN: 'Rendu', OFFCUT: 'Chutes', LOSS: 'Perdu ou cassé', OWED: 'À sa charge', LENT: 'Donné à un autre', BORROWED: 'Reçu d\'un autre' };
 
 /** The one sentence of a material, in the words of the site. */
 export function handsSentence(r: HandsRow): string {

@@ -12,13 +12,14 @@ import { IconComponent } from '@app/shared/ui/icon.component';
 import { PageComponent } from '@app/shared/ui/page.component';
 import { ItemNeedsComponent } from '../order/item-needs.component';
 import { HandsActComponent } from './hands-act.component';
+import { HandsLendComponent } from './hands-lend.component';
 import { ACT_WORDS, HANDS_LOOK, Hands, HandsAct, HandsApi, HandsDetail, HandsRow, handsSentence, lendSentence, toLaySentence } from './hands.api';
 import { LoadingComponent } from '@app/shared/ui/loading.component';
 
 /** T144 (EM5): the account of one subcontractor in quantities. Received − returned − laid − explained = to explain. */
 @Component({
   selector: 'app-hands',
-  imports: [LoadingComponent, ButtonComponent, ErrorComponent, HandsActComponent, IconComponent, ItemNeedsComponent, PageComponent, ReasonButtonComponent, RouterLink],
+  imports: [LoadingComponent, ButtonComponent, ErrorComponent, HandsActComponent, HandsLendComponent, IconComponent, ItemNeedsComponent, PageComponent, ReasonButtonComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page [title]="page() ? 'Matériel chez ' + page()!.party : 'Matériel'" [sub]="page()?.project ?? ''">
@@ -43,7 +44,8 @@ import { LoadingComponent } from '@app/shared/ui/loading.component';
               @if (rest(r, d); as t) { <p [class.look]="d.tooMuch || !d.toLay">{{ t }}</p> }
               @for (l of d.lends; track l.holderId) {
                 <p class="look">{{ lend(r, l) }} <a [routerLink]="['/stock/chez-qui', l.holderId]">Voir {{ l.party }}</a>
-                  <small>Si c'est un prêt : « Reprendre » chez celui qui en a trop, puis une « Sortie » pour l'autre. Rien ne s'écrit seul.</small></p>
+                  <small>Rien ne s'écrit seul.</small></p>
+                @if (p.canReturn && p.others?.length) { <div><hydra-button icon="team" label="C'est un prêt : l'écrire" (press)="asked(p, r, l)" /></div> }
               }
               @if (d.works.length) {
                 <details><summary>D'où vient « Posé » ({{ d.works.length }} {{ d.works.length > 1 ? 'lignes' : 'ligne' }})</summary>
@@ -60,6 +62,7 @@ import { LoadingComponent } from '@app/shared/ui/loading.component';
             }
             <div class="acts">
               @if (p.canReturn && r.received > r.returned + r.explained) { <hydra-button icon="redo" label="Reprendre" (press)="form().show(r, true)" /> }
+              @if (p.canReturn && p.others?.length && r.received > r.returned + r.explained) { <hydra-button icon="team" label="Donné à un autre" (press)="given(p, r)" /> }
               @if (p.canExplain && (r.toExplain === null || r.toExplain > 0)) { <hydra-button icon="sign" label="Expliquer" (press)="form().show(r, false)" /> }
               @if (r.toExplain === null && p.canWriteNeed) { <hydra-button kind="quiet" icon="add" label="Écrire le besoin" (press)="needs.set(true)" /> }
             </div>
@@ -72,11 +75,11 @@ import { LoadingComponent } from '@app/shared/ui/loading.component';
               @for (a of p.acts; track a.moveId) {
                 <li [class.gone]="a.cancelled">
                   <span class="what"><strong>{{ words[a.kind] }} : {{ qty(a.quantity) }} {{ a.unit }}</strong> {{ a.item }}
-                    <small>{{ day(a.day) }} · {{ a.author }}{{ a.place ? (a.kind === 'RETURN' ? ' · vers ' : ' · ') + a.place : '' }}</small>
+                    <small>{{ day(a.day) }} · {{ a.author }}{{ a.place ? (a.kind === 'RETURN' ? ' · vers ' : a.kind === 'LENT' ? ' · à ' : a.kind === 'BORROWED' ? ' · de ' : ' · ') + a.place : '' }}</small>
                     @if (a.reason) { <small>{{ a.reason }}</small> }
                     @if (a.cancelled) { <small>Annulé</small> }</span>
                   @if (a.paper) { <a [href]="paper(a.paper)" target="_blank" rel="noopener">Voir le papier</a> }
-                  @if (a.own && !a.cancelled && (a.kind === 'RETURN' ? p.canReturn : p.canExplain)) {
+                  @if (a.own && !a.cancelled && (['RETURN', 'LENT', 'BORROWED'].includes(a.kind) ? p.canReturn : p.canExplain)) {
                     <hydra-reason-button [inputId]="'ha-' + a.moveId" label="Annuler" ask="Pourquoi annuler cette ligne ?" [busy]="busy()" (confirmed)="cancel(a, $event)" />
                   }
                 </li>
@@ -85,6 +88,7 @@ import { LoadingComponent } from '@app/shared/ui/loading.component';
           </section>
         }
         <app-hands-act [hands]="p" (saved)="saved()" />
+        <app-hands-lend (saved)="saved()" />
         <app-item-needs [project]="p.projectId" [name]="p.project" [(open)]="needs" (changed)="load()" />
       } @else { <hydra-loading shape="page" /> }
     </hydra-page>
@@ -118,6 +122,7 @@ export class HandsComponent {
   private readonly gone = inject(DestroyRef);
   private id = '';
   protected readonly form = viewChild.required(HandsActComponent);
+  protected readonly loan = viewChild.required(HandsLendComponent);
   protected readonly page = signal<Hands | null>(null);
   protected readonly failed = signal(false);
   protected readonly busy = signal(false);
@@ -138,6 +143,17 @@ export class HandsComponent {
   protected load(): void {
     this.failed.set(false);
     this.api.one(this.id).pipe(takeUntilDestroyed(this.gone)).subscribe({ next: p => this.page.set(p), error: () => this.failed.set(true) });
+  }
+
+  protected given(p: Hands, r: HandsRow): void {
+    this.loan().show({ holderId: p.id, from: p.party, itemId: r.itemId, item: r.item, unit: r.unit, to: '', quantity: null, max: r.received - r.returned - r.explained, others: p.others ?? [] });
+  }
+
+  /** GL4: the one who has too much gives to the one who laid more than he received, on whichever page it is read. */
+  protected asked(p: Hands, r: HandsRow, l: HandsDetail['lends'][number]): void {
+    const mine = (r.toExplain ?? 0) > 0, other = p.others?.find(o => o.name === l.party), much = Math.min(Math.abs(r.toExplain ?? 0), l.quantity);
+    this.loan().show({ holderId: mine ? p.id : l.holderId, from: mine ? p.party : l.party, itemId: r.itemId, item: r.item, unit: r.unit, to: mine ? other?.id ?? '' : p.partyId, quantity: much,
+      max: mine ? r.received - r.returned - r.explained : null, others: mine ? p.others ?? [] : [{ id: p.partyId, name: p.party }] });
   }
 
   protected saved(): void { this.load(); this.msgs.add({ severity: 'success', summary: 'Enregistré', detail: 'Son compte de matériel est à jour.' }); }

@@ -88,6 +88,8 @@ stock_exit_line = Lignes des sorties
 stock_exit_photo = Photos des sorties
 holder_act = Matériel confié
 fuel_word = Écarts de gasoil
+fuel_exit = Gasoil des fiches, confirmé
+fuel_paper = Tickets de gasoil
 
 [4 Argent]
 cash_pot = Caisses et banques
@@ -153,6 +155,7 @@ paper_proof = Preuves du chantier
 sub_charge = Déductions
 sub_supply_term = Fournitures
 sub_guarantee = Garanties
+sub_retention_ask = Retenues à rendre
 sub_dispute = Désaccords
 sub_statement_answer = Réponses aux comptes
 sub_advance_word = Mots sur les avances

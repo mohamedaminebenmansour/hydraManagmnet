@@ -25,6 +25,8 @@ class LineEvidenceTest extends TrenchCompany {
         return found.isEmpty() ? null : found.getFirst();
     }
 
+    @org.springframework.beans.factory.annotation.Autowired private tn.hydra.document.service.FileStorage storage;
+
     private UUID paper(String name, String mime) {
         UUID folder = id("insert into doc_folder (project_id, name) values (?, ?) returning id", site, "Essai " + name);
         UUID doc = id("insert into document (org_id, folder_id, title, doc_type, current_rev, status, created_by) values (?, ?, ?, 'AUTRE', 'A', 'APPROVED', ?) returning id", org, folder, name, gerantId);
@@ -99,6 +101,20 @@ class LineEvidenceTest extends TrenchCompany {
         assertThat(get(gerant, url + alone).statusCode()).as("a paper of another story").isEqualTo(404);
         assertThat(get(member("CHEF_CHANTIER", site), "/api/subcontracts/" + contract + "/evidence").statusCode()).isEqualTo(403);
         assertThat(get(stranger(), "/api/subcontracts/" + contract + "/evidence").statusCode()).isEqualTo(404);
+    }
+
+    /** T445: « Achats » closed for the company takes the right from everybody; the tax line still opens his invoice for whom the role reads invoices, and for nobody else. */
+    @Test
+    void purchasesClosed_theTaxLineStillOpensHisInvoice() {
+        UUID bill = paper("facture.pdf", "application/pdf");
+        storage.save("t/" + bill, new byte[]{1}, "application/pdf");
+        id("insert into facture (org_id, project_id, supplier_party_id, sub_contract_id, reference, invoice_date, document_id, created_by) values (?, ?, ?, ?, 'F-9', current_date, ?, ?) returning id", org, site, firm, contract, bill, gerantId);
+        String surveyor = member("METREUR", site);
+        ok(put(gerant, "/api/modules/PURCHASE", "{\"enabled\":false}"));
+        String seen = all(gerant);
+        assertThat(JsonPath.<List<String>>read(seen, "$[?(@.key == 'TAX')].items[0].files[0].url")).containsExactly("/api/subcontracts/" + contract + "/evidence/" + bill);
+        assertThat(get(gerant, "/api/subcontracts/" + contract + "/evidence/" + bill).statusCode()).isEqualTo(200);
+        assertThat(LineEvidenceTest.<String>of(all(surveyor), "TAX", "missing")).isEqualTo("les factures : vous n'avez pas ce droit");
     }
 
     /** DO13 (docs/modules/cash/dossier.md): from the delivery note to who took the same pipe; taken back, it is not said any more. */

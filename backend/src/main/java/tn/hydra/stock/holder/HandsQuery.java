@@ -20,6 +20,7 @@ import tn.hydra.exception.ResourceNotFoundException;
 import tn.hydra.guard.Control;
 import tn.hydra.guard.ControlGate.Found;
 import tn.hydra.guard.ControlRules;
+import tn.hydra.stock.HolderPlaces;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 
@@ -41,7 +42,7 @@ public class HandsQuery {
 
     public record Filter(UUID projectId, UUID partyId, String state, String q) {}
 
-    /** One move of his account. kind: GIVEN, RETURN, OFFCUT, LOSS, OWED. cancelled: taken back since. photo: true when a paper is attached. own: typed here, so it is taken back here. */
+    /** One move of his account. kind: GIVEN, RETURN, OFFCUT, LOSS, OWED, LENT and BORROWED (place = the other subcontractor). cancelled: taken back since. photo: true when a paper is attached. own: typed here, so it is taken back here. */
     public record Act(UUID moveId, LocalDate day, String kind, UUID itemId, String item, BigDecimal quantity, String unit, String place, String reason, String author, Instant typedAt, boolean cancelled,
                       UUID paper, boolean own) {}
 
@@ -49,7 +50,7 @@ public class HandsQuery {
 
     /** toConfirm: a delivery that he signed alone and nobody of ours confirmed. canReturn, canExplain: the rights of the person who looks. */
     public record One(UUID id, UUID partyId, String party, UUID projectId, String project, List<Row> rows, List<Act> acts, List<Store> stores, int toConfirm, boolean canReturn, boolean canExplain,
-                      boolean canWriteNeed, List<HandsWorks.Detail> details, BigDecimal tolerance) {}
+                      boolean canWriteNeed, List<HandsWorks.Detail> details, BigDecimal tolerance, List<HolderPlaces.Holder> others) {}
 
     /** On his account: the lines that need a look, and how many have no need written. holderId null: he never had anything. */
     public record Summary(UUID holderId, List<Row> open, int unknown, int materials) {}
@@ -59,8 +60,10 @@ public class HandsQuery {
     private final ControlRules rules;
     private final PaperFiles papers;
     private final HandsWorks works;
+    private final HolderPlaces holders;
 
-    public HandsQuery(JdbcTemplate jdbc, AppUserRepository users, ControlRules rules, PaperFiles papers, HandsWorks works) {
+    public HandsQuery(JdbcTemplate jdbc, AppUserRepository users, ControlRules rules, PaperFiles papers, HandsWorks works, HolderPlaces holders) {
+        this.holders = holders;
         this.jdbc = jdbc;
         this.users = users;
         this.rules = rules;
@@ -116,7 +119,8 @@ public class HandsQuery {
         List<Row> rows = all.stream().filter(r -> r.holderId().equals(holderId)).toList();
         List<Act> acts = jdbc.query("""
                 select m.id, m.move_date, coalesce(a.kind, case when m.to_location_id = ? then 'GIVEN' when m.move_type = 'TRANSFER' then 'RETURN' else 'LOSS' end), i.id, i.name, m.qty, m.uom,
-                       case when m.to_location_id = ? then coalesce(f.name, 'Livré directement') else t.name end, coalesce(a.reason, case when a.id is null then m.note end),
+                       case when a.twin_move_id is not null then (select o.name from holder_act x join stock_location q on q.id = x.location_id join party o on o.id = q.party_id where x.move_id = a.twin_move_id)
+                            when m.to_location_id = ? then coalesce(f.name, 'Livré directement') else t.name end, coalesce(a.reason, case when a.id is null then m.note end),
                        coalesce(u.full_name, u.email), m.created_at, exists (select 1 from stock_move r where r.reverses_id = m.id), coalesce(a.document_id, b.document_id), a.id is not null
                   from stock_move m join stock_item i on i.id = m.item_id join app_user u on u.id = m.created_by
                   left join stock_location f on f.id = m.from_location_id left join stock_location t on t.id = m.to_location_id
@@ -133,7 +137,8 @@ public class HandsQuery {
                 """, Integer.class, me.getOrgId(), h.project(), h.party());
         return new One(holderId, h.party(), h.partyName(), h.project(), h.projectName(), rows, acts, stores, waits, gives,
                 can(auth, "PERM_STOCK_CONFIRM") && sees(me, h.project(), "STOCK_CONFIRM"), can(auth, "PERM_PURCHASE_WRITE") && sees(me, h.project(), "PURCHASE_WRITE"),
-                works.of(me.getOrgId(), h.project(), h.party(), rows, all), tolerance(me.getOrgId()));
+                works.of(me.getOrgId(), h.project(), h.party(), rows, all), tolerance(me.getOrgId()),
+                gives ? holders.of(me, h.project()).stream().filter(x -> !x.id().equals(h.party())).toList() : List.of());
     }
 
     public DownloadFile paper(Authentication auth, UUID holderId, UUID documentId) {
