@@ -293,6 +293,9 @@ export const TIMELINE_ACTION_VISUAL: Record<string, { label: string; icon: strin
   PROCESS_CANCELLED:       { label: 'Validation annulée',          icon: 'pi-ban',          color: 'var(--hy-ink-2)' },
   STEP_STARTED:            { label: 'Étape de validation commencée', icon: 'pi-hourglass', color: 'var(--hy-brand)' },
   STEP_COMPLETED:          { label: 'Étape validée',               icon: 'pi-check',        color: 'var(--hy-ok)' },
+  STEP_PARTIAL_APPROVAL:   { label: "Un des visas de l'étape donné", icon: 'pi-check',      color: 'var(--hy-brand)' },
+  STEP_COMPLETED_BY_SUBSTITUTE: { label: 'Étape validée par le remplaçant', icon: 'pi-check', color: 'var(--hy-ok)' },
+  STEP_OWNER_OVERRIDE:     { label: 'Étape validée par le gérant à la place', icon: 'pi-check', color: 'var(--hy-ok)' },
   STEP_REJECTED:           { label: 'Étape refusée',               icon: 'pi-times',        color: 'var(--hy-bad)' },
   // TASK 3 — proof document attached (Finance folder)
   CASH_TRANSIT_CONFIRMED:  { label: 'Argent reçu',                 icon: 'pi-inbox',        color: 'var(--hy-ok)' },
@@ -641,6 +644,8 @@ export interface CashSummary {
   /** Which side its page shows, decided by the server: a client contract or a receipt; somebody we pay. */
   receives: boolean;
   pays: boolean;
+  /** T431: what is left due to him on his contracts; null without a contract that I may read. */
+  left: number | null;
 }
 
 /** Map a raw backend row into a CashSummary (with its recent lines). */
@@ -659,6 +664,7 @@ export function mapCashSummary(raw: any): CashSummary {
     lastReceiptDate: raw?.lastReceiptDate ?? null,
     receives: raw?.receives ?? false,
     pays: raw?.pays ?? true,
+    left: raw?.left ?? null,
     recent: recentRaw.map(r => ({
       id: String(r?.id ?? ''),
       movementDate: String(r?.movementDate ?? r?.movement_date ?? ''),

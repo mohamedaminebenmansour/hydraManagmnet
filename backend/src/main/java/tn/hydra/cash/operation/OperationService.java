@@ -15,6 +15,7 @@ import tn.hydra.cash.voucher.VoucherReplace;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.exception.ResourceNotFoundException;
+import tn.hydra.guard.Control;
 import tn.hydra.guard.ControlGate;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
@@ -24,6 +25,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -43,7 +45,15 @@ public class OperationService {
                           UUID fromPotId, UUID toPotId, UUID projectId, UUID partyId, UUID factureId, UUID bcId,
                           String label, String note, BigDecimal claimedAmount, String varianceReason, String noInvoiceReason,
                           String nature, String moneyKind, String invoiceRef, String voucherNo, String paymentMode,
-                          String paymentRef, PaymentModes.Choice mode, UUID forPartyId, String deliveryRefs, UUID redoes, PaymentWithholding.Choice withholding, String controlReason) {
+                          String paymentRef, PaymentModes.Choice mode, UUID forPartyId, String deliveryRefs, UUID redoes, PaymentWithholding.Choice withholding, String controlReason, Boolean paper) {
+
+        /** paper: a file goes with this payment, right after it (T431). Before, the server could not know. */
+        public Request(UUID key, String kind, boolean send, UUID replaces, BigDecimal amount, LocalDate date, UUID fromPotId, UUID toPotId, UUID projectId, UUID partyId, UUID factureId, UUID bcId,
+                       String label, String note, BigDecimal claimedAmount, String varianceReason, String noInvoiceReason, String nature, String moneyKind, String invoiceRef, String voucherNo, String paymentMode,
+                       String paymentRef, PaymentModes.Choice mode, UUID forPartyId, String deliveryRefs, UUID redoes, PaymentWithholding.Choice withholding, String controlReason) {
+            this(key, kind, send, replaces, amount, date, fromPotId, toPotId, projectId, partyId, factureId, bcId, label, note, claimedAmount, varianceReason, noInvoiceReason, nature, moneyKind, invoiceRef, voucherNo,
+                    paymentMode, paymentRef, mode, forPartyId, deliveryRefs, redoes, withholding, controlReason, null);
+        }
 
         /** Without « Pour qui ? » (for us) and without a delivery note. */
         public Request(UUID key, String kind, boolean send, UUID replaces, BigDecimal amount, LocalDate date, UUID fromPotId, UUID toPotId,
@@ -123,19 +133,32 @@ public class OperationService {
         }
         PaymentWithholding.Proposal tax = tax(me, r, party);
         BigDecimal net = tax == null ? r.amount() : tax.net();
-        List<ControlGate.Found> odd = net == null ? List.of() : checks.found(me, new OperationPreview.Ask("OUT", net, r.fromPotId(), null, project, party, r.factureId(), r.nature(), r.paymentMode(),
-                r.replaces(), day(r), r.forPartyId(), r.deliveryRefs(), r.moneyKind(), bc != null, false, true, r.withholding(), r.paymentRef(), r.voucherNo()));
+        OperationPreview.Ask asked = net == null ? null : new OperationPreview.Ask("OUT", net, r.fromPotId(), null, project, party, r.factureId(), r.nature(), r.paymentMode(),
+                r.replaces(), day(r), r.forPartyId(), r.deliveryRefs(), r.moneyKind(), bc != null, Boolean.TRUE.equals(r.paper()) || proof != null, r.noInvoiceReason() != null && !r.noInvoiceReason().isBlank(),
+                r.withholding(), r.paymentRef(), r.voucherNo());
+        List<ControlGate.Found> odd = asked == null ? List.of() : checks.found(me, asked, r.amount());
+        Optional<String> sum = asked == null ? Optional.empty() : checks.reckoning(me, asked, r.amount());       // both before the payment is written: it must not see itself
         PaymentFacade.SubmitPaymentResponse sent = payments.submitPayment(auth, new PaymentFacade.SubmitPaymentRequest(
                 r.fromPotId(), net, day(r), project, party, r.label(), r.note(), claimed(r, net), net, r.varianceReason(),
                 r.paymentMode(), r.paymentRef(), r.voucherNo(), r.nature(), invoiceRef, bc, r.factureId(), r.noInvoiceReason(), r.mode(), r.moneyKind()),
                 id -> withhold(me, id, r, tax));
+        sum.ifPresent(x -> jdbc.update("update payment_voucher set reckoning = ?::jsonb where movement_id = ? and org_id = ?", x, sent.movement().id(), me.getOrgId()));
         checks.pass(me, sent.movement().id(), project, odd, r.controlReason());
-        if (proof != null) cash.linkProof(sent.movement().id(), me.getOrgId(), proof);
+        if (proof != null) {
+            cash.linkProof(sent.movement().id(), me.getOrgId(), proof);
+            // OP3: the photo sent with the draft is the bon itself.
+            jdbc.update("update payment_voucher set proof_document_id = ?, proof_by = ?, proof_at = now() where movement_id = ? and org_id = ? and own_number is not null", proof, me.getId(), sent.movement().id(), me.getOrgId());
+        }
         if (r.redoes() != null) replaced.write(me, sent.movement().id(), r.redoes(), true);
         else if (r.replaces() != null) replaced.write(me, sent.movement().id(), r.replaces(), false);
         payFor(me, sent.movement().id(), r.forPartyId());
         deliveries.write(me.getOrgId(), sent.movement().id(), refs(r));
-        return new Result(sent.movement().id(), "SENT", sent.warnings());
+        return new Result(sent.movement().id(), "SENT", withPhoto(sent.warnings(), odd));
+    }
+
+    /** The one check that is repaired after the sending: the photo of the paper may still be added. The others were read before pressing. */
+    private static List<String> withPhoto(List<String> said, List<ControlGate.Found> odd) {
+        return java.util.stream.Stream.concat(said.stream(), odd.stream().filter(f -> f.control() == Control.PAY_HAND_PHOTO).map(ControlGate.Found::text)).toList();
     }
 
     private Result write(Authentication auth, AppUser me, String kind, Request r) {

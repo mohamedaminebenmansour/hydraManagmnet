@@ -28,6 +28,8 @@ public class PhoneCodes {
 
     static final int MINUTES = 10;
     private static final int DIGITS = 8, HALF = DIGITS / 2, RANDOM_BYTES = 16, TRIES = 5;
+    /** TP13: the first digit of the code of somebody who is not of the company, and of no other code. */
+    public static final int OUTSIDE = 9;
     /** What the image holds, so that the app knows a HYDRA code from another one. */
     private static final String IMAGE = "HYDRA-";
 
@@ -110,8 +112,9 @@ public class PhoneCodes {
                 code, account(code, person)) == 1;
     }
 
+    /** TP13: never a 9 first. */
     private String digits() {
-        String all = new BigInteger(1, box.random(RANDOM_BYTES)).mod(BigInteger.TEN.pow(DIGITS)).toString();
+        String all = new BigInteger(1, box.random(RANDOM_BYTES)).mod(BigInteger.TEN.pow(DIGITS - 1).multiply(BigInteger.valueOf(OUTSIDE))).toString();
         return "0".repeat(DIGITS - all.length()) + all;
     }
 

@@ -1,3 +1,4 @@
+import { timelineActionVisual } from './cash.model';
 import { actionLink } from '@app/core/services/my-actions.service';
 import { mapBalance, moneyKindLabel, ribKeyMatches } from './cash.model';
 
@@ -37,5 +38,9 @@ describe('cash ledger V1.1 helpers', () => {
   it('opens the movement when money is waiting to be received', () => {
     expect(actionLink({ subjectType: 'CASH_TRANSIT', stepInstanceId: 'm1', instanceId: '', subjectId: 'm1' }))
       .toEqual(['/tresorerie/operations', 'm1']);
+  });
+
+  it('a step of a visa is said in words, never by its code (T440)', () => {
+    for (const a of ['STEP_COMPLETED', 'STEP_PARTIAL_APPROVAL', 'STEP_OWNER_OVERRIDE', 'STEP_COMPLETED_BY_SUBSTITUTE', 'STEP_REJECTED']) expect(timelineActionVisual(a).label).not.toContain('_');
   });
 });

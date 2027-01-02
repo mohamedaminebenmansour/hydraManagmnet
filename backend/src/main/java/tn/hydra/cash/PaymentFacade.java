@@ -342,7 +342,7 @@ public class PaymentFacade {
         }
 
         // V1.9 (D150): the « bon pour paiement » takes its number last, so the counter is locked for a moment only.
-        vouchers.open(me, movement.id(), movement.movementDate(), mode);
+        vouchers.open(me, movement.id(), movement.movementDate(), mode, movement.voucherNo());
 
         // Domain event (same transaction): the payment exists and its approval has started.
         domainEvents.publish(movement.orgId(), EventType.PAYMENT_SUBMITTED, "cash_movement", movement.id(),

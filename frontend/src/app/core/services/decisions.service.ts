@@ -52,7 +52,8 @@ export class DecisionsService {
     return this.http.get<DecisionPage>('/api/my-actions/decisions', { params: { size, ...(type ? { type } : {}) } });
   }
 
-  approve(d: Decision): Observable<{ newStatus: string }> { return this.http.post<{ newStatus: string }>(this.step(d, 'complete'), {}); }
+  /** comment: the word the company asks for some decisions (T431). */
+  approve(d: Decision, comment?: string): Observable<{ newStatus: string }> { return this.http.post<{ newStatus: string }>(this.step(d, 'complete'), comment ? { comment } : {}); }
 
   refuse(d: Decision, comment: string): Observable<unknown> { return this.http.post(this.step(d, 'reject'), { comment }); }
 

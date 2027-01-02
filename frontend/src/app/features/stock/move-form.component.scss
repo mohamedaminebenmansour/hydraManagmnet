@@ -89,7 +89,7 @@
 
 /* Validation error */
 /* Submit */
-.mf-actions { display: flex; justify-content: flex-end; gap: var(--hy-2); }
+.mf-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--hy-2); }
 
 @media (max-width: 640px) {
   .mf-grid { grid-template-columns: minmax(0, 1fr); }

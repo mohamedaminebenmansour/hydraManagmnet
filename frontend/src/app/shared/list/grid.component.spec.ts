@@ -33,6 +33,20 @@ describe('hydra-grid', () => {
     expect(f.nativeElement.querySelector('tfoot')).toBeNull();
   });
 
+  it('a door opens something about the row without opening the row, and is plain words when there is nothing to open', () => {
+    const f = grid({ columns: [...columns, { key: 'proof', label: 'Preuve', kind: 'door' }], rows: [{ name: 'A', left: 1, proof: { label: 'Voir la preuve', open: true, note: 'Il manque : la photo' } },
+      { name: 'B', left: 2, proof: { label: 'Pas de papier : avant HYDRA', open: false } }, { name: 'C', left: 3, proof: null }] });
+    const seen: string[] = [], rowsSeen: unknown[] = [];
+    f.componentInstance.door.subscribe(r => seen.push(String(r['name'])));
+    f.componentInstance.rowClick.subscribe(r => rowsSeen.push(r));
+    const cells = [...f.nativeElement.querySelectorAll('td.door')] as HTMLElement[];
+    expect(cells.map(c => !!c.querySelector('button'))).toEqual([true, false, false]);
+    expect(cells[1].textContent).toContain('Pas de papier');
+    cells[0].querySelector('button')!.click();
+    expect(seen).toEqual(['A']);
+    expect(rowsSeen).toEqual([]);
+  });
+
   it('offers « Effacer les filtres » when an empty list comes from a filter', () => {
     const f = grid({ rows: [], filtered: true });
     let asked = false;

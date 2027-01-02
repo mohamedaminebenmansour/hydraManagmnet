@@ -441,6 +441,7 @@ A SUB_CHARGE_LINKED = Charge liée au sous-traitant
 A SUB_CHARGE_UNLINKED = Charge retirée du sous-traitant
 A SUB_INVOICE_ANSWERED = Facture du sous-traitant rattachée
 A CONTROL_RULE_CHANGED = Réglage d'un contrôle modifié
+A CONTROL_SET_CHOSEN = Réglage prêt des contrôles choisi
 A FOLDER_DEFAULT_CHANGED = Accès aux dossiers de l'entreprise modifié
 A REPORT_COLUMNS_CHANGED = Colonnes des rapports modifiées
 A DELIVERY_SETTING = Qui répond pour une livraison : réglage modifié

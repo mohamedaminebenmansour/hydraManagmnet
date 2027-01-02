@@ -14,6 +14,7 @@ import { ControlPointsComponent, mayGoOn } from '@app/shared/control-points.comp
 import { catchError, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
@@ -85,7 +86,8 @@ const NEW_STORE = 'new';
                         placeholder="Choisir une caisse" appendTo="body" styleClass="w-100" /></div>
             <div class="f"><label for="fd-n">Nature <span class="req">*</span></label>
               <p-select inputId="fd-n" [options]="natures" optionLabel="label" optionValue="value" [ngModel]="nature()" (ngModelChange)="nature.set($event)"
-                        placeholder="Choisir une nature" appendTo="body" styleClass="w-100" /></div>
+                        placeholder="Choisir une nature" appendTo="body" styleClass="w-100" />
+              @if (o.ticket?.nature && nature() === o.ticket!.nature) { <small class="muted">Comme le dernier ticket de {{ entry().partyName }}.</small> }</div>
             <div class="f"><label for="fd-a">Montant payé (TND) <span class="req">*</span></label>
               <p-inputnumber locale="fr-FR" inputId="fd-a" [ngModel]="amount()" (ngModelChange)="amount.set($event)" mode="decimal" [minFractionDigits]="3"
                              [maxFractionDigits]="3" [min]="0" styleClass="w-100" [inputStyle]="{ width: '100%', minWidth: '0' }" /></div>
@@ -168,6 +170,7 @@ const NEW_STORE = 'new';
 export class FieldDecisionComponent {
   private entries = inject(SiteEntryService);
   private msgs = inject(MessageService);
+  private router = inject(Router);
   private destroyRef = inject(DestroyRef);
 
   entry = input.required<SiteEntry>();
@@ -278,6 +281,8 @@ export class FieldDecisionComponent {
     this.failed.set(false);
     this.entries.options(e.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: found => {
+        // T436: a stretch is decided on its own page, with all its articles. « Voir la saisie » there comes back here.
+        if (found.place && !this.router.parseUrl(this.router.url).queryParams['fiche']) { void this.router.navigate(['/morceau', e.id], { replaceUrl: true }); return; }
         const o = { ...found, locations: found.locations.map(l => ({ ...l, id: l.id ?? NEW_STORE })) };
         this.options.set(o);
         this.where.set(null);
@@ -288,7 +293,8 @@ export class FieldDecisionComponent {
         const named = o.orders.find(x => x.id === this.arrival()?.orderId);   // T372: the order recognised on site comes first
         this.setOrder(named?.id ?? (open.length === 1 ? open[0].id : ''));
         this.location.set(o.locations.length === 1 || o.locations[0]?.id === NEW_STORE ? o.locations[0].id : null);   // the store this delivery will make is chosen too
-        this.pot.set(o.pots.length === 1 ? o.pots[0].id : null);
+        this.pot.set(o.ticket?.potId ?? (o.pots.length === 1 ? o.pots[0].id : null));
+        this.nature.set(o.ticket?.nature ?? null);
         this.amount.set(e.amount);
         this.date.set(localDay(new Date(e.capturedAt)));
         this.quantity.set(e.quantity);

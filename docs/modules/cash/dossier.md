@@ -22,6 +22,8 @@ Who: whoever may open the record: finance, gérant, buyer, conducteur, the outsi
   (VO-11) or see the request; for the others the step is absent and the page says so (DO3). In the PDF: « Message vocal : à écouter dans HYDRA ».
 - **DO11 — From one end to the other** (T288, D346): the story also holds « Décompte du client » and the client's money, found by the entries of the site that both papers hold. Under each attachement and décompte, « Preuves du chantier »
   (`docs/modules/proof/README.md`). A whole contract does not list the bills: its own page says it.
+- **DO13 — From the delivery to who took the pipe** (T434): the step « Livraison » says « Même article donné depuis » with the subcontractor and the quantity, and his contract is in the story. The same article, not the same pipe: a store mixes the deliveries.
+- **DO12 — Where the amount comes from** (T431): under a payment to a subcontractor, « Comment ce montant est calculé »: work, TVA, retention, deductions, already paid, what was left, what he receives. It is the same list as on his bon, and it is the picture of the day of the request (`payment_voucher.reckoning`, V245): written once, never calculated again.
 
 ## 3. Where
 Back `dossier/`: `DossierLinks` (what belongs together), `DossierQuery` (steps), `DossierPdf`, `MonthToSee`, `DossierController`:

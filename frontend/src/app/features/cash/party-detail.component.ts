@@ -100,6 +100,12 @@ import { LoadingComponent } from '@app/shared/ui/loading.component';
               <span class="s-n">{{ fmt(s.totalPaid) }}</span>
               <span class="s-l">Total payé (comptabilisé)</span>
             </div>
+            @if (s.left !== null) {
+              <div class="stat">
+                <span class="s-n">{{ fmt(s.left < 0 ? -s.left : s.left) }}</span>
+                <span class="s-l">{{ s.left < 0 ? 'Il a reçu de trop' : 'Reste à lui payer, selon son compte' }}</span>
+              </div>
+            }
             @if (s.withheld > 0) {
               <div class="stat">
                 <span class="s-n">{{ fmt(s.withheld) }}</span>

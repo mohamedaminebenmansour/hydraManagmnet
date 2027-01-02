@@ -13,6 +13,8 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
 import { StatusComponent } from '@app/shared/ui/status.component';
 import { LoadingComponent } from '@app/shared/ui/loading.component';
 import { EmptyComponent } from '@app/shared/ui/empty.component';
+import { serverCode } from '@app/core/services/bank.service';
+import { FieldComponent } from '@app/shared/forms/field.component';
 import { ProcessService } from '@app/core/services/process.service';
 import { AuthService } from '@app/core/auth.service';
 import {
@@ -42,7 +44,7 @@ import {
  */
 @Component({
     selector: 'app-approval-desk',
-    imports: [
+    imports: [FieldComponent, 
         FormsModule, RouterLink,
         DialogModule, TextareaModule, PaymentRibComponent, PaymentWithholdingComponent, PaidWorkComponent, VoucherCardComponent,
         PageComponent, ButtonComponent, StatusComponent, LoadingComponent, EmptyComponent,
@@ -198,6 +200,11 @@ import {
             } @else if (d.currentStepRole === 'OWNER') {
               <div class="da-hint"><i class="pi pi-info-circle"></i> Vous autorisez la sortie de caisse pour le montant À payer.</div>
             }
+            @if (asksWord()) {
+              <hydra-field label="Motif pour approuver" for="da-word" help="Votre entreprise demande une raison. Elle est gardée avec votre nom.">
+                <textarea #w id="da-word" class="hy-input" rows="2" maxlength="500" [value]="word()" (input)="word.set(w.value)"></textarea>
+              </hydra-field>
+            }
             <div class="da-btns">
               <hydra-button label="Rejeter" icon="close" [disabled]="acting()" (press)="openRejectDialog()" />
               @if (d.canComplete) {
@@ -276,12 +283,16 @@ export class ApprovalDeskComponent implements OnInit {
     return true;
   }
 
+  /** T431: the server asked for a word with this yes. */
+  protected readonly asksWord = signal(false);
+  protected readonly word = signal('');
+
   // ── Approve ──
   approve(): void {
     const d = this.desk();
     if (!d || !this.canApprove(d)) return;
     this.acting.set(true);
-    this.processService.complete(d.instanceId, d.stepInstanceId, {}).subscribe({
+    this.processService.complete(d.instanceId, d.stepInstanceId, this.word().trim() ? { comment: this.word().trim() } : {}).subscribe({
       next: () => {
         this.acting.set(false);
         this.msgs.add({
@@ -290,8 +301,9 @@ export class ApprovalDeskComponent implements OnInit {
         });
         this.router.navigate(['/mes-actions']);
       },
-      error: () => {
+      error: e => {
         this.acting.set(false);
+        if (serverCode(e) === 'CONTROL_REASON_NEEDED') this.asksWord.set(true);
         // error toast already shown by the service
       },
     });

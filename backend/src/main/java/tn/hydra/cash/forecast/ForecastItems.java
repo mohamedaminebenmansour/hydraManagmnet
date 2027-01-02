@@ -16,6 +16,7 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import tn.hydra.common.PressOnce;
 
 /** T31, PV3 « Prévu à la main »: what HYDRA cannot know (client money expected, salaries, a loan). Stored, changed and archived, never deleted. */
 @Component
@@ -50,6 +51,7 @@ public class ForecastItems {
     @Transactional
     public Item add(AppUser me, ItemRequest r) {
         check(me, r, LocalDate.now(ForecastQuery.TUNIS));
+        PressOnce.check(jdbc, me.getOrgId(), me.getId());
         UUID id = jdbc.queryForObject("""
                 insert into cash_forecast_item (org_id, direction, label, amount, due_date, repeat_until, project_id, note, created_by)
                 values (?, ?, ?, ?, ?, ?, ?, ?, ?) returning id

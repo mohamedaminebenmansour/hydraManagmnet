@@ -14,6 +14,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import tn.hydra.common.PressOnce;
 
 /** « Besoin »: the materials and OUR quantities that the quotes are compared on (docs/modules/purchase/devis.md §3, DV7). */
 @Service
@@ -42,6 +43,7 @@ public class PriceRequestService {
     public UUID create(AppUser me, Need n) {
         if (n == null) throw new BadRequestException("NEED_EMPTY", "Écrivez le besoin.");
         access.requireProject(me, n.projectId());
+        PressOnce.check(jdbc, me.getOrgId(), me.getId());
         check(me, n);
         UUID id = jdbc.queryForObject("insert into price_request (org_id, project_id, object, needed_on, created_by) values (?, ?, ?, ?, ?) returning id", UUID.class,
                 me.getOrgId(), n.projectId(), n.object().trim(), n.neededOn(), me.getId());

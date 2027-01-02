@@ -1,7 +1,7 @@
 :host { display: block; }
 form { display: grid; grid-template-columns: minmax(0, 560px) minmax(280px, 380px); gap: var(--hy-5); align-items: start; }
 form.narrow { grid-template-columns: minmax(0, 1fr); }
-.fields { display: grid; gap: var(--hy-4); min-width: 0; }
+.fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hy-4); min-width: 0; }
 aside { position: sticky; top: var(--hy-4); display: grid; gap: var(--hy-3); }
 .narrow aside { position: static; }
 .acts { display: grid; gap: var(--hy-2); }

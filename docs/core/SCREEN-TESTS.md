@@ -64,4 +64,9 @@ The right figures are calculated in the file, never read in HYDRA. Then it reads
 ## Not covered yet
 - Clicks inside a page on GitHub: only the opening of each page is checked there, and the chain of the metres.
 - The GitHub pictures do not include the Playwright trace: it records typed values.
-- The server runs as `postgres`, not as `hydra_app`: row security is tested by the backend tests, not here.
+- On GitHub the server of this job runs as `postgres`. With the limited user `hydra_app`, as on a real server: « All the stories » below.
+
+## All the stories, as on a real server (T423)
+`frontend/e2e/stories/run-all.sh` starts HYDRA with `stack.sh`: one user of PostgreSQL owns the tables and runs the migrations, and the server itself signs in as `hydra_app`, with row security. The tests run as the owner of the tables and hide a missing right (T419): this does not.
+It plays the stories in lanes, side by side, writes one line for each (`green`, `RED`, or `not played` with the reason) in `$OUT/result.txt`, and ends with 1 when one is red. `run-all.sh one` plays one lane; `stack.sh start 1` leaves a server for one story by hand.
+On a busy computer a story can be red only because it is slow: play it alone before you look for a fault.

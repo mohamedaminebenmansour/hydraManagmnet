@@ -17,6 +17,8 @@ export interface PaySettings {
   /** Asked for every mode. */
   fields: PayField[];
   modes: PayMode[];
+  /** T432: the company writes its own bon by hand; absent or false: HYDRA makes it. */
+  own?: boolean;
   version: number;
 }
 
@@ -24,7 +26,7 @@ export interface PaySettings {
 export interface PayChoice { modeId: string; details: Record<string, string> }
 
 /** The choice on the screen: problem says what is still missing (null = complete). */
-export interface PayChoiceState { choice: PayChoice; kind: string; reference: string; problem: string | null }
+export interface PayChoiceState { choice: PayChoice; kind: string; reference: string; problem: string | null; own?: boolean }
 
 export interface VoucherCard {
   movementId: string;
@@ -36,8 +38,14 @@ export interface VoucherCard {
   missing: string[];
   documentId: string | null;
   proofDocumentId: string | null;
+  /** The number is the one of the paper written by hand. */
+  ownPaper?: boolean;
   links?: VoucherLinks;
+  /** T431: how the amount was found, the day it was asked; empty when nothing was calculated. sign 0: a total. */
+  reckoning?: SumLine[];
 }
+
+export interface SumLine { label: string; amount: number; sign: number }
 
 /** T37 A6 (D178): the bon this one replaces, and the one that replaces it. difference: new amount − old amount. */
 export interface VoucherLink { movementId: string; number: string; amount: number; difference: number; reason: string }

@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import tn.hydra.common.PressOnce;
 
 /**
  * PartyService — directory of sous-traitants / fournisseurs per org.
@@ -151,6 +152,7 @@ public class PartyService {
         AppUser me = currentUser(auth);
         boolean manages = Boolean.TRUE.equals(me.getIsOwner()) || hasPermission(auth, "PARTY_MANAGE");
         if (!manages) creation.require(auth, me);
+        PressOnce.check(jdbc, me.getOrgId(), me.getId());
 
         if (req.name() == null || req.name().isBlank()) {
             throw new BadRequestException("NAME_REQUIRED", "Le nom du tiers est obligatoire");

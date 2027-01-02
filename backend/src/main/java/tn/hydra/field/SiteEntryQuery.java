@@ -83,14 +83,17 @@ public class SiteEntryQuery {
     /** T114: a running subcontract of the chantier, and the articles it does. No price: who checks a quantity sees none. */
     public record Contract(UUID id, String label, List<String> articles) {}
 
+    /** T437: the box that paid and the nature, proposed from the last accepted ticket of the same payee; the person sees them and can change them. */
+    public record Ticket(UUID potId, String nature) {}
+
     /** What the decision form needs, for the kind of the entry only. */
     public record Options(List<Choice> parties, UUID suggestedPartyId, List<Choice> locations, List<Order> orders, List<Item> items,
                           List<Choice> pots, List<Article> articles, List<Contract> contracts, List<Choice> joins,
-                          WorkStretches.Place place, List<WorkStretches.Line> lines, Kept corrected) {
-        /** corrected (T365): what the office decided on the quantity that this one corrects. joins (T148): the invoices or the deliveries already typed, that a paper may prove. place, lines (T360): where the work is, or the lines to say it. */
+                          WorkStretches.Place place, List<WorkStretches.Line> lines, Kept corrected, Ticket ticket) {
+        /** corrected (T365): what the office decided on the quantity that this one corrects. joins (T148): the invoices or the deliveries already typed, that a paper may prove. place, lines (T360): where the work is, or the lines to say it. ticket (T437): what the last ticket says. */
         Options(List<Choice> parties, UUID suggestedPartyId, List<Choice> locations, List<Order> orders, List<Item> items,
                 List<Choice> pots, List<Article> articles, List<Contract> contracts, List<Choice> joins) {
-            this(parties, suggestedPartyId, locations, orders, items, pots, articles, contracts, joins, null, List.of(), null);
+            this(parties, suggestedPartyId, locations, orders, items, pots, articles, contracts, joins, null, List.of(), null, null);
         }
 
         Options(List<Choice> parties, UUID suggestedPartyId, List<Choice> locations, List<Order> orders, List<Item> items,
@@ -230,7 +233,7 @@ public class SiteEntryQuery {
         if ("WORK".equals(kind)) {
             WorkStretches.Place place = stretches.place(org, id);
             return new Options(List.of(), null, List.of(), List.of(), List.of(), List.of(), articles(org, project), contracts(org, project), List.of(), place,
-                    place != null ? List.of() : stretches.lines(me, project, jdbc.queryForObject("select (captured_at at time zone 'Africa/Tunis')::date from site_entry where id = ?", LocalDate.class, id)), kept(id));
+                    place != null ? List.of() : stretches.lines(me, project, jdbc.queryForObject("select (captured_at at time zone 'Africa/Tunis')::date from site_entry where id = ?", LocalDate.class, id)), kept(id), null);
         }
         List<Choice> parties = jdbc.query("select id, name from party where org_id = ? and active order by name", CHOICE, org);
         String name = (String) e.get("party_name");
@@ -240,7 +243,7 @@ public class SiteEntryQuery {
                     select id, name from cash_pot where org_id = ? and active and (type = 'COMPANY' or type = 'PROJECT' and project_id = ?)
                      order by type = 'COMPANY', name
                     """, CHOICE, org, project);
-            return new Options(parties, guess, List.of(), List.of(), List.of(), pots, List.of(), List.of());
+            return new Options(parties, guess, List.of(), List.of(), List.of(), pots, List.of(), List.of(), List.of(), null, List.of(), null, ticket(org, project, name, pots));
         }
         List<Choice> locations = new ArrayList<>();
         if (stores.none(me, project)) locations.add(new Choice(null, SitePlaces.NEW));
@@ -366,6 +369,22 @@ public class SiteEntryQuery {
         List<Choice> found = !same.isEmpty() || name.length() < 3 ? same
                 : parties.stream().filter(p -> p.label().toLowerCase(Locale.ROOT).contains(name)).toList();
         return found.size() == 1 ? found.get(0).id() : null;
+    }
+
+    /** The nature: the last accepted ticket with the same payee written. The box: the one that paid it on this chantier, else the only box of the chantier. Nothing found: nothing proposed. */
+    private Ticket ticket(UUID org, UUID project, String payee, List<Choice> pots) {
+        List<Map<String, Object>> last = SiteEntryService.blank(payee) == null ? List.of() : jdbc.queryForList("""
+                select m.nature, case when e.project_id = ? then m.from_pot_id end as pot
+                  from site_entry e join cash_movement m on m.id = e.movement_id
+                 where e.org_id = ? and e.kind = 'CASH' and e.status = 'ACCEPTED' and lower(btrim(e.party_name)) = lower(btrim(?)) and m.nature is not null and m.status <> 'VOID'
+                 order by e.project_id = ? desc, e.decided_at desc limit 1
+                """, project, org, payee, project);
+        UUID paid = last.isEmpty() ? null : (UUID) last.get(0).get("pot");
+        if (paid == null || pots.stream().noneMatch(p -> p.id().equals(paid))) {
+            List<UUID> own = jdbc.queryForList("select id from cash_pot where org_id = ? and active and type = 'PROJECT' and project_id = ?", UUID.class, org, project);
+            return new Ticket(own.size() == 1 ? own.get(0) : null, last.isEmpty() ? null : (String) last.get(0).get("nature"));
+        }
+        return new Ticket(paid, (String) last.get(0).get("nature"));
     }
 
     /** The last ones of the chantier: a paper follows its invoice or its delivery by days, not by years. */

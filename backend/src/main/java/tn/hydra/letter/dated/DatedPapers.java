@@ -57,10 +57,13 @@ public class DatedPapers {
             with me as materialized (select ? as owner, ?::uuid as id, ?::date as today, ?::uuid as org),
             may as materialized (select me.*, me.owner or hydra_has_permission(me.id, 'LETTER_WRITE') as writes, me.owner or hydra_has_permission(me.id, 'MARKET_READ') as markets,
                                         me.owner or hydra_has_permission(me.id, 'SUBCONTRACT_READ') as subs from me),
+            -- VI-6: the right is the one of the chantier: asked once for each, never once per paper
+            sites as materialized (select r.id, may.owner or hydra_sees_project(r.id, may.id, 'LETTER_READ') as reads, may.owner or may.writes and hydra_sees_project(r.id, may.id, 'LETTER_WRITE') as writes
+                                     from project r cross join may where r.org_id = may.org),
             papers as (
               select d.id, 'OWN' as source, null::uuid as target, d.project_id, d.kind, d.who, d.reference, d.ends_on, d.remind_days::int as remind_days, d.note, d.version,
-                     may.writes and (d.project_id is null or may.owner or hydra_sees_project(d.project_id, may.id, 'LETTER_WRITE')) as can_write, d.document_id is not null as has_paper
-                from dated_paper d cross join may where d.org_id = may.org and d.closed_at is null and (d.project_id is null or may.owner or hydra_sees_project(d.project_id, may.id, 'LETTER_READ'))
+                     may.writes and (d.project_id is null or o.writes) as can_write, d.document_id is not null as has_paper
+                from dated_paper d cross join may left join sites o on o.id = d.project_id where d.org_id = may.org and d.closed_at is null and (d.project_id is null or o.reads)
               union all
               select c.id, 'CAUTION', m.id, m.project_id, 'CAUTION', coalesce(c.bank, 'Banque non saisie'), c.reference, c.expected_on, 30, 'Mainlevée attendue ce jour', c.version, false, false
                 from mkt_caution c join mkt_market m on m.id = c.market_id cross join may

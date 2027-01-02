@@ -55,7 +55,7 @@ class DoublePaymentCheck implements Check {
     private static final String INVOICES = """
             select f.id, f.reference, f.invoice_date, b.net_to_pay, f.supplier_party_id, hydra_bl_key(d.delivery_ref) as key
               from facture f join facture_delivery_ref d on d.facture_id = f.id and d.org_id = f.org_id
-              join facture_balance b on b.facture_id = f.id and b.org_id = f.org_id
+              join facture_paid b on b.facture_id = f.id and b.org_id = f.org_id
              where f.org_id = ? and f.status = 'VALIDATED' and hydra_sees_project(f.project_id, ?, 'CASH_READ')
              order by f.invoice_date, f.id
             """;

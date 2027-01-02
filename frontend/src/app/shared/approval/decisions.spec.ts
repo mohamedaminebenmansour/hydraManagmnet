@@ -66,6 +66,35 @@ describe('« À décider » in the line (T69)', () => {
     f.detectChanges();
   });
 
+  it('the company asks for a word: the line says it, and the same yes leaves with the word (T431)', async () => {
+    answer([one(1)]);
+    button('Valider').click();
+    http.expectOne(r => r.url.endsWith('/steps/s1/complete')).flush({ code: 'CONTROL_REASON_NEEDED', message: 'Une autre personne doit valider. Écrivez le motif pour continuer.' }, { status: 409, statusText: 'Conflict' });
+    answer([one(1)]);
+    expect(el().textContent).toContain('Écrivez le motif pour continuer.');
+    const word = el().querySelector<HTMLInputElement>('input[aria-label="Motif pour valider"]')!;
+    word.value = 'x';
+    button('Valider avec ce motif').click();
+    http.expectNone(r => r.url.endsWith('/complete'));
+    word.value = 'Je suis seul ce mois';
+    button('Valider avec ce motif').click();
+    expect(http.expectOne(r => r.url.endsWith('/steps/s1/complete')).request.body).toEqual({ comment: 'Je suis seul ce mois' });
+  });
+
+  it('in the place of another: « est-il fait ? » is asked once, not again with the word (T440)', async () => {
+    const d = one(1, { act: 'EXECUTE', insteadOf: 'FINANCE', bulk: false });
+    answer([d]);
+    button('Exécuter').click();
+    await f.whenStable();
+    http.expectOne(r => r.url.endsWith('/complete')).flush({ code: 'CONTROL_REASON_NEEDED', message: 'Écrivez le motif pour continuer.' }, { status: 409, statusText: 'Conflict' });
+    answer([d]);
+    el().querySelector<HTMLInputElement>('input[aria-label="Motif pour valider"]')!.value = 'Je suis seul ce mois';
+    button('Valider avec ce motif').click();
+    await f.whenStable();
+    http.expectOne(r => r.url.endsWith('/complete'));
+    expect(asked.length).toBe(1);
+  });
+
   it('« Valider » sends one request, even on a double click; the line leaves and the next one comes', () => {
     answer([one(1), one(2)], 3);
     button('Valider').click();

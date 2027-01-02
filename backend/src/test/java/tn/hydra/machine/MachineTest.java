@@ -81,7 +81,7 @@ class MachineTest extends WebCompany {
         refused(repaired(mechanic, id.toString(), today, "Encore"), 409, "MACHINE_ALREADY_REPAIRED");
         int lost = 0;                                                                    // the page is by year: in the first days of January the two days may be in two years
         for (int year = day.getYear(); year <= today.getYear(); year++) {
-            lost += JsonPath.<List<Integer>>read(ok(get(chef, "/api/machines/" + machine + "?year=" + year)), "$.breakdowns[*].days").stream().mapToInt(Integer::intValue).sum();
+            lost += JsonPath.<Integer>read(ok(get(chef, "/api/machines/" + machine + "?year=" + year)), "$.daysDown");                     // the days of this year only; the line of the breakdown says its whole length on both pages
         }
         assertThat(lost).isEqualTo(2);
         assertThat(ok(get(gerant, "/api/history/MACHINE?id=" + machine))).contains("Flexible changé");

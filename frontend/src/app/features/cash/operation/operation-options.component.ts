@@ -49,7 +49,7 @@ import { OperationState } from './operation.state';
           </select>
         </hydra-field>
       }
-      @if (s.kind() !== 'TRANSFER') {
+      @if (s.kind() !== 'TRANSFER' && !s.forParty()) {
         <hydra-field label="Nature" for="op-nature" [optional]="true">
           <select #nat id="op-nature" class="hy-input" (change)="s.nature.set(nat.value)">
             <option value="">Non précisée</option>
@@ -80,13 +80,15 @@ import { OperationState } from './operation.state';
           <input #ref id="op-ref" class="hy-input" maxlength="80" [value]="s.invoiceRef()" (input)="s.invoiceRef.set(ref.value)" />
         </hydra-field>
       }
+      @if (!s.ownBon()) {
       <hydra-field label="N° du bon papier" for="op-paper" [optional]="true" help="Le numéro imprimé sur le papier. HYDRA donne aussi le sien : « N° HYDRA ».">
         <input #paper id="op-paper" class="hy-input" maxlength="60" [value]="s.voucherNo()" (input)="s.voucherNo.set(paper.value)" />
       </hydra-field>
+      }
       <hydra-field label="Remarque" for="op-note" [optional]="true">
         <textarea #note id="op-note" class="hy-input" rows="2" [value]="s.note()" (input)="s.note.set(note.value)"></textarea>
       </hydra-field>
-      @if (s.kind() !== 'OUT' || s.invoice()) {
+      @if (s.kind() !== 'OUT' || s.invoice() && !s.ownBon()) {
         <hydra-field label="Pièce jointe" for="op-file2" [optional]="true"><hydra-file-input inputId="op-file2" [(file)]="s.file" /></hydra-field>
       }
     </div>

@@ -73,6 +73,13 @@ public class FactureQuery {
         this.jdbc = jdbc;
     }
 
+    /** How many, without reading a line: « Accueil » shows a count only. */
+    public long count(AppUser me, String visibilityPermission, Filter f) {
+        List<Object> args = new ArrayList<>();
+        String where = where(me, visibilityPermission, f, args);
+        return jdbc.queryForObject("select count(*) " + FROM + where, Long.class, args.toArray());
+    }
+
     public FacturePage list(AppUser me, String visibilityPermission, Filter f, int page, int size) {
         if (page < 0) page = 0;
         if (size <= 0 || size > 200) size = 50;

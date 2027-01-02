@@ -1,11 +1,13 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { DateInputComponent } from '@app/shared/forms/date-input.component';
+import { dayOfNow } from '@app/shared/forms/day-of-now';
 import { toObservable, toSignal, takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { HttpClient } from '@angular/common/http';
+import { MessageService } from 'primeng/api';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Observable, Subject, catchError, debounceTime, map, of, switchMap, tap } from 'rxjs';
 import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
-import { localDay } from '@app/core/models/payable.model';
 import { serverMessage } from '@app/core/services/bank.service';
 import { AcceptBody, SiteEntry } from '@app/core/models/site-entry.model';
 import { SiteEntryService } from '@app/core/services/site-entry.service';
@@ -22,7 +24,6 @@ import { IconComponent } from '@app/shared/ui/icon.component';
 import { moneyText } from '@app/shared/ui/money.component';
 import { LineDraft, ROUNDING, factureMissing, isFilled, linesOf, sumOf } from './invoice-line';
 import { InvoiceLinesComponent } from './invoice-lines.component';
-import { InvoicePaper } from './invoice-paper';
 import { emptyVat, isWritten, taxProblem, toSend, totalTaxes, TaxDraft } from './invoice-taxes';
 import { InvoiceTaxesComponent } from './invoice-taxes.component';
 import { SubAnswer, SubAnswerApi, SubQuestion, firstAnswer } from './sub-answer.api';
@@ -46,7 +47,6 @@ const UNREADABLE = 'Montant illisible. Exemple : 1 250,500.';
 @Component({
   selector: 'app-invoice-form',
   imports: [DateInputComponent, RouterLink, ButtonComponent, FieldComponent, FileInputComponent, IconComponent, InvoiceLinesComponent, InvoiceTaxesComponent, MoneyInputComponent, PickComponent, SubAnswerComponent, SupplierPickComponent],
-  providers: [InvoicePaper],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(input)': 'dirty.set(true)', '[class.beside]': '!!from()' },
   templateUrl: './invoice-form.component.html',
@@ -61,7 +61,8 @@ export class InvoiceFormComponent {
 
   private readonly purchase = inject(PurchaseService);
   private readonly match = inject(MatchApi);
-  private readonly paper = inject(InvoicePaper);
+  private readonly http = inject(HttpClient);
+  private readonly msgs = inject(MessageService);
   private readonly entries = inject(SiteEntryService);
   private readonly parties = inject(PartyService);
   private readonly auth = inject(AuthService);
@@ -75,7 +76,7 @@ export class InvoiceFormComponent {
   protected readonly supplier = signal<Named | null>(null);
   protected readonly projectId = signal<string | null>(null);
   protected readonly reference = signal('');
-  protected readonly date = signal(localDay(new Date()));
+  protected readonly date = dayOfNow();
   protected readonly due = signal('');
   protected readonly ht = signal<number | null>(null);
   /** T93: the TVA first, then what the person adds from the list of the company. */
@@ -228,25 +229,35 @@ export class InvoiceFormComponent {
 
   protected readable(field: Field, bad: boolean): void { this.unreadable.update(u => ({ ...u, [field]: bad })); }
 
-  protected async submit(): Promise<void> {
+  protected submit(): void {
     if (this.busy()) return;
     this.tried.set(true);
     this.refused.set('');
     this.existing.set(null);
     if (Object.keys(this.problems()).length) return this.showFirst('[aria-invalid], .bad');
     this.busy.set(true);
-    const documentId = await this.paper.send(this.file(), this.projectId()!, this.reference().trim());
-    if (documentId === undefined) return this.refuse("La pièce n'a pas pu être envoyée. Réessayez, ou retirez-la : elle peut être ajoutée après.");
     const lines = this.filled();
     const body = {
       projectId: this.projectId(), bcId: this.order()?.id ?? null, supplierPartyId: this.supplier()?.id ?? null, reference: this.reference().trim(),
       invoiceDate: this.date() || null, dueDate: this.due() || null, amountHt: this.ht(), amountTtc: this.ttc(), taxes: toSend(this.ht(), this.taxes()),
-      withheldAmount: this.withheld(), notes: this.notes().trim() || null, documentId, ...(this.question() ? { sub: this.answer() } : {}),
+      withheldAmount: this.withheld(), notes: this.notes().trim() || null, documentId: null, ...(this.question() ? { sub: this.answer() } : {}),
       lines: lines.length
         ? lines.map(l => ({ bcLineId: l.from?.bcLineId ?? null, description: l.description.trim(), qty: l.qty, uom: l.uom.trim() || 'unité', unitPrice: l.unitPrice }))
         : [{ description: 'Selon facture', qty: 1, uom: 'forfait', unitPrice: this.ht() }],
     };
-    this.finish(this.from() ? this.become({ invoice: body }) : this.purchase.createFactureOrFail(body).pipe(map(f => f.id)));
+    this.finish(this.from() ? this.become({ invoice: body }) : this.purchase.createFactureOrFail(body).pipe(switchMap(f => this.withPaper(f.id))));
+  }
+
+  /** T437: the invoice first, then its paper with the right of the invoice (T362): who enters invoices does not always write in the folders. A paper that fails loses nothing that was typed. */
+  private withPaper(id: string): Observable<string> {
+    const file = this.file();
+    if (!file) return of(id);
+    const form = new FormData();
+    form.append('file', file, file.name);
+    return this.http.post(`/api/factures/${id}/file`, form).pipe(map(() => id), catchError(err => {
+      this.msgs.add({ severity: 'warn', summary: 'Facture enregistrée, sans son papier', detail: serverMessage(err, 'Joignez-le sur cette page.'), life: 10000 });
+      return of(id);
+    }));
   }
 
   /** « Joindre ce papier à cette facture » (PA5): the photo joins the invoice typed before. */

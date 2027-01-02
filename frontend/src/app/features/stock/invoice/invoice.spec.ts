@@ -106,6 +106,23 @@ describe('T23: screens of an invoice', () => {
     flush();
   }));
 
+  it('the invoice is saved first, then its paper joins it; a paper that fails loses nothing (T437)', fakeAsync(() => {
+    const f = form(), paper = new File(['x'], 'facture.jpg', { type: 'image/jpeg' });
+    let done = '';
+    f.componentInstance.done.subscribe(id => done = id);
+    chooseOrder(f);
+    write(f, 'f-ref', 'FA-1'); write(f, 'f-ht', '100'); write(f, 'f-tva', '19');
+    (f.componentInstance as unknown as { file: { set(x: File): void } }).file.set(paper);
+    button(f, 'Enregistrer la facture').click(); tick();
+    http.expectOne('/api/factures').flush({ id: 'f7' }); tick();
+    const sent = http.expectOne('/api/factures/f7/file');
+    expect((sent.request.body as FormData).get('file')).toBeTruthy();
+    expect(done).toBe('');
+    sent.flush({ message: 'Fichier trop lourd.' }, { status: 413, statusText: 'Too large' }); tick();
+    expect(done).withContext('its page opens, the paper can be joined there').toBe('f7');
+    flush();
+  }));
+
   it('more than received is said while typing, and another chantier drops the order', fakeAsync(() => {
     const f = form();
     chooseOrder(f);

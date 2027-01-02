@@ -2,6 +2,7 @@ package tn.hydra.subaccess;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
+import tn.hydra.auth.phone.PhoneCodes;
 import tn.hydra.auth.second.SecretBox;
 import tn.hydra.common.QrSquares;
 import tn.hydra.tenant.TenantContext;
@@ -80,9 +81,10 @@ public class SubTokens {
 
     void stop(SubPerson person) { jdbc.update("update sub_phone set revoked_at = now() where id = ? and org_id = ? and revoked_at is null", person.phone(), person.orgId()); }
 
+    /** TP13: it always begins with 9, and the code of a person of the company never does. The app has one box and knows at the first digit how many will come. */
     private String digits() {
-        String all = new BigInteger(1, box.random(CODE_BYTES)).mod(BigInteger.TEN.pow(DIGITS)).toString();
-        return "0".repeat(DIGITS - all.length()) + all;
+        String all = new BigInteger(1, box.random(CODE_BYTES)).mod(BigInteger.TEN.pow(DIGITS - 1)).toString();
+        return PhoneCodes.OUTSIDE + "0".repeat(DIGITS - 1 - all.length()) + all;
     }
 
     private String codePrint(String code) { return box.print("sub-code|" + code); }

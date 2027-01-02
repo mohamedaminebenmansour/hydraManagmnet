@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -31,8 +32,9 @@ import { ContractTextComponent } from './contract-text.component';
 import { ContractProofsComponent } from './contract-proofs.component';
 import { OpeningFormComponent } from './opening-form.component';
 import { ReleaseFormComponent } from './release-form.component';
-import { Candidate, Charge, Decision, Detail, InvoiceBoard, SubcontractApi } from './subcontract.api';
+import { Candidate, Charge, Decision, Detail, Evidence, InvoiceBoard, SubcontractApi } from './subcontract.api';
 import { DECISIONS, SOURCES, STATES, qtyText, rateText, readNumber, releasedText, SOURCE_ICONS, handedWords, priceMissing } from './subcontract-words';
+import { LineProofComponent, proofDoor } from './line-proof.component';
 import { LawPapersComponent } from './law-papers.component';
 import { SupplyTableComponent } from './supply-table.component';
 import { StartMarkComponent } from '@app/features/depart/start-mark.component';
@@ -42,7 +44,7 @@ import { LoadingComponent } from '@app/shared/ui/loading.component';
 type TabKey = 'compte' | 'travaux' | 'chantier' | 'attachements' | 'deductions' | 'paiements' | 'contrat';
 
 /** One line of « Compte » (ST1): the sign is in the words, the amount is positive. tab: where its documents are. */
-interface AccountRow { label: string; amount: number; strong?: boolean; bad?: boolean; minus?: boolean; plus?: boolean; tab?: TabKey; note?: string }
+interface AccountRow { label: string; amount: number; strong?: boolean; bad?: boolean; minus?: boolean; plus?: boolean; tab?: TabKey; /** T434: the key of its evidence. */ proof?: string; note?: string }
 
 const ATT_LOOK: Record<string, StatusLook> = {
   VALIDATED: { label: 'Validé', icon: 'pi-check-circle', color: 'var(--hy-ok)', soft: 'var(--hy-ok-soft)' },
@@ -60,8 +62,8 @@ const ATT_LOOK: Record<string, StatusLook> = {
  */
 @Component({
   selector: 'app-contract',
-  imports: [RockPriceComponent, LoadingComponent, ContractSiteComponent, ContractTextComponent, RemindComponent, DossierLinkComponent, StartMarkComponent, HistoryComponent, AmendmentFormComponent, AttachmentFormComponent, ButtonComponent, ChargeAddComponent, ContractFactsComponent, ContractFormComponent, ContractProofsComponent, ContractReadyComponent, DocumentFileActionsComponent, ErrorComponent, GridComponent, IconComponent,
-    OpeningFormComponent, ReleaseFormComponent, LawPapersComponent, ContractHandsComponent, StatementAnswerComponent, SubAdvanceComponent, SupplyTableComponent,
+  imports: [NgTemplateOutlet, RockPriceComponent, LoadingComponent, ContractSiteComponent, ContractTextComponent, RemindComponent, DossierLinkComponent, StartMarkComponent, HistoryComponent, AmendmentFormComponent, AttachmentFormComponent, ButtonComponent, ChargeAddComponent, ContractFactsComponent, ContractFormComponent, ContractProofsComponent, ContractReadyComponent, DocumentFileActionsComponent, ErrorComponent, GridComponent, IconComponent,
+    OpeningFormComponent, ReleaseFormComponent, LineProofComponent, LawPapersComponent, ContractHandsComponent, StatementAnswerComponent, SubAdvanceComponent, SupplyTableComponent,
     MoneyComponent, PageComponent, StatusComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './contract.component.html',
@@ -126,10 +128,10 @@ export class ContractComponent {
     const out: AccountRow[] = [{ label: 'Travaux validés' + (ht ? ' HT' : ''), amount: a.works, tab: 'travaux', note: this.worksNote(d) }];
     const back = d.payments.filter(p => p.state === 'GIVEN_BACK').reduce((n, p) => n - p.amount, 0);
     const before = (v: number | undefined) => (v ? `dont ${this.money(v)} avant HYDRA` : undefined);
-    if (ht) out.push({ label: `TVA ${this.vatText(d)}`, amount: a.vat }, { label: 'Travaux TTC', amount: a.worksTtc, strong: true });
+    if (ht) out.push({ label: `TVA ${this.vatText(d)}`, amount: a.vat, proof: 'TAX' }, { label: 'Travaux TTC', amount: a.worksTtc, strong: true });
     out.push(
       { label: c.receivedOn ? `Retenue de garantie ${releasedText(c.receivedOn, c.releaseBasis, c.releaseRef, dateText)}` : `Retenue de garantie ${rateText(c.retentionRate)}`,
-        amount: a.retention, minus: true },
+        amount: a.retention, minus: true, proof: 'GUARANTEE' },
       { label: 'Fourni ou prêté par nous', amount: a.supplied, minus: true, tab: 'deductions', note: before(d.opening?.supplied) },
       { label: 'Payé à sa place', amount: a.paidForHim, minus: true, tab: 'deductions', note: before(d.opening?.paidFor) },
       ...(a.late ? [{ label: 'Retard', amount: a.late, minus: true, tab: 'deductions' as const }] : []),
@@ -145,9 +147,9 @@ export class ContractComponent {
   protected readonly lineColumns: GridColumn[] = [
     { key: 'code', label: 'N°', kind: 'mono' }, { key: 'designation', label: 'Désignation', sub: 'unit' }, { key: 'quantityText', label: 'Quantité du contrat' },
     { key: 'unitPrice', label: 'Prix unitaire', kind: 'money' }, { key: 'amount', label: 'Montant', kind: 'money' }, { key: 'doneText', label: 'Cumul validé', sub: 'percent' },
-    { key: 'doneAmount', label: 'Travaux validés', kind: 'money' },
+    { key: 'doneAmount', label: 'Travaux validés', kind: 'money' }, { key: 'proof', label: 'Preuve', kind: 'door' },
   ];
-  protected readonly lineRows = computed(() => this.data()!.lines.map(l => ({ ...l, code: l.code ?? String(l.position),
+  protected readonly lineRows = computed(() => this.data()!.lines.map(l => ({ ...l, proof: this.proof('WORK:' + l.id), code: l.code ?? String(l.position),
     unit: 'Unité : ' + l.unit + (l.addedBy ? ` · ajoutée par l'avenant n°${l.addedBy}` : '') + (l.article ? ` · article ${l.article}` : ''),
     quantityText: `${qtyText(l.quantity)} ${l.unit}` + (l.amended ? ` (avenant ${l.amended > 0 ? '+' : '−'}${qtyText(Math.abs(l.amended))})` : ''), doneText: `${qtyText(l.done)} ${l.unit}`, percent: `${Math.round((l.done / l.quantity) * 100)} %`
       + (l.done > l.quantity ? ' · au-delà du contrat' : '') + (l.draft ? ` · brouillon ${qtyText(l.draft)}` : '') }) as Record<string, unknown>));
@@ -170,9 +172,10 @@ export class ContractComponent {
   protected readonly attTotals = computed(() => ({ periodAmount: this.data()!.attachments.filter(a => a.status === 'VALIDATED').reduce((n, a) => n + a.periodAmount, 0) }));
   protected readonly payColumns: GridColumn[] = [
     { key: 'state', label: 'État', kind: 'status' }, { key: 'date', label: 'Date', kind: 'date' }, { key: 'label', label: 'Libellé', sub: 'numberText' },
-    { key: 'amount', label: 'Montant', kind: 'money' },
+    { key: 'modeText', label: 'Payé par', sub: 'withheldText' }, { key: 'amount', label: 'Montant', kind: 'money' }, { key: 'proof', label: 'Preuve', kind: 'door' },
   ];
-  protected readonly payRows = computed(() => this.data()!.payments.map(p => ({ ...p, numberText: p.state === 'OPENING' ? 'Total payé avant HYDRA' : p.number ?? 'Pas encore de numéro' }) as Record<string, unknown>));
+  protected readonly payRows = computed(() => this.data()!.payments.map(p => ({ ...p, proof: p.id ? this.proof('PAYMENT:' + p.id) : { label: 'Pas de papier : avant HYDRA', open: false }, modeText: [p.mode, p.reference].filter(Boolean).join(' ') || '—',
+    withheldText: p.withheld ? `dont ${moneyText(p.withheld)} retenus pour l'État` : '', numberText: p.state === 'OPENING' ? 'Total payé avant HYDRA' : p.number ?? 'Pas encore de numéro' }) as Record<string, unknown>));
   protected readonly payTotals = computed(() => ({ amount: this.data()!.payments.filter(p => p.state !== 'COVERED').reduce((n, p) => n + p.amount, 0) }));
   /** The money form, filled (ST8). */
   protected readonly bonParams = computed(() => this.params(this.data()?.bon ?? null));
@@ -186,10 +189,16 @@ export class ContractComponent {
     });
   }
 
+  /** T434: the papers behind each line, beside the account. null while unknown: then no line speaks of proof. */
+  private readonly evidence = signal<Map<string, Evidence> | null>(null);
+  protected readonly lineProof = viewChild.required(LineProofComponent);
+  protected proof(key: string) { return proofDoor(this.evidence()?.get(key)); }
+  protected seeProof(title: unknown, key: string): void { this.lineProof().show(String(title), this.evidence()?.get(key)); }
+
   load(): void {
     this.failed.set(false);
     this.api.read(this.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: d => { this.data.set(d); this.loadInvoices(); this.asked(); },
+      next: d => { this.data.set(d); this.loadInvoices(); this.loadEvidence(); this.asked(); },
       error: () => { this.data.set(null); this.failed.set(true); },
     });
   }
@@ -197,6 +206,10 @@ export class ContractComponent {
   /** Beside the account: without it the page stays whole. */
   private loadInvoices(): void {
     this.api.invoices(this.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: b => this.invoices.set(b), error: () => this.invoices.set(null) });
+  }
+
+  private loadEvidence(): void {
+    this.api.evidence(this.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: all => this.evidence.set(new Map(all.map(e => [e.key, e]))), error: () => this.evidence.set(null) });
   }
 
   /** T42: read again when the contract changes, or only his guarantee. */

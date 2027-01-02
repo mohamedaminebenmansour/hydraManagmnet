@@ -67,7 +67,7 @@ type Screen = 'state' | 'password' | 'image' | 'paper' | 'renew' | 'stop';
         }
         @default {
           <form (ngSubmit)="screen() === 'stop' ? stop() : renew()">
-            <p>{{ screen() === 'stop' ? (s.required ? 'Votre entreprise demande la connexion en deux étapes : après l\'arrêt, vous l\'activerez tout de suite sur le nouveau téléphone.' : 'Après l\'arrêt, seul le mot de passe sera demandé. Pour un nouveau téléphone, arrêtez puis activez à nouveau.')
+            <p>{{ screen() === 'stop' ? (s.required ? 'Votre entreprise demande la connexion en deux étapes : après l\\'arrêt, vous l\\'activerez tout de suite sur le nouveau téléphone.' : 'Après l\\'arrêt, seul le mot de passe sera demandé. Pour un nouveau téléphone, arrêtez puis activez à nouveau.')
               : 'Les anciens codes de secours ne marcheront plus.' }}</p>
             <label for="ss-again">Code de votre téléphone, ou un code de secours
               <input id="ss-again" name="code" class="hy-input code" autocomplete="one-time-code" [ngModel]="typed()" (ngModelChange)="typed.set($event)" /></label>

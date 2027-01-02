@@ -289,6 +289,7 @@ facture_id = Facture | ref:facture
 amount = Montant | money
 
 [payment_voucher] Bon pour paiement (title = number)
+own_number = N° du bon écrit à la main
 movement_id = -
 mode_id = -
 mode_label = Mode de paiement
@@ -300,6 +301,7 @@ proof_by = Preuve jointe par | ref:app_user
 proof_at = Preuve jointe le | time
 replaces_id = Remplace | ref:payment_voucher
 replace_reason = Raison du remplacement
+reckoning = Calcul du montant | changed
 
 [cost_key] Imputation @COST_READ
 bc_id = -
@@ -1275,6 +1277,7 @@ fields = Champs demandés | changed
 sort_order = -
 
 [payment_voucher_setting] Bon pour paiement imprimé
+own_paper = L'entreprise écrit ses bons à la main | bool
 title = Titre
 footer = Bas de page
 paper = Papier | A5:A5, A4:A4
@@ -1555,6 +1558,7 @@ charge_id = -
 movement_id = -
 line_text = Ligne
 amount = Montant | money
+said_by = Dit par, sur son téléphone | ref:sub_person
 reason = Ce qu'il dit
 document_id = Papier | file
 status = État | OPEN:À décider, KEPT:On garde la ligne, CORRECTED:Il a raison

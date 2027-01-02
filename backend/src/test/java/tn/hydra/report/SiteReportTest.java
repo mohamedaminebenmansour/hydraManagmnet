@@ -28,6 +28,7 @@ class SiteReportTest extends WebCompany {
         UUID v = id("insert into bordereau_version (org_id, project_id, version_no, label, status) values (?, ?, 1, 'Initial', 'ACTIVE') returning id", org, site);
         jdbc.update("insert into bordereau_line (org_id, version_id, article_no, sort_order, designation, unit, quantity, unit_price) values (?, ?, '2.4', 1, 'Pose PEHD DN110', 'ml', 400, 100)", org, v);
         pipe = id("select article_id from bordereau_line where version_id = ?", v);
+        jdbc.update("update organization set name = translate(name, '0123456789', 'abcdefghij') where id = ?", org);     // its name is made by chance, and could hold the « 999 » that must not be in the paper
     }
 
     private String url(String what, UUID project, String period) { return "/api/site-days/report" + what + "?projectId=" + project + "&period=" + period; }

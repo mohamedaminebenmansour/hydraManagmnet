@@ -21,11 +21,12 @@
 // On a phone the sum is written as one does it on paper: one number under the other.
 @media (max-width: 640px) {
   .law { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: var(--hy-1) var(--hy-2); padding: var(--hy-3) var(--hy-4); }
-  .law div { grid-column: 2; grid-template-columns: 1fr auto; align-items: baseline; }
+  .law div { grid-column: 2; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; min-width: 0; }
   .law i { grid-column: 1; margin: 0; }
   .law div + div { margin: 0; }
   .law strong { text-align: right; }
   .law .end { padding-top: var(--hy-1); border-top: 1px solid var(--hy-line); }
   .law .end strong { font-size: var(--hy-text-l); }
-  .law small, .law p { grid-column: 1 / -1; }
+  .law small { flex: 1 1 100%; }
+  .law p { grid-column: 1 / -1; }
 }

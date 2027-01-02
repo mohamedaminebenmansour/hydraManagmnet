@@ -88,7 +88,7 @@ public class FlowPath {
                 """, (rs, i) -> new Step("INVOICE", rs.getObject(1, UUID.class), rs.getString(2), rs.getBigDecimal(3), day(rs.getDate(4)), null),
                 id, me.getOrgId(), owner, me.getId()));
         steps.addAll(jdbc.query("""
-                select v.id, v.number, v.created_at::date, v.proof_document_id is not null, v.proof from payment_voucher v where v.movement_id = ? and v.org_id = ?
+                select v.id, coalesce(v.own_number, v.number), v.created_at::date, v.proof_document_id is not null, v.proof from payment_voucher v where v.movement_id = ? and v.org_id = ?
                 """, (rs, i) -> new Step("VOUCHER", rs.getObject(1, UUID.class), rs.getString(2), null, day(rs.getDate(3)),
                 rs.getBoolean(4) ? "OK" : "SIGNED".equals(rs.getString(5)) ? "NONE" : null), id, me.getOrgId()));
     }

@@ -12,7 +12,7 @@ export const ARABIC_WORDS: Readonly<Record<string, string>> = {
   // What a person starts
   'Dire': 'تكلّم', 'J\'ai besoin de…': 'أحتاج إلى…', 'Bon de caisse': 'وصل صندوق', 'Problème': 'مشكل', 'Signaler un problème': 'الإعلام بمشكل', 'Sortie': 'إخراج', 'Sortir du matériel': 'إخراج سلعة',
   'Réception': 'استلام', 'Réceptionner': 'استلام سلعة', 'Photo d\'une livraison': 'صورة تسليم', 'Déposer un papier': 'إرسال ورقة', 'Travail': 'العمل', 'Travail réalisé': 'العمل المنجز',
-  'Engin en panne': 'آلة معطّبة', 'Engins à réparer': 'آلات للإصلاح', 'Arrêt': 'توقف', 'Arrêt de chantier': 'توقف الحضيرة', 'Travail en plus': 'عمل إضافي', 'Essai': 'تجربة', 'Essai du chantier': 'تجربة في الحضيرة',
+  'Matériel rendu': 'سلعة مُرجعة', 'Engin en panne': 'آلة معطّبة', 'Engins à réparer': 'آلات للإصلاح', 'Arrêt': 'توقف', 'Arrêt de chantier': 'توقف الحضيرة', 'Travail en plus': 'عمل إضافي', 'Essai': 'تجربة', 'Essai du chantier': 'تجربة في الحضيرة',
   // The sheet of the day
   'Équipe': 'الفريق', 'Jour': 'اليوم', 'Article du jour': 'عمل اليوم', 'Nos gens': 'عمّالنا', 'Personnes': 'العمّال', 'Autres personnes, sans nom': 'عمّال آخرون بدون اسم', 'Présent': 'حاضر', 'Demi-journée': 'نصف يوم',
   'Absent': 'غائب', 'Tous présents': 'الكل حاضر', 'Ajouter une personne': 'إضافة عامل', 'Ajouter un métier': 'إضافة مهنة', 'Écrire un autre engin': 'كتابة آلة أخرى', '8 h pour tous': '8 ساعات للجميع',

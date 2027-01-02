@@ -29,7 +29,7 @@ A supplier not in the list stopped the order: another page, another person, ever
 | `PUT /{id}/terms`, `POST /{id}/block`, `DELETE /{id}/block` | `PARTY_MANAGE` |
 
 ## 5. Screen
-`shared/party/supplier-pick.component.ts` is the only supplier choice of an order and an invoice. Click budget: type the name, « Nouveau fournisseur », « Créer et choisir » = 2 clicks. `features/cash/party/party-terms-card.component.ts` on the party.
+`shared/party/supplier-pick.component.ts` is the only supplier choice of an order and an invoice. Its panel, `supplier-new.component.ts`, also opens from « Nos fournisseurs » (T437). Click budget: type the name, « Nouveau fournisseur », « Créer et choisir » = 2 clicks. `features/cash/party/party-terms-card.component.ts` on the party.
 
 ## 6. Not done
 The list of purchase taxes and the withholding (after the scenario faults and the accountant). Prices per supplier exist already (`known-prices`).

@@ -45,7 +45,9 @@ Only ports 80 and 443 open to everybody; SSH with a key, never a password.
 
 ## 3. Install (about one hour, once)
 
-1. As administrator: `apt install docker.io docker-compose-v2 docker-buildx restic curl git openssl`, and automatic security updates (`unattended-upgrades`).
+1. As administrator, `apt update`, then, with the automatic security updates:
+   - Ubuntu 24.04: `apt install docker.io docker-compose-v2 docker-buildx restic curl git openssl unattended-upgrades`
+   - Debian 13: `apt install docker.io docker-cli docker-compose docker-buildx restic curl git openssl unattended-upgrades`
 2. Copy the program with a **read-only** deploy key of the repository: `git clone <repository> /opt/hydra`.
 3. `/opt/hydra/deploy/real/hydra setup`: makes every password, new, in `/etc/hydra/hydra.env` (readable by the administrator only).
 4. Fill in the lines `TO-FILL` of that file. Passwords and addresses are never copied into a chat, an e-mail or the repository.
@@ -102,4 +104,4 @@ A proof needs free disk space: twice the size of the backup.
 - A new column that names a stored file: add it to `rebuild` in `deploy/real/hydra`, or the proof will not look at that file.
 - Page headers: `frontend/vercel.json` and `deploy/real/web/Caddyfile` together.
 - A new setting of the application: `compose.yml` and `hydra.env.example`.
-- By hand, with Docker: `sudo deploy/real/test/prove-restore.sh`.
+- By hand, with Docker: `sudo deploy/real/test/prove-restore.sh`, and `sudo deploy/real/test/from-zero.sh` (this guide, on an empty server; GitHub runs both).

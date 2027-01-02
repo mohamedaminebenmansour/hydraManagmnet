@@ -3,13 +3,13 @@ import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-i
 import { ActivatedRoute, Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { catchError, debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
-import { localDay } from '@app/core/models/payable.model';
 import { PurchaseOrder } from '@app/core/models/stock.model';
 import { PartyService } from '@app/core/services/party.service';
 import { ProjectService } from '@app/core/services/project.service';
 import { PurchaseService } from '@app/core/services/purchase.service';
 import { StockService } from '@app/core/services/stock.service';
 import { DateInputComponent } from '@app/shared/forms/date-input.component';
+import { dayOfNow } from '@app/shared/forms/day-of-now';
 import { FieldComponent } from '@app/shared/forms/field.component';
 import { Unsaved } from '@app/shared/forms/leave.guard';
 import { PickComponent, PickOption } from '@app/shared/forms/pick.component';
@@ -102,7 +102,7 @@ export class BcFormComponent implements Unsaved {
   protected readonly ready = computed(() => !this.id || !!this.old());
   protected readonly site = signal<string | null>(null);
   protected readonly supplier = signal<string | null>(null);
-  protected readonly date = signal(localDay(new Date()));
+  protected readonly date = dayOfNow();
   protected readonly due = signal('');
   protected readonly reference = signal('');
   protected readonly notes = signal('');

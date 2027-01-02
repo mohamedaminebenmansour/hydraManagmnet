@@ -12,6 +12,7 @@ Now: Achats → Plus → « Nos fournisseurs ». Nothing is typed.
 | **NF5** | « En hausse »: for one article in one unit, his last price of the period beside his last price before the period, or, when there is none, the first of the period. Same prices as D183 |
 | **NF6** | Only the chantiers of the person, with the right `PURCHASE_READ`. The total is HT, of the orders found |
 | **NF7** | Filters, pages, total, « Exporter Excel » with every column. A press opens his orders |
+| **NF8** | « Nouveau fournisseur » (T437) makes one here, with the right and the panel of the order (`../cash/fournisseur-rapide.md`). He is in the list after his first order, and the page says so |
 
 Code: back `purchase/supplier/`, `GET /api/purchase-orders/suppliers` and `/export`; front `/stock/fournisseurs`, `features/stock/suppliers/`. Tests `SupplierTest`, `suppliers.spec.ts`. No migration.
 Not in it: what we owe him and when we paid (Trésorerie), a note written on a supplier.

@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import tn.hydra.common.PressOnce;
 
 /**
  * Writes a quote (docs/modules/purchase/devis.md). A draft is saved whole and changes nothing else. « Vérifier » is the moment a person confirms it: the arithmetic
@@ -57,6 +58,7 @@ public class QuoteService {
     @Transactional
     public UUID create(AppUser me, Draft d) {
         check(me, d);
+        PressOnce.check(jdbc, me.getOrgId(), me.getId());
         UUID id = jdbc.queryForObject("insert into supplier_quote (org_id, project_id, supplier_id, created_by) values (?, ?, ?, ?) returning id", UUID.class,
                 me.getOrgId(), d.projectId(), d.supplierId(), me.getId());
         write(me, id, d);

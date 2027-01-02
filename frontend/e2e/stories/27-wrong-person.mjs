@@ -19,8 +19,7 @@ t.add('good', 'Chef de projet', 'adds an ouvrage on his chantier', mine.name, !!
 const list = excel(`<row r="1">${cell('A1', 'Code')}${cell('B1', 'Désignation')}${cell('C1', 'Unité')}</row><row r="2">${cell('A2', 'B200')}${cell('B2', 'Bride DN 200')}${cell('C2', 'U')}</row>`);
 await achat.go('/stock/articles/importer');
 await achat.page.locator('input[type=file]').first().setInputFiles([xlsx('articles.xlsx', list)]);
-await achat.quiet();
-await achat.page.waitForTimeout(800);
+await achat.page.getByText('Bride DN 200').first().waitFor({ timeout: 15000 }).catch(() => {});      // a busy server takes longer to read it
 t.add('good', 'Achat', 'imports an Excel of articles', (await achat.text()).includes('Bride DN 200') ? 'the line « Bride DN 200 » is shown before it is saved' : (await achat.text()).slice(-200), (await achat.text()).includes('Bride DN 200'));
 await achat.shot('27-01-un-bon-excel');
 const pay = { key: id(), kind: 'OUT', send: true, amount: 700, date: today(), fromPotId: co.bank, projectId: co.siteA, paymentMode: 'VIREMENT', partyId: co.st1, label: '=2+3 Avance ST-1', noInvoiceReason: 'Document à venir' };

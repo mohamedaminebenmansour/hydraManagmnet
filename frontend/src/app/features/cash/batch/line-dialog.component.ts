@@ -87,7 +87,7 @@ export class BatchLineDialogComponent {
   protected readonly busy = signal(false);
   protected readonly added = signal(0);
   private readonly tried = signal(false);
-  private readonly today = new Date().toLocaleDateString('sv-SE');
+  private get today(): string { return new Date().toLocaleDateString('sv-SE'); }      // asked at each opening: the page of a batch stays open for days
   protected readonly capText = computed(() => moneyText(this.cap()));
   protected readonly natureLabel = (n: string) => NATURE_LABEL[n as MovementNature] ?? n;
 

@@ -171,7 +171,9 @@ const DOES = /^(Nouve|Ajouter|Modifier|Changer|Saisir|Libérer|Marquer|Il (est|c
 const rank = l => /situation de départ/.test(l) ? 0 : ENDS.test(l) ? 2 : 1; // the starting position goes away with the first work
 if (!process.env.ONLY || process.env.ONLY.startsWith('records')) {
   const client = sql(`insert into party (org_id, type, name) values ('${co.org}', 'OTHER', 'Client Un') returning id`).split('\n')[0];
-  const market = must(await boss.post('/api/markets', { projectId: co.siteA, partyId: client, reference: 'M-1', signedOn: today(-60), vatRate: 19, retentionRate: 10, retentionBase: 'TTC', rsRate: 1.5, vatWithholdingRate: 25, advanceAmount: 0, advanceRecoveryRate: 0 }), 'marché').id;
+  // The robot may have made the market of this site itself, with « Nouveau marché »: a site has one.
+  const made = sql(`select id from mkt_market where org_id = '${co.org}' and project_id = '${co.siteA}' and archived_at is null`).split('\n')[0];
+  const market = made || must(await boss.post('/api/markets', { projectId: co.siteA, partyId: client, reference: 'M-1', signedOn: today(-60), vatRate: 19, retentionRate: 10, retentionBase: 'TTC', rsRate: 1.5, vatWithholdingRate: 25, advanceAmount: 0, advanceRecoveryRate: 0 }), 'marché').id;
   const draft = must(await boss.post('/api/purchase-orders', { projectId: co.siteA, supplierPartyId: co.supplier, orderedAt: today(), expectedAt: today(5), lines: [{ itemId: co.valve, qtyOrdered: 2, uom: 'U', unitPrice: 300 }] }), 'brouillon').id;
   for (const path of [`/sous-traitants/${co.contracts.st1}`, `/marches/${market}`, `/stock/commandes/${order.id}`, `/stock/commandes/${draft}`].filter(p => p.startsWith((process.env.ONLY ?? '').replace('records', '')))) {
     await fresh(path);

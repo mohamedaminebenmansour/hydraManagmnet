@@ -35,6 +35,7 @@ import { AskLine, Measure, Stretch, StretchApi, StretchAsk, StretchRow } from '.
           <div><h2>{{ d.step }}, {{ num(d.metres) }} m</h2><p><bdi>{{ d.line }}</bdi> : {{ d.where }}</p><p class="tip">Dit par {{ d.who }}, le {{ day(d.at) }}.@if (d.fromPk !== d.saidFrom || d.toPk !== d.saidTo) { Le chantier avait dit {{ num(d.saidTo - d.saidFrom) }} m. }</p>
             @if (d.rock; as r) { <p class="rock"><hydra-icon name="line" /> Rocher : <b>{{ num(r.metres) }} m</b>{{ r.volume === null ? '' : ', ' + num(r.volume) + ' m³' }}, {{ r.where.join(' ; ') }}.&ngsp;Il est compris dans la fouille ici. Son prix se calcule après la réponse du client.</p> }
             <hydra-button kind="quiet" icon="line" [label]="moving() ? 'Garder l\\'endroit du chantier' : 'Corriger l\\'endroit'" (press)="move(d)" />
+            <hydra-button kind="quiet" icon="document" label="Voir la saisie" [link]="'/terrain/' + d.entryId" [params]="{ fiche: 1 }" />
           </div>
         </section>
         @if (moving()) {

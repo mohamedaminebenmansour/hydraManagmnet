@@ -5,9 +5,9 @@ How to use it: `AGENTS.md` §1. Status: `todo`, `doing`, `done`, `blocked`.
 Update this file **in the same branch** as the work. Newest handoff note first.
 
 **Current phase (29/12/2026): the chain from the photo to the money, then the site mode, then three people.**
-**The order of work is `docs/product/ROAD-14.md`** (owner, 01/01/2027): thirty steps; 1 to 10 finish the chain, 11 to 16 are real people and one real month. ROAD-12 and ROAD-13 keep the detail of their tasks, no longer their order; the older ones are history.
-**Next**: the twenty steps of ROAD-14 that the owner ordered on 01/01/2027, in six stacked branches: `fix/solid-base`, `feature/reports-and-quantities`, `feature/month-money`, `feature/ready-for-one-company`, `feature/gestion-and-subcontractor`, `feature/real-cost`. Status in `docs/product/ROAD-14.md`. Steps 11, 13 and 16 are for the owner and real people: nobody else marks them done. For the owner at the same time: its §6.
-Next free on 01/01/2027: task **T421**, decision **D366**, migration **V245**.
+**The order of work is `docs/product/ROAD-15.md`** (owner, 01/01/2027): twenty steps that need no real person, in five stacked branches: `fix/proved-base`, `feature/finance-story`, `fix/finance-repairs`, `feature/simple-screens`, `chore/hard-test`. ROAD-14 and the older ones are history; its steps 24 to 30 have no go.
+**Next for the owner and real people**: steps 11, 13 and 16 of ROAD-14 (T397 real phone, T231 three people, T232 one real month). Nobody else marks them done. For the owner at the same time: §6 of ROAD-14.
+Next free on 01/01/2027: task **T441** (T421 to T440 are ROAD-15), decision **D366**, migration **V249**.
 
 ## Road (what we build, and when; the detail is in each task)
 
@@ -355,13 +355,33 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T411 | Modules on or off by company (`docs/product/ROAD-14.md`, step 12) | claude | done | `feature/ready-for-one-company` | — |
 | T412 | « Égal » or « pas égal » each month (`docs/product/ROAD-14.md`, step 14) | claude | done | `feature/ready-for-one-company` | — |
 | T413 | Final cost in four parts (`docs/product/ROAD-14.md`, step 22) | claude | done | `feature/real-cost` | — |
-| T414 | A refused step of a piece of a reservoir is not done any more (`docs/modules/place/pieces.md` PC10, V242) | claude | review | `fix/ready-for-people` | T406 |
-| T415 | The two marks of a rock wait for nobody (`docs/modules/place/rocher.md` RC17, V243) | claude | review | `fix/ready-for-people` | T398 |
-| T416 | The update proved, from V228 to the last version (`docs/core/UPDATE-PROOF.md`) | claude | review | `fix/ready-for-people` | — |
-| T417 | The demo company ready for three people, and put back as new (`docs/DEMO.md`, « The company of the test ») | claude | review | `fix/ready-for-people` | T411 |
-| T418 | The test kit of T231 (`docs/product/TEST-THREE-PEOPLE.md`) | claude | review | `fix/ready-for-people` | T417 |
-| T419 | The office may accept a stretch of a line with the limited user of the database (V244, found by T417; `AppRoleMayWriteTest` asks it for every table) | claude | review | `fix/ready-for-people` | T379 |
-| T420 | A correction sent by the phone no longer repeats the wrong place beside the right one (found by T418) | claude | review | `fix/ready-for-people` | T418 |
+| T414 | A refused step of a piece of a reservoir is not done any more (`docs/modules/place/pieces.md` PC10, V242) | claude | done (PR #359) | `fix/ready-for-people` | T406 |
+| T415 | The two marks of a rock wait for nobody (`docs/modules/place/rocher.md` RC17, V243) | claude | done (PR #359) | `fix/ready-for-people` | T398 |
+| T416 | The update proved, from V228 to the last version (`docs/core/UPDATE-PROOF.md`) | claude | done (PR #359) | `fix/ready-for-people` | — |
+| T417 | The demo company ready for three people, and put back as new (`docs/DEMO.md`, « The company of the test ») | claude | done (PR #359) | `fix/ready-for-people` | T411 |
+| T418 | The test kit of T231 (`docs/product/TEST-THREE-PEOPLE.md`) | claude | done (PR #359) | `fix/ready-for-people` | T417 |
+| T419 | The office may accept a stretch of a line with the limited user of the database (V244, found by T417; `AppRoleMayWriteTest` asks it for every table) | claude | done (PR #359) | `fix/ready-for-people` | T379 |
+| T420 | A correction sent by the phone no longer repeats the wrong place beside the right one (found by T418) | claude | done (PR #359) | `fix/ready-for-people` | T418 |
+| T421 | `OneOfEach` leaves the tables of HYDRA alone (`docs/product/ROAD-15.md`, step 1) | claude | review (PR #360) | `fix/proved-base` | — |
+| T422 | `ws`, `tar`, `minimatch`, `glob`: one clean update (`docs/product/ROAD-15.md`, step 2) | claude | review (PR #360) | `fix/proved-base` | T421 |
+| T423 | All the stories with the limited user `hydra_app` (`docs/product/ROAD-15.md`, step 3) | claude | review (PR #360) | `fix/proved-base` | T422 |
+| T424 | The real server from zero, guide followed word for word (`docs/product/ROAD-15.md`, step 4) | claude | review (PR #360) | `fix/proved-base` | T423 |
+| T425 | The phone app on an Android emulator, with a real server (`docs/product/ROAD-15.md`, step 5) | claude | review (PR #360) | `fix/proved-base` | T424 |
+| T426 | The visit of a subcontractor, office and phone side by side (`docs/product/ROAD-15.md`, step 6) | claude | review (PR #361) | `feature/finance-story` | T425 |
+| T427 | The evidence of each line and each payment (`docs/product/ROAD-15.md`, step 7) | claude | review (PR #361) | `feature/finance-story` | T426 |
+| T428 | The bon de paiement three ways (`docs/product/ROAD-15.md`, step 8) | claude | review (PR #361) | `feature/finance-story` | T427 |
+| T429 | Twenty-four problems of a payment (`docs/product/ROAD-15.md`, step 9) | claude | review (PR #361) | `feature/finance-story` | T428 |
+| T430 | One pipe, from the order to the payment (`docs/product/ROAD-15.md`, step 10) | claude | review (PR #361) | `feature/finance-story` | T429 |
+| T431 | Repairs of what group B found (`docs/product/ROAD-15.md`, step 11) | claude | review (PR #362) | `fix/finance-repairs` | T430 |
+| T432 | The bon by hand is a choice of the company (`docs/product/ROAD-15.md`, step 12) | claude | review (PR #362) | `fix/finance-repairs` | T431 |
+| T433 | Three ready sets of checks (`docs/product/ROAD-15.md`, step 13) | claude | review (PR #362) | `fix/finance-repairs` | T432 |
+| T434 | The evidence of a line in 2 clicks (`docs/product/ROAD-15.md`, step 14) | claude | review (PR #362) | `fix/finance-repairs` | T433 |
+| T435 | One box for the code of the phone (`docs/product/ROAD-15.md`, step 15) | claude | review (PR #363) | `feature/simple-screens` | T434 |
+| T436 | Accept a stretch: the right page, several together (`docs/product/ROAD-15.md`, step 16) | claude | review (PR #363) | `feature/simple-screens` | T435 |
+| T437 | The ten frequent tasks of each role, counted (`docs/product/ROAD-15.md`, step 17) | claude | review (PR #363) | `feature/simple-screens` | T436 |
+| T438 | 360 px, 200 %, Arabic, keyboard, sun (`docs/product/ROAD-15.md`, step 18) | claude | review (PR #363) | `feature/simple-screens` | T437 |
+| T439 | Try to break the money pages (`docs/product/ROAD-15.md`, step 19) | claude | review (PR #364) | `chore/hard-test` | T438 |
+| T440 | Everything again, and one hour for the owner (`docs/product/ROAD-15.md`, step 20) | claude | review (PR #364) | `chore/hard-test` | T439 |
 | T42 | **Road step 34.** What is missing: before the work of a subcontractor (G0), before the month closes (G7) | claude | done | `feature/what-is-missing-before` | T200 |
 | T66 | **New « Prévision »**: picture of the 13 weeks, minimum and lowest week, a line tried in another week by drag or buttons, nothing stored (`docs/modules/cash/prevision-13-semaines.md` PV11, D186). No migration | claude | done (PR #176) | `claude/project-thread-b5p9kp` | T31, T45 |
 | T67 | **Design study, step 1**: menu that can be narrowed, « Bon de caisse » button on site, right main button for finance, header number (`docs/product/design-study-2026-12/README.md`). Front only. Left: the five pages of the site manager | account2 | done (PR #191) | `feature/design-step-1` | T56, T58, T60 |
@@ -559,6 +579,11 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 | 10 | The old sentence that quoted the decree beside the agreement of the public buyer is now a question | `contract-proofs.component.ts` |
 
 ## Handoff notes
+
+**ROAD-15 (T421 to T440, 02/01/2027), claude: the twenty steps are in review.** Merge in this order: #360, hydra_v0 #19, #361, #362, hydra_v0 #20, #363, hydra_v0 #21, #364. Each branch is cut from the one before; the server goes before the phone.
+What was found: `docs/product/FINANCE-FAULTS.md`, `TEN-TASKS.md`, `HARD-TEST.md`, `docs/core/SMALL-AND-LARGE.md`; what was played again: `docs/product/ROAD-15.md` §3; the hour of the owner: `docs/product/TRY-BY-HAND.md`.
+Choices that bind later work: a new control warns on the first day, the gérant chooses a ready set; the code of a subcontractor begins with 9; a new web writing calls `PressOnce`; a proposed date is `dayOfNow()`; `payable` is read once for a page.
+Left: the evidence of the tax line says « vous n'avez pas ce droit » to the gérant when the part « Achats » is closed; the phone writes « 825,5 » where the office writes « 825,500 ». Next, by the owner: merge, choose the set of controls, then T397, T231, T232. Next free: T441, D366, V249.
 
 **01/01/2027, ready for three people (claude).** Branch `fix/ready-for-people` in both repositories, cut from `main` after PR 356 and `hydra_v0` PR 17. One pull request in each; **merge the server before the phone**. T414: a refused step of a piece of a reservoir is not done until it is corrected (V242). T415: the two marks of a rock wait for nobody, « Notée », and may still be refused (V243). T416: a V228 database of 13 companies updated to V244, no old line changed, every page opens (`docs/core/UPDATE-PROOF.md`). T417: the company of the test, new again at each number of `HYDRA_DEMO_TEST` (`docs/DEMO.md`). T418: the kit of T231 (`docs/product/TEST-THREE-PEOPLE.md`), its fifteen tasks played.
 Found on the way and corrected: T419 (V244), a missing grant stopped the office from accepting a stretch of a line when the server runs with the limited user of the database; the tests run as the owner of the tables and did not see it, so `AppRoleMayWriteTest` now asks the right for every table that the code writes. T420: a correction sent by the phone repeated the wrong place beside the right one.

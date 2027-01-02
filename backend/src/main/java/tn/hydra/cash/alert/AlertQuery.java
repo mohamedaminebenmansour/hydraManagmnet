@@ -86,16 +86,20 @@ public class AlertQuery {
     }
 
     @Transactional(readOnly = true)
-    public State state(Authentication auth) {
+    public State state(Authentication auth) { return state(auth, null); }
+
+    /** plan: the 13 weeks of this person, when the page already calculated them (T439: the dashboard made them twice). */
+    @Transactional(readOnly = true)
+    public State state(Authentication auth, ForecastQuery.Plan plan) {
         AppUser me = me(auth);
         List<Account> seen = accounts.list(auth, me);
-        return new State(seen, alerts(me, seen), Boolean.TRUE.equals(me.getIsOwner()) || can(auth, "BANK_RECONCILE"));
+        return new State(seen, alerts(me, seen, plan), Boolean.TRUE.equals(me.getIsOwner()) || can(auth, "BANK_RECONCILE"));
     }
 
     /** AL4. counting: the home page already asks this person to count a box. */
     @Transactional(readOnly = true)
     public HomeWatch home(Authentication auth, AppUser me, boolean counting) {
-        List<Alert> all = alerts(me, accounts.list(auth, me)).stream()
+        List<Alert> all = alerts(me, accounts.list(auth, me), null).stream()
                 .filter(a -> !a.snoozed() && !(counting && a.code() == AlertKind.NOT_COUNTED)).toList();
         Map<AlertKind, List<Alert>> mine = all.stream().filter(Alert::mine).collect(Collectors.groupingBy(Alert::code));
         List<HomeAlert> shown = mine.entrySet().stream().sorted(Map.Entry.comparingByKey()).limit(ON_HOME).map(e -> {
@@ -107,7 +111,7 @@ public class AlertQuery {
         return new HomeWatch(shown, (int) others);
     }
 
-    private List<Alert> alerts(AppUser me, List<Account> seen) {
+    private List<Alert> alerts(AppUser me, List<Account> seen, ForecastQuery.Plan plan) {
         Map<AlertKind, Rule> limits = rules.of(me.getOrgId());
         LocalDate today = LocalDate.now(TUNIS);
         List<Found> found = new ArrayList<>();
@@ -120,7 +124,7 @@ public class AlertQuery {
         if (limits.get(AlertKind.SITE_CASH).active()) siteCash(me, limits.get(AlertKind.SITE_CASH).threshold(), today, found);
         boolean bank = Boolean.TRUE.equals(jdbc.queryForObject("select hydra_has_permission(?, 'BANK_READ')", Boolean.class, me.getId()));
         // A1 is one alert: an account already under its minimum today says it first.
-        if (bank && limits.get(AlertKind.FORECAST_LOW).active() && found.stream().noneMatch(f -> f.code() == AlertKind.LOW)) forecastLow(me, seen.stream().anyMatch(Account::countFirst), found);
+        if (bank && limits.get(AlertKind.FORECAST_LOW).active() && found.stream().noneMatch(f -> f.code() == AlertKind.LOW)) forecastLow(me, seen.stream().anyMatch(Account::countFirst), plan, found);
         if (bank && limits.get(AlertKind.TAX_DUE).active()) taxDue(me, today, limits.get(AlertKind.TAX_DUE).days(), found);
         if (found.isEmpty()) return List.of();
 
@@ -217,8 +221,8 @@ public class AlertQuery {
     }
 
     /** PV8 (doc 50 A1): the forecast of this person goes under the minimums of its accounts (none set: no alert). subject: the company, since: the Monday of that week. */
-    private void forecastLow(AppUser me, boolean countFirst, List<Found> found) {
-        ForecastQuery.Low low = forecast.low(me, countFirst);
+    private void forecastLow(AppUser me, boolean countFirst, ForecastQuery.Plan plan, List<Found> found) {
+        ForecastQuery.Low low = plan != null && plan.countFirst() == countFirst ? plan.low() : forecast.low(me, countFirst);
         if (low != null && low.minimum().signum() > 0 && "BELOW".equals(low.state())) {      // like LOW: without a minimum, no alert
             found.add(new Found(AlertKind.FORECAST_LOW, me.getOrgId(), "Prévision à 13 semaines", null, null, low.amount().subtract(low.minimum()), 0, low.from(), null));
         }

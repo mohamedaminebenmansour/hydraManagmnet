@@ -35,6 +35,7 @@
 /api/controls/lists/{list} = 'CLAUSE'
 /api/controls/lists/{list}/{id} = company_list_item
 /api/controls/lists/{list}/{id}/up = company_list_item
+/api/controls/sets/{set} = 'MOYENNE'
 /api/controls/{code} = 'TEST_MISSING'
 /api/costs/key/{kind} = 'FACTURE'
 /api/costs/key/{kind}/{id} = facture
@@ -135,6 +136,7 @@
 /api/stops/{id}/files/{fileId} = mkt_stop_file
 /api/sub-accounts/{id} = sub_person
 /api/sub-proposals/{id} = sub_proposal
+/api/sub/contracts/{id} = sub_contract
 /api/subcontracts/attachments/{aid} = sub_attachment
 /api/subcontracts/attachments/{id} = sub_attachment
 /api/subcontracts/charges/{cid} = sub_charge

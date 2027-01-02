@@ -140,8 +140,8 @@ import { LoadingComponent } from '@app/shared/ui/loading.component';
     .reason { width: 100%; border: 1px solid var(--hy-line); border-radius: var(--hy-r-s); padding: var(--hy-2); font: inherit; }
     .visa-hint { display: flex; align-items: center; gap: var(--hy-2); margin: 0; color: var(--hy-wait); font-size: var(--hy-text); flex-basis: 100%; }
     .card { background: var(--hy-surface); border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); padding: 22px; }
-    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--hy-3); margin-bottom: var(--hy-4); }
-    .info { display: flex; flex-direction: column; gap: 2px; }
+    .info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(9em, 100%), 1fr)); gap: var(--hy-3); margin-bottom: var(--hy-4); }
+    .info { min-width: 0; overflow-wrap: anywhere; display: flex; flex-direction: column; gap: 2px; }
     .info label { font-size: var(--hy-text-s); color: var(--hy-ink-2); text-transform: uppercase; letter-spacing: .04em; }
     .info span { font-size: var(--hy-text); font-weight: 600; }
     .notes { background: var(--hy-ground); border: 1px solid var(--hy-line); border-radius: var(--hy-r-s); padding: 10px var(--hy-3); margin-bottom: var(--hy-4); font-size: var(--hy-text-s); color: var(--hy-ink-2); }

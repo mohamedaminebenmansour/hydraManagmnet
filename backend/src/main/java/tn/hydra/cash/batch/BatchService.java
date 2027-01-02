@@ -29,6 +29,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import tn.hydra.common.PressOnce;
 
 /**
  * T25 (docs/modules/cash/caisse-chantier.md CB1–CB4, CB11, CB12): prepares a relevé de caisse. Nothing here writes money: the validation does
@@ -194,6 +195,7 @@ public class BatchService {
     public BatchQuery.Detail addLine(Authentication auth, UUID id, NewLine l) {
         AppUser me = query.me(auth);
         draft(me, id);
+        PressOnce.check(jdbc, me.getOrgId(), me.getId());
         if (l == null || l.date() == null) throw new BadRequestException("DATE_REQUIRED", "Indiquez la date du ticket.");
         if (l.date().isAfter(LocalDate.now(BatchWords.TUNIS))) throw new BadRequestException("DATE_FUTURE", "La date du ticket est dans le futur.");
         String label = BatchQuery.blank(l.label());

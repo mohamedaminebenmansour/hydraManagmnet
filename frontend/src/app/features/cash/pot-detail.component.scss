@@ -6,7 +6,7 @@
 }
 
 .pd-bc {
-  display: flex; align-items: center; gap: 6px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
   font-size: var(--hy-text-s); color: var(--hy-ink-2);
   margin-bottom: 14px;
   a { color: var(--hy-brand); text-decoration: none; display: inline-flex; align-items: center; gap: var(--hy-1);
@@ -90,7 +90,7 @@
 
 .mv-row {
   display: grid;
-  grid-template-columns: 40px 1fr auto;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
   gap: 14px; align-items: center;
   background: var(--hy-surface);
   border: 1px solid var(--hy-line);
@@ -223,7 +223,7 @@
     background: var(--st-soft, var(--hy-ground));
     color: var(--st-color, var(--hy-ink-2));
     display: inline-flex; align-items: center; gap: var(--hy-1);
-    white-space: nowrap;
+    @media (min-width: 641px) { white-space: nowrap; }
     i { font-size: var(--hy-text-s); color: var(--st-color, var(--hy-ink-2)); }
   }
 }
@@ -235,6 +235,7 @@
   .pdm-head-right { flex-wrap: wrap; width: 100%; p-datepicker { flex: 1 1 140px; } .pdm-count { flex: 1 0 100%; } }
   .pd-hero { grid-template-columns: 56px minmax(0, 1fr); }
   .pd-hero .pd-balance-wrap { grid-column: 1 / -1; text-align: left; }
+  .mv-row { grid-template-columns: 40px repeat(auto-fit, minmax(min(7.5em, 100%), 1fr)); overflow-wrap: anywhere; }
 }
 
 // T319: under an amount or a label, in the only list.

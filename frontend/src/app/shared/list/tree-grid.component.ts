@@ -66,7 +66,7 @@ export interface TreeRow {
     </table>
   `,
   styles: `
-    :host { display: block; overflow: clip; border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); background: var(--hy-surface); }
+    :host { position: relative; display: block; overflow: clip; border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); background: var(--hy-surface); }
     table { width: 100%; border-collapse: collapse; }
     /* The titles stay when the tree is long: two columns hold percentages. */
     th { position: sticky; top: 0; z-index: 1; padding: var(--hy-3); background: var(--hy-surface); box-shadow: inset 0 -1px var(--hy-line); color: var(--hy-ink-2); font-size: var(--hy-text-s); font-weight: 600; text-align: left; white-space: nowrap; }
@@ -91,6 +91,7 @@ export interface TreeRow {
     .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     @media (max-width: 900px) { .share { display: none; } }
     @media (max-width: 640px) {
+      :host { overflow-x: auto; }
       .wide { display: none; }
       th, td { padding-inline: var(--hy-2); } td:first-child { padding-left: calc(var(--hy-3) + (var(--l) - 1) * 10px); } th:first-child { padding-left: var(--hy-3); } .top td { font-size: var(--hy-text); }
       .line .name { padding-left: var(--hy-2); }

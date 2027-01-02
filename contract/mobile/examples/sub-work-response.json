@@ -36,8 +36,8 @@
         "refused": 0
       },
       "papers": [
-        { "number": 1, "day": "2026-12-15", "state": "VALIDATED", "amount": 966.825 },
-        { "number": 2, "day": "2026-12-31", "state": "CHECKING", "amount": null }
+        { "id": "00000000-0000-4000-8000-0000000000a1", "number": 1, "day": "2026-12-15", "state": "VALIDATED", "amount": 966.825, "said": null },
+        { "id": "00000000-0000-4000-8000-0000000000a2", "number": 2, "day": "2026-12-31", "state": "CHECKING", "amount": null, "said": null }
       ],
       "rows": [
         { "code": "WORKS", "amount": 966.825, "sign": 1 },
@@ -52,17 +52,20 @@
       "left": 942.868,
       "taken": [
         {
+          "id": "00000000-0000-4000-8000-0000000000b1",
           "kind": "PAYMENT",
           "day": "2026-12-20",
-          "what": null,
+          "what": "Location",
           "quantity": null,
           "unit": null,
           "price": null,
-          "amount": 50.005
+          "amount": 50.005,
+          "counted": true,
+          "said": { "state": "KEPT", "reason": "Je n'ai pas pris cette machine", "answer": "Vous l'avez signée le 20" }
         }
       ],
       "paid": [
-        { "day": "2026-12-22", "amount": 100.123, "state": "PAID" }
+        { "id": "00000000-0000-4000-8000-0000000000c1", "day": "2026-12-22", "amount": 100.123, "state": "PAID", "withheld": 1.502, "received": 98.621, "how": "Virement", "said": null }
       ]
     }
   ]

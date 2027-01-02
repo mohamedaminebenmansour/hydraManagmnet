@@ -73,6 +73,8 @@ const MACHINE: Act = { label: 'Engin en panne', short: 'Engin en panne', icon: '
 const MACHINES: Act = { label: 'Engins à réparer', short: 'Engins', icon: 'work', picture: 'digger', link: '/engins', perm: PERM.MACHINE_REPAIR };
 
 const LESS_OFTEN: Act[] = [
+  /** T437: a subcontractor brings material back. The storekeeper opens his name, not « Stock, Plus, Chez qui ». */
+  { label: 'Matériel rendu', short: 'Matériel rendu', icon: 'stock', picture: 'stockout', link: '/stock/chez-qui', perm: PERM.STOCK_ADMIN },
   MACHINE,
   { label: 'Arrêt de chantier', short: 'Arrêt', icon: 'waiting', picture: 'clock', link: '/arrets', params: { nouveau: '1' }, perm: PERM.STOP_DECLARE },
   { label: 'Travail en plus', short: 'Travail en plus', icon: 'add', picture: 'labour', link: '/travaux-en-plus', params: { nouveau: '1' }, perm: PERM.EXTRA_WRITE },

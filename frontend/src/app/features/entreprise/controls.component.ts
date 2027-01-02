@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
 import { MessageService } from 'primeng/api';
 import { serverMessage } from '@app/core/services/bank.service';
 import { ControlMode, ControlPage, ControlPass, ControlService, ControlSetting, ListItem, ListKind, StepNature } from '@app/core/services/control.service';
 import { PhonePictureComponent, STEP_PICTURES } from '@app/shared/phone-picture.component';
 import { dateText } from '@app/shared/forms/date-text';
+import { ControlSetsComponent } from './control-sets.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
 import { StatusComponent } from '@app/shared/ui/status.component';
@@ -34,19 +35,20 @@ const SIZE = 10;
 /** docs/modules/platform/controles.md: « Contrôles » of the page Entreprise: what HYDRA does before a bill, a subcontractor's work or an order; the short lists; who went on and why. */
 @Component({
   selector: 'app-controls',
-  imports: [LoadingComponent, ButtonComponent, ErrorComponent, PhonePictureComponent, StatusComponent],
+  imports: [LoadingComponent, ButtonComponent, ControlSetsComponent, ErrorComponent, PhonePictureComponent, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (failed()) { <hydra-error text="Impossible de lire les contrôles." (retry)="load()" /> }
     @else if (page(); as p) {
       <p class="hint">Pour chaque contrôle, dites ce que HYDRA fait. « À partir de » : en dessous de ce montant, HYDRA ne dit rien. Le changement compte dès la prochaine action.</p>
+      <app-control-sets (chosen)="load()" />
       @for (g of groups; track g.key) {
         <section [attr.aria-label]="g.label">
           <h2>{{ g.label }}</h2>
           <ul>
             @for (c of of(g.key); track c.code) {
               <li class="control">
-                <span class="what"><strong>{{ c.label }}</strong><small>{{ c.help }}</small>@if (c.useless) { <small>« Pas utile » : {{ c.useless }} fois en 90 jours.</small> }</span>
+                <span class="what"><strong>{{ c.label }}</strong><small>{{ c.help }}</small>@if (c.advice) { <small class="advice">Conseillé : demander un motif, {{ c.advice }}</small> }@if (c.useless) { <small>« Pas utile » : {{ c.useless }} fois en 90 jours.</small> }</span>
                 <label>Que fait HYDRA
                   <select #m class="hy-input" (change)="save(c, { mode: $any(m.value) })">@for (o of choices(c); track o.value) { <option [value]="o.value" [selected]="o.value === c.mode">{{ o.label }}</option> }</select></label>
                 @if (c.hasAmount !== false) {
@@ -132,6 +134,7 @@ const SIZE = 10;
     .what { align-self: center; }
     small { display: block; color: var(--hy-ink-2); font-size: var(--hy-text-s); font-weight: 400; }
     label { display: grid; gap: var(--hy-1); color: var(--hy-ink-2); font-size: var(--hy-text-s); font-weight: 600; }
+    small.advice { color: var(--hy-ink); font-weight: 600; }
     .num { text-align: end; font-variant-numeric: tabular-nums; }
     .line { display: flex; flex-wrap: wrap; gap: var(--hy-3); align-items: end; }
     .line > span { align-self: center; }
@@ -144,6 +147,7 @@ const SIZE = 10;
 export class ControlsComponent {
   private readonly api = inject(ControlService);
   private readonly msgs = inject(MessageService);
+  private readonly sets = viewChild(ControlSetsComponent);
   protected readonly groups = GROUPS;
   protected readonly lists = LISTS;
   protected readonly natures = NATURES;
@@ -199,6 +203,7 @@ export class ControlsComponent {
   private done(what: string): void {
     this.msgs.add({ severity: 'success', summary: 'Enregistré', detail: what });
     this.load();
+    this.sets()?.load();
   }
 
   /** The page is read again, so the box shows what is really stored. */

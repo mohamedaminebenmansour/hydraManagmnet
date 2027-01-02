@@ -13,8 +13,9 @@ const BRAND = {
 
 export const HydraPreset = definePreset({ ...base, components: {} }, {
   semantic: {
+    disabledOpacity: '0.75',          // T438: a control that is off is still read in the sun
     primary: BRAND,
-    focusRing: { width: '2px', style: 'solid', color: '{primary.600}', offset: '2px' },
+    focusRing: { width: '3px', style: 'solid', color: '{primary.600}', offset: '2px' },
     colorScheme: {
       light: {
         primary: {

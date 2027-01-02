@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
@@ -13,21 +13,23 @@ import { IconComponent } from '@app/shared/ui/icon.component';
 import { LoadingComponent } from '@app/shared/ui/loading.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
 import { qty } from '../field/site-day-words';
-import { DoneStretch, StretchApi, StretchPage } from './stretch.api';
+import { DoneStretch, SimpleStretch, StretchApi, StretchPage } from './stretch.api';
+import { StretchGroupComponent } from './stretch-group.component';
 
 /** T379 « À vérifier »: what the site said on a line and that waits, then the last ones accepted with the figure of the site, of the plan and the one kept. */
 @Component({
   selector: 'app-stretch-list',
-  imports: [ButtonComponent, EmptyComponent, ErrorComponent, FieldComponent, IconComponent, LoadingComponent, PanelComponent, RouterLink],
+  imports: [ButtonComponent, EmptyComponent, ErrorComponent, FieldComponent, IconComponent, LoadingComponent, PanelComponent, RouterLink, StretchGroupComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (failed()) { <hydra-error text="Impossible de lire ce qui attend." (retry)="load()" /> }
     @else if (data(); as d) {
+      @if (simple().length > 1) { <app-stretch-group [items]="simple()" (done)="load()" /> @if (alone().length) { <h2>À regarder un par un</h2> } }
       @if (d.waiting.length) {
-        <ul class="wait">@for (w of d.waiting; track w.entryId) { <li>
+        <ul class="wait">@for (w of alone(); track w.entryId) { <li>
           @if (w.photo) { <img [src]="w.photo" alt="" loading="lazy" /> } @else { <span class="none" aria-hidden="true"><hydra-icon name="line" /></span> }
           <span class="what"><strong>{{ w.step }}, {{ num(w.metres) }} m</strong><span><bdi>{{ w.line }}</bdi> : {{ w.where }}</span><small>{{ w.who }}, le {{ day(w.at) }}{{ w.correction ? ', une correction' : '' }}@if (w.quantity !== null) { · dit {{ num(w.quantity) }} {{ w.uom }} }</small></span>
-          @if (d.mayCheck) { @if (w.mine) { <small class="mine">Envoyé par vous : une autre personne vérifie.</small> } <hydra-button [kind]="w.mine ? 'quiet' : 'main'" icon="count" label="Vérifier" [link]="'/morceau/' + w.entryId" /> }
+          @if (d.mayCheck) { @if (w.mine) { <small class="mine">Envoyé par vous : une autre personne vérifie.</small> } @else if (apart()[w.entryId]; as y) { <small class="mine">{{ y }}</small> } <hydra-button [kind]="w.mine ? 'quiet' : 'main'" icon="count" label="Vérifier" [link]="'/morceau/' + w.entryId" /> }
         </li> }</ul>
       } @else { <hydra-empty icon="ok" text="Rien n'attend. Les morceaux que le chantier dit au téléphone arrivent ici." /> }
       @if (d.done.length) {
@@ -70,12 +72,21 @@ export class StretchListComponent {
   protected readonly why = signal('');
   private chosen = '';
   protected readonly num = qty;
+  /** T436: what goes in one press, and why the others do not. Empty until the server answered; the list works without it. */
+  protected readonly simple = signal<SimpleStretch[]>([]);
+  protected readonly apart = signal<Record<string, string>>({});
+  protected readonly alone = computed(() => { const together = this.simple().length > 1 ? this.simple().map(s => s.entryId) : []; return (this.data()?.waiting ?? []).filter(w => !together.includes(w.entryId)); });
   protected day(at: string): string { return dateText(localDay(new Date(at))); }
   protected counts(c: DoneStretch): boolean { return c.articles.some(a => a.counts); }
 
   constructor() { effect(() => { this.projectId(); untracked(() => { this.data.set(null); this.load(); }); }); }
 
-  protected load(): void { this.failed.set(false); this.api.page(this.projectId()).pipe(takeUntilDestroyed(this.gone)).subscribe({ next: d => this.data.set(d), error: () => this.failed.set(true) }); }
+  protected load(): void { this.failed.set(false); this.api.page(this.projectId()).pipe(takeUntilDestroyed(this.gone)).subscribe({ next: d => { this.data.set(d); this.sort(d); }, error: () => this.failed.set(true) }); }
+  private sort(d: StretchPage): void {
+    this.simple.set([]); this.apart.set({});
+    if (!d.mayCheck || d.waiting.filter(w => !w.mine).length < 2) return;
+    this.api.group(this.projectId()).pipe(takeUntilDestroyed(this.gone)).subscribe({ next: g => { this.simple.set(g.simple); this.apart.set(Object.fromEntries(g.apart.map(a => [a.entryId, a.why]))); }, error: () => undefined });
+  }
   protected ask(c: DoneStretch): void { this.chosen = c.entryId; this.why.set(''); this.open.set(true); }
   protected cancel(): void {
     if (this.busy() || !this.why().trim()) return;

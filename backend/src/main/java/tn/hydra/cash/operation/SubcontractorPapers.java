@@ -44,18 +44,21 @@ class SubcontractorPapers {
         List<Found> out = new ArrayList<>();
         if (a.partyId() == null || "ADVANCE".equals(a.moneyKind())) return out;
         jdbc.query("""
-                select c.id, c.reference, g.answer, g.until from sub_contract c left join sub_guarantee g on g.contract_id = c.id
+                select c.id, c.reference, g.answer, g.until, exists (select 1 from hydra_sub_open_situations(c.id, ?)) as open from sub_contract c left join sub_guarantee g on g.contract_id = c.id
                  where c.org_id = ? and c.party_id = ? and c.project_id = hydra_cash_project(?, ?, null) and c.archived_at is null
                    and (?::uuid is null or c.id = (select f.sub_contract_id from facture f where f.id = ?::uuid and f.org_id = c.org_id))
-                   and exists (select 1 from hydra_sub_open_situations(c.id, ?))
                  order by c.reference
                 """, rs -> {
             String contract = rs.getString(2);
+            if (!rs.getBoolean(5)) {                                     // everything validated is paid: only what he contests is still a question
+                contested(a, rs.getObject(1, UUID.class), contract, out);
+                return;
+            }
             guarantee(a, contract, rs.getString(3), rs.getDate(4), out);
             workers(a, rs.getObject(1, UUID.class), contract, out);
             answer(a, rs.getObject(1, UUID.class), contract, out);
             asks.beforePayment(me, rs.getObject(1, UUID.class), contract, a.factureId(), a.amount(), out);
-        }, me.getOrgId(), a.partyId(), a.projectId(), a.fromPotId(), a.factureId(), a.factureId(), a.replaces());
+        }, a.replaces(), me.getOrgId(), a.partyId(), a.projectId(), a.fromPotId(), a.factureId(), a.factureId());
         UUID project = jdbc.queryForObject("select hydra_cash_project(?, ?, null)", UUID.class, a.projectId(), a.fromPotId());
         hands.beforePayment(me.getOrgId(), project, a.partyId(), a.amount()).ifPresent(out::add);
         return out;
@@ -63,18 +66,23 @@ class SubcontractorPapers {
 
     /** T169 (RL6): agreed, contested, not answered. No amount is written: who asks for a payment does not always see the account. */
     private void answer(Ask a, UUID contractId, String contract, List<Found> out) {
-        List<String> lines = jdbc.queryForList("select line_text from sub_dispute where contract_id = ? and status = 'OPEN' order by created_at", String.class, contractId);
-        if (!lines.isEmpty()) {
-            out.add(new Found(Control.SUB_CONTESTED, a.amount(), "Contrat " + contract + " : il conteste " + String.join(" ; ", lines.stream().limit(NAMED).map(l -> "« " + l + " »").toList())
-                    + (lines.size() > NAMED ? " et " + (lines.size() - NAMED) + " autres" : "") + ". Décidez, ou payez seulement ce qu'il ne conteste pas."));
-            return;
-        }
+        if (contested(a, contractId, contract, out)) return;
         List<Boolean> same = jdbc.query("""
                 select s.due = hydra_sub_due(s.contract_id) and s.works = (select w.ttc from hydra_sub_work(s.contract_id, null) w)
                   from sub_statement_answer s where s.contract_id = ? order by s.created_at desc limit 1
                 """, (rs, n) -> rs.getBoolean(1), contractId);
         if (same.isEmpty()) out.add(new Found(Control.SUB_NOT_ANSWERED, a.amount(), "Contrat " + contract + " : il n'a pas encore dit oui à son relevé."));
         else if (!same.getFirst()) out.add(new Found(Control.SUB_NOT_ANSWERED, a.amount(), "Contrat " + contract + " : il a dit oui à un relevé plus ancien, et son compte a changé depuis."));
+    }
+
+    /** True when he contests a line that nobody answered. */
+    private boolean contested(Ask a, UUID contractId, String contract, List<Found> out) {
+        List<String> lines = jdbc.queryForList("select line_text from sub_dispute where contract_id = ? and status = 'OPEN' order by created_at", String.class, contractId);
+        if (!lines.isEmpty()) {
+            out.add(new Found(Control.SUB_CONTESTED, a.amount(), "Contrat " + contract + " : il conteste " + String.join(" ; ", lines.stream().limit(NAMED).map(l -> "« " + l + " »").toList())
+                    + (lines.size() > NAMED ? " et " + (lines.size() - NAMED) + " autres" : "") + ". Décidez, ou payez seulement ce qu'il ne conteste pas."));
+        }
+        return !lines.isEmpty();
     }
 
     private void guarantee(Ask a, String contract, String answer, Date until, List<Found> out) {

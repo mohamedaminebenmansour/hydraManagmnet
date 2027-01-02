@@ -303,6 +303,8 @@ V239 his_proposals (T384: `sub_proposal`, `sub_proposal_line`; back `subaccess/S
 V240 three_warnings (T385: `warning_word`; back `warning/`, `/api/warnings`; front `home/warnings-card`; phone `features/manage/warning_card.dart`; spec `docs/modules/platform/trois-alertes.md`),
 V242 a_refused_step_of_a_piece_is_not_done (T414: function `hydra_step_away`; `place/Pieces`, `docs/modules/place/pieces.md` PC10),
 V243 a_mark_of_rock_found_by_its_entry (T415: an index; `common/NotedEntry` = what of « Travail » waits for nobody),
+V245 his_no_and_the_sum (T431: `sub_dispute.said_by`, `payment_voucher.reckoning`; back `cash/operation/HisMoney`, `cash/voucher/Reckoning`, `subcontract/HisAccount`; front `shared/proof/sum-lines`; test `VisitRepairsTest`),
+V246 own_paper (T432: `payment_voucher_setting.own_paper`, `payment_voucher.own_number`, `number` nullable, view `payment_voucher_state.own_paper`; spec `docs/modules/cash/bon-a-la-main.md`)
 V244 the_office_moves_a_measure (T419: a missing grant; `AppRoleMayWriteTest` reads what the code writes and asks the right of `hydra_app`),
 V241 final_cost_in_four_parts (T413: `final_cost_word`, view `order_left`; back `cash/atend/`, `cash/forecast/OrdersToCome`, `/api/projects/{id}/final-cost`; front `features/costs/final-cost`; spec `docs/modules/cost/cout-a-la-fin.md`),
 V237 what_belongs_to_a_module_keeps_its_history (T411: `module_part` is recorded in the history like `permission`)
@@ -424,6 +426,7 @@ Tests: `backend/src/test/java/tn/hydra/<package>/`. Test DB: `hydra_test` on
 - `modules/check/spec.md` — controls engine « Deux preuves » (T38, D174): spec only, no code yet
 - `core/PLAN-CORE.md` — HYDRA core plan: invariants, soft controls, layers, wave 1/2 steps
 - `core/UX-RULES.md` — UX rules for every screen (icons + words, grids, side panel, alerts)
+- `core/SMALL-AND-LARGE.md` — small phone, large text, keyboard, sun: what was measured, rules for a new page (T438)
 - `modules/sales/spec.md` — invoices issued and avoirs (T35, D170): S1 built (V92); the invoice itself waits for the accountant (`52` K-07 to K-14)
 - `core/FIELD-LESSONS.md` — lessons from real records, invented names: A cash and subcontractors, B invoices issued, C public tenders (bordereau in Word); each linked to its task
 - `modules/tender/recettes.md` — idea for later, not approved: recipes from an article to its price and back from the site; what other tools do, what exists, the test by hand before any code
@@ -434,7 +437,8 @@ Tests: `backend/src/test/java/tn/hydra/<package>/`. Test DB: `hydra_test` on
 - `core/MONEY-PLAN.md` — **money plan** (T173, approved D267): five books, one door for papers, one list of what is due, the part of each role; model `core/maquette/plan-argent.html`
 - `docs/product/ROAD.md`: the twenty steps to real use (T153, D269): order, two lanes, what finished means, how any AI continues.
 - `docs/product/ROAD-2.md`: the review by every expert and steps 21 to 40, from « built » to « used » (T196); its §8 is the prompt for an account.
-- **`docs/product/ROAD-14.md`: the order of work from 01/01/2027** (finish the chain, then real people, then a real month: thirty steps, the rules of the price of the rock, what only the owner can do).
+- **`docs/product/ROAD-15.md`: the order of work from 01/01/2027** (prove, repair, simplify: twenty steps that need no real person).
+- **`docs/product/ROAD-14.md`: the order before it** (finish the chain, then real people, then a real month: thirty steps, the rules of the price of the rock, what only the owner can do).
 - **`docs/product/ROAD-13.md`: the order of work once ROAD-12 part B is merged** (photo and voice first, the rock with its own price: thirty steps).
 - **`docs/product/ROAD-12.md`: the order of work since 29/12/2026** (from the photo to the money: thirty steps, two stops, the two modes of the phone).
 - **`docs/product/ROAD-11.md`: the order of work on 28/12/2026** (thirty steps, T231 after step 22; what is missing for the people of a subcontractor; ideas for later). `ROAD-10.md`: detail of its steps 11 to 20, now inside it.
@@ -449,7 +453,9 @@ Tests: `backend/src/test/java/tn/hydra/<package>/`. Test DB: `hydra_test` on
 - `core/FULL-STORY.md` — one chantier played by every role, from the bordereau to the client's money: `FullStoryTest`, the figures that must be equal
 - `core/SCREEN-TESTS.md` — the robot that opens every page of the menu on GitHub (Playwright, job `screens`), and where its pictures are
 - `product/SCENARIOS-2.md` — every scenario of ROAD-2 played in the real application; programs in `frontend/e2e/stories/` (`lib.mjs` makes the invented company)
-- `product/TRY-BY-HAND.md` — for the owner: what only a person can prove, in order (T202)
+- `product/TEN-TASKS.md` — ten tasks for each role: presses, pages, words, counted by a robot (T437)
+- `product/HARD-TEST.md` — the money pages tried hard: twice, together, cut, yesterday, new year, 104 000 records; rules for a new writing (T439)
+- `product/TRY-BY-HAND.md` — one hour for the owner on the company of the test, one picture for each page (T440)
 - `core/UPDATE-PROOF.md` — an old database becomes the last version: no line changes, every page opens (T416): `e2e/stories/upgrade.mjs`, `416-every-page.mjs`
 - `product/TEST-THREE-PEOPLE.md` — the kit of T231: five timed tasks for the chef de chantier, the office and the subcontractor, pages to print, table to fill in (T418)
 - `product/INVENTED-MONTH.md` — one company, two chantiers, 30 days, 38 mistakes, beside an invented Excel (T199): `e2e/stories/199-invented-month.mjs`, `clock.sh` moves the hour of the server, `month/compare.py` compares with `analyse.py`

@@ -143,15 +143,16 @@ public class OperationPreview {
         }
         if ("OUT".equals(kind) && MoneyDay.tooFar(a.date())) out.add(new Line("BLOCK", "late", MoneyDay.words(a.date())));
         else farDate(a.date()).ifPresent(out::add);
-        boolean noSource = false;
+        boolean noSource = false, noPaper = false;
         boolean mayPost = has(auth, "PERM_CASH_POST");
         if ("OUT".equals(kind)) {
             if (amount) {
                 out.addAll(approval(me, a, ask.amount()));
                 out.addAll(alreadyThere(me, a));
-                for (ControlGate.Point p : checks.points(me, a)) {
-                    if (p.mode() == Control.Mode.REASON || p.instead() != null) asked.add(p);        // T338: its button is beside it
-                    else out.add(new Line(p.mode().name(), p.code() == Control.PAY_CASH ? "money" : "late", p.text()));
+                for (ControlGate.Point p : checks.points(me, a, ask.amount())) {
+                    if (p.code() == Control.PAY_NO_PAPER && p.mode() == Control.Mode.WARN) noPaper = true;      // PS5: said below, once
+                    else if (p.mode() == Control.Mode.REASON || p.instead() != null) asked.add(p);        // T338: its button is beside it
+                    else out.add(new Line(p.mode().name(), p.code() == Control.PAY_CASH || p.code() == Control.PAY_OVER_DUE ? "money" : "late", p.text()));
                 }
                 clients.givingBack(me, a).ifPresent(out::add);
                 subcontractors.before(me, ask).ifPresent(out::add);      // his account counts the whole (RS7)
@@ -166,8 +167,8 @@ public class OperationPreview {
                         !DeliveryRefs.read(a.deliveryRefs()).isEmpty(), a.order(), a.paper());
                 noSource = source.isEmpty();
                 // PS5: a supplier without an invoice is already told above; nobody is told twice.
-                if (noSource && !a.explained() && out.stream().noneMatch(l -> l.text().startsWith(NO_INVOICE))) {
-                    out.add(new Line("WARN", "document", "Aucun document lié : ajoutez le justificatif, ou choisissez la raison. Le paiement part quand même."));
+                if (noPaper && out.stream().noneMatch(l -> l.text().startsWith(NO_INVOICE))) {
+                    out.add(new Line("WARN", "document", HisMoney.NO_PAPER + " Le paiement part quand même."));
                 }
                 if (source.filter("SUBCONTRACT"::equals).isPresent()) out.add(new Line("INFO", "document", "Sera compté sur le compte du sous-traitant."));
             }

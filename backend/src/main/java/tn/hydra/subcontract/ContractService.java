@@ -8,6 +8,8 @@ import tn.hydra.audit.EventLogService;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.subcontract.SubcontractAccess.Header;
+import tn.hydra.guard.Control;
+import tn.hydra.guard.ControlGate;
 import tn.hydra.user.AppUser;
 
 import java.math.BigDecimal;
@@ -40,9 +42,9 @@ public class ContractService {
     }
 
     /** ST17: basis RECEPTION_DEFINITIVE (default) or CAUTION; reference = n° of the PV or of the bank guarantee (needed for a guarantee). */
-    public record ReceptionRequest(LocalDate receivedOn, Integer version, String basis, String reference) {
+    public record ReceptionRequest(LocalDate receivedOn, Integer version, String basis, String reference, String reason) {
         public ReceptionRequest(LocalDate receivedOn, Integer version) {
-            this(receivedOn, version, null, null);
+            this(receivedOn, version, null, null, null);
         }
     }
 
@@ -51,8 +53,10 @@ public class ContractService {
     private final JdbcTemplate jdbc;
     private final SubcontractAccess access;
     private final EventLogService audit;
+    private final ControlGate gate;
 
-    public ContractService(JdbcTemplate jdbc, SubcontractAccess access, EventLogService audit) {
+    public ContractService(JdbcTemplate jdbc, SubcontractAccess access, EventLogService audit, ControlGate gate) {
+        this.gate = gate;
         this.jdbc = jdbc;
         this.access = access;
         this.audit = audit;
@@ -161,8 +165,19 @@ public class ContractService {
                        updated_at = now()
                  where id = ? and org_id = ? and version = ?
                 """, date(r.receivedOn()), basis, ref, me.getId(), id, me.getOrgId(), h.version());
+        if (r.receivedOn() != null && ref == null) gate.pass(me, "sub_contract", id, h.projectId(), freed(me, h), r.reason());
         audit.log(r.receivedOn() == null ? "SUBCONTRACT_RECEPTION_UNDONE" : "SUBCONTRACT_RECEIVED", "sub_contract", id,
                 basis == null ? "{}" : "{\"basis\":\"" + basis + "\"}");
+    }
+
+    /** T431 (FF14): what « Libérer la retenue » says before the press, when the number of the PV is empty. */
+    @Transactional(readOnly = true)
+    public List<ControlGate.Point> beforeFreeing(AppUser me, UUID id) { return gate.points(me.getOrgId(), freed(me, access.header(me, id, SubcontractAccess.VALIDATE))); }
+
+    private List<ControlGate.Found> freed(AppUser me, Header h) {
+        BigDecimal kept = jdbc.queryForObject("select w.kept from hydra_sub_work(?, null) w", BigDecimal.class, h.id());
+        return List.of(new ControlGate.Found(Control.SUB_RETENTION_FREE, kept, "La retenue de garantie" + (kept == null || kept.signum() == 0 ? "" : " (" + SubcontractWords.tnd(kept) + ")")
+                + " est rendue sans le numéro du PV de réception. Écrivez-le, ou dites pourquoi il n'y en a pas."));
     }
 
     /** A contract with nothing validated and nothing linked may be removed (archived). */

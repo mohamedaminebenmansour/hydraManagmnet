@@ -21,7 +21,7 @@ public class RecordNames {
     private static final Map<String, String> NAME = Map.ofEntries(
             Map.entry("project", "t.name"),
             Map.entry("party", "t.name"),
-            Map.entry("app_user", "t.full_name"),
+            Map.entry("app_user", "t.full_name"), Map.entry("sub_person", "t.name"),
             Map.entry("stock_item", "t.name"),
             Map.entry("item_family", "t.name"),
             Map.entry("stock_location", "t.name"),
@@ -49,7 +49,7 @@ public class RecordNames {
             Map.entry("site_test_measure", "t.label"),
             Map.entry("quality_test", "'PV du ' || to_char(t.tested_on, 'DD/MM/YYYY')"),
             Map.entry("mkt_stop", "'Arrêt du ' || to_char(t.started_on, 'DD/MM/YYYY')"),
-            Map.entry("payment_voucher", "t.number"),
+            Map.entry("payment_voucher", "coalesce(t.own_number, t.number)"),
             Map.entry("party_rib", "concat_ws(' ', '•••• ' || right(t.rib, 4), t.bank_name)"),
             Map.entry("sub_amendment", "'Avenant n° ' || t.number"),
             Map.entry("sub_contract", "(select p.name from party p where p.id = t.party_id)"),

@@ -40,7 +40,7 @@ interface Setting { columns: { key: string; label: string | null }[]; offered: {
     .off label { color: var(--hy-ink-2); font-weight: 400; }
     input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--hy-brand); }
     button { min-width: var(--hy-touch); min-height: var(--hy-touch); border: 1px solid var(--hy-field-line); border-radius: var(--hy-r); background: var(--hy-surface); color: var(--hy-ink); font-size: var(--hy-text-l); cursor: pointer; }
-    button:disabled { opacity: .35; cursor: default; }
+    button:disabled { background: var(--hy-ground); color: var(--hy-ink-2); cursor: default; }
   `,
 })
 export class ReportColumnsComponent {

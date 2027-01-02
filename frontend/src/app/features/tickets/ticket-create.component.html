@@ -35,8 +35,8 @@
         </fieldset>
       }
 
-      <hydra-field label="En quelques mots" for="f-title" [error]="attemptedSave() && title().trim().length < 5 ? 'Écrivez au moins 5 lettres.' : ''">
-        <input #t id="f-title" class="hy-input" maxlength="120" [placeholder]="titlePlaceholder()" [value]="title()" (input)="title.set(t.value)" />
+      <hydra-field label="En quelques mots" for="f-title" [optional]="!!said()" [error]="attemptedSave() && name().length < 5 ? 'Écrivez au moins 5 lettres.' : ''">
+        <input #t id="f-title" class="hy-input" maxlength="120" [placeholder]="said() || titlePlaceholder()" [value]="title()" (input)="title.set(t.value)" />
       </hydra-field>
 
       @if (isTache()) {

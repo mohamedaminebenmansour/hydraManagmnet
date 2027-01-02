@@ -14,11 +14,16 @@ It answers: the site says 30 m of trench; what do I count, in which articles, an
 | VF7 | Who sent it does not accept it (`SITE_SELF`, chosen by the company; the gérant may). Checked by the server. |
 | VF8 | Who did the work is asked once when the chantier has a subcontractor, then proposed again and said so. An article that is not in the contract of this team counts for our team, and the page says it. |
 | VF9 | All the articles are accepted together, or none. « Annuler tout ce morceau » takes them all back, with a reason. A signed paper does not change. Nothing is erased. |
+| VF10 | An entry with a place on a line opens here at once, from « Saisies », « Mes actions » or a link (T436). « Voir la saisie » goes back to the entry itself: its kind, its history. |
+| VF11 | Two or more **simple** stretches go together in one press. Simple: a photo; the articles and the team are already known on this step of this line; the site and the plan say the same; nothing is already counted there; no control speaks; no remark written by the site; not a correction; not sent by who reads. The others stay apart, each with the word that says why. 12 at most in one press. |
+| VF12 | The press waits until each photo was on the screen. A photo that does not open leaves its stretch apart. A person may leave one out. |
+| VF13 | The server reads each one again with its line held. A figure that is no longer the one shown: this stretch is not accepted, the others are. Each keeps its own decision, with its name and its figures (`lin_check`), and goes back alone. |
 
+- `SITE_TWICE` (the same quantity the same day) no longer speaks between two stretches that are not at the same place: 6 m here and 6 m further on are a normal day.
 - Each article becomes an ordinary accepted entry: the attachement, the décompte, the cost and the reports read it as before. The entries added by the office point to the one of the site (`site_entry.beside_id`) and keep its author; the phone shows only what was sent from the phone.
 - A correction sent by the site replaces the articles of the first one.
 - **The rock has one door only**: measured, then answered by the client (`../place/rocher.md`), then paid as each contract says (T401). Here it is shown with its metres, and the trench is counted whole. Its metres and m³ stay in `lin_check.measures`.
 
-Code: `place/StretchMath` (pure), `place/StretchChecks` (reads), `place/StretchDecision` (writes), `place/StretchController` (`/api/places/stretches`), tables `lin_check`, `lin_check_article` (V233). Screen: `features/place/stretch-list.component.ts`, `stretch-check.component.ts`, `stretch.api.ts`.
-Tests: `StretchCheckTest`, `stretch-check.spec.ts`, robot `frontend/e2e/stories/379-check-a-stretch.mjs`.
-Not done: accepting several stretches in one press; steps deduced from another step (a pipe laid means a trench dug) are not proposed.
+Code: `place/StretchMath` (pure), `place/StretchChecks` (reads), `place/StretchDecision` (writes), `place/StretchGroup` (several, `/group`), `place/StretchController` (`/api/places/stretches`), tables `lin_check`, `lin_check_article` (V233). Screen: `features/place/stretch-list.component.ts`, `stretch-group.component.ts`, `stretch-check.component.ts`, `stretch.api.ts`.
+Tests: `StretchCheckTest`, `stretch-check.spec.ts`, `stretch-group.spec.ts`, robots `frontend/e2e/stories/379-check-a-stretch.mjs` and `436-stretches-together.mjs`.
+Not done: steps deduced from another step (a pipe laid means a trench dug) are not proposed.

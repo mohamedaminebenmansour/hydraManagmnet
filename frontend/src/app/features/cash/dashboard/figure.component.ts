@@ -27,7 +27,7 @@ import { moneyText } from '@app/shared/ui/money.component';
   `,
   styles: `
     :host { display: block; min-width: 0; }
-    a, div { display: grid; align-content: start; gap: var(--hy-1); height: 100%; box-sizing: border-box; padding: var(--hy-4);
+    a, div { display: grid; grid-template-columns: minmax(min-content, 1fr); align-content: start; gap: var(--hy-1); height: 100%; box-sizing: border-box; padding: var(--hy-4);
       border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); background: var(--hy-surface); color: var(--hy-ink); text-decoration: none; }
     a:hover { border-color: var(--hy-brand); background: var(--hy-ground); }
     a:focus-visible { outline: 3px solid var(--hy-focus); outline-offset: 2px; }

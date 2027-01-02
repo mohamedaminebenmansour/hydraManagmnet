@@ -65,7 +65,7 @@ import { OrgBalanceRow, formatQty } from '@app/core/models/stock.model';
     .add { margin: 0 0 var(--hy-5); text-align: center; }
     .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--hy-3); margin-bottom: var(--hy-4); }
     .tiles a { display: grid; justify-items: center; align-content: start; gap: var(--hy-1); padding: var(--hy-4) var(--hy-2); border: 1px solid var(--hy-line); border-radius: var(--hy-r-l);
-      background: var(--hy-surface); color: var(--hy-ink); text-align: center; text-decoration: none; }
+      background: var(--hy-surface); color: var(--hy-ink); text-align: center; text-decoration: none; overflow-wrap: anywhere; }
     .tiles a:hover { border-color: var(--hy-brand); background: var(--hy-brand-soft); }
     .tiles a:focus-visible { outline: 3px solid var(--hy-focus); outline-offset: 2px; }
     .tiles strong { font-size: var(--hy-text-l); }

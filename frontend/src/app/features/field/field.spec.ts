@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { MessageService } from 'primeng/api';
 import { arrivalHint, EntryOrder, SiteEntry, entryLook, linesOf, overMarket, receivedLines, resultOf, stateOf } from '@app/core/models/site-entry.model';
@@ -198,6 +198,22 @@ describe('« Saisies de terrain » (V1.8)', () => {
     expect(c.body()?.cash?.differenceReason).toBe('Remise');
   });
 
+  it('proposes the box and the nature of the last ticket of the same payee, and lets the person change them (T437)', () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), MessageService] });
+    const f = TestBed.createComponent(FieldDecisionComponent);
+    f.componentRef.setInput('entry', entry({ amount: 80, partyName: 'Quincaillerie' }));
+    f.detectChanges();
+    TestBed.inject(HttpTestingController).expectOne('/api/field-entries/e1/options').flush(
+      { parties: [], suggestedPartyId: null, locations: [], orders: [], items: [], pots: [{ id: 'c1', label: 'Caisse' }, { id: 'c2', label: 'Siège' }], articles: [], ticket: { potId: 'c1', nature: 'MATERIEL' } });
+    f.detectChanges();
+    const c = f.componentInstance;
+    expect(c.body()?.cash).toEqual(jasmine.objectContaining({ potId: 'c1', nature: 'MATERIEL', amount: 80 }));
+    expect(f.nativeElement.textContent).toContain('Comme le dernier ticket de Quincaillerie');
+    c.nature.set('CARBURANT');
+    f.detectChanges();
+    expect(f.nativeElement.textContent).not.toContain('Comme le dernier ticket');
+  });
+
   it('says the tax kept on a site ticket, lets the office refuse it, and refuses a year typed wrong (T291b, T297)', async () => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), MessageService] });
     const f = TestBed.createComponent(FieldDecisionComponent), http = TestBed.inject(HttpTestingController);
@@ -223,6 +239,7 @@ describe('« Saisies de terrain » (V1.8)', () => {
 
   it('the metres already counted are taken out of the proposal, a stretch counted in full cannot be accepted (T360)', async () => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), MessageService] });
+    await TestBed.inject(Router).navigateByUrl('/?fiche=1');           // T436: « Voir la saisie » of the page of the stretch
     const f = TestBed.createComponent(FieldDecisionComponent), http = TestBed.inject(HttpTestingController);
     f.componentRef.setInput('entry', entry({ kind: 'WORK', amount: null, quantity: 100, uom: 'ML' }));
     f.detectChanges();
@@ -239,6 +256,15 @@ describe('« Saisies de terrain » (V1.8)', () => {
     c.setArticle('a3'); f.detectChanges();
     expect(c.quantity()).withContext('another work at the same place').toBe(100);
     expect(c.body()?.work?.stretch).toBeUndefined();
+  });
+
+  it('a stretch opens on its own page at once, without a press (T436)', () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), MessageService] });
+    const f = TestBed.createComponent(FieldDecisionComponent), go = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    f.componentRef.setInput('entry', entry({ kind: 'WORK', amount: null, quantity: 100, uom: 'ML' }));
+    f.detectChanges();
+    TestBed.inject(HttpTestingController).expectOne('/api/field-entries/e1/options').flush({ parties: [], suggestedPartyId: null, locations: [], orders: [], items: [], pots: [], contracts: [], articles: [], place: { words: 'T1', metres: 100, held: [] } });
+    expect(go).toHaveBeenCalledWith(['/morceau', 'e1'], { replaceUrl: true });
   });
 
   it('a quantity corrected keeps its article and « Fait par », and asks again for another article (T365)', () => {

@@ -16,6 +16,8 @@ The same proof from V228 to V244, with every page opened: `UPDATE-PROOF.md` (T41
 
 **No fault of the product was found.** Two faults of the stories themselves were corrected: story 24 could only stop a server of one name (`STOP` now says how), and two stories started at the same second could not both prepare the database.
 
+**Since T423 (01/01/2027) one command plays every story with the limited user of the database**: `frontend/e2e/stories/run-all.sh`, see `SCREEN-TESTS.md`. No right was missing in the 33 stories played on 01/01/2027; the two long ones with a clock are played at step 20 of ROAD-15. Four stories had a fault of their own and were corrected, never their assertion: 42 (read the page before it was open), 340 (made the market of a chantier a second time), 371 (looked for the price « 45 » inside random identifiers) and the clock of 199 and 409.
+
 ## Update an old database (ET3)
 1. Take the last commit that has the old migration (`git worktree add <folder> <commit>`), build it, start it on an empty database with the demo company, play its stories 21 and 27: this is a company that already works.
 2. Stop it, copy the database, then `PGDATABASE=<copy> node e2e/stories/upgrade.mjs before`.

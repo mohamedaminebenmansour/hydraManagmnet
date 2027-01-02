@@ -6,6 +6,7 @@ on:
   pull_request:
     paths:
       - deploy/**
+      - docs/REAL-SERVER.md
       - backend/Dockerfile
       - backend/src/main/resources/db/migration/**
       - .github/workflows/real-server.yml
@@ -27,6 +28,16 @@ jobs:
       - name: Install restic
         run: sudo apt-get update -q && sudo apt-get install -y -q restic
       - name: The scripts are well written
-        run: shellcheck deploy/real/hydra deploy/real/db/10-app-role.sh deploy/real/test/prove-restore.sh
+        run: shellcheck deploy/real/hydra deploy/real/db/10-app-role.sh deploy/real/test/prove-restore.sh deploy/real/test/from-zero.sh
       - name: Install, save, lose, give back
         run: sudo deploy/real/test/prove-restore.sh
+
+  # T424: the guide word for word, on an empty server: install, enter, save, update from the version before, cut it, go back, restore.
+  from-zero:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: The guide, from zero
+        run: sudo deploy/real/test/from-zero.sh

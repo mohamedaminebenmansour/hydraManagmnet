@@ -43,6 +43,21 @@ final class SubcontractWords {
         return v.setScale(3, java.math.RoundingMode.HALF_UP).toPlainString().replace('.', ',');
     }
 
+    /** FF3: what a payment made for him was for, as he may read it. Null when nobody said it. The same words as the form of a payment (MovementNature). */
+    static String nature(String code) {
+        return code == null ? null : switch (code) {
+            case "SOUS_TRAITANCE" -> "Sous-traitance";
+            case "MATERIEL" -> "Matériel";
+            case "TRANSPORT" -> "Transport";
+            case "MAIN_OEUVRE" -> "Main d'œuvre";
+            case "LOCATION" -> "Location";
+            case "LABO" -> "Laboratoire";
+            case "CARBURANT" -> "Carburant";
+            case "DIVERS" -> "Divers";
+            default -> null;
+        };
+    }
+
     static String source(String code) {
         return switch (code) {
             case "STOCK" -> "Fourni par nous";

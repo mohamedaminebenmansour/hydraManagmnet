@@ -72,6 +72,12 @@ class PhoneCodeTest {
         assertThat(jdbc.queryForObject("select made_by from phone_code where user_id = ?", UUID.class, chef)).isEqualTo(co.gerant);
     }
 
+    /** TP13: the app has one box and reads the first digit: 9 is a subcontractor, ten digits; anything else is the company, eight. */
+    @Test
+    void theFirstDigit_isNeverTheOneOfASubcontractor() {
+        for (int i = 0; i < 40; i++) assertThat(code(co.post(boss, CODES, person(chef))).replace(" ", "")).matches("[0-8]\\d{7}");
+    }
+
     @Test
     void whoMayMakeACode() {
         String site = co.signIn(chef);

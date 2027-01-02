@@ -1,5 +1,6 @@
 # ROAD-14 — finish the chain, then real people, then real money (01/01/2027)
 
+> Steps 1 to 10, 12, 14, 15 and 17 to 23 are merged; **the order of work is now `ROAD-15.md`**.
 > **The order of work once ROAD-13 parts 1 and 2 are merged** (one pull request, `feature/january-all-in-one`, then hydra_v0 PR 15). It takes the twenty steps of ROAD-13 that are left, in a better order, and adds ten. The status is written here only.
 > Asked by the owner on 01/01/2027: one plan, seen by an architect, a designer, a Flutter, a Spring Boot and an Angular developer, and a business person.
 

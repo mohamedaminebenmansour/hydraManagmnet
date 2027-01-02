@@ -54,7 +54,7 @@ public class VoucherReplace {
         if (!"CANCELLED".equals(jdbc.queryForObject("select state from payment_voucher_state where voucher_id = ?", String.class, old))) {
             throw new BusinessRuleException("VOUCHER_ALIVE", "Ce bon est encore valable : contre-passez d'abord le paiement, puis refaites-le.");
         }
-        jdbc.queryForList("select number from payment_voucher where replaces_id = ?", String.class, old).stream().findFirst().ifPresent(number -> {
+        jdbc.queryForList("select coalesce(own_number, number) from payment_voucher where replaces_id = ?", String.class, old).stream().findFirst().ifPresent(number -> {
             throw new BusinessRuleException("VOUCHER_REPLACED", "Ce bon est déjà remplacé par " + number + ".");
         });
         jdbc.update("update payment_voucher v set replaces_id = ?, replace_reason = (select " + REASON
@@ -74,7 +74,7 @@ public class VoucherReplace {
     }
 
     private Link link(AppUser me, UUID movementId, String on, String reason, int sign) {
-        return jdbc.query("select m.id, other.number, m.amount, (mm.amount - m.amount) * ?, " + reason + " from payment_voucher mine"
+        return jdbc.query("select m.id, coalesce(other.own_number, other.number), m.amount, (mm.amount - m.amount) * ?, " + reason + " from payment_voucher mine"
                 + " join cash_movement mm on mm.id = mine.movement_id join payment_voucher other on " + on
                 + " join cash_movement m on m.id = other.movement_id where mine.movement_id = ? and mine.org_id = ?"
                 + " and hydra_sees_money(m.project_id, m.from_pot_id, m.to_pot_id, m.created_by, ?)",

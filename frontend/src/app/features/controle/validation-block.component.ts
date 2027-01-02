@@ -98,7 +98,7 @@ import { VSTATUS, VLABEL, money } from './controle-format';
       background: var(--ctl-panel); color: var(--ctl-ink);
       border-radius: 999px; padding: 5px 11px; cursor: pointer; }
     .statuses button[aria-pressed="true"] { border-color: currentColor; font-weight: 700; }
-    .statuses button:disabled { opacity: .5; cursor: default; }
+    .statuses button:disabled { background: var(--hy-ground); border-color: var(--hy-line); color: var(--hy-ink-2); cursor: default; }
     .s-none { background: var(--ctl-panel-2); color: var(--ctl-muted); }
     .s-valide { background: var(--ctl-ok-soft); color: var(--ctl-ok); }
     .s-a-revoir { background: var(--ctl-warn-soft); color: var(--ctl-warn); }
@@ -117,7 +117,7 @@ import { VSTATUS, VLABEL, money } from './controle-format';
       padding: 7px 14px; border: 1px solid var(--ctl-line);
       background: var(--ctl-panel); color: var(--ctl-ink); cursor: pointer; }
     .ctl-btn.primary { background: var(--ctl-accent); color: var(--hy-on-brand); border-color: var(--ctl-accent); }
-    .ctl-btn:disabled { opacity: .5; cursor: default; }
+    .ctl-btn:disabled { background: var(--hy-ground); border-color: var(--hy-line); color: var(--hy-ink-2); cursor: default; }
     .validate { display: flex; flex-wrap: wrap; gap: var(--hy-2); align-items: center; }
     .muted { color: var(--ctl-muted); }
     .small { font-size: var(--hy-text-s); }

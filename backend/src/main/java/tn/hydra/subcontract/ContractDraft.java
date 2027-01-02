@@ -71,7 +71,7 @@ public class ContractDraft {
         }
         twice(me, h, missing);
         List<DraftPaper.Line> lines = p.lines().stream().filter(l -> l.period().signum() != 0).map(l -> new DraftPaper.Line(l.designation(), l.unit(), l.before(), l.period(), l.after(), l.unitPrice(), l.periodAmount())).toList();
-        return new DraftPaper(h.id(), false, h.partyName(), h.reference(), h.priceBasis(), DraftPaper.state(last, draft, end, !lines.isEmpty()), last, draft, lines, p.periodAmount(), missing);
+        return new DraftPaper(h.id(), false, h.partyName(), h.reference(), h.priceBasis(), DraftPaper.state(last, draft, end, !lines.isEmpty()), last, draft, lines, p.periodAmount(), missing, query.account(me, h).left());
     }
 
     private static List<Qty> take(List<PreviewLine> site) { return site.stream().filter(l -> l.toTake() != null).map(l -> new Qty(l.contractLineId(), l.toTake())).toList(); }

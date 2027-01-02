@@ -162,14 +162,14 @@ public class HomeQuery {
                 .orElseThrow(() -> new IllegalStateException("Unknown user: " + auth.getName()));
         List<Line> lines = new ArrayList<>();
         waiting(auth, lines);
-        BigDecimal toPay = can(auth, "CASH_SUBMIT") ? payable(me, lines) : null;
+        PayableQuery.Soon toPay = can(auth, "CASH_SUBMIT") ? payable(me, lines) : null;
         if (can(auth, "BANK_RECONCILE")) bankLines(auth, lines);
         if (can(auth, "STOCK_MOVE")) deliveries(auth, me, lines);
         for (DeliveryHome.Todo t : arrived.todo(me, can(auth, "STOCK_CONFIRM"), can(auth, "PURCHASE_WRITE"), can(auth, "STOCK_MOVE"))) add(lines, t.code(), t.count(), 0, t.oldest(), text(t.target()));   // T143
         if (can(auth, "INVOICE_READ") && can(auth, "INVOICE_WRITE")) drafts(me, lines);
         if (can(auth, "PURCHASE_READ") && can(auth, "PURCHASE_WRITE")) withoutPrice(me, lines);
         if (can(auth, "COST_ASSIGN") && can(auth, "COST_READ")) {                    // T60: an expense without a lot makes each margin wrong
-            add(lines, "TO_CLASS", costs.parts(me, new CostQuery.Filter(null, "TODO", null, null, null, null), 0, 1).total(), 0, null, null);
+            add(lines, "TO_CLASS", costs.count(me, new CostQuery.Filter(null, "TODO", null, null, null, null)), 0, null, null);
         }
         TroubleService.Todo trouble = troubles.todo(me);                                // T189
         add(lines, "TROUBLE", trouble.count(), 0, trouble.oldest(), null);
@@ -231,7 +231,7 @@ public class HomeQuery {
 
         boolean readsMoney = can(auth, "CASH_READ");
         AlertQuery.HomeWatch watch = readsMoney ? alerts.home(auth, me, lines.stream().anyMatch(l -> "CASH_COUNT".equals(l.code()))) : null;
-        return new Home(lines, readsMoney ? money.read(auth, me, toPay, toPay == null ? null : owed.due(me, "CASH_SUBMIT", null).left()) : null,
+        return new Home(lines, readsMoney ? money.read(auth, me, toPay == null ? null : toPay.late().left().add(toPay.week().left()), toPay == null ? null : toPay.all().left()) : null,
                 !readsMoney && can(auth, "PROJECT_READ") ? sites(me) : null,
                 watch == null ? null : watch.alerts(), watch == null ? 0 : watch.others(),
                 can(auth, "FIELD_CREATE") ? myCash.read(auth, me).orElse(null) : null, can(auth, "ORG_SETTINGS") ? companyStart.progress(me) : null);
@@ -246,15 +246,11 @@ public class HomeQuery {
         }
     }
 
-    private BigDecimal payable(AppUser me, List<Line> lines) {
-        BigDecimal left = BigDecimal.ZERO;
-        for (String due : List.of("LATE", "WEEK")) {
-            PayableQuery.Due p = owed.due(me, "CASH_SUBMIT", due);
-            left = left.add(p.left());
-            boolean late = "LATE".equals(due);
-            add(lines, late ? "INVOICE_LATE" : "INVOICE_WEEK", p.count(), late ? p.count() : 0, p.oldest(), null);
-        }
-        return left;
+    private PayableQuery.Soon payable(AppUser me, List<Line> lines) {
+        PayableQuery.Soon s = owed.soon(me, "CASH_SUBMIT");
+        add(lines, "INVOICE_LATE", s.late().count(), s.late().count(), s.late().oldest(), null);
+        add(lines, "INVOICE_WEEK", s.week().count(), 0, s.week().oldest(), null);
+        return s;
     }
 
     private void bankLines(Authentication auth, List<Line> lines) {
@@ -269,9 +265,9 @@ public class HomeQuery {
     }
 
     private void drafts(AppUser me, List<Line> lines) {
-        FactureQuery.FacturePage p = invoices.list(me, "INVOICE_READ",
-                new FactureQuery.Filter(null, null, "DRAFT", null, null, null, null, false), 0, 1);
-        add(lines, "INVOICE_DRAFT", p.total(), 0, null, p.total() == 1 ? text(p.items().getFirst().id()) : null);
+        FactureQuery.Filter drafts = new FactureQuery.Filter(null, null, "DRAFT", null, null, null, null, false);
+        long count = invoices.count(me, "INVOICE_READ", drafts);
+        add(lines, "INVOICE_DRAFT", count, 0, null, count == 1 ? text(invoices.list(me, "INVOICE_READ", drafts, 0, 1).items().getFirst().id()) : null);
     }
 
     /** T37 A8: delivered, no price, not invoiced. Never late: nothing says by when. */
@@ -305,7 +301,7 @@ public class HomeQuery {
     }
 
     private void incompleteVouchers(AppUser me, List<Line> lines) {
-        add(lines, "VOUCHER", vouchers.list(me, new VoucherQuery.Filter("TODO", null, null, null, null, null, null), 0, 1).total(), 0, null, null);
+        add(lines, "VOUCHER", vouchers.count(me, new VoucherQuery.Filter("TODO", null, null, null, null, null, null)), 0, null, null);
     }
 
     private List<Site> sites(AppUser me) {

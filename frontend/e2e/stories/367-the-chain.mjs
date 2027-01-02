@@ -53,7 +53,7 @@ const accept = (e, quantity) => checker.post(`/api/field-entries/${e}/accept`, {
 must(await accept(a, 140), 'accept 140');
 let r = await accept(b, 80);
 odd('Conducteur', 'accepts 80 m, 40 of them are already counted', `${r.status} ${r.says}`, r.status === 409 && r.code === 'STRETCH_PART');
-if (SHOTS) { await checker.go(`/terrain/${b}`); await checker.shot('367-2-deja-compte', [390, 1440], 'app-field-decision'); }
+if (SHOTS) { await checker.go(`/terrain/${b}`); await checker.shot('367-2-deja-compte', [390, 1440], 'app-stretch-check'); }
 must(await accept(b, 40), 'accept 40');
 must(await accept(c, 60), 'accept 60');
 

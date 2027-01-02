@@ -25,6 +25,7 @@ const QTY = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 4 });
         @if (p.lines.length) { <strong><hydra-money [value]="p.amount" [signed]="p.amount < 0" />&ngsp;<small>{{ p.basis }}</small></strong> }
       </header>
       <p>{{ story() }}</p>
+      @if (p.left != null) { <p>@if (p.left < 0) { Il a reçu de trop aujourd'hui : } @else { Reste à lui payer aujourd'hui, sans ce papier : } <b><hydra-money [value]="p.left < 0 ? -p.left : p.left" /></b></p> }
       @if (p.lines.length) {
         <ol>@for (l of p.lines; track $index) {
           <li><span class="what">{{ l.label }}</span><span class="take">{{ l.take > 0 ? '+' : '−' }} {{ qty(l.take) }} {{ l.unit }}</span><small>{{ quantity(l.before) }} → {{ quantity(l.after) }} {{ l.unit }}, à <hydra-money [value]="l.price" /></small><b><hydra-money [value]="l.amount" [signed]="l.amount < 0" /></b></li>

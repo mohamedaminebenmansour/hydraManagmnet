@@ -7,6 +7,7 @@ import { PayChoiceState } from '@app/core/models/voucher.model';
 import { CashService } from '@app/core/services/cash.service';
 import { ProjectService } from '@app/core/services/project.service';
 import { VoucherService } from '@app/core/services/voucher.service';
+import { dayOfNow } from '@app/shared/forms/day-of-now';
 import { DraftExtra, OpenInvoice, OperationApi, OperationBody, OperationKind, OperationResult, Prepared, Preview, USUAL_RULE, WithheldChoice } from './operation.api';
 
 /** Where the form was opened from. `factureId`: « Payer » of an invoice, the choice Payer/Encaisser is then already made. */
@@ -37,7 +38,7 @@ export class OperationState {
   readonly kind = signal<OperationKind>('OUT');
   readonly amount = signal<number | null>(null);
   readonly badAmount = signal(false);
-  readonly date = signal(localDay(new Date()));
+  readonly date = dayOfNow();
   readonly from = signal<string | null>(null);
   readonly to = signal<string | null>(null);
   readonly accountOrigin = signal<string | null>(null);
@@ -48,6 +49,8 @@ export class OperationState {
   readonly openInvoices = signal<OpenInvoice[]>([]);
   readonly label = signal('');
   readonly pay = signal<PayChoiceState | null>(null);
+  /** T432: this company writes its bon by hand, its number and its photo are asked with the payment. */
+  readonly ownBon = computed(() => this.kind() === 'OUT' && !!this.pay()?.own);
   readonly usualMode = signal<string | null>(null);
   readonly paymentRef = signal('');
   readonly claimed = signal<number | null>(null);
@@ -280,7 +283,7 @@ export class OperationState {
       forPartyId: out && this.forParty() !== this.party()?.id ? this.forParty() : null,
       deliveryRefs: this.asksDelivery() ? text(this.deliveries()) : null, redoes: out ? this.redoes() : null,
       withholding: out && !this.advance() ? this.withheld() : null,
-      controlReason: out && this.preview().points?.length ? text(this.controlReason()) : null,
+      controlReason: out && this.preview().points?.length ? text(this.controlReason()) : null, paper: out && this.file() ? true : null,
     };
   }
 

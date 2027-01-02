@@ -48,6 +48,7 @@
                       @if (r.minus) { <span class="sign" aria-hidden="true">−</span> } @else if (r.plus) { <span class="sign" aria-hidden="true">+</span> } @else if (r.strong) { <span class="sign" aria-hidden="true">=</span> }
                       @if (r.tab) { <button type="button" class="link" (click)="show(r.tab)">{{ r.label }}</button> } @else { {{ r.label }} }
                       @if (r.note) { <small>{{ r.note }}</small> }
+                      @if (r.proof) { @if (proof(r.proof); as p) { <ng-container [ngTemplateOutlet]="door" [ngTemplateOutletContext]="{ $implicit: p, title: r.label, key: r.proof }" /> } }
                     </th>
                     <td><hydra-money [value]="r.minus ? -r.amount : r.amount" [signed]="!!r.minus || r.amount < 0" /></td>
                   </tr>
@@ -104,7 +105,7 @@
                 <hydra-button kind="quiet" icon="remove" label="Supprimer le contrat" [busy]="busy() === 'remove'" (press)="remove()" />
               }
             </div>
-            <hydra-grid [columns]="lineColumns" [rows]="lineRows()" [total]="d.lines.length" [size]="500" [totals]="lineTotals()" emptyText="Aucune ligne." />
+            <hydra-grid [columns]="lineColumns" [rows]="lineRows()" [total]="d.lines.length" [size]="500" [totals]="lineTotals()" emptyText="Aucune ligne." (door)="seeProof($event['designation'], 'WORK:' + $event['id'])" />
             @if (d.contract.projectId) { <hydra-rock-price [projectId]="d.contract.projectId" [book]="d.contract.id" [mark]="d" /> }
             @if (d.amendments.length) {
               <h2 class="sub">Avenants</h2>
@@ -215,6 +216,7 @@
                   @if (c.sheetNow != null) { <small class="doubt">{{ c.sheetNow ? 'La fiche du jour dit maintenant ' + qty(c.sheetNow) + ' ' + c.unit : 'La fiche du jour ne le dit plus' }}. Retirez la ligne pour la reprendre.</small> }
                   <div class="foot">
                     <strong class="amount">{{ money(c.amount) }}</strong>
+                    @if (proof('CHARGE:' + c.id); as p) { <ng-container [ngTemplateOutlet]="door" [ngTemplateOutletContext]="{ $implicit: p, title: c.label, key: 'CHARGE:' + c.id }" /> }
                     @if (c.decidedBy) { <small>Décidé par {{ c.decidedBy }}</small> } @else if (c.decision !== 'ASK') { <small>Selon le contrat</small> }
                     @if (d.rights.validate && !c.cancelled) {
                       @if (c.decision !== 'DEDUCT') { <hydra-button icon="approve" label="Déduire" [busy]="busy() === c.id + 'DEDUCT'" (press)="decide(c, 'DEDUCT')" /> }
@@ -239,7 +241,7 @@
             <p class="hint">Les paiements à {{ d.contract.partyName }} sur {{ d.contract.projectName }}, payés ou en attente de visa. Un paiement contre-passé ne compte pas.
               @if (d.opening) { « Déjà compris » : dans la situation de départ, pas compté deux fois. }</p>
             <hydra-grid [columns]="payColumns" [rows]="payRows()" [total]="d.payments.length" [size]="100" [totals]="payTotals()" [statusVisual]="look"
-                        emptyText="Aucun paiement." />
+                        emptyText="Aucun paiement." (door)="seeProof($event['label'], 'PAYMENT:' + $event['id'])" />
           </section>
         }
       }
@@ -250,6 +252,11 @@
 <app-contract-form (saved)="load()" />
 <app-attachment-form (done)="attached($event)" />
 <app-charge-add (changed)="load()" />
+<app-line-proof (all)="show('attachements')" />
+<ng-template #door let-p let-title="title" let-key="key">
+  @if (p.open) { <button type="button" class="link" (click)="seeProof(title, key)">{{ p.label }}</button> } @else { <small>{{ p.label }}</small> }
+  @if (p.note) { <small>{{ p.note }}</small> }
+</ng-template>
 <app-amendment-form (saved)="amended()" />
 <app-opening-form (saved)="load()" />
 <app-release-form (saved)="load()" />

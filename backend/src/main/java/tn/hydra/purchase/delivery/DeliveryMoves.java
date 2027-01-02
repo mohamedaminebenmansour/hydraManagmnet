@@ -54,6 +54,6 @@ public class DeliveryMoves {
     /** postMove joins this transaction and checks the place, the right and the document. */
     private void in(Authentication auth, BonLivraison bl, BonLivraisonLine line, UUID place, BigDecimal quantity, LocalDate day) {
         stock.postMove(auth, new StockService.PostMoveRequest("IN", quantity, line.getUom(), day, null, place, line.getItemId(), bl.getDocumentId(), bl.getSupplierPartyId(), null,
-                "BL " + (bl.getReference() != null ? bl.getReference() : bl.getId()), line.getBcLineId(), line.getId(), null, null));
+                bl.getReference() != null ? "BL " + bl.getReference() : "Livraison sans numéro", line.getBcLineId(), line.getId(), null, null));
     }
 }

@@ -251,6 +251,30 @@ describe('Sous-traitants: avenant and stock given to him (T24b)', () => {
     expect(body.version).toBe(3);
   });
 
+  it('without the number of the PV, the reason the company asks is written before the retention is freed (T431)', () => {
+    setup(ContractComponent, { id: 'c1' }, { onglet: 'travaux' });
+    const f = TestBed.createComponent(ContractComponent);
+    const http = TestBed.inject(HttpTestingController);
+    f.detectChanges();
+    http.expectOne('/api/subcontracts/c1').flush(detail());
+    f.detectChanges();
+    const el: HTMLElement = f.nativeElement;
+    (Array.from(el.querySelectorAll('button')).find(b => b.textContent!.includes('Libérer la retenue')) as HTMLButtonElement).click();
+    http.expectOne('/api/subcontracts/c1/reception/points').flush([{ code: 'SUB_RETENTION_FREE', mode: 'REASON', text: 'Aucun papier ne prouve la réception.', instead: null }]);
+    f.detectChanges();
+    const panel = document.querySelector('app-release-form') as HTMLElement;
+    const pick = Array.from(panel.querySelectorAll('input[type=radio]')).find(r => (r as HTMLInputElement).value === 'RECEPTION_DEFINITIVE') as HTMLInputElement;
+    pick.click(); f.detectChanges();
+    expect(panel.textContent).toContain('Aucun papier ne prouve la réception.');
+    const save = () => (Array.from(panel.querySelectorAll('button')).filter(b => b.textContent!.includes('Libérer la retenue')).pop() as HTMLButtonElement).click();
+    save();
+    http.expectNone('/api/subcontracts/c1/reception');
+    const why = panel.querySelector('#cp-reason') as HTMLTextAreaElement;
+    why.value = 'PV signé, scan demain'; why.dispatchEvent(new Event('input'));
+    save();
+    expect(http.expectOne('/api/subcontracts/c1/reception').request.body.reason).toBe('PV signé, scan demain');
+  });
+
   it('a released retention says why on the account (ST17)', () => {
     setup(ContractComponent, { id: 'c1' });
     const f = TestBed.createComponent(ContractComponent);

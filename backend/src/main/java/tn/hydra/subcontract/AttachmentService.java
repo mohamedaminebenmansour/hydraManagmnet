@@ -129,7 +129,9 @@ public class AttachmentService {
         }
         if (period.values().stream().allMatch(v -> v.signum() == 0)) errors.add("Saisissez au moins une quantité.");
         List<ControlGate.Point> points = gate.points(me.getOrgId(), found(me, h, out, periodAmount, Set.of(me.getId())));
-        return new Preview(out, periodAmount, afterAmount, ControlGate.withoutSaid(warnings, points, Control.SUB_OVER), errors, points, PaperProofs.changes(PaperProofs.Side.SUB, behind), rock.notes());
+        List<String> said = new ArrayList<>(ControlGate.withoutSaid(warnings, points, Control.SUB_OVER));
+        said.addAll(ControlGate.withoutSaid(aboveSite(out), points, Control.SUB_ABOVE_SITE));
+        return new Preview(out, periodAmount, afterAmount, said, errors, points, PaperProofs.changes(PaperProofs.Side.SUB, behind), rock.notes());
     }
 
     /** T366: the entries that this draft would hold, for its paper and its proofs. */
@@ -166,14 +168,30 @@ public class AttachmentService {
                 out.add(new Found(Control.SUB_OVER, Account.money(l.after().subtract(l.contractQuantity()).multiply(l.unitPrice())),
                         "« " + l.designation() + " » : cumul de " + qty(l.after()) + " " + l.unit() + " pour " + qty(l.contractQuantity()) + " au contrat."));
             }
-            if (l.onSite() == null && l.unnamed() == null) continue;
-            BigDecimal site = (l.onSite() == null ? BigDecimal.ZERO : l.onSite()).add(l.unnamed() == null ? BigDecimal.ZERO : l.unnamed());
+            BigDecimal site = onSite(l);
+            if (site == null) continue;
             if (l.after().compareTo(site.multiply(laid)) > 0) {
                 out.add(new Found(Control.SUB_ABOVE_SITE, Account.money(l.after().subtract(site).multiply(l.unitPrice())),
                         "« " + l.designation() + " » : " + qty(l.after()) + " " + l.unit() + " pour lui, " + qty(site) + " acceptés sur le chantier."));
             }
         }
         return out;
+    }
+
+    /** T431 (FF13): from the first metre more than the site, said; far above, the control asks (SUB_ABOVE_SITE). */
+    private static List<String> aboveSite(List<PreviewLine> lines) {
+        List<String> out = new ArrayList<>();
+        for (PreviewLine l : lines) {
+            BigDecimal site = onSite(l);
+            if (l.period().signum() > 0 && site != null && l.after().compareTo(site) > 0) out.add("« " + l.designation() + " » : " + qty(l.after().subtract(site)) + " " + l.unit() + " de plus que le chantier (" + qty(l.after())
+                    + " pour lui, " + qty(site) + " acceptés). Personne ne les a vus.");
+        }
+        return out;
+    }
+
+    /** What the site accepted for this line, with or without a name; null when the site never says it. */
+    private static BigDecimal onSite(PreviewLine l) {
+        return l.onSite() == null && l.unnamed() == null ? null : (l.onSite() == null ? BigDecimal.ZERO : l.onSite()).add(l.unnamed() == null ? BigDecimal.ZERO : l.unnamed());
     }
 
     private BigDecimal most(AppUser me, Control c) { return BigDecimal.ONE.add(rules.limit(me.getOrgId(), c).movePointLeft(2)); }

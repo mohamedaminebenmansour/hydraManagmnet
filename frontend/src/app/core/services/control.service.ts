@@ -19,6 +19,14 @@ export interface ControlSetting {
   hasAmount?: boolean;
   /** T385: « Pas utile » said on the warning it makes, in 90 days. */
   useless?: number;
+  /** T433: why a reason is better than a warning here; null when it is already asked. */
+  advice?: string | null;
+}
+
+/** T433: a ready set, what it changes, and what it would have done in the last 30 days. */
+export interface ControlSetLook {
+  code: string; label: string; who: string; asked: number; stopped: number;
+  changes: { code: string; label: string; now: ControlMode; then: ControlMode; times: number; bare: number }[];
 }
 
 export type ListKind = 'TEST' | 'CLAUSE' | 'LOSS_CAUSE' | 'EXTRA_CAUSE' | 'BRAND_REASON' | 'WEEK_CAUSE' | 'LINE_STEP' | 'JUMP_REASON' | 'PROBLEM_KIND' | 'SPECIAL_KIND' | 'TANK_STEP' | 'STATION_STEP' | 'OTHER_STEP';
@@ -46,6 +54,8 @@ export class ControlService {
   }
   raiseItem(list: ListKind, id: string): Observable<void> { return this.http.post<void>(`${this.base}/lists/${list}/${id}/up`, {}); }
   orderNumber(pattern: string): Observable<NumberLook> { return this.http.put<NumberLook>(`${this.base}/order-number`, { pattern }); }
+  sets(): Observable<ControlSetLook[]> { return this.http.get<ControlSetLook[]>(`${this.base}/sets`); }
+  choose(set: string): Observable<void> { return this.http.post<void>(`${this.base}/sets/${set}`, {}); }
   passes(page: number, size: number): Observable<{ items: ControlPass[]; total: number }> {
     return this.http.get<{ items: ControlPass[]; total: number }>(`${this.base}/passes`, { params: { page, size } });
   }

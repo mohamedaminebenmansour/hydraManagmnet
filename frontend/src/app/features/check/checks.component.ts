@@ -71,7 +71,7 @@ const KEYS = ['status', 'projectId', 'period'];
     small { font-size: var(--hy-text-s); }
     .bad { color: var(--hy-bad); }
     .wait { color: var(--hy-wait); }
-    .ok { color: var(--hy-ok); }
+    .ok i { color: var(--hy-ok); }
     p { margin: 0; }
   `,
 })

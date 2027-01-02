@@ -24,6 +24,11 @@ A company loses money when a bill, a subcontractor's work or an order leaves too
 | `PAY_PAPER` | warn | the number of the paper voucher is already used: on the same chantier always, on another one only for the same person or the same amount. Never a refusal: two chantiers may each have a voucher 63 |
 | `PAY_ENDED_PAPER` (T410) | warn, or a reason, never a block | a paper of this supplier or of this subcontractor ended before the day of the payment (« Papiers à renouveler », DP10) |
 | `PAY_CASH` | warn | cash above the limit of « Alertes » |
+| `PAY_OVER_DUE` (T431) | warn | a subcontractor: more than what is left due to him on his account. When the amount is exactly 10, 100 or 1 000 times what is left, the question « Vouliez-vous dire … ? » comes first |
+| `PAY_NO_PAPER` (T431) | warn | no paper at all with the request: no file, no invoice, no number |
+| `PAY_OTHER_PERSON` (T431) | warn | paid « pour » a subcontractor, but received by another subcontractor or a person. A supplier paid in his place is usual: nothing is said |
+| `PAY_ALONE` (T431) | warn | the same person asked, said every yes and pays. Seen at the last yes; the reason is the word written with it |
+| `SUB_RETENTION_FREE` (T431) | warn | the retention is given back without the number of the PV |
 | `SITE_OVER`, `BILL_OVER` | reason, 20 % | cumul far above the bordereau: often one zero too many |
 | `BILL_ABOVE_SITE` (T200) | reason, 20 % | a décompte: the cumul is far above what the site accepted. An article the site never enters is not compared |
 | `BILL_AFTER_ACCEPTANCE` (T349) | reason | a décompte adds works and its period ends after the réception provisoire |
@@ -36,7 +41,7 @@ A company loses money when a bill, a subcontractor's work or an order leaves too
 | `MONTH_MESSAGE` (T42) | warn | closing the month: a message said in the month is not finished |
 | `FUEL_GAP` (T41) | warn, 20 % | closing the month: a machine took more litres than its hours ask, or litres left the store and are on no sheet |
 | `MONTH_EXCEL` (T42) | warn | closing the month: a difference with the Excel has no name |
-| `SITE_TWICE` | warn | the same work or the same ticket the same day on the same chantier |
+| `SITE_TWICE` | warn | the same work or the same ticket the same day on the same chantier; never two stretches that are not at the same place (T436) |
 | `SITE_PLACE` (T360) | reason, 60 days | a quantity does not say where it is, while metres of the same article are already placed on a line: the same metres could count twice; or the same article is already counted there under another step, or there are more metres than the place has (LI15) |
 | `SITE_STRETCH` (T379) | reason, 5 % | the metres or a quantity accepted for a stretch are far from what the site said (VF6) |
 | `ROCK_SELF` (T401) | block; never for the gérant | the person who writes the answer of the client is the one who measured the rock (`docs/modules/line/prix-du-rocher.md` RP4) |
@@ -54,12 +59,21 @@ A company loses money when a bill, a subcontractor's work or an order leaves too
 
 Before any control, the number fields read what people type: a dot is a comma (12.5 is 12,5, never 125) and thousands are written with a space whatever the language of the browser (`shared/forms/decimal-dot.ts`, `locale="fr-FR"`).
 
+- **CT8 — Three ready sets (T433).** « Petite entreprise », « Entreprise moyenne », « Grande entreprise » (`ControlSet`), for the 23 checks where the size of the company matters. The others keep what the company chose; amounts and
+  limits never change. The size chosen on the first day (`SizePlan`, ME-5) stays softer on purpose: nobody knows yet what the checks will say. Only the large set blocks more: the same cheque twice, one person who asks, approves and pays.
+- **CT9 — The effect is read first.** Looking at a set changes nothing. The page says what it would have done in the last 30 days: how many times a reason would have been asked (the passages of CT4 without a written reason), how many times HYDRA
+  would have refused, and each check that changes, the most frequent first. It counts what HYDRA wrote down: a check that was silent left nothing to count. Nothing changes before « Choisir ce réglage »; then each check is still changed alone.
+- **CT10 — The advice.** Beside a check that only warns, when a word is not enough: « Conseillé : demander un motif », with the reason. In this order: the same payment twice, more than what he is owed, the same cheque, another person paid,
+  no paper, a contested line. Never changed by HYDRA alone.
+
 ## 3. Data (V119)
 `control_rule` (company, code, mode, from, limit) · `control_pass` · `company_list_item`. No row in `control_rule` = the value written in `Control`. Isolation, history on all.
 
 ## 4. API and screen
 `GET /api/controls`, `PUT /api/controls/{code}`, `POST|PUT /api/controls/lists/{TEST|CLAUSE}`, `PUT /api/controls/order-number`, `GET /api/controls/passes`. Screen: « Entreprise », tab « Contrôles ».
 On every other screen: `<hydra-control-points [points] [(reason)] />` and `mayGoOn(points, reason)`.
+
+`GET /api/controls/sets`, `POST /api/controls/sets/{set}` (T433): the sets with their effect, the choice. No table: a set writes the same rules as a person. Test: `ControlSetTest`.
 
 ## 5. A new control
 One line in `guard/Control`, then a `Found(control, amount, text)` given to `ControlGate.points` and `ControlGate.pass` by the module. No screen to write.

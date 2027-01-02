@@ -96,6 +96,10 @@ export class TicketCreateComponent implements OnInit {
   /** Category chips for the selected type. */
   categoryChips = computed(() => this.selectedCatalogType()?.categories ?? []);
 
+  /** T437: a problem is named by the answer pressed (« Rocher »); « Autre » says nothing, so it asks for words. */
+  protected readonly said = computed(() => this.selectedType() !== 'PROBLEME' || this.category() === 'AUTRE' ? '' : this.categoryChips().find(c => c.code === this.category())?.label ?? '');
+  protected readonly name = computed(() => this.title().trim() || this.said());
+
   /** Default delay text: « dans 2 jours ». */
   dueInLabel = computed(() => {
     const d = this.selectedCatalogType()?.defaultDays;
@@ -201,7 +205,7 @@ export class TicketCreateComponent implements OnInit {
 
   private validate(): string | null {
     if (!this.selectedType()) { return 'Choisissez un type de signalement.'; }
-    const t = this.title().trim();
+    const t = this.name();
     if (t.length < 5 || t.length > 120) { return 'Dites en quelques mots de quoi il s\'agit (5 lettres au moins).'; }
     if (!this.category()) {
       return 'Choisissez une catégorie parmi les réponses.';
@@ -227,7 +231,7 @@ export class TicketCreateComponent implements OnInit {
 
     const ticket: Record<string, any> = {
       id: this.id,
-      title: this.title().trim(),
+      title: this.name(),
       description: this.description().trim() || null,
       projectId: this.isTache() ? (this.selectedProject() || null) : this.selectedProject(),
       assignedToId: this.assignee() || null,

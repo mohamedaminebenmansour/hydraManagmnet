@@ -52,7 +52,7 @@ await shot(store, '/besoins', '371-besoins-magasin');
 
 // ── « C'est arrivé » (T372) ────────────────────────────────────────────────────────────────
 const awaited = (await chief.call('GET', '/api/mobile/start')).json.sites.find(s => s.id === co.siteA).awaited;
-good('Chef de chantier', 'sees the order awaited here, without a price', JSON.stringify(awaited), awaited.length === 1 && !JSON.stringify(awaited).includes('45'));
+good('Chef de chantier', 'sees the order awaited here, without a price', JSON.stringify(awaited), awaited.length === 1 && !JSON.stringify(awaited).replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, '').includes('45'));
 const truck = entry('RECEPTION', { files: 1, orderId: order, arrived: 'ALL' }), broken = entry('RECEPTION', { orderId: order, arrived: 'DAMAGED' });
 await send(truck, broken);
 await photo(truck, 'BL 1042');

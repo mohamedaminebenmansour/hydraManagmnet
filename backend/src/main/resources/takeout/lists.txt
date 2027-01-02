@@ -305,6 +305,7 @@ push_device = - | the addresses of the browsers, useless elsewhere
 spring_session = - | who is signed in now
 spring_session_attributes = - | who is signed in now
 cash_operation_key = - | protects against a double click, no information
+press_key = - | protects against a double click, no information
 domain_event = - | internal messages of HYDRA, each one is also in the history
 flyway_schema_history = - | the versions of the software
 permission = - | the list of the rights of the software, the same everywhere

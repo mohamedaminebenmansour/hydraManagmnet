@@ -22,11 +22,22 @@ export interface Stretch {
   articles: { id: string; label: string; unit: string | null }[]; kinds: { key: Measure; label: string }[]; controls: ControlPoint[]; next: string | null;
 }
 
+/** T436: a stretch without a difference, and why another one stays apart. */
+export interface StretchPart { articleId: string; label: string; unit: string | null; measure: Measure; said: number | null; planned: number | null; quantity: number }
+export interface SimpleStretch { entryId: string; line: string; step: string; where: string; metres: number; at: string; who: string; photos: string[]; team: string | null; teamName: string | null; parts: StretchPart[] }
+export interface ApartStretch { entryId: string; why: string }
+export interface StretchGroup { simple: SimpleStretch[]; apart: ApartStretch[] }
+
 @Injectable({ providedIn: 'root' })
 export class StretchApi {
   private readonly http = inject(HttpClient);
   private readonly base = '/api/places/stretches';
   page(projectId: string): Observable<StretchPage> { return this.http.get<StretchPage>(this.base, { params: { projectId } }); }
+  group(projectId: string): Observable<StretchGroup> { return this.http.get<StretchGroup>(`${this.base}/group`, { params: { projectId } }); }
+  /** What was on the screen goes with the press: the server refuses a figure that changed since. */
+  acceptGroup(all: SimpleStretch[]): Observable<{ accepted: number; apart: ApartStretch[] }> {
+    return this.http.post<{ accepted: number; apart: ApartStretch[] }>(`${this.base}/group`, { seen: all.map(s => ({ entryId: s.entryId, team: s.team, lines: s.parts.map(p => ({ articleId: p.articleId, measure: p.measure, quantity: p.quantity })) })) });
+  }
   look(entry: string, ask: StretchAsk): Observable<Stretch> { return this.http.post<Stretch>(`${this.base}/${entry}/look`, ask); }
   accept(entry: string, ask: StretchAsk): Observable<{ next: string | null }> { return this.http.post<{ next: string | null }>(`${this.base}/${entry}/accept`, ask); }
   cancel(entry: string, reason: string): Observable<void> { return this.http.post<void>(`${this.base}/${entry}/cancel`, { reason }); }

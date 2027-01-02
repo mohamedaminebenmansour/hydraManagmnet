@@ -45,6 +45,13 @@ public class VoucherQuery {
         this.jdbc = jdbc;
     }
 
+    /** How many, without reading a line: « Accueil » shows a count only. */
+    public long count(AppUser me, Filter f) {
+        List<Object> args = new ArrayList<>();
+        String sql = sql(me, f, args);
+        return jdbc.queryForObject("select count(*) from (" + sql + ") x", Long.class, args.toArray());
+    }
+
     public Page list(AppUser me, Filter f, int page, int size) {
         List<Object> args = new ArrayList<>();
         String sql = sql(me, f, args);
@@ -77,7 +84,7 @@ public class VoucherQuery {
                 select m.id, v.number, m.number as payment_number, m.movement_date, coalesce(y.name, m.label) as beneficiary,
                        m.project_id, p.name as project_name, m.label, case when v.movement_id is null then m.payment_mode else v.mode_label end as mode, m.amount,
                        coalesce(v.state, 'PAID') as state, coalesce(v.missing, '{}') as missing,
-                       (select o.number from payment_voucher n join payment_voucher o on o.id = n.replaces_id where n.movement_id = m.id) as replaces
+                       (select coalesce(o.own_number, o.number) from payment_voucher n join payment_voucher o on o.id = n.replaces_id where n.movement_id = m.id) as replaces
                   from cash_movement m
                   left join payment_voucher_state v on v.movement_id = m.id
                   left join project p on p.id = m.project_id

@@ -93,7 +93,7 @@ const LANGS: { key: TextLang; label: string }[] = [{ key: 'FR', label: 'Françai
     .langs, .acts { display: flex; flex-wrap: wrap; gap: var(--hy-2); }
     .langs button { min-height: var(--hy-touch); padding: 0 var(--hy-4); border: 1px solid var(--hy-line); border-radius: var(--hy-r); background: var(--hy-surface); color: var(--hy-ink); font: inherit; cursor: pointer; }
     .langs .on { border-color: var(--hy-brand); color: var(--hy-brand); font-weight: 600; }
-    .langs button:disabled { opacity: .5; cursor: default; }
+    .langs button:disabled { background: var(--hy-ground); border-color: var(--hy-line); color: var(--hy-ink-2); cursor: default; }
     summary { min-height: var(--hy-touch); display: flex; align-items: center; color: var(--hy-brand-strong); cursor: pointer; }
   `,
 })

@@ -88,6 +88,9 @@ commit;
 SQL
   if ! [ -e "$work/dump.ok" ] || ! [ -s "$work/tables.tsv" ]; then die "the database could not be copied"; fi
 
+  # A power cut or a command killed during a copy leaves its lock in the second building, and every later check refuses (T424).
+  # This takes away only the locks whose program is dead; no other copy runs from here (see `lock`).
+  restic unlock --quiet
   # After the database: every file it names is already on the disk. Only what is new travels.
   say "2/3 encrypted copy to the second building"
   (cd "$REAL" && restic backup --quiet --host hydra --tag "version-$HYDRA_VERSION" work/db.dump work/tables.tsv files)
@@ -204,17 +207,19 @@ cmd_update() {
 cmd_install() {
   local new=$1 old=$HYDRA_VERSION
   say "Prepare version $new (now: $old)"
-  HYDRA_VERSION=$new dc build --pull
+  # After a build that was cut, Docker can refuse the next one once: what it kept of the cut one is not clean yet. The second time it is.
+  HYDRA_VERSION=$new dc build --pull || { say "The build stopped. Once more"; HYDRA_VERSION=$new dc build --pull; }
   make_folders "$REAL"
   if [ -n "$(ls -A "$REAL/db")" ]; then
     dc up -d --wait --no-recreate db
     cmd_backup
   fi
   dc pull --quiet db # security corrections of PostgreSQL 16, now that the backup is made
+  # Written before the start: from here the new version may have changed the database. Cut in the middle, the next backup must carry its name (T424).
+  echo "$new" > "$STATE/version"
   export HYDRA_VERSION=$new
   dc up -d --no-build
   wait_api || die "version $new does not start. To go back: hydra update $old. If the old one refuses the database, use the backup just made (guide §7)"
-  echo "$new" > "$STATE/version"
   say "Version $new is running."
 }
 
@@ -269,6 +274,7 @@ SQL
 cmd_setup() {
   local line name
   for name in docker restic curl git openssl flock; do command -v "$name" > /dev/null || die "install $name first (guide §3)"; done
+  ln -sfn "$HERE/hydra" /usr/local/bin/hydra # from the first run: the guide says `hydra` from there on
   if [ ! -e "$ENV_FILE" ]; then
     mkdir -p "$(dirname "$ENV_FILE")"
     (umask 077; while IFS= read -r line; do
@@ -282,7 +288,6 @@ cmd_setup() {
   case $RESTIC_REPOSITORY in *:*) ;; *) die "RESTIC_REPOSITORY is a folder of this server: a backup lives in another building" ;; esac
   make_folders "$REAL"
   restic cat config > /dev/null 2>&1 || restic init
-  ln -sfn "$HERE/hydra" /usr/local/bin/hydra
   cp "$HERE"/systemd/hydra-*.{service,timer} /etc/systemd/system/
   systemctl daemon-reload
   systemctl enable --now hydra-backup.timer hydra-proof.timer hydra-watch.timer

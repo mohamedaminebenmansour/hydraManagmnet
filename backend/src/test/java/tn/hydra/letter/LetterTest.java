@@ -110,7 +110,7 @@ class LetterTest extends ServerTest {
         ok(post(owner, API + "/" + first + "/cancel", why));
         s = ok(get(owner, "/api/stops/" + stop));
         assertThat(JsonPath.<String>read(s, "$.requestedOn")).as("the second letter").isEqualTo(today.minusDays(1).toString());
-        assertThat(JsonPath.<String>read(s, "$.requestRef")).endsWith("-0002");
+        assertThat(JsonPath.<String>read(s, "$.requestRef")).endsWith(today.minusDays(3).getYear() == today.minusDays(1).getYear() ? "-0002" : "-0001");   // LR: the numbers start again each year
         assertThat(JsonPath.<List<String>>read(s, "$.files[*].kind")).containsExactly("PROOF", "REQUEST");
         ok(post(owner, API + "/" + second + "/cancel", why));
         s = ok(get(owner, "/api/stops/" + stop));

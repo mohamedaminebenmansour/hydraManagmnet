@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.hydra.audit.EventLogService;
 import tn.hydra.common.BusinessRuleException;
+import tn.hydra.common.PressOnce;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.exception.ResourceNotFoundException;
 import tn.hydra.purchase.match.LineStateQuery;
@@ -44,9 +45,6 @@ import java.util.UUID;
  *      details (same {@code esc} / {@code jsonOrNull} pattern as StockService).
  *    - JSON errors: {@code BusinessRuleException}→409, {@code ResourceNotFound}
  *      →404, {@code BadRequest}→400, {@code @PreAuthorize}→403.
- *
- *  Part 2.1 scope: BC + lines + confirm/cancel + optional document link.
- *  No BL, no three-way match, no stock_move wiring (deferred to 2.2).
  * ============================================================================
  */
 @Service
@@ -146,6 +144,7 @@ public class PurchaseOrderService {
     public BcResponse create(Authentication auth, CreateBcRequest req) {
         AppUser me = currentUser(auth);
         requirePermission(auth, "PURCHASE_WRITE", "create-bc");
+        PressOnce.check(jdbc, me.getOrgId(), me.getId());
         if (req.projectId() == null) {
             throw new BadRequestException("PROJECT_REQUIRED", "projectId est requis");
         }
@@ -359,6 +358,7 @@ public class PurchaseOrderService {
     public BcLineResponse addLine(Authentication auth, UUID bcId, AddLineRequest req) {
         AppUser me = currentUser(auth);
         requirePermission(auth, "PURCHASE_WRITE", "add-bc-line");
+        PressOnce.check(jdbc, me.getOrgId(), me.getId());
         PurchaseOrder po = poOrNotFound(me.getOrgId(), bcId);
         requireProjectVisible(me, po.getProjectId());
         assertDraft(po);
