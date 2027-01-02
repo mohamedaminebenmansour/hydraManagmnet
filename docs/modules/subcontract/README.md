@@ -73,4 +73,6 @@ T26 (account with the main contractor) and T27 (client décompte) reuse `Account
 
 **« Voir la preuve » (T434).** `preuve-de-ligne.md`: PL1 to PL5. A new kind of line on his account needs its evidence in `LineEvidence`, or the words that say there is none.
 
+**Above the contract (T442, V249).** `au-dessus-du-contrat.md`: AC1 to AC7. Far above, the attachement stays a draft until a second person confirms; never make it count in another way.
+
 **Far above the contract or the site (T200, D305).** `SUB_OVER`, `SUB_ABOVE_SITE`: more than 20 % above asks a reason (`AttachmentService.tooMuch`). What a control asks is not said a second time as a warning (`ControlGate.withoutSaid`).

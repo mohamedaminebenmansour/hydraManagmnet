@@ -66,6 +66,8 @@ export interface Qty { contractLineId: string; quantity: number }
 export interface Attachment {
   id: string; number: number; periodEnd: string; status: 'DRAFT' | 'VALIDATED'; periodAmount: number; cumulAmount: number; note: string | null;
   validatedBy: string | null; validatedAt: string | null; version: number; lines: Qty[];
+  /** T442: above the contract, it waits for a second person: who asked, and why. */
+  overBy?: string | null; overReason?: string | null;
 }
 
 /** LENT: our machine, our people or our fuel, said on the sheet of the day (T168). LATE: the amount of his contract for late days, proposed by a person (T177). */
@@ -211,7 +213,7 @@ export class SubcontractApi {
   changeAttachment(aid: string, r: { periodEnd: string; note: string | null; lines: Qty[]; version: number }): Observable<void> {
     return this.http.put<void>(`${this.base}/attachments/${aid}`, r);
   }
-  validate(aid: string, version: number, reason: string | null = null): Observable<{ warnings: string[] }> {
+  validate(aid: string, version: number, reason: string | null = null): Observable<{ warnings: string[]; waiting?: boolean }> {
     return this.http.post<{ warnings: string[] }>(`${this.base}/attachments/${aid}/validate`, { reason }, { params: { version } });
   }
   abandon(aid: string, version: number): Observable<void> { return this.http.delete<void>(`${this.base}/attachments/${aid}`, { params: { version } }); }

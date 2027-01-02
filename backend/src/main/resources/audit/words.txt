@@ -429,6 +429,7 @@ A SUBCONTRACT_ARCHIVED = Contrat de sous-traitance archivé
 A SUB_ATTACHMENT_OPENED = Attachement ouvert
 A SUB_ATTACHMENT_CHANGED = Attachement modifié
 A SUB_ATTACHMENT_VALIDATED = Attachement validé
+A SUB_ATTACHMENT_OVER_ASKED = Travail au-dessus du contrat : une deuxième personne demandée
 A SUB_ATTACHMENT_ABANDONED = Attachement abandonné
 A MONTH_COMPARED = Mois comparé à l'Excel
 A SUB_STATEMENT_AGREED = Relevé : le sous-traitant est d'accord

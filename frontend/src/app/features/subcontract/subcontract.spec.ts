@@ -388,3 +388,22 @@ describe('Attachement: the quantities of the site (T114)', () => {
     http.verify();
   }));
 });
+
+/** T442 (docs/modules/subcontract/au-dessus-du-contrat.md AC3): work above the contract, confirmed by a second person. */
+describe('Attachement above the contract (T442)', () => {
+  it('the second person reads who asked and why, and confirms without writing the draft again', fakeAsync(() => {
+    TestBed.configureTestingModule({ providers: [provideZoneChangeDetection(), provideRouter([]), provideHttpClient(), provideHttpClientTesting(), MessageService] });
+    const f = TestBed.createComponent(AttachmentFormComponent), http = TestBed.inject(HttpTestingController);
+    const draft = { id: 'a1', number: 2, periodEnd: '2026-12-31', status: 'DRAFT' as const, periodAmount: 1000, cumulAmount: 1000, note: null, validatedBy: null, validatedAt: null, version: 4,
+      lines: [{ contractLineId: 'l1', quantity: 7000 }], overBy: 'Ali M.', overReason: 'Le client a demandé plus' };
+    f.componentInstance.show(detail({ attachments: [draft], draftId: 'a1' }), '2026-12-31');
+    f.detectChanges();
+    tick(300);
+    http.match(r => r.url.includes('/preview')).forEach(r => r.flush({ lines: [], warnings: [], errors: [], points: [{ code: 'SUB_OVER', mode: 'SECOND', label: 'Plus que le contrat', text: 'Cumul 7 000 m³ pour 5 000.' }] }));
+    f.detectChanges();
+    expect(flat(document.body.textContent!)).toContain('Ali M. demande de dépasser le contrat');
+    (Array.from(document.querySelectorAll('button')).find(b => b.textContent!.includes('Confirmer le dépassement')) as HTMLButtonElement).click();
+    expect(http.expectOne('/api/subcontracts/attachments/a1/validate?version=4').request.body).toEqual({ reason: 'Le client a demandé plus' });
+    f.destroy();
+  }));
+});

@@ -168,7 +168,7 @@ export class ContractComponent {
     return s.invoice ? (s.invoice.reference ?? 'Sans numéro') + (s.invoice.status === 'DRAFT' ? ' (à valider)' : '') : s.opening ? 'Avant HYDRA' : s.amount > 0 ? 'À recevoir' : '—';
   }
   protected readonly attRows = computed(() => this.data()!.attachments.map(a => ({ ...a, invoiceText: this.invoiceText(a.id), name: `N°${a.number}` + (a.number === this.data()!.opening?.number ? ' · situation de départ' : ''),
-    by: a.status === 'VALIDATED' ? `Validé par ${a.validatedBy ?? '—'}` : 'Ne compte pas tant qu\'il n\'est pas validé' }) as Record<string, unknown>));
+    by: a.status === 'VALIDATED' ? `Validé par ${a.validatedBy ?? '—'}` : a.overBy ? `Dépasse le contrat : demandé par ${a.overBy}, une deuxième personne confirme. Ne compte pas encore.` : 'Ne compte pas tant qu\'il n\'est pas validé' }) as Record<string, unknown>));
   protected readonly attTotals = computed(() => ({ periodAmount: this.data()!.attachments.filter(a => a.status === 'VALIDATED').reduce((n, a) => n + a.periodAmount, 0) }));
   protected readonly payColumns: GridColumn[] = [
     { key: 'state', label: 'État', kind: 'status' }, { key: 'date', label: 'Date', kind: 'date' }, { key: 'label', label: 'Libellé', sub: 'numberText' },

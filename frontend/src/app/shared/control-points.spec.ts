@@ -20,6 +20,17 @@ describe('the checks before an action', () => {
     expect(mayGoOn([point('REASON'), point('BLOCK')], 'accord oral')).toBeFalse();
   });
 
+  it('T442: a second person asks for a reason, comes after a block and before a reason', () => {
+    expect(mayGoOn([point('SECOND')], '')).toBeFalse();
+    expect(mayGoOn([point('SECOND')], 'le client a demandé')).toBeTrue();
+    const f = TestBed.createComponent(ControlPointsComponent);
+    f.componentRef.setInput('points', [point('WARN'), point('REASON'), point('SECOND')]);
+    f.detectChanges();
+    const el: HTMLElement = f.nativeElement;
+    expect(Array.from(el.querySelectorAll('li')).map(l => l.className)).toEqual(['second', 'reason', 'warn']);
+    expect(el.querySelector('textarea')).not.toBeNull();
+  });
+
   it('T338: one press gives the amount that was meant', () => {
     const f = TestBed.createComponent(ControlPointsComponent);
     let meant = 0;

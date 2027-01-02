@@ -50,7 +50,7 @@ public class ControlSets {
                 if (was.mode() != then) changes.add(new Change(c, was.label(), was.mode(), then, k.times(), k.bare()));
             });
             changes.sort((a, b) -> b.times() - a.times());
-            return new Look(s.name(), s.label, s.who, changes, changes.stream().filter(x -> x.then() == Control.Mode.REASON).mapToInt(Change::bare).sum(),
+            return new Look(s.name(), s.label, s.who, changes, changes.stream().filter(x -> x.then() == Control.Mode.REASON || x.then() == Control.Mode.SECOND).mapToInt(Change::bare).sum(),
                     changes.stream().filter(x -> x.then() == Control.Mode.BLOCK).mapToInt(Change::times).sum());
         }).toList();
     }

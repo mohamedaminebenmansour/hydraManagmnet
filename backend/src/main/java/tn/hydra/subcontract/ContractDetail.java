@@ -24,9 +24,9 @@ import java.util.UUID;
 @Service
 public class ContractDetail {
 
-    /** periodAmount: what this attachement adds; cumulAmount: the works after it (ST4). */
+    /** periodAmount: what this attachement adds; cumulAmount: the works after it (ST4). overBy, overReason: above the contract, it waits for a second person (T442). */
     public record AttachmentRow(UUID id, int number, LocalDate periodEnd, String status, BigDecimal periodAmount, BigDecimal cumulAmount, String note,
-                                String validatedBy, OffsetDateTime validatedAt, int version, List<Qty> lines) {}
+                                String validatedBy, OffsetDateTime validatedAt, int version, List<Qty> lines, String overBy, String overReason) {}
 
     public record Rights(boolean write, boolean validate, boolean pay) {}
 
@@ -182,8 +182,8 @@ public class ContractDetail {
         Map<UUID, BigDecimal> cumul = new HashMap<>();
         List<AttachmentRow> out = new ArrayList<>();
         jdbc.query("""
-                select a.id, a.number, a.period_end, a.status, a.note, coalesce(u.full_name, u.email), a.validated_at, a.version
-                  from sub_attachment a left join app_user u on u.id = a.validated_by
+                select a.id, a.number, a.period_end, a.status, a.note, coalesce(u.full_name, u.email), a.validated_at, a.version, coalesce(o.full_name, o.email), a.over_reason
+                  from sub_attachment a left join app_user u on u.id = a.validated_by left join app_user o on o.id = a.over_asked_by
                  where a.contract_id = ? and a.archived_at is null order by a.number
                 """, rs -> {
             UUID id = rs.getObject(1, UUID.class);
@@ -201,7 +201,7 @@ public class ContractDetail {
             String status = rs.getString(4);
             if ("VALIDATED".equals(status)) cumul.putAll(after);
             out.add(new AttachmentRow(id, rs.getInt(2), rs.getDate(3).toLocalDate(), status, added, total, rs.getString(5), rs.getString(6),
-                    rs.getObject(7, OffsetDateTime.class), rs.getInt(8), mine));
+                    rs.getObject(7, OffsetDateTime.class), rs.getInt(8), mine, rs.getString(9), rs.getString(10)));
         }, contractId);
         return out;
     }

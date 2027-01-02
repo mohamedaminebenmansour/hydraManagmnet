@@ -17,7 +17,7 @@ import java.util.Map;
  */
 enum SizePlan {
     /** The assistant checks and pays the small amounts, the gérant the rest. Who buys is not who pays: here the gérant orders. */
-    PETITE(CompanySize.PETITE, PayCircuit.SOUPLE, null, 1000, List.of("OWNER", "FINANCE", "CHEF_CHANTIER"), List.of()),
+    PETITE(CompanySize.PETITE, PayCircuit.SOUPLE, null, 1000, List.of("OWNER", "FINANCE", "CHEF_CHANTIER"), List.of(Control.SUB_OVER)),
     MOYENNE(CompanySize.MOYENNE, PayCircuit.EQUILIBREE, 1000, 10000, List.of("OWNER", "FINANCE", "ACHAT", "CHEF_PROJET", "CHEF_CHANTIER", "MAGASIN"),
             List.of(Control.ORDER_DUPLICATE, Control.PAY_SAME)),
     STRUCTUREE(CompanySize.STRUCTUREE, PayCircuit.EQUILIBREE, 1000, 10000,
@@ -31,7 +31,7 @@ enum SizePlan {
     final BigDecimal financeUpTo;
     final BigDecimal ownerAbove;
     final List<String> roles;
-    /** The controls that ask a reason instead of a warning. */
+    /** The controls that ask a reason, whatever the first day says. */
     final List<Control> reasons;
 
     SizePlan(CompanySize size, PayCircuit pay, Integer financeUpTo, int ownerAbove, List<String> roles, List<Control> reasons) {

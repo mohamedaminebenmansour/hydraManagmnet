@@ -16,7 +16,7 @@ public enum Control {
     BILL_ABOVE_SITE(Group.BILL, "Plus que le chantier", "Le cumul d'un article dépasse de beaucoup ce que le chantier a accepté.", Mode.REASON, "Écart accepté", "%", new BigDecimal("20")),
     BILL_AFTER_ACCEPTANCE(Group.BILL, "Travaux après la réception", "Un décompte ajoute des travaux alors que sa période finit après la réception provisoire.", Mode.REASON),
 
-    SUB_OVER(Group.SUB, "Plus que le contrat", "Le cumul d'une ligne dépasse de beaucoup la quantité du contrat : souvent un zéro de trop.", Mode.REASON, "Dépassement accepté", "%", new BigDecimal("20")),
+    SUB_OVER(Group.SUB, "Plus que le contrat", "Le cumul d'une ligne dépasse de beaucoup la quantité du contrat : souvent un zéro de trop. Rien ne compte avant la réponse.", Mode.SECOND, "Dépassement accepté", "%", new BigDecimal("20")),
     SUB_ABOVE_SITE(Group.SUB, "Plus que le chantier", "Le travail d'un sous-traitant dépasse de beaucoup ce que le chantier a accepté.", Mode.REASON, "Écart accepté", "%", new BigDecimal("20")),
     SUB_NOT_READY(Group.SUB, "Commence sans tout avoir", "Avant son premier attachement : le contrat signé scanné, ses réponses, qui apporte quoi, ou sa garantie manquent.", Mode.WARN, "Prévenir avant le début", "jours",
             new BigDecimal("7")),
@@ -93,8 +93,11 @@ public enum Control {
     /** WATCH (T385): said on « Accueil » and in « Gestion », before nothing. */
     public enum Group { BILL, SUB, ORDER, INVOICE, PAY, SITE, MONTH, WATCH }
 
-    /** OFF: nothing is said. WARN: said, and recorded if the person goes on. REASON: a reason is needed. BLOCK: refused. */
-    public enum Mode { OFF, WARN, REASON, BLOCK }
+    /** OFF: nothing is said. WARN: said, and recorded if the person goes on. REASON: a reason is needed. SECOND (T442): a reason, and another person confirms; the gérant may confirm alone. BLOCK: refused. */
+    public enum Mode { OFF, WARN, REASON, SECOND, BLOCK }
+
+    /** CT11: the module of this control knows how to wait for a second person. */
+    public boolean maySecond() { return this == SUB_OVER; }
 
     /** Its name in French, for a page that is not the settings (T159). */
     public String words() { return label; }

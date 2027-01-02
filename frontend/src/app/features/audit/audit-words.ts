@@ -160,7 +160,7 @@ export const ACTIONS: Record<string, string> = {
   SUBCONTRACT_SUPPLY_CHANGED: 'Qui apporte quoi : contrat modifié', SUPPLY_RULE_CHANGED: 'Qui apporte quoi : règle modifiée',
   SUBCONTRACT_CREATED: 'Contrat de sous-traitance créé', SUBCONTRACT_CHANGED: 'Contrat de sous-traitance modifié', SUBCONTRACT_AMENDED: 'Avenant ajouté',
   SUBCONTRACT_RECEIVED: 'Travaux du sous-traitant réceptionnés', SUBCONTRACT_RECEPTION_UNDONE: 'Réception du sous-traitant annulée', SUBCONTRACT_ARCHIVED: 'Contrat de sous-traitance archivé',
-  SUB_ATTACHMENT_OPENED: 'Attachement ouvert', SUB_ATTACHMENT_CHANGED: 'Attachement modifié', SUB_ATTACHMENT_VALIDATED: 'Attachement validé', SUB_ATTACHMENT_ABANDONED: 'Attachement abandonné',
+  SUB_ATTACHMENT_OPENED: 'Attachement ouvert', SUB_ATTACHMENT_CHANGED: 'Attachement modifié', SUB_ATTACHMENT_VALIDATED: 'Attachement validé', SUB_ATTACHMENT_OVER_ASKED: 'Travail au-dessus du contrat : une deuxième personne demandée', SUB_ATTACHMENT_ABANDONED: 'Attachement abandonné',
   MONTH_COMPARED: 'Mois comparé à l\'Excel',
   SUB_STATEMENT_AGREED: 'Relevé : le sous-traitant est d\'accord', SUB_LINE_CONTESTED: 'Relevé : ligne contestée', SUB_DISPUTE_DECIDED: 'Relevé : ligne contestée décidée',
   SUB_ADVANCE_WAY: 'Reprise de l\'avance changée', SUB_ADVANCE_STEP: 'Avance reprise sur une situation',

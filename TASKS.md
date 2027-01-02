@@ -383,7 +383,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T439 | Try to break the money pages (`docs/product/ROAD-15.md`, step 19) | claude | done (PR #364) | `chore/hard-test` | T438 |
 | T440 | Everything again, and one hour for the owner (`docs/product/ROAD-15.md`, step 20) | claude | done (PR #364) | `chore/hard-test` | T439 |
 | T441 | HYDRA on the owner's PC, one zip (`docs/product/ROAD-16.md`, step 1, `docs/PC.md`) | claude | review | `fix/money-doors` | T440 |
-| T442 | Work above the contract, a second person (`docs/product/ROAD-16.md`, step 2) | claude | todo | `fix/money-doors` | T441 |
+| T442 | Work above the contract, a second person (`docs/product/ROAD-16.md`, step 2) | claude | review | `fix/money-doors` | T441 |
 | T443 | The retention: the paper, asked and confirmed (`docs/product/ROAD-16.md`, step 3) | claude | todo | `fix/money-doors` | T442 |
 | T444 | Diesel: our store or a station (`docs/product/ROAD-16.md`, step 4) | claude | todo | `fix/money-doors` | T443 |
 | T445 | Small faults left (`docs/product/ROAD-16.md`, step 5) | claude | todo | `fix/money-doors` | T444 |

@@ -52,6 +52,21 @@ public class ControlGate {
 
     /** The action goes on, or not. subject: the paper it is about, kept with the reason. */
     public void pass(AppUser me, String subjectType, UUID subjectId, UUID projectId, List<Found> found, String reason) {
+        String why = reason == null || reason.isBlank() ? null : reason.trim();
+        for (Point p : mayGoOn(me, found, reason)) {
+            jdbc.update("""
+                    insert into control_pass (org_id, code, mode, subject_type, subject_id, project_id, message, reason, passed_by) values (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """, me.getOrgId(), p.code().name(), p.mode().name(), subjectType, subjectId, projectId, p.text(), why, me.getId());
+        }
+    }
+
+    /** CT11: one of these points waits for a second person. */
+    public static boolean second(List<Point> points) { return points.stream().anyMatch(p -> p.mode() == Control.Mode.SECOND); }
+
+    private static boolean asks(Control.Mode m) { return m == Control.Mode.REASON || m == Control.Mode.SECOND; }
+
+    /** Refused, or a reason is missing: said. Nothing is written yet. */
+    public List<Point> mayGoOn(AppUser me, List<Found> found, String reason) {
         List<Point> points = points(me.getOrgId(), found);
         String blocked = texts(points, Control.Mode.BLOCK);
         if (!blocked.isEmpty()) {
@@ -59,13 +74,9 @@ public class ControlGate {
         }
         String why = reason == null || reason.isBlank() ? null : reason.trim();
         if (why != null && why.length() > 500) throw new BadRequestException("CONTROL_REASON_TOO_LONG", "Le motif a 500 caractères au plus.");
-        String asked = texts(points, Control.Mode.REASON);
+        String asked = points.stream().filter(p -> asks(p.mode())).map(Point::text).collect(Collectors.joining(" "));
         if (!asked.isEmpty() && (why == null || why.length() < 3)) throw new BusinessRuleException("CONTROL_REASON_NEEDED", asked + " Écrivez le motif pour continuer.");
-        for (Point p : points) {
-            jdbc.update("""
-                    insert into control_pass (org_id, code, mode, subject_type, subject_id, project_id, message, reason, passed_by) values (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    """, me.getOrgId(), p.code().name(), p.mode().name(), subjectType, subjectId, projectId, p.text(), why, me.getId());
-        }
+        return points;
     }
 
     private static String texts(List<Point> points, Control.Mode mode) {
