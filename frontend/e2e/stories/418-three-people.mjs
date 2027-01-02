@@ -5,7 +5,7 @@
  */
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { OUT, Person, Table, done } from './lib.mjs';
+import { OUT, Person, Table, done, today } from './lib.mjs';
 
 const t = new Table('418-three-people'), SIZES = [1440, 390];
 const good = (did, says, right) => t.add('good', 'Bureau', did, says, right);
@@ -50,6 +50,8 @@ end('3. how far is the trench', await words(/environ 300 m[^\n]*/), (await offic
 // ── 4. The paper of the month of the subcontractor: a draft, nothing counts yet ───────────
 await office.go('/sous-traitants');
 await press('Papiers du mois', 'link');
+// « Jusqu'au » is the last day of the month before: in the first days of a month the work of yesterday is after it. The guide says to write the date of today.
+await page.getByLabel("Jusqu'au").first().fill(today().split('-').reverse().join('/')); await page.keyboard.press('Tab'); await office.quiet();
 await office.see('À préparer');
 await office.shot('bureau-4a-papiers', SIZES);
 await press('Préparer le brouillon');

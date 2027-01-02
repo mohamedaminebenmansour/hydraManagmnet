@@ -1,56 +1,103 @@
-# What I must try with my own hands, in order (T202, T213, 26/12/2026)
+# One hour with your own hands (T440, 02/01/2027)
 
-For the owner. One page. HYDRA played this with a computer; here is what only a person can prove.
-Do it on the test site, with **invented** names and amounts. Together about 2 hours, plus one evening of a colleague.
-Write each problem in « Un souci sur cette page ? », at the bottom of the page where you are, with one photo of the screen.
+For the owner. One hour, one computer, one company with invented people. You do the month of one subcontractor: his work, his paper, his account, his payment.
+A robot did exactly this before you (`frontend/e2e/stories/440-one-hour.mjs`) and read the same words. What only you can say: **is it clear, and would you trust it?**
 
-## Before
-| | |
-|---|---|
-| 1 | Make a backup of the test database. Nothing is deleted by these steps, but a backup costs two minutes. |
-| 2 | Merge the eleven pull requests of « Ready to try » **in the order of their title**, [1/11] to [11/11] (T203 to T213). Each one stands on the one before. Wait for the green mark of GitHub each time. |
-| 3 | Put the test site up to date, sign in as gérant, and look at « Mise en route ». |
+## Before: 5 minutes
+1. A test server, never the real one: [DEMO.md](../DEMO.md), « The company of the test ». Give the number of the round, for example `HYDRA_DEMO_TEST=1`.
+2. Sign in as `gerant.essai@demo.hydra.tn`, with the password of the demo.
+3. Take a pen. Each time you stop and search, write the number of the page. That is the most useful result of this hour.
 
-## The first look: 15 minutes (T213)
-| # | Where | Do this | You must see |
-|---|---|---|---|
-| A | The menu, as gérant | Count the pages of one place, then « Réglages », « Mise en route », « Montrer toutes les pages » | First the few pages of every day; after the press, all of them. « Revenir au menu simple » puts it back |
-| B | Your phone, the same pages | Open « Stock », « En stock », touch a line | A panel with three acts: entry, exit, move. The words are big enough for your thumb |
-| C | « Stock », « Mouvements » | Write a wrong entry on purpose, open it, « Annuler ce mouvement », say why | Both lines stay, the first says « Annulé », the quantity is back |
-| D | « Entreprise » | Type a new name, do not save | The small paper at the top changes while you type |
-| E | « Personnes » | Read the roles of your people | A name everywhere, never a code in capital letters |
+Something went wrong, or you want to begin again? Write the next number of the round and start the server again: a new company is ready in 30 seconds.
 
-## With your hands
-| # | Where | Do this | You must see |
-|---|---|---|---|
-| 1 | Your phone, « Dire » | Say a delivery, a request and the work of the day, outside, beside a machine | A person at the office understands every word. If not, tell me the noise |
-| 2 | Your phone, plane mode | Say one more, close the application, put the network back | It leaves alone, once |
-| 3 | « Trésorerie », import of a statement | Take a **real** file from the site of your bank, on your own computer, with invented amounts written over the real ones | The columns are read. Each bank has its own file: this one was never tried |
-| 4 | « Sous-traitants », one contract, tab « Contrat à signer » | Read « avant les travaux », answer the questions, « Faire le texte », print it in two languages | « Projet » on every page. Somebody who reads Arabic reads the Arabic aloud |
-| 5 | The same contract | Sign the paper, take a photo of it, add it | « Projet » is gone |
-| 6 | « Stock », « Chez les sous-traitants » | Give 10 pipes to a subcontractor, write 8 laid, look | 2 « à expliquer ». Would this sentence make an honest person angry? |
-| 7 | « Engins », « Gasoil » | Write the litres of one machine during 3 days, then its figure an hour | The difference, and one press to say why |
-| 8 | One late order, « Relancer » | Read the letter, change one sentence, « Faire la lettre », send the PDF from **your** mailbox, then say that it left | HYDRA sends nothing by itself. « Accueil » is quiet until the day it says |
-| 9 | « Coûts », « Marge par prix » | Take one chantier you know by heart. Look at the three worst prices | You agree with them. If not, open the line: the cost has no article, or the wrong one |
-| 10 | « Clôtures », last month | Read what is missing, type the totals of your Excel | The same total. If one differs, write to me the name of the line, not the amount |
-| 11 | « Entreprise », « Mes données » | Download everything, open two lists in Excel on your computer | Accents, dates and amounts are right. Then **put this file in a safe place**: it holds everything |
-| 12 | « Entreprise », « Support » | Open for 2 hours (the shortest), read the code by phone to a colleague at home, then press « Fermer » | They read, they cannot write. Once closed, their next page says that it is ended |
+## The hour
+The amounts are the ones you must read, to the millime.
 
-## With other people
-| # | Who | What |
-|---|---|---|
-| 13 | Two people, two phones | Approve the same request together. One succeeds, the other reads a sentence, not an error |
-| 14 | A chef de chantier who never saw HYDRA | Give only the sheet of the role (`docs/product/roles/`). Say nothing. Count the questions |
-| 15 | Later, before the first real contract: a lawyer | The four starting texts of contracts, and questions Y-07, Y-08, Y-09 and Y-13. Nothing else waits for this |
-| 16 | Your accountant | Questions K-19 to K-24, and one décompte with its withholdings |
+### 1. « Accueil » (3 minutes)
+![Accueil](try-by-hand/01.jpg)
+**Do**: read the page for one minute, without pressing. Then say aloud: what waits for me today? How much do we owe?
+**You must see**: « Saisies de terrain à vérifier », and « À payer, en tout » 1 470,040.
 
-## If you want another colour (T51)
-One line of `frontend/src/styles/_tokens.scss` changes the colour of the whole application, three others its corners. Tried on 26/12/2026 with a violet and square corners on twelve pages of every place: all followed. Only the logo and the drawings of « Accueil » keep their own colours, and the lists to choose from keep round corners. The build refuses a colour too light to read.
+### 2. The work of yesterday (4 minutes)
+![A stretch of trench](try-by-hand/02.jpg)
+**Do**: press « Saisies de terrain à vérifier », then « Tranchée de P5 à P6 ». Look at the photo and the metres. Press « Accepter ».
+**You must see**: « Morceau accepté ». The page opens at the right place by itself. The next one has a black photo: leave it for now.
 
-## When the real server exists
-| # | What |
-|---|---|
-| 17 | `hydra backup`, then `hydra proof`: « proved ». Then switch the server off: the alert must arrive on your phone |
-| 18 | Read `docs/REAL-SERVER.md` §1: what still waits for the server |
+### 3. « Égal ou pas ? » (4 minutes)
+![Not equal](try-by-hand/03.jpg)
+**Do**: « Chantiers », « Sous-traitants », « Égal ou pas ? ». In « Travaux jusqu'au », type the date of today.
+**You must see**: « Pas égal ». 108 m³ are accepted on the site and are on no paper: 2 160,000 TND before tax.
 
-**The most important three, if you have only 20 minutes: B, 1 and 10.**
+### 4. « Papiers du mois » (3 minutes)
+![Papers of the month](try-by-hand/04.jpg)
+**Do**: « Sous-traitants », « Papiers du mois ». Type the date of today again. Press « Préparer le brouillon », then « Ouvrir le brouillon ».
+**You must see**: « + 108 M3 », 162 → 270, 2 160,000. You typed no quantity.
+
+### 5. The attachement (5 minutes)
+![The draft](try-by-hand/06.jpg)
+**Do**: « Reprendre le brouillon ». Read where the 108 m³ come from. Read each line « À vérifier ». Press « Enregistrer et valider ».
+**You must see**: « Attachement enregistré ».
+
+### 6. His account (5 minutes)
+![His account](try-by-hand/07.jpg)
+**Do**: calculate by hand before you look. 2 160,000 + 19 % = 2 570,400. Less 10 % of guarantee = 2 313,360. Add the 1 470,040 of before.
+**You must see**: « Il reste 3 783,400 TND à payer ».
+
+### 7. The evidence (4 minutes)
+![The evidence](try-by-hand/08.jpg)
+**Do**: « Travaux », then « Voir la preuve » on the trench. Open one file and one day of the site. Close the evidence with the cross.
+**You must see**: two papers and three days, with the name and the date. A line without paper says « Pas de papier » and why.
+
+### 8. Warn, or ask a reason (4 minutes)
+![Three ready sets](try-by-hand/09.jpg)
+**Do**: « Réglages », « Entreprise », « Contrôles ». Press the three sizes, one after the other, and read. Then « Entreprise moyenne » and « Choisir ce réglage ».
+**You must see**: what the last 30 days would have been, before you choose. Nothing changes before « Choisir ».
+**Decide for your company**: small, medium or large? This is your choice, HYDRA does not take it.
+
+### 9. Ask for the payment (4 minutes)
+![The payment](try-by-hand/10.jpg)
+**Do**: go back to his account, « Demander le paiement ». Choose « Compte courant ». Read « Ce qui va se passer ». Press « Envoyer ».
+**You must see**: the amount is already there. « Reste dû : 3 783,400, puis 0,000 », « Compte courant : 58 000,000, puis 54 216,600 ».
+
+### 10. Try to pay him twice (4 minutes)
+![The same payment again](try-by-hand/11.jpg)
+**Do**: « + Opération », pay « Terrassement Essai » 3783,4 from the same account, for the same site. Do not write a reason. Try to send.
+**You must see**: it does not leave. « Même bénéficiaire et même montant », and a box « Motif pour continuer ». Go away without sending.
+
+### 11. The visas (5 minutes)
+![The last visa](try-by-hand/13.jpg)
+**Do**: « Accueil ». On the line of the payment: « Envoyer », « Valider », « Exécuter », « Oui, il est fait ».
+**You must see**: HYDRA stops you. « La même personne a demandé, approuvé et payé ». Write a word, then « Valider avec ce motif ».
+
+![One person did everything](try-by-hand/14.jpg)
+
+### 12. He is paid (3 minutes)
+![Paid](try-by-hand/15.jpg)
+**Do**: his account, « Paiements ».
+**You must see**: « Reste à payer » 0,000, and a total of 5 783,400.
+
+### 13. The bon (4 minutes)
+![The bon](try-by-hand/16.jpg)
+**Do**: « Argent », « Bons pour paiement », open the bon. Press « Comment ce montant est calculé », then « Voir le bon » and print it.
+**You must see**: each step of the calculation. **Would you sign this paper?**
+
+### 14. Equal (2 minutes)
+![Equal](try-by-hand/17.jpg)
+**Do**: « Égal ou pas ? » again, with the date of today.
+**You must see**: « Égal ». 270 m³ on the site, 270 m³ on the papers.
+
+### 15. Your own paper (3 minutes)
+![Who writes the bon](try-by-hand/18.jpg)
+**Do**: « Argent », « Bons pour paiement », « Modes et modèle du bon ». Press « Nous écrivons notre bon », read, and leave without saving.
+**Decide for your company**: HYDRA prints the bon, or you keep your own paper and its number?
+
+### 16. His phone (3 minutes, and 10 more with a real phone)
+![The code](try-by-hand/19.jpg)
+**Do**: « Sous-traitants », « Accès au téléphone », « Nouveau code ».
+**You must see**: ten digits, good once, for 15 minutes. With an Android phone and the test version (`hydra_v0/docs/TEST-VERSION.md`), type them in the only box of the first page: he reads the same account as you, never the price of the client.
+
+## After: 5 minutes
+Send me three things: the numbers of the pages where you searched, your two decisions (8 and 15), and your answer to « would you sign this paper? ».
+
+## What this hour does not prove
+A real phone on a real site (T397), three people who never saw HYDRA (T231, [TEST-THREE-PEOPLE.md](TEST-THREE-PEOPLE.md)), a real month (T232), the real file of your bank, a lawyer and your accountant.

@@ -48,4 +48,11 @@ describe('SecondStepComponent (T121)', () => {
     const { root } = open({ on: true, since: '2026-12-24T08:00:00Z', codesLeft: 0, required: false, deviceDays: 30 });
     expect(root.querySelector('.warn')!.textContent).toContain('aucun code de secours');
   });
+
+  it('says what the stop does, in words, never a piece of the program (T440)', () => {
+    const { root, press } = open({ on: true, since: '2026-12-24T08:00:00Z', codesLeft: 5, required: true, deviceDays: 30 });
+    press('Changer de téléphone ou arrêter');
+    expect(root.textContent).not.toContain('{{');
+    expect(root.textContent).toContain("après l'arrêt");
+  });
 });

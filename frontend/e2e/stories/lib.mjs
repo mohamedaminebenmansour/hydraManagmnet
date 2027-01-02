@@ -97,6 +97,8 @@ export class Person {
       await this.page.waitForTimeout(350);
       const wide = await this.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       if (wide > 1) this.errors.push(`${name} ${w}px : page trop large de ${wide} px, ${await this.page.evaluate(() => [...document.querySelectorAll('body *')].filter(e => e.getBoundingClientRect().right >= document.documentElement.scrollWidth - 2 && ![...function* (p) { while ((p = p.parentElement)) yield p; }(e)].some(p => /auto|scroll|hidden/.test(getComputedStyle(p).overflowX) && p !== document.body)).slice(0, 4).map(e => `${e.tagName}.${e.className}`).join(' ; '))}`);
+      const raw = (await this.text()).match(/[^\n]*\{\{[^\n]*/)?.[0];          // T440: a piece of the program is never read by a person
+      if (raw) this.errors.push(`${name} ${w}px : « ${raw.slice(0, 120)} »`);
       await this.page.screenshot({ path: join(OUT, `${name}-${w}.png`) });
     }
     await this.page.setViewportSize(before);

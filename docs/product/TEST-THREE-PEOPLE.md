@@ -139,7 +139,8 @@ All fifteen are possible and give the results above. The office: a real browser 
 with a false camera and position (`hydra_v0/testing/live/play.dart`). **Not a real phone, and no time of a person: a program does not hesitate.** That is what the test is for.
 
 Places to watch, because we expect a stop there. Nothing was changed for them: the three people decide.
-- **Sous-traitant 1**: « Taper les chiffres » opens a page for 8 digits. His code has 10: the small line « Sous-traitant : mon code a 10 chiffres » is under the keys. If he types at once, HYDRA says that the code is no longer good.
+- **Sous-traitant 1**: one box takes his 10 digits and the 8 digits of the company since T435. Watch if he finds « Taper les chiffres ».
 - **Chef 5**: the phone knows that the refused « Travail » is a pose only by the words of the office; he chooses the line and the step again. On the phone that sent it, they are already filled in.
-- **Bureau 1**: the entry opens first on a page that asks for an article. The short way is the link « Tous les articles de ce morceau ».
+- **Bureau 1**: since T436 the entry opens directly on the piece of work with all its articles. Watch if the person looks at the photo before « Accepter ».
+- **Bureau 4**: « Jusqu'au » is the last day of the month before. In the first days of a month, the trench of yesterday is after it: the page shows + 54 M3 until the person writes the date of today. Do the test after the 3rd of the month, or tell the person.
 - **Bureau 5**: « 1 470,040 » is what is left on what was validated. The 108 m³ of the draft are not in it.

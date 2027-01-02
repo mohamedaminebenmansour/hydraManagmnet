@@ -4,11 +4,11 @@
 # HYDRA_V0: the folder of the phone app, with `flutter` in the PATH (stories 22 and 197). The clock needs the package faketime. SHOTS=no by default.
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd); ALL=${OUT:-/tmp/hydra-stories}; export SHOTS=${SHOTS:-no}; mkdir -p "$ALL"; cd "$HERE/../.."
 say() { printf '%-28s %s\n' "$1" "$2" | tee -a "$ALL/result.txt"; }
-play() {  # name [variables…]
-  local s=$1 from=$SECONDS code; shift; mkdir -p "$ALL/$s"
-  env "$@" OUT="$ALL/$s" timeout ${LIMIT:-1500} node "$HERE/${FILE:-$s}.mjs" > "$ALL/$s/journal.txt" 2>&1; code=$?
-  local faults; faults=$(grep -cE '^(FAULT|FAUTE)\b' "$ALL/$s/journal.txt")
-  if [ $code = 0 ] && [ "$faults" = 0 ]; then say "$s" "green  $((SECONDS - from)) s, $(grep -cE '^OK\b' "$ALL/$s/journal.txt") lines"; else say "$s" "RED    code $code, $faults fault(s), $((SECONDS - from)) s"; fi
+play() {  # name [variables…]: a story played in several parts (ONLY=, WHO=) has a folder for each part
+  local s=$1 from=$SECONDS code v d; shift; d=$s; for v in "$@"; do case $v in ONLY=*|WHO=*) d=$s-${v#*=}; d=${d//,/_};; esac; done; mkdir -p "$ALL/$d"
+  env "$@" OUT="$ALL/$d" timeout ${LIMIT:-1500} node "$HERE/${FILE:-$s}.mjs" > "$ALL/$d/journal.txt" 2>&1; code=$?
+  local faults; faults=$(grep -cE '^(FAULT|FAUTE)\b' "$ALL/$d/journal.txt")
+  if [ $code = 0 ] && [ "$faults" = 0 ]; then say "$d" "green  $((SECONDS - from)) s, $(grep -cE '^OK\b' "$ALL/$d/journal.txt") lines"; else say "$d" "RED    code $code, $faults fault(s), $((SECONDS - from)) s"; fi
 }
 up() { "$HERE/stack.sh" start "$1" > "$ALL/stack-$1.txt" 2>&1 || { say "stack $1" "RED does not start"; return 1; }; eval "$("$HERE/stack.sh" env "$1")"; }
 one()   { ( up 1 && for s in 21-voice-day 27-wrong-person 30-contract-facts 31-material-clock 367-the-chain 371-site-mode 376-reports 378-trench 379-check-a-stretch 381-his-account 384-he-proposes 385-three-warnings 39-margin-per-price 398-rock 401-price-of-the-rock 402-what-the-rock-took 408-phone-state; do play $s; done; "$HERE/stack.sh" stop 1 ) }

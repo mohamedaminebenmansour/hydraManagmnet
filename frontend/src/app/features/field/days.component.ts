@@ -35,7 +35,7 @@ const KEYS = ['projectId', 'from', 'to'];
         @if (writes && sites().length) { <hydra-button kind="main" icon="add" label="Fiche du jour" (press)="form().show(sites())" /> }
       </div>
       <section class="stack">
-        @if (writes) { <app-his-proposals (counted)="load()" /> }
+        @if (writes && subs) { <app-his-proposals (counted)="load()" /> }
         @if (kept(); as k) {
           <p class="kept" role="status"><hydra-icon name="late" /> <span>Fiche du {{ date(k.sheet.day) }}, {{ k.projectName }} : non envoyée, gardée sur ce téléphone.</span>
             <hydra-button icon="send" label="Envoyer" [busy]="sending()" (press)="sendKept()" />
@@ -69,6 +69,8 @@ export class DaysComponent {
   private readonly auth = inject(AuthService);
   private request: Subscription | null = null;
   protected readonly writes = this.auth.can(PERM.FIELD_CREATE);
+  /** A company that puts « Sous-traitants » aside has no proposal to read: the page does not ask (T411). */
+  protected readonly subs = !this.auth.me()?.offModules?.includes('SUBCONTRACT');
   protected readonly costs = this.auth.can(PERM.COST_READ) && this.auth.can(PERM.COST_ASSIGN);
   protected readonly form = viewChild.required(DayFormComponent);
   protected readonly resources = viewChild.required(SiteResourcesComponent);

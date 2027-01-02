@@ -53,7 +53,7 @@ async function walk(who, paths) {
     if (p.page.url().includes('sans-droit')) { closed++; continue; }
     opened++;
     const words = await p.page.locator('body').innerText();
-    if (/Impossible de|n'a pas pu être|Page introuvable/.test(words)) bad.push(`${at}: « ${words.match(/[^\n]*(Impossible de|n'a pas pu être|Page introuvable)[^\n]*/)[0].slice(0, 100)} »`);
+    if (/Impossible de|n'a pas pu être|Page introuvable|\{\{/.test(words)) bad.push(`${at}: « ${words.match(/[^\n]*(Impossible de|n'a pas pu être|Page introuvable|\{\{)[^\n]*/)[0].slice(0, 100)} »`);
   }
   await p.context.close();
   return { opened, closed, bad: [...new Set(bad)] };

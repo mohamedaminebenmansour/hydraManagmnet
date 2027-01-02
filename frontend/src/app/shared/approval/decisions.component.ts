@@ -126,7 +126,8 @@ export class DecisionsComponent {
 
   protected async approve(d: Decision, word?: string): Promise<void> {
     if (this.busy()) return;                                    // a double click sends one request
-    if (d.insteadOf && d.act === 'EXECUTE' && !(await this.asker.ask({ title: 'Dire que ce paiement est fait ?', yes: 'Oui, il est fait',
+    // The word is asked after this yes: the same question is not asked again with it (T440).
+    if (d.insteadOf && d.act === 'EXECUTE' && !word && !(await this.asker.ask({ title: 'Dire que ce paiement est fait ?', yes: 'Oui, il est fait',
       text: `${nameOf(d)} : ${sumText([d])}. C'est l'étape de : ${roleLabel(d.insteadOf)}. L'argent sortira du compte dans HYDRA.` }) && !this.busy())) return;
     this.start(d.stepInstanceId);
     this.api.approve(d, word).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({

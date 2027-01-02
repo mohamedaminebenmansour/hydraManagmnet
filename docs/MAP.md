@@ -455,7 +455,7 @@ Tests: `backend/src/test/java/tn/hydra/<package>/`. Test DB: `hydra_test` on
 - `product/SCENARIOS-2.md` — every scenario of ROAD-2 played in the real application; programs in `frontend/e2e/stories/` (`lib.mjs` makes the invented company)
 - `product/TEN-TASKS.md` — ten tasks for each role: presses, pages, words, counted by a robot (T437)
 - `product/HARD-TEST.md` — the money pages tried hard: twice, together, cut, yesterday, new year, 104 000 records; rules for a new writing (T439)
-- `product/TRY-BY-HAND.md` — for the owner: what only a person can prove, in order (T202)
+- `product/TRY-BY-HAND.md` — one hour for the owner on the company of the test, one picture for each page (T440)
 - `core/UPDATE-PROOF.md` — an old database becomes the last version: no line changes, every page opens (T416): `e2e/stories/upgrade.mjs`, `416-every-page.mjs`
 - `product/TEST-THREE-PEOPLE.md` — the kit of T231: five timed tasks for the chef de chantier, the office and the subcontractor, pages to print, table to fill in (T418)
 - `product/INVENTED-MONTH.md` — one company, two chantiers, 30 days, 38 mistakes, beside an invented Excel (T199): `e2e/stories/199-invented-month.mjs`, `clock.sh` moves the hour of the server, `month/compare.py` compares with `analyse.py`

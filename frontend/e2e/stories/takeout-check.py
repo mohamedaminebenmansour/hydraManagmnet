@@ -8,7 +8,7 @@ z = zipfile.ZipFile(sys.argv[1])
 bad = z.testzip()
 words, found, sheets = sys.argv[2:], set(), {}
 for name in z.namelist():
-    if not name.endswith('.xlsx'):
+    if not name.endswith('.xlsx') or name.startswith('fichiers/documents/'):          # a paper that a person deposited: not a book of HYDRA
         continue
     for ws in load_workbook(io.BytesIO(z.read(name)), read_only=True):
         n = -1

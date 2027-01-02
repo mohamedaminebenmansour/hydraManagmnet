@@ -68,6 +68,7 @@ describe('« Bon pour paiement » (V1.9)', () => {
     TestBed.inject(HttpTestingController).expectOne('/api/cash/payment-settings').flush(settings());
     f.detectChanges();
     await f.whenStable();
+    expect(f.nativeElement.textContent).not.toContain('{{');          // T440: words, never a piece of the program
     expect(f.componentInstance.dirty()).toBeFalse();
     f.componentInstance.set({ footer: '' });
     expect(f.componentInstance.dirty()).toBeFalse();

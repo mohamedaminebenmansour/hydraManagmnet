@@ -44,7 +44,7 @@ const print = (s: PaySettings) => JSON.stringify({ ...s, footer: s.footer || nul
 
         <h2>Qui écrit le bon ?</h2>
         <hydra-choice label="Qui écrit le bon ?" [options]="writers" [value]="x.own ? 'OWN' : 'HYDRA'" (valueChange)="set({ own: $event === 'OWN' })" />
-        <p class="muted">{{ x.own ? 'Vous tapez le n° de votre papier et vous joignez sa photo : c\'est le n° du bon partout. Sans n°, HYDRA donne le sien.' : 'HYDRA donne le numéro et imprime le bon avec les visas.' }}</p>
+        <p class="muted">{{ x.own ? 'Vous tapez le n° de votre papier et vous joignez sa photo : c\\'est le n° du bon partout. Sans n°, HYDRA donne le sien.' : 'HYDRA donne le numéro et imprime le bon avec les visas.' }}</p>
 
         <h2>Modes de paiement</h2>
         @for (m of x.modes; track $index) {
