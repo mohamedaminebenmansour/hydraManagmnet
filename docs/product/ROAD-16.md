@@ -24,7 +24,7 @@ A group starts when the checks of the group before are green. Server before phon
 | 7 | T447 | The supplier, from the need to the bank | Every amount written by hand before equals the page; who sees the prices at each step | review |
 | 8 | T448 | The client, from the site to the bank | The same | review |
 | 9 | T449 | Thirty problems of these three stories | For each: nothing, warning, reason or block; the words; who can pass it; the history | review |
-| 10 | T450 | The evidence of each line, the totals equal on page, PDF and Excel | The report, and `docs/product/CASH-FAULTS.md` | todo |
+| 10 | T450 | The evidence of each line, the totals equal on page, PDF and Excel | The report, and `docs/product/CASH-FAULTS.md` | review |
 
 ### Group C — `fix/cash-repairs`: failing test first
 | # | Task | What | Finished when | Status |
