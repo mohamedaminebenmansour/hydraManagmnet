@@ -1,6 +1,6 @@
 @if (failed()) { <hydra-error text="Impossible d'ouvrir cette facture." (retry)="load()" /> }
 @if (fac(); as f) {
-  <hydra-page [title]="'Facture ' + (f.reference || 'sans numéro')" [sub]="sub()">
+  <hydra-page [title]="(f.creditOf ? 'Avoir ' : 'Facture ') + (f.reference || 'sans numéro')" [sub]="sub()">
     @if (canPay()) { <hydra-button action kind="main" icon="pay" label="Demander le paiement" (press)="paying.set(true)" /> }
 
     <div class="stack">
@@ -19,6 +19,7 @@
           @if (f.bcId) {
             <div><dt>Commande</dt><dd>@if (seesOrders) { <a [routerLink]="['/stock/commandes', f.bcId]">{{ f.bcReference || 'Ouvrir' }}</a> } @else { {{ f.bcReference || '—' }} }</dd></div>
           }
+          @if (f.creditOf) { <div><dt>Diminue la facture</dt><dd><a [routerLink]="['/stock/factures', f.creditOf]">{{ f.creditOfReference || 'Ouvrir' }}</a></dd></div> }
           @if (f.blId) { <div><dt>Réception</dt><dd>{{ f.blReference || '—' }}</dd></div> }
         </dl>
         <div class="paper">
@@ -34,7 +35,7 @@
         @if (f.notes) { <p class="note">{{ f.notes }}</p> }
       </section>
 
-      @if (f.status === 'VALIDATED' && f.balance; as b) {
+      @if (f.status === 'VALIDATED' && !f.creditOf && f.balance; as b) {
         <section>
           <h2>Paiement</h2>
           <dl>
@@ -44,6 +45,7 @@
             <div><dt>En validation</dt><dd><hydra-money [value]="b.inProgress" /></dd></div>
             @if (byAccount(); as a) { <div><dt>{{ a.label }}</dt><dd><hydra-money [value]="a.amount" /></dd></div> }
           </dl>
+          @if (!byAccount()) { <app-credit-note [invoice]="f" [mayWrite]="mayWrite" (saved)="load()" /> }
           @if (f.payments?.length) {
             <ul aria-label="Paiements de cette facture">
               @for (p of f.payments; track p.movementId) {

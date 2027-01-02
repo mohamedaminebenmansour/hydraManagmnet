@@ -36,7 +36,7 @@ export interface HomeSite {
 export interface TicketCount { count: number; amount: number }
 
 /** A box I hold (T56). left and waiting: null while the box must be counted first, never shown as 0. */
-export interface HomeBox { id: string; name: string; left: number | null; waiting: number | null; countFirst: boolean }
+export interface HomeBox { id: string; name: string; left: number | null; waiting: number | null; countFirst: boolean; inDrawer?: number | null; ownMoney?: number | null }
 
 /** My cash tickets by state, and my boxes (T56). */
 export interface HomeTickets { toFix: TicketCount; waiting: TicketCount; accepted: TicketCount; boxes: HomeBox[] }

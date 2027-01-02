@@ -32,7 +32,7 @@ Money of the company: bank accounts and cash boxes, payments, bank statement mat
 - A trial of the forecast (`ForecastTrial`, PV11) calculates and stores nothing. Dragging never writes money; each drag has buttons that do the same.
 - Cash tickets are checked by relevé (`cash/batch/`): validated once by a second person, one payment per retained ticket, one refill of the same total; a validated relevé is frozen (CB1–CB12).
 - Two payments are the same one by their delivery number, not by their amount; numbers are compared only by `hydra_bl_key` (BL3, BL4); also on cash tickets and bank lines (BL7–BL9).
-- What looks like a mistake in a payment (same payment, cheque number used twice, too much cash) is found by `cash/operation/PayChecks` and decided by the company in « Contrôles » (D249). Never a warning written in the preview.
+- What looks like a mistake in a payment (same payment, cheque number used twice, too much cash) is found by `cash/operation/PayChecks` and decided by the company in « Contrôles » (D249). Never a warning written in the preview. Money that comes in has its own (`IN_SAME`), and a credit note not used is said before its supplier is paid (`PAY_CREDIT`, T451).
 - What a payment pays is decided in one place, the view `payment_source` (V101, D191); a missing document warns and never blocks; a reason is not a document (PS2, PS5, PS7).
 - A payment is not posted more than six months ahead (`movement/MoneyDay`, T297); a draft keeps any date, money received is only warned.
 - A payment leaves with its own approval: same amount, person and chantier, once (D351, `movement/ApprovalOfPayment`).
@@ -59,6 +59,7 @@ Money of the company: bank accounts and cash boxes, payments, bank statement mat
 0l. `docs/modules/cash/source-du-paiement.md` — the document behind each payment, or a reason, and the monthly share: rules PS1–PS8
 0i. `docs/modules/cash/bon-remplace.md` — a corrected bon names the one it replaces: rules BR1–BR6
 0j. `docs/modules/cash/argent-rendu.md` — money given back by a subcontractor or to a client: rules AR1–AR7, view `money_given_back`
+0p. `docs/modules/cash/compte-fournisseur.md` — the account of a supplier, what is left first, his statement beside ours (T451): rules CO1–CO6
 0m. `docs/modules/cash/chaine.md` — the form in a panel, « Où c'est allé », the chain: rules CH1–CH6
 0n. `docs/modules/cash/dossier.md` — « Le dossier », its PDF, « À regarder ce mois » (T159), DO1–DO9, D292
 0n. `docs/modules/cash/tiers.md` — the list « Tiers », what we owe each one, what a client paid us: rules TI1–TI5

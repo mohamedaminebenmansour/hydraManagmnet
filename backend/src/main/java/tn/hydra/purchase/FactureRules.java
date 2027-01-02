@@ -85,6 +85,10 @@ public class FactureRules {
             throw new BusinessRuleException("FACTURE_NUMBER_REQUIRED",
                     "Saisissez le numéro de la facture du fournisseur avant de la valider.");
         }
+        if (f.getAmountTtc() != null && f.getAmountTtc().signum() < 0) {
+            throw new BusinessRuleException("CREDIT_FROM_INVOICE",
+                    "Un avoir s'écrit depuis la facture qu'il diminue : ouvrez cette facture, puis « Saisir un avoir ».");
+        }
         if (f.getAmountTtc() == null || f.getAmountTtc().signum() <= 0) {
             throw new BusinessRuleException("FACTURE_AMOUNT_REQUIRED",
                     "Saisissez le montant TTC avant de valider la facture.");
@@ -106,6 +110,10 @@ public class FactureRules {
         if (Boolean.TRUE.equals(used)) {
             throw new BusinessRuleException("FACTURE_HAS_PAYMENT",
                     "Cette facture a un paiement validé ou en cours : contre-passez-le d'abord.");
+        }
+        List<String> credits = jdbc.queryForList("select reference from facture where credit_of = ? and org_id = ? and status = 'VALIDATED' order by created_at limit 1", String.class, factureId, orgId);
+        if (!credits.isEmpty()) {
+            throw new BusinessRuleException("FACTURE_HAS_CREDIT", "L'avoir " + credits.getFirst() + " diminue cette facture : annulez-le d'abord.");
         }
     }
 }

@@ -21,6 +21,7 @@ import { ErrorComponent } from '@app/shared/ui/error.component';
 import { MoneyComponent } from '@app/shared/ui/money.component';
 import { PageComponent } from '@app/shared/ui/page.component';
 import { StatusComponent, Tone } from '@app/shared/ui/status.component';
+import { CreditNoteComponent } from './invoice/credit-note.component';
 import { InvoicePaperComponent } from './invoice-paper.component';
 import { DocumentPickerDialogComponent } from './document-picker-dialog.component';
 import { TAX_GAP } from './invoice/invoice-taxes';
@@ -41,7 +42,7 @@ const PAYMENTS = {
 /** One invoice: what it says, what was received, and the decision. Once validated, what is paid and what is left. */
 @Component({
   selector: 'app-facture-detail',
-  imports: [LoadingComponent, HistoryComponent, DatePipe, RouterLink, RecordChainComponent, BankSeenMarkComponent, ButtonComponent, CostKeyCardComponent, DocumentFileActionsComponent, DocumentPickerDialogComponent, InvoicePaperComponent, ErrorComponent,
+  imports: [CreditNoteComponent, LoadingComponent, HistoryComponent, DatePipe, RouterLink, RecordChainComponent, BankSeenMarkComponent, ButtonComponent, CostKeyCardComponent, DocumentFileActionsComponent, DocumentPickerDialogComponent, InvoicePaperComponent, ErrorComponent,
     InvoiceMatchComponent, MoneyComponent, PageComponent, MachinePaperCardComponent, PayPanelComponent, StatusComponent, SubInvoiceCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './facture-detail.component.html',
@@ -85,7 +86,7 @@ export class FactureDetailComponent {
   protected readonly canPay = computed(() => this.fac()?.status === 'VALIDATED' && (this.fac()?.balance?.leftToPay ?? 0) > 0 && this.auth.can(PERM.CASH_SUBMIT));
   /** A draft, or a validated invoice with no payment (the server checks again). */
   protected readonly canCancel = computed(() => this.mayWrite && (this.fac()?.status === 'DRAFT'
-    || this.fac()?.status === 'VALIDATED' && !(this.fac()?.payments ?? []).some(p => p.state !== 'NONE')));
+    || this.fac()?.status === 'VALIDATED' && !this.fac()?.credits?.length && !(this.fac()?.payments ?? []).some(p => p.state !== 'NONE')));
 
   /** T155: what the account of the subcontractor already settled or keeps on this invoice, so the figures of the page add up. */
   protected readonly byAccount = computed(() => {

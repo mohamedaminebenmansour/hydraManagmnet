@@ -67,8 +67,8 @@ const payable = async () => must(await finance.get(`/api/payables?partyId=${co.s
 money('Finance Un', '« À payer » before the credit note', H.billTtc, total(await payable()));
 
 // ── The credit note
-r = await bill('AV-12', -H.creditHt, -H.creditVat, [{ itemId: null, description: 'Avoir sur FA-77', qty: 1, uom: 'F', unitPrice: -H.creditHt, lineHt: -H.creditHt }]); line('good', 'Finance Un', `types the credit note of the supplier, ${fr(H.creditTtc)}`, say(r), ok(r));
-if (ok(r)) { const c = r.json.id; r = await finance.post(`/api/factures/${c}/validate`, { reason: 'Avoir reçu' }); line('good', 'Finance Un', 'validates the credit note', say(r), ok(r)); }
+r = await finance.post(`/api/factures/${invoice}/credits`, { reference: 'AV-12', date: today(), amountHt: H.creditHt, amountTva: H.creditVat, reason: '1 tube manquant, 1 vanne cassée, prix du bon' });
+line('good', 'Finance Un', `writes the credit note of the supplier from his invoice, ${fr(H.creditTtc)}`, say(r), ok(r));
 money('Finance Un', '« À payer » after the credit note', H.due, total(await payable()));
 
 // ── Two payments, 1 % kept for the State on each

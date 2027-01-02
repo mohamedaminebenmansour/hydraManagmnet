@@ -118,7 +118,8 @@ public class FactureService {
                                    UUID createdBy, Instant createdAt, Instant updatedAt,
                                    Integer lineCount, List<FactureLineResponse> lines,
                                    BigDecimal withheldAmount, FactureQuery.Balance balance,
-                                   List<FactureQuery.Payment> payments, List<InvoiceTaxes.Line> taxes) {}
+                                   List<FactureQuery.Payment> payments, List<InvoiceTaxes.Line> taxes,
+                                   UUID creditOf, String creditOfReference, List<FactureQuery.Credit> credits) {}
 
     public record CreateFactureLineRequest(UUID itemId, UUID bcLineId, UUID blLineId,
                                             String description, BigDecimal qty, String uom,
@@ -680,7 +681,8 @@ public class FactureService {
                 f.getCreatedBy(), f.getCreatedAt(), f.getUpdatedAt(),
                 lineCount, lineList,
                 f.getWithheldAmount(), query.balance(f.getOrgId(), f.getId()), query.payments(f.getOrgId(), f.getId()),
-                taxes.of(f.getOrgId(), f.getId()));
+                taxes.of(f.getOrgId(), f.getId()), f.getCreditOf(), f.getCreditOf() == null ? null : factureOrNotFound(f.getOrgId(), f.getCreditOf()).getReference(),
+                query.credits(f.getOrgId(), f.getId()));
     }
 
     private static BigDecimal withheld(BigDecimal amount) {

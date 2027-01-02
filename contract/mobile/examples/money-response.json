@@ -10,7 +10,9 @@
         "toReceive": 300,
         "countFirst": false,
         "untouched": false,
-        "lastCountAt": "2026-12-20T16:00:00Z"
+        "lastCountAt": "2026-12-20T16:00:00Z",
+        "inDrawer": 375,
+        "ownMoney": 0
       },
       "lines": [
         {

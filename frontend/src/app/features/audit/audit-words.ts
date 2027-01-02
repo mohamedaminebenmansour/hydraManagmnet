@@ -116,7 +116,7 @@ export const ACTIONS: Record<string, string> = {
   STOCK_BL_SURPLUS_KEEP: 'Livré en trop : gardé', STOCK_BL_SURPLUS_RETURN: 'Livré en trop : à rendre', STOCK_BL_SURPLUS_GONE: 'Livré en trop : reparti chez le fournisseur',
   STOCK_BL_DOCUMENT_LINKED: 'Document lié à la réception', PURCHASE_DELIVERY_PRICED: 'Livraison valorisée',
   STOCK_FACTURE_CREATED: 'Facture créée', STOCK_FACTURE_UPDATED: 'Facture modifiée', STOCK_FACTURE_LINE_UPDATED: 'Ligne de facture modifiée',
-  STOCK_FACTURE_LINE_REMOVED: 'Ligne de facture supprimée', STOCK_FACTURE_VALIDATED: 'Facture validée', STOCK_FACTURE_GAP_ACCEPTED: 'Écart de facture accepté',
+  STOCK_FACTURE_LINE_REMOVED: 'Ligne de facture supprimée', STOCK_FACTURE_VALIDATED: 'Facture validée', STOCK_FACTURE_CREDITED: 'Avoir du fournisseur écrit', STOCK_FACTURE_GAP_ACCEPTED: 'Écart de facture accepté',
   STOCK_FACTURE_CANCELLED: 'Facture annulée', STOCK_FACTURE_DOCUMENT_LINKED: 'Document lié à la facture', INVOICE_MATCH_RULE_CHANGED: 'Règle de contrôle des factures modifiée',
   // stock et coûts
   STOCK_ITEM_CREATED: 'Article créé', STOCK_ITEM_UPDATED: 'Article modifié', STOCK_ITEM_ALIAS_CREATED: "Autre nom d'article ajouté", STOCK_ITEM_ALIAS_DELETED: "Autre nom d'article supprimé",
@@ -151,7 +151,7 @@ export const ACTIONS: Record<string, string> = {
   WITHHOLDING_SKIPPED: 'Retenue à la source changée à la main', WITHHOLDING_SETTLED: "Retenues versées à l'État", WITHHOLDING_UNSETTLED: "Versement à l'État délié",
   CERTIFICATE_GIVEN: 'Attestation de retenue faite', CERTIFICATE_RECEIVED: 'Attestation de retenue reçue', CERTIFICATE_CANCELLED: 'Attestation de retenue annulée',
   PURCHASE_TAX_STOPPED: 'Taxe sur les achats arrêtée', PURCHASE_TAX_RESUMED: 'Taxe sur les achats proposée de nouveau',
-  MARKET_BILL_FILED: 'Décompte déposé', MARKET_BILL_RETURNED: 'Décompte renvoyé par le client', MARKET_BILL_ACCEPTED: 'Décompte accepté par le client',
+  MARKET_BILL_FILED: 'Décompte déposé', MARKET_BILL_SHORT: 'Décompte payé en partie : raison écrite', MARKET_BILL_RETURNED: 'Décompte renvoyé par le client', MARKET_BILL_ACCEPTED: 'Décompte accepté par le client',
   MARKET_BILL_SENT: 'Décompte envoyé au paiement', MARKET_BILL_STEP_CANCELLED: 'Étape d\'un décompte annulée', MARKET_RECEIPT_PLACED: 'Encaissement placé sur des décomptes',
   MARKET_RECEIPT_AUTO: 'Encaissement rendu au calcul automatique', MARKET_DELAYS_CHANGED: 'Délais du client changés',
   MARKET_OPENING_RECORDED: 'Situation de départ du marché saisie', MARKET_OPENING_CORRECTED: 'Situation de départ du marché corrigée', MARKET_OPENING_REMOVED: 'Situation de départ du marché retirée',

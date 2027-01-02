@@ -31,6 +31,7 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
             <dd>{{ r.gap === 0 ? 'Aucun' : fmt(r.gap) }}</dd>
           </div>}
         </dl>
+        @if (r.waiting && !r.start) { <p>Les tickets envoyés ({{ fmt(r.waiting) }}) sont déjà déduits de l'attendu.</p> }
         <p>
           Comptage {{ r.number }} enregistré.
           @if (kept()) { Les {{ fmt(r.counted) }} sont le solde de départ de la caisse. }

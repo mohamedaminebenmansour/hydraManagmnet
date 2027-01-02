@@ -24,9 +24,16 @@ public class MyTicketsQuery {
 
     /**
      * left: money of the box that no accepted ticket explains yet. waiting: my tickets of this chantier sent but not counted yet.
-     * countFirst: the box must be counted before its balance is read (D154), so both amounts are absent.
+     * inDrawer (T451, CF1): what must be in the box now, left less waiting, never below zero. ownMoney: what the holder paid above the box, or null.
+     * countFirst: the box must be counted before its balance is read (D154), so the amounts are absent.
      */
-    public record Box(UUID id, String name, BigDecimal left, BigDecimal waiting, boolean countFirst) {}
+    public record Box(UUID id, String name, BigDecimal left, BigDecimal waiting, boolean countFirst, BigDecimal inDrawer, BigDecimal ownMoney) {
+        static Box of(UUID id, String name, BigDecimal left, BigDecimal waiting, boolean hidden) {
+            if (hidden) return new Box(id, name, null, null, true, null, null);
+            BigDecimal now = left.subtract(waiting);
+            return new Box(id, name, left, waiting, false, now.max(BigDecimal.ZERO.min(left)), now.signum() < 0 && left.signum() >= 0 ? now.negate() : null);
+        }
+    }
 
     /** accepted: this month only. toFix: refused and not sent again. */
     public record Mine(Count toFix, Count waiting, Count accepted, List<Box> boxes) {}
@@ -59,16 +66,13 @@ public class MyTicketsQuery {
         return jdbc.query("""
                 select p.id, p.name,
                        coalesce((select sum(l.signed_amount) from cash_pot_leg l where l.pot_id = p.id), 0),
-                       coalesce((select sum(coalesce(m.amount, e.amount)) from site_entry e left join cash_movement m on m.id = e.movement_id
-                                  where e.org_id = p.org_id and e.author_id = p.holder_id and e.kind = 'CASH'
-                                    and (e.status = 'PENDING' and e.project_id = p.project_id
-                                         or e.status = 'ACCEPTED' and m.status = 'DRAFT' and m.from_pot_id = p.id)), 0)
+                       hydra_box_waiting(p.id)
                   from cash_pot p
                  where p.org_id = ? and p.holder_id = ? and p.active and p.type not in ('BANK', 'CURRENT') order by p.name
                 """, (rs, i) -> {
             UUID id = rs.getObject(1, UUID.class);
             boolean hidden = visibility.hidden(auth, id);
-            return new Box(id, rs.getString(2), hidden ? null : rs.getBigDecimal(3), hidden ? null : rs.getBigDecimal(4), hidden);
+            return Box.of(id, rs.getString(2), rs.getBigDecimal(3), rs.getBigDecimal(4), hidden);
         }, me.getOrgId(), me.getId());
     }
 }

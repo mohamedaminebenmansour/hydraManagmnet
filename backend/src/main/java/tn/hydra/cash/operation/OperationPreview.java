@@ -179,7 +179,11 @@ public class OperationPreview {
             }
         } else if (amount) {
             if ("IN".equals(kind)) {
-                clients.before(me, a).ifPresent(out::add);
+                out.addAll(clients.before(me, a));
+                for (ControlGate.Point p : checks.receivedPoints(me, a)) {
+                    if (p.mode() == Control.Mode.REASON) asked.add(p);
+                    else out.add(new Line(p.mode().name(), "late", p.text()));
+                }
                 subcontractors.givingBack(me, a).ifPresent(out::add);
             }
             BigDecimal limit = ledger.selfPostLimit(me.getOrgId());

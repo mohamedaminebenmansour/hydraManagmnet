@@ -57,7 +57,7 @@ public class MarketLifeService {
             throw new BusinessRuleException("MKT_STEP_ORDER", "Cette étape ne suit pas la dernière saisie sur le décompte n°" + b.number()
                     + ". Quelqu'un l'a peut-être déjà saisie : rechargez la page.");
         }
-        LocalDate after = b.steps().isEmpty() ? b.day() : b.steps().getLast().day();
+        LocalDate after = MarketBills.steps(b.steps()).isEmpty() ? b.day() : MarketBills.steps(b.steps()).getLast().day();
         if (r.day().isAfter(LocalDate.now(MarketAccess.TUNIS))) throw new BadRequestException("MKT_STEP_FUTURE", "Cette date est dans le futur : saisissez l'étape le jour où elle arrive.");
         if (r.day().isBefore(after)) {
             throw new BadRequestException("MKT_STEP_BEFORE", (b.steps().isEmpty() ? "La période de ce décompte finit le " : "L'étape précédente est du ")
@@ -65,6 +65,7 @@ public class MarketLifeService {
         }
         String note = r.note() == null || r.note().isBlank() ? null : r.note().trim();
         if (r.kind() == Kind.RETURNED && (note == null || note.length() < 3)) throw new BadRequestException("MKT_STEP_REASON", "Indiquez ce que le client demande de corriger.");
+        if (r.kind() == Kind.SHORT && (note == null || note.length() < 3)) throw new BadRequestException("MKT_STEP_REASON", "Écrivez pourquoi le client a payé moins : pénalité, retenue ou erreur.");
         if (note != null && note.length() > 500) throw new BadRequestException("MKT_STEP_NOTE_TOO_LONG", "La note a 500 caractères au plus.");
         jdbc.update("insert into mkt_bill_step (org_id, decompte_id, kind, on_date, note, created_by, created_at) values (?, ?, ?, ?, ?, ?, clock_timestamp())",
                 me.getOrgId(), decompteId, r.kind().name(), Date.valueOf(r.day()), note, me.getId());

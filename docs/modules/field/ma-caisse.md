@@ -12,6 +12,8 @@ Click budget (DS-03): 1 to read, 2 to receive money (open the line of « Accueil
 - **MC1 — Mine only.** A box is shown when the person holds it **and** `hydra_sees_pot` says yes. The right to read other boxes gives nothing here: the gérant who holds no
   box has an empty page. A box given to somebody else leaves the page at once. Another box answers 404.
 - **MC2 — One balance.** « Reste à justifier » and « tickets envoyés » come from the query of the home page (`MyTicketsQuery.boxes`). All the lines added up give the balance.
+- **MC2b — The drawer first (T451).** The first amount is what must be in the drawer: the balance less the tickets sent and not yet checked (`inDrawer`, SQL `hydra_box_waiting`). When the holder paid with his own
+  money, that amount is 0 and « vous avez avancé » says how much (`ownMoney`). A count expects the same amount, and keeps what waited that day (`cash_count.waiting_amount`, V253).
 - **MC3 — Count first (D154).** While the holder must count the box: no amount, no line, not even their number.
 - **MC4 — The other account is not named.** A transfer says « Argent reçu » or « Argent rendu ou envoyé », without its label.
 - **MC5 — My ticket.** A line that comes from my ticket opens it, with its photo.

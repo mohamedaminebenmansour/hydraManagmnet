@@ -168,6 +168,8 @@ public class OperationService {
         BigDecimal net = tax == null ? r.amount() : tax.net();
         BigDecimal assessed = out ? net : null;
         BigDecimal claimed = out ? claimed(r, net) : null;
+        List<ControlGate.Found> odd = "IN".equals(kind) && r.send() && r.partyId() != null ? checks.received(me, new OperationPreview.Ask(kind, r.amount(), null, r.toPotId(), r.projectId(), r.partyId(), null, null, r.paymentMode(), r.replaces(), day(r) == null ? LocalDate.now() : day(r),
+                null, null, r.moneyKind(), false, false, false, null, r.paymentRef(), r.voucherNo())) : List.of();      // read before the money is written
         String mode = r.paymentMode();
         MovementResponse m;
         if (r.replaces() != null) {
@@ -185,6 +187,7 @@ public class OperationService {
             reason(me, m.id(), r.noInvoiceReason());
         }
         deliveries.write(me.getOrgId(), m.id(), out ? refs(r) : List.of());
+        if (r.send()) checks.pass(me, m.id(), r.projectId(), odd, r.controlReason());
         if (!r.send()) return new Result(m.id(), "DRAFT", List.of());
         if (!can(auth, "PERM_CASH_POST")) throw new AccessDeniedException("CASH_POST");
         String status = cash.postMovement(auth, m.id(), false).status();

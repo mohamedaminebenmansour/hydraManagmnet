@@ -69,6 +69,8 @@ public enum Control {
     PAY_OTHER_PERSON(Group.PAY, "Payé à une autre personne", "L'argent part chez une personne et compte sur le compte d'un sous-traitant. Il faut son accord écrit.", Mode.WARN),
     PAY_ALONE(Group.PAY, "Une seule personne du début à la fin", "La même personne a demandé, approuvé et payé. « Demander un motif » lit le mot écrit au moment d'approuver.", Mode.WARN),
     PAY_HAND_PHOTO(Group.PAY, "Bon écrit à la main sans sa photo", "Votre entreprise écrit ses bons elle-même : le numéro est tapé, et la photo ou le PDF du papier n'est pas joint.", Mode.WARN),
+    PAY_CREDIT(Group.PAY, "Avoir pas encore déduit", "Ce fournisseur a fait un avoir, et il est encore en brouillon : le paiement ne le compte pas.", Mode.WARN),
+    IN_SAME(Group.PAY, "Encaissement en double", "Le même client a déjà versé le même montant, à quelques jours près.", Mode.WARN, "Chercher sur", "jours", new BigDecimal("30")),
     PAY_CASH(Group.PAY, "Trop d'espèces", "Le total payé en espèces sur une facture atteint la limite de votre entreprise.", Mode.WARN),
 
     SITE_OVER(Group.SITE, "Plus que le bordereau", "La quantité acceptée dépasse de beaucoup celle du bordereau : souvent un zéro de trop.", Mode.REASON, "Dépassement accepté", "%", new BigDecimal("20")),

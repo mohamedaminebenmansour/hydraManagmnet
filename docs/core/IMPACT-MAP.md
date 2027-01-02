@@ -9,7 +9,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | Table | Créée | Écrite par | Lue par | Risque |
 |---|---|---|---|---|
 | `answer_voice` | V142 | answer, voice | field, mobile, need, takeout, ticket, trial | ⚠ |
-| `app_user` | V1 | auth, config, user | audit, cash, check, controle, dossier, event, field, guard, history, home, letter, machine, market, mobile, modules, need, notice, opening, period, place, process, project, proof, purchase, quality, role, security, start, stock, subaccess, subcontract, takeout, tax, ticket, timeline, trial, voice | ⚠ |
+| `app_user` | V1 | auth, config, user | audit, cash, check, controle, dossier, event, evidence, field, guard, history, home, letter, machine, market, mobile, modules, need, notice, opening, period, place, process, project, proof, purchase, quality, role, security, start, stock, subaccess, subcontract, takeout, tax, ticket, timeline, trial, voice | ⚠ |
 | `article_test_need` | V119 | quality | — |  |
 | `bank_check` | V209 | cash | — |  |
 | `bank_import_profile` | V67 | cash | — |  |
@@ -27,7 +27,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `cash_count` | V71 | cash | field, process, project, start |  |
 | `cash_forecast_item` | V86 | cash, config | — |  |
 | `cash_gap` | V71 | cash | field, opening, period, process |  |
-| `cash_movement` | V20 | cash, config | check, cost, dossier, field, find, home, machine, market, mobile, need, opening, period, process, project, purchase, subcontract, withholding |  |
+| `cash_movement` | V20 | cash, config | check, cost, dossier, evidence, field, find, home, machine, market, mobile, need, opening, period, process, project, purchase, subcontract, withholding |  |
 | `cash_movement_document` | V20 | cash | dossier, subcontract |  |
 | `cash_operation_key` | V80 | cash | — |  |
 | `cash_pot` | V20 | cash, config, project | field, home, mobile, need, opening, period, process, purchase, start, timeline, trial | ⚠ |
@@ -68,8 +68,8 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `extra_work` | V134 | market | — |  |
 | `extra_work_file` | V134 | market | — |  |
 | `extra_work_setting` | V134 | market | — |  |
-| `facture` | V34 | field, purchase, subcontract | cash, check, cost, dossier, find, machine, mobile, period, withholding | ⚠ |
-| `facture_line` | V34 | — | cost, purchase, stock |  |
+| `facture` | V34 | field, purchase, subcontract | cash, check, cost, dossier, evidence, find, machine, mobile, period, withholding | ⚠ |
+| `facture_line` | V34 | purchase | cost, stock |  |
 | `facture_situation` | V148 | subcontract | cash, dossier |  |
 | `facture_tax` | V114 | purchase | withholding |  |
 | `final_cost_word` | V241 | cash | — |  |
@@ -114,16 +114,16 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `mkt_claim` | V124 | market | letter |  |
 | `mkt_claim_setting` | V124 | market | — |  |
 | `mkt_contract_card` | V122 | market | config, subcontract |  |
-| `mkt_decompte` | V91 | market | dossier, letter, opening, place, process, project, proof, start, tax |  |
+| `mkt_decompte` | V91 | market | dossier, evidence, letter, opening, place, process, project, proof, start, tax |  |
 | `mkt_decompte_line` | V91 | market | proof |  |
 | `mkt_delay_setting` | V122 | market | — |  |
 | `mkt_expected_date` | V110 | market | — |  |
 | `mkt_interest_rate` | V124 | market | — |  |
-| `mkt_market` | V91 | market | cash, config, dossier, find, letter, opening, place, process, project, proof, start, subcontract, tax |  |
+| `mkt_market` | V91 | market | cash, config, dossier, evidence, find, letter, opening, place, process, project, proof, start, subcontract, tax |  |
 | `mkt_receipt_place` | V107 | market | — |  |
 | `mkt_retention_back` | V110 | market | — |  |
 | `mkt_service_order` | V122 | market | letter |  |
-| `mkt_signed` | V119 | market | dossier |  |
+| `mkt_signed` | V119 | market | dossier, evidence |  |
 | `mkt_signed_line` | V119 | market | — |  |
 | `mkt_stop` | V122 | market | field, letter, subcontract |  |
 | `mkt_stop_cause` | V122 | market | field, letter |  |

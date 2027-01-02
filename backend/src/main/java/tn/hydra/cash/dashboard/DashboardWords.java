@@ -92,9 +92,13 @@ public final class DashboardWords {
     }
 
     /** T43: the client and the margin, at the end of the chantier sentence. The margin always says its day. */
-    static List<String> client(ClientMargin.Client c) {
+    static List<String> client(ClientMargin.Client c, BigDecimal owed) {
         List<String> words = new ArrayList<>();
         if (c.position().left().signum() > 0) words.add("Le client doit encore " + money(c.position().left()) + " TND.");
+        if (owed != null && owed.signum() > 0) {      // T451 (CF10): the other side of the same chantier, beside it
+            BigDecimal rest = c.position().left().max(BigDecimal.ZERO).subtract(owed);
+            words.add("Vous devez " + money(owed) + " TND à vos fournisseurs et sous-traitants." + (rest.signum() < 0 ? " Il manque " + money(rest.negate()) + " TND pour tout payer avec cet argent." : ""));
+        }
         ClientMargin.Margin m = c.margin();
         if (m != null) words.add("Marge " + (m.since() == null ? "au " : "du " + day(m.since()) + " au ") + day(m.asOf()) + " : " + signed(m.amount()) + " TND HT" + (m.percent() == null ? "" : ", " + (m.percent() < 0 ? "−" : "")
                 + Math.abs(m.percent()) + " % des travaux décomptés") + ".");

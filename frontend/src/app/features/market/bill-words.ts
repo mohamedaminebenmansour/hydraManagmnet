@@ -21,14 +21,18 @@ export const BILL_STATES: Record<BillState, { label: string; tone: Tone; look: S
 export const STEP_WORDS: Record<StepKind, { button: string; done: string }> = {
   FILED: { button: 'Déposé chez le client', done: 'Déposé' }, RETURNED: { button: 'Renvoyé par le client', done: 'Renvoyé' },
   ACCEPTED: { button: 'Accepté par le client', done: 'Accepté' }, SENT: { button: 'Envoyé au paiement', done: 'Envoyé au paiement' },
+  SHORT: { button: 'Dire pourquoi il manque', done: 'Payé en partie' },
 };
+
+/** T451: the reason of a part payment says nothing about where the paper is. */
+const lastOf = (b: Bill) => b.steps.filter(s => s.kind !== 'SHORT').at(-1)?.kind;
 
 const days = (n: number) => (n === 1 ? '1 jour' : `${n} jours`);
 
 /** « en retard de 12 jours », « réponse attendue le 18/06/2026 », or nothing. */
 export function awaited(b: Bill): string {
   if (b.paidOn || !b.state.due) return '';
-  const what = b.steps.at(-1)?.kind === 'FILED' ? 'Réponse' : 'Paiement';
+  const what = lastOf(b) === 'FILED' ? 'Réponse' : 'Paiement';
   return b.state.lateDays > 0 ? `${what} en retard de ${days(b.state.lateDays)}` : `${what} attendu${what === 'Réponse' ? 'e' : ''} le ${dateText(b.state.due)}`;
 }
 
@@ -37,10 +41,10 @@ export function billChain(b: Bill): ChainLink[] {
   const seen: Partial<Record<StepKind, number>> = {};
   const out: ChainLink[] = b.steps.map(s => {
     const n = (seen[s.kind] = (seen[s.kind] ?? 0) + 1);
-    return { title: STEP_WORDS[s.kind].done + (n > 1 ? ` (${n})` : ''), tone: s.kind === 'RETURNED' ? 'bad' as const : 'ok' as const,
+    return { title: STEP_WORDS[s.kind].done + (n > 1 ? ` (${n})` : ''), tone: s.kind === 'RETURNED' ? 'bad' as const : s.kind === 'SHORT' ? 'wait' as const : 'ok' as const,
       detail: [dateText(s.day), s.note, s.by ? `dit par ${s.by}` : ''].filter(Boolean).join(' · ') };
   });
-  const last = b.steps.at(-1)?.kind;
+  const last = lastOf(b);
   if (!b.paidOn) {
     if (!last || last === 'RETURNED') out.push({ title: last ? 'À déposer de nouveau' : 'À déposer', detail: 'Date de dépôt non saisie', tone: 'wait' });
     if (last === 'FILED') out.push({ title: 'Réponse du client', detail: awaited(b), tone: b.state.lateDays > 0 ? 'bad' : 'wait' });

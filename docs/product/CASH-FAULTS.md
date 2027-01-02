@@ -3,7 +3,7 @@
 Three invented accounts, played on a server started as a real one: one month of a site cash box (`446`), one purchase from the need to the bank (`447`), one client from the site to the bank (`448`),
 thirty problems (`449`), and each line with its paper, each total on every page, PDF and Excel (`450`). The expected amounts stand at the top of each story, written by hand **before** a page was opened.
 
-**Every stored amount was right**: the bank, the site box, what is left to the supplier, what the client owes, the retention, the cost of the chantier. **21 totals read on pages, in the PDF and in Excel: 20 equal, 1 that the page did not say.**
+**Every stored amount was right**: the bank, the site box, what is left to the supplier, what the client owes, the retention, the cost of the chantier. **22 totals read on pages, in the PDF and in Excel: 21 equal, 1 that the page did not say.**
 What is wrong is what a page does not say, and the money that goes without a word.
 
 ## Faults

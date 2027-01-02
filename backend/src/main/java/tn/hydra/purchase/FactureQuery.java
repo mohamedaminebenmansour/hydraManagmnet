@@ -51,6 +51,9 @@ public class FactureQuery {
     public record Payment(UUID movementId, String number, LocalDate date, String paymentMode, BigDecimal amount,
                           String state, boolean byBank, LocalDate seenOn, BigDecimal withheld) {}
 
+    /** T451: a credit note of this invoice, as a positive amount (what it takes off). */
+    public record Credit(UUID id, String reference, LocalDate date, BigDecimal amount) {}
+
     private static final String SELECT = """
             select f.id, f.project_id, p.name as project_name, f.supplier_party_id, s.name as supplier_name,
                    f.bc_id, po.reference as bc_reference, f.status, f.reference, f.invoice_date, f.due_date,
@@ -124,6 +127,11 @@ public class FactureQuery {
                 """, (rs, i) -> new Payment(rs.getObject(1, UUID.class), rs.getString(2), rs.getDate(3).toLocalDate(),
                 rs.getString(4), rs.getBigDecimal(5), rs.getString(6), rs.getBoolean(7),
                 rs.getDate(8) == null ? null : rs.getDate(8).toLocalDate(), rs.getBigDecimal(9)), factureId, orgId);
+    }
+
+    public List<Credit> credits(UUID orgId, UUID factureId) {
+        return jdbc.query("select id, reference, invoice_date, -amount_ttc from facture where credit_of = ? and org_id = ? and status = 'VALIDATED' order by invoice_date, created_at",
+                (rs, i) -> new Credit(rs.getObject(1, UUID.class), rs.getString(2), rs.getDate(3).toLocalDate(), rs.getBigDecimal(4)), factureId, orgId);
     }
 
     private static String order(Filter f) {

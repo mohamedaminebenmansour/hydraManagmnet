@@ -49,6 +49,7 @@ import { CountTabsComponent } from './count-tabs.component';
               <li>Compté : <strong>{{ fmt(c.counted ?? 0) }}</strong></li>
               <li>Attendu : <strong>{{ fmt(c.expected ?? 0) }}</strong></li>
               <li>Écart : <strong>{{ fmt(c.gap ?? 0) }}</strong></li>
+              @if (c.waiting) { <li>Tickets envoyés, pas encore contrôlés : <strong>{{ fmt(c.waiting) }}</strong>, déjà enlevés de l'attendu</li> }
               <li>Dernière opération : {{ c.lastNumber ?? '—' }}</li>
             </ul>
             @if (pieces().length) {

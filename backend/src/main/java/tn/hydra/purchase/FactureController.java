@@ -41,8 +41,10 @@ public class FactureController {
     private final FactureService service;
     private final Editions editions;
     private final InvoicePaper papers;
+    private final CreditNotes credits;
 
-    public FactureController(FactureService service, Editions editions, InvoicePaper papers) {
+    public FactureController(FactureService service, Editions editions, InvoicePaper papers, CreditNotes credits) {
+        this.credits = credits;
         this.papers = papers;
         this.editions = editions;
         this.service = service;
@@ -142,6 +144,14 @@ public class FactureController {
                                                   @RequestBody(required = false) FactureService.CancelRequest body,
                                                   Authentication auth) {
         return editions.save(Editions.Kind.INVOICE, id, () -> service.cancel(auth, id, body));
+    }
+
+    /** T451 (CF3): the credit note of the supplier, written from the invoice it lowers. */
+    @PostMapping("/{id}/credits")
+    @PreAuthorize("hasAuthority('PERM_INVOICE_WRITE')")
+    public FactureService.FactureResponse credit(@PathVariable UUID id, @RequestBody CreditNotes.Request body, Authentication auth) {
+        service.detail(auth, id);
+        return service.detail(auth, credits.write(auth, id, body));
     }
 
     /** T362: the PDF or the photo of the invoice, from its page. */

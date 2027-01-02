@@ -13,9 +13,10 @@ import { HomeTickets } from './home.api';
     <h2>{{ title() }}</h2>
     @for (b of tickets().boxes; track b.id) {
       <div class="box">
-        <span>{{ b.name }}<small>Reste à justifier</small></span>
-        @if (b.countFirst) { <em>Comptez d'abord la caisse</em> } @else { <hydra-money [value]="b.left" [unit]="true" /> }
-        @if (b.waiting) { <small class="more">{{ text(b.waiting) }} TND de tickets envoyés, pas encore comptés</small> }
+        <span>{{ b.name }}<small>Doit être dans la caisse</small></span>
+        @if (b.countFirst) { <em>Comptez d'abord la caisse</em> } @else { <hydra-money [value]="b.inDrawer ?? b.left" [unit]="true" /> }
+        @if (b.waiting) { <small class="more">{{ text(b.waiting) }} TND de tickets envoyés attendent le bureau. Reste à justifier : {{ text(b.left!) }} TND</small> }
+        @if (b.ownMoney) { <small class="more">Vous avez payé {{ text(b.ownMoney) }} TND de votre poche.</small> }
       </div>
     }
     @for (l of lines(); track l.status) {

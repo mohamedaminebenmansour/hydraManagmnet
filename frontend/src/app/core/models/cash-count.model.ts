@@ -33,6 +33,8 @@ export interface CountResult {
   number: string;
   counted: number;
   expected: number;
+  /** T451: tickets sent and not yet checked, already off « expected ». */
+  waiting?: number;
   gap: number;
   gapId: string | null;
   gapStatus: 'OPEN' | 'DECIDED' | null;
@@ -53,6 +55,7 @@ export interface CountRow {
   countedAt: string | null;
   counted: number | null;
   expected: number | null;
+  waiting?: number;
   gap: number | null;
   denominations: string | null;
   lastNumber: string | null;

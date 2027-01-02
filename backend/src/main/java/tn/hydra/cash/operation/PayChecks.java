@@ -73,6 +73,7 @@ public class PayChecks {
     List<Found> found(AppUser me, Ask a, BigDecimal whole) {
         List<Found> out = new ArrayList<>();
         if (a.partyId() != null) same(me, a, out);
+        if (a.partyId() != null) credit(me, a, out);
         if ("CHEQUE".equals(a.paymentMode()) && a.fromPotId() != null && a.paymentRef() != null && !a.paymentRef().isBlank()) cheque(me, a, out);
         out.addAll(numbers.found(me, a.voucherNo(), a.projectId(), a.fromPotId(), a.partyId(), a.amount(), a.replaces()));
         // OP3: HYDRA makes no bon for it, so without its photo nothing shows what he signed.
@@ -97,6 +98,36 @@ public class PayChecks {
             BigDecimal bare = rs.getBigDecimal(1);
             if (bare != null && bare.signum() > 0) out.add(new Found(Control.SUB_NO_INVOICE, bare, tnd(bare) + " TND de ce paiement n'ont pas de facture. Demandez-la, ou écrivez pourquoi il n'y en a pas."));
         }, a.amount(), a.replaces(), a.replaces(), me.getOrgId(), a.partyId(), a.projectId(), a.fromPotId());
+    }
+
+    /** T451 (CF9): money received twice, said before it is written. */
+    List<Found> received(AppUser me, Ask a) {
+        List<Found> out = new ArrayList<>();
+        if (a.partyId() == null) return out;
+        int days = rules.limit(me.getOrgId(), Control.IN_SAME).intValue();
+        jdbc.query("""
+                select coalesce(m.number, ''), m.movement_date from cash_movement m
+                 where m.org_id = ? and m.party_id = ? and m.movement_type = 'IN' and m.amount = ? and m.id is distinct from ?::uuid and m.status in ('POSTED', 'DRAFT')
+                   and m.reverses_id is null and not exists (select 1 from cash_movement r where r.reverses_id = m.id)
+                   and m.movement_date between ?::date - ? and ?::date + ? and hydra_sees_money(m.project_id, m.from_pot_id, m.to_pot_id, m.created_by, ?)
+                 order by m.movement_date desc limit 1
+                """, rs -> {
+            out.add(new Found(Control.IN_SAME, a.amount(), "Même client et même montant le " + rs.getDate(2).toLocalDate().format(DAY) + (rs.getString(1).isEmpty() ? "" : " (" + rs.getString(1) + ")")
+                    + ". Regardez la banque : si c'est le même virement, n'écrivez rien."));
+        }, me.getOrgId(), a.partyId(), a.amount(), a.replaces(), a.date(), days, a.date(), days, me.getId());
+        return out;
+    }
+
+    List<ControlGate.Point> receivedPoints(AppUser me, Ask a) { return gate.points(me.getOrgId(), received(me, a)); }
+
+    /** T451 (CF4): a credit note still in draft takes nothing off. */
+    private void credit(AppUser me, Ask a, List<Found> out) {
+        jdbc.query("""
+                select coalesce(f.reference, 'sans numéro'), -f.amount_ttc from facture f
+                 where f.org_id = ? and f.supplier_party_id = ? and f.status = 'DRAFT' and f.amount_ttc < 0 and hydra_sees_money(f.project_id, null, null, f.created_by, ?) order by f.amount_ttc limit 1
+                """, rs -> {
+            out.add(new Found(Control.PAY_CREDIT, rs.getBigDecimal(2), "L'avoir " + rs.getString(1) + " de " + tnd(rs.getBigDecimal(2)) + " TND n'est pas encore déduit. Écrivez-le depuis sa facture, puis payez le reste."));
+        }, me.getOrgId(), a.partyId(), me.getId());
     }
 
     private void same(AppUser me, Ask a, List<Found> out) {

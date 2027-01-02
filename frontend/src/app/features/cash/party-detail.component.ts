@@ -14,6 +14,7 @@ import {
   movementTypeVisual, movementStatusVisual, movementPending, partyRoles, partyTypeVisual,
 } from '@app/core/models/cash.model';
 import { PartyAddressCardComponent } from './party-address-card.component';
+import { PartyAccountComponent } from './party/party-account.component';
 import { PartyTermsCardComponent } from './party/party-terms-card.component';
 import { PartyRibCardComponent } from './rib/party-rib-card.component';
 import { HistoryComponent } from '@app/shared/history/history.component';
@@ -32,7 +33,7 @@ import { LoadingComponent } from '@app/shared/ui/loading.component';
  */
 @Component({
     selector: 'app-party-detail',
-    imports: [LoadingComponent, ButtonComponent, LoadErrorComponent, HistoryComponent, RouterLink, PartyAddressCardComponent, PartyTermsCardComponent, PartyRibCardComponent],
+    imports: [PartyAccountComponent, LoadingComponent, ButtonComponent, LoadErrorComponent, HistoryComponent, RouterLink, PartyAddressCardComponent, PartyTermsCardComponent, PartyRibCardComponent],
     styleUrl: './party-detail.component.scss',
     template: `
     <section class="party-detail">
@@ -124,6 +125,7 @@ import { LoadingComponent } from '@app/shared/ui/loading.component';
           }
         }
 
+        @if (seesAccount && pays() && !asking()) { <app-party-account [partyId]="p.id" [mayLink]="canSubmit" /> }
         <app-party-terms-card [partyId]="p.id" [readOnly]="!!p.mergedInto" (changed)="reload()" />
         <app-party-address-card [partyId]="p.id" [readOnly]="!!p.mergedInto" />
         @if (!p.mergedInto) { <app-party-rib-card [partyId]="p.id" [phone]="p.phone ?? null" /> }
@@ -194,6 +196,7 @@ export class PartyDetailComponent implements OnInit {
   // Route only requires CASH_READ — creating operations needs CASH_DRAFT
   canDraft = this.auth.can(PERM.CASH_DRAFT);
   canSubmit = this.auth.can(PERM.CASH_SUBMIT);
+  seesAccount = this.auth.can(PERM.INVOICE_READ);
 
   party = signal<Party | null>(null);
   summary = signal<CashSummary | null>(null);
