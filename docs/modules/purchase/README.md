@@ -60,6 +60,7 @@ Files over 400 lines (18/12/2026). Do not make them longer: put new logic in a n
 
 | File | Lines |
 |---|---|
-| `PurchaseOrderService.java` | 886 |
+| `PurchaseOrderService.java` (what changes an order) | 569 |
+| `PurchaseOrderReads.java` (what one may read of it) | 339 |
 | `BonLivraisonService.java` | 789 |
 | `FactureService.java` | 673 |

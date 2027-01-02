@@ -399,7 +399,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T455 | Import what a company has in Excel, and take it back (`docs/product/ROAD-16.md`, step 15) | claude | review | `feature/easy-to-begin` | T454 |
 | T456 | Two companies by settings only (`docs/product/ROAD-16.md`, step 16) | claude | review | `feature/easy-to-begin` | T455 |
 | T457 | The three largest server files under 800 lines (`docs/product/ROAD-16.md`, step 17) | claude | review | `feature/easy-to-begin` | T456 |
-| T458 | Security, as a person who wants to enter (`docs/product/ROAD-16.md`, step 18) | claude | todo | `chore/second-hard-test` | T457 |
+| T458 | Security, as a person who wants to enter (`docs/product/ROAD-16.md`, step 18) | claude | review | `chore/second-hard-test` | T457 |
 | T459 | Errors by people, found late (`docs/product/ROAD-16.md`, step 19) | claude | todo | `chore/second-hard-test` | T458 |
 | T460 | Everything again, and the PC version (`docs/product/ROAD-16.md`, step 20) | claude | todo | `chore/second-hard-test` | T459 |
 | T42 | **Road step 34.** What is missing: before the work of a subcontractor (G0), before the month closes (G7) | claude | done | `feature/what-is-missing-before` | T200 |
