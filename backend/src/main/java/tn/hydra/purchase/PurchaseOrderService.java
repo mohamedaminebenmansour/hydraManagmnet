@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.hydra.audit.EventLogService;
 import tn.hydra.common.BusinessRuleException;
+import tn.hydra.common.PressOnce;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.exception.ResourceNotFoundException;
 import tn.hydra.purchase.match.LineStateQuery;
@@ -30,7 +31,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import tn.hydra.common.PressOnce;
 
 /**
  * ============================================================================
@@ -45,9 +45,6 @@ import tn.hydra.common.PressOnce;
  *      details (same {@code esc} / {@code jsonOrNull} pattern as StockService).
  *    - JSON errors: {@code BusinessRuleException}→409, {@code ResourceNotFound}
  *      →404, {@code BadRequest}→400, {@code @PreAuthorize}→403.
- *
- *  Part 2.1 scope: BC + lines + confirm/cancel + optional document link.
- *  No BL, no three-way match, no stock_move wiring (deferred to 2.2).
  * ============================================================================
  */
 @Service
