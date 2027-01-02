@@ -75,6 +75,8 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `final_cost_word` | V241 | cash | — |  |
 | `folder_access` | V15 | security | — |  |
 | `folder_access_default` | V131 | security | — |  |
+| `fuel_exit` | V251 | stock | subcontract |  |
+| `fuel_paper` | V251 | field | — |  |
 | `fuel_word` | V179 | machine | — |  |
 | `groupement` | V54 | organization | config, market |  |
 | `groupement_member` | V54 | organization | — |  |

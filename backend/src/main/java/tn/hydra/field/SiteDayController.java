@@ -33,6 +33,7 @@ import java.util.UUID;
  *   GET  /api/site-days/photos/{id}                  a photo of a day
  *   GET  /api/site-days/{id}                         one sheet, with the quantities said that day
  *   POST /api/site-days                              multipart: sheet (JSON) + files; new, or changed with its version; FIELD_CREATE
+ *   POST /api/site-days/{id}/fuel-ticket            the ticket of the station (T444), who may change the sheet; GET /api/site-days/fuel-tickets/{id} opens it
  *   GET  /api/site-days/resources, POST, PUT /{id}   trades and machines, ours or hired, with the cost of an hour; COST_READ and COST_ASSIGN
  *   GET  /api/site-days/conditions, POST, DELETE     the words for the conditions of a day; same rights
  */
@@ -50,9 +51,11 @@ public class SiteDayController {
     private final SiteResourceService resources;
     private final SiteDayStory story;
     private final SiteConditionService conditions;
+    private final SheetFuel fuel;
 
     public SiteDayController(SiteEntryQuery people, SiteDayQuery query, SiteDayService service, SiteResourceService resources,
-                             SiteDayStory story, SiteConditionService conditions) {
+                             SiteDayStory story, SiteConditionService conditions, SheetFuel fuel) {
+        this.fuel = fuel;
         this.conditions = conditions;
         this.story = story;
         this.people = people;
@@ -142,6 +145,20 @@ public class SiteDayController {
     @PreAuthorize(READ)
     public ResponseEntity<Resource> photo(@PathVariable UUID id, Authentication auth) {
         DownloadFile f = story.photo(people.me(auth), id);
+        return ResponseEntity.ok().contentType(MediaType.parseMediaType(f.contentType())).cacheControl(CacheControl.noStore()).header("Content-Disposition", "inline").body(f.resource());
+    }
+
+    @PostMapping(value = "/{id}/fuel-ticket", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize(WRITE)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void fuelTicket(@PathVariable UUID id, @RequestPart("file") MultipartFile file, Authentication auth) {
+        fuel.ticket(auth, people.me(auth), query.sheet(people.me(auth), id).day(), file);
+    }
+
+    @GetMapping("/fuel-tickets/{id}")
+    @PreAuthorize(READ)
+    public ResponseEntity<Resource> fuelTicket(@PathVariable UUID id, Authentication auth) {
+        DownloadFile f = fuel.open(people.me(auth), id);
         return ResponseEntity.ok().contentType(MediaType.parseMediaType(f.contentType())).cacheControl(CacheControl.noStore()).header("Content-Disposition", "inline").body(f.resource());
     }
 

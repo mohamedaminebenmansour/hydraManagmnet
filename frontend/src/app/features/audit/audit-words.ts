@@ -46,7 +46,7 @@ export const ACTIONS: Record<string, string> = {
   BORDEREAU_LIMIT_CHANGED: 'Alerte avenant changée',
   BORDEREAU_LINE_UPDATED: 'Ligne du bordereau modifiée', BORDEREAU_LINES_OUVRAGE_ASSIGNED: 'Lignes du bordereau rangées par ouvrage',
   STARTING_BALANCE_CHECKED: 'Solde de départ vérifié', STARTING_BALANCE_UNCHECKED: 'Solde de départ remis « non vérifié »',
-  STOCK_EXIT_CREATED: 'Sortie de matériel écrite', SITE_DAY_CREATED: 'Fiche du jour écrite', SITE_DAY_CHANGED: 'Fiche du jour modifiée', SITE_RESOURCE_CHANGED: 'Métier ou engin modifié',
+  STOCK_EXIT_CREATED: 'Sortie de matériel écrite', FUEL_EXIT_CONFIRMED: 'Gasoil sorti du dépôt confirmé', FUEL_EXIT_REFUSED: 'Gasoil pas sorti du dépôt', FUEL_TICKET_ADDED: 'Ticket de gasoil joint', SITE_DAY_CREATED: 'Fiche du jour écrite', SITE_DAY_CHANGED: 'Fiche du jour modifiée', SITE_RESOURCE_CHANGED: 'Métier ou engin modifié',
   MACHINE_DOWN: 'Engin en panne', MACHINE_MISSING: 'Pièce manquante notée', MACHINE_REPAIRED: 'Engin réparé', MACHINE_NAMED: 'Engin nommé sur un papier',
   DATA_TAKEOUT_ASKED: 'Téléchargement de toutes les données demandé', DATA_TAKEN_OUT: 'Toutes les données emportées',
   SUPPORT_OPENED: 'Accès du support ouvert', SUPPORT_ENTERED: 'Support entré', SUPPORT_CLOSED: 'Accès du support fermé', SUPPORT_CLOSED_ALONE: 'Accès du support fermé tout seul, à l’heure',

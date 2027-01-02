@@ -29,6 +29,7 @@ Not laid on 31/12 for the accountant (T145): `non-pose.md`. Where the material i
 - An article is created and corrected only by `ItemService`; its name and its code are not free text (CA3, CA5). The first families are values of the company, never read from the code after the first opening (CA13).
 
 ## 4. Read next, in this order
+1. `gasoil-du-depot.md` — the litres of the day sheets: our store, confirmed by the storekeeper, or a station (T444)
 1. `sortie.md` — the exit: article, who took it, cause and photo of a loss (T117)
 2. `catalogue.md` — families, characteristics, our code, names of the suppliers (T136, D259): C1 built, C2 and C3 not
 3. `docs/plan-metier/42-STOCK-REUTILISABLE-ROLES-SIMULATION-PROBABILISTE.md` — later phase, do not build now

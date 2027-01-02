@@ -34,7 +34,7 @@ public enum RecordKind {
     SITE_ENTRY(Set.of("FIELD_CREATE", "FIELD_CHECK", "PAPER_SEND"), "site_entry", "site_media"),
     SITE_REQUEST(Set.of("FIELD_CREATE", "FIELD_CHECK", "STOCK_MOVE", "PURCHASE_WRITE", "SITE_DAY_READ"), "site_request", "site_request_act"),
     SITE_MESSAGE(Set.of("FIELD_CREATE", "VOICE_LISTEN", "STOCK_MOVE", "PURCHASE_WRITE"), "site_message", "site_message_link"),
-    SITE_DAY(Set.of("SITE_DAY_READ"), "site_day", "site_day_line", "site_day_condition", "site_day_worker"),
+    SITE_DAY(Set.of("SITE_DAY_READ"), "site_day", "site_day_line", "site_day_condition", "site_day_worker", "fuel_exit", "fuel_paper"),
     MACHINE(Set.of("MACHINE_READ"), "site_resource", "machine_breakdown"),
     SITE_TEAM(Set.of("SITE_DAY_READ"), "site_team", "site_team_line"),
     ITEM(Set.of("STOCK_VIEW"), "stock_item", "item_alias", "item_old_code"),

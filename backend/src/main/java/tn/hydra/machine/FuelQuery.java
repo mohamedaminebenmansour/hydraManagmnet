@@ -41,11 +41,13 @@ public class FuelQuery {
 
     /**
      * The lines of the sheets that are ours (contract_id null): the machines a subcontractor brings burn his own fuel. A machine we lend burns ours.
+     * store_litres: without the sheets that say « d'une station » (T444): a station empties no store.
      * The other months of a machine: the six before, on every chantier, only the months that have hours and litres. Its values: args().
      */
     private static final String FOUND = """
             with s as (
-              select l.resource_id, d.project_id, date_trunc('month', d.day)::date as month, round(sum(l.quantity * l.hours), 3) as hours, round(coalesce(sum(l.fuel_litres), 0), 3) as litres
+              select l.resource_id, d.project_id, date_trunc('month', d.day)::date as month, round(sum(l.quantity * l.hours), 3) as hours, round(coalesce(sum(l.fuel_litres), 0), 3) as litres,
+                     coalesce(sum(l.fuel_litres) filter (where d.fuel_from is distinct from 'STATION'), 0) as store_litres
                 from site_day_line l join site_day d on d.id = l.day_id join site_resource r on r.id = l.resource_id and r.kind = 'MACHINE'
                where l.org_id = ? and l.contract_id is null and d.day >= ? and d.day < ? group by 1, 2, 3),
             old as (
@@ -62,7 +64,7 @@ public class FuelQuery {
                      case when r.litres_per_hour is not null then 'SAID' when old.rate is not null then 'MONTHS' end as source, round(s.hours * coalesce(r.litres_per_hour, round(old.rate, 2)), 1) as expected
                 from s join site_resource r on r.id = s.resource_id left join old on old.resource_id = s.resource_id where s.month = ? and (s.hours > 0 or s.litres > 0)
               union all
-              select null, 'Sorti du dépôt', t.project_id, null, t.litres, null, null, coalesce((select sum(s.litres) from s where s.project_id = t.project_id and s.month = ?), 0) from store t),
+              select null, 'Sorti du dépôt', t.project_id, null, t.litres, null, null, coalesce((select sum(s.store_litres) from s where s.project_id = t.project_id and s.month = ?), 0) from store t),
             gap as (
               select line.*, case when hours = 0 then litres when litres = 0 or expected is null then null else litres - expected end as gap from line),
             told as (
@@ -155,7 +157,7 @@ public class FuelQuery {
     }
 
     private static String source(Row r) {
-        return r.machineId() == null ? "Litres des fiches du jour" : "SAID".equals(r.from()) ? "Écrit pour cet engin" : "MONTHS".equals(r.from()) ? "Ses autres mois" : "";
+        return r.machineId() == null ? "Litres des fiches du jour, sans ceux d'une station" : "SAID".equals(r.from()) ? "Écrit pour cet engin" : "MONTHS".equals(r.from()) ? "Ses autres mois" : "";
     }
 
     static String word(String state) {

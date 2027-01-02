@@ -18,6 +18,7 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
 import { PageComponent } from '@app/shared/ui/page.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
 import { ExitFormComponent } from './exit-form.component';
+import { FuelToConfirmComponent } from './fuel-to-confirm.component';
 import { ExitChoice, ExitPage, ExitRow, StockExitApi } from './stock-exit.api';
 
 const KEYS = ['projectId', 'kind', 'from', 'to'];
@@ -30,11 +31,12 @@ const LOOKS: Record<string, StatusLook> = {
 /** T117 « Sorties »: what left the stores, for which article, who took it, and the losses. A row opens its photos; a mistake is taken back with a reason, never erased. */
 @Component({
   selector: 'app-exits',
-  imports: [ButtonComponent, ExitFormComponent, FilterBarComponent, GridComponent, PageComponent, PanelComponent, ReasonButtonComponent],
+  imports: [ButtonComponent, ExitFormComponent, FuelToConfirmComponent, FilterBarComponent, GridComponent, PageComponent, PanelComponent, ReasonButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page title="Sorties de matériel" sub="Ce qui est sorti du dépôt, pour quel article, et qui l'a pris.">
       <div action>@if (writes) { <hydra-button kind="main" icon="add" label="Sortir du matériel" (press)="form().show()" /> }</div>
+      @if (writes) { <app-fuel-to-confirm (done)="load()" /> }
       <section class="stack">
         <hydra-filter-bar listKey="stock-exits" [query]="query()" [filters]="filters()" [total]="page()?.total ?? 0" searchPlaceholder="Matériel, personne, chantier, cause…" [exporting]="exporting()"
                           (queryChange)="go($event)" (exportClick)="exportExcel()" />

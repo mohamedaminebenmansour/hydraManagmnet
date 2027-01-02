@@ -117,6 +117,7 @@
 /api/roles/{id} = role
 /api/second-step/people/{id} = app_user
 /api/site-days/conditions/{id} = site_condition
+/api/site-days/fuel-tickets/{id} = document
 /api/site-days/photos/{id} = site_media
 /api/site-days/resources/{id} = site_resource
 /api/site-days/{id} = site_day

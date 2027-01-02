@@ -754,8 +754,18 @@ contract_id = Fait par | ref:sub_contract
 asked_order_id = Commande dite sur le chantier | ref:purchase_order
 arrived = Arrivage | ALL:Tout est là, MISSING:Il manque, DAMAGED:Abîmé
 
+[fuel_exit] Gasoil sorti du dépôt
+day_id = -
+litres = Litres de la fiche | number
+reason = Pourquoi rien n'est sorti du dépôt
+stock_move_id = -
+
+[fuel_paper] Ticket de gasoil
+day_id = -
+
 [site_day] Fiche du jour
 day = Jour | date
+fuel_from = Gasoil pris à | STORE:Notre dépôt, STATION:Une station
 team_id = Équipe | ref:site_team
 
 [site_day_line] Ligne (title = resource_id)

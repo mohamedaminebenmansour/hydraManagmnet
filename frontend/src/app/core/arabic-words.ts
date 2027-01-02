@@ -16,7 +16,7 @@ export const ARABIC_WORDS: Readonly<Record<string, string>> = {
   // The sheet of the day
   'Équipe': 'الفريق', 'Jour': 'اليوم', 'Article du jour': 'عمل اليوم', 'Nos gens': 'عمّالنا', 'Personnes': 'العمّال', 'Autres personnes, sans nom': 'عمّال آخرون بدون اسم', 'Présent': 'حاضر', 'Demi-journée': 'نصف يوم',
   'Absent': 'غائب', 'Tous présents': 'الكل حاضر', 'Ajouter une personne': 'إضافة عامل', 'Ajouter un métier': 'إضافة مهنة', 'Écrire un autre engin': 'كتابة آلة أخرى', '8 h pour tous': '8 ساعات للجميع',
-  'A travaillé': 'اشتغلت', 'En panne': 'معطّبة', 'En attente': 'في الانتظار', 'Arrêt pluie': 'توقف بسبب المطر', 'Pluie': 'مطر', 'Gasoil mis': 'المازوط', 'Quantité faite': 'الكمية المنجزة',
+  'A travaillé': 'اشتغلت', 'En panne': 'معطّبة', 'En attente': 'في الانتظار', 'Arrêt pluie': 'توقف بسبب المطر', 'Pluie': 'مطر', 'Gasoil mis': 'المازوط', 'D\'où vient le gasoil ?': 'من أين المازوط؟', 'De notre dépôt': 'من مخزننا', 'D\'une station': 'من محطة', 'Quantité faite': 'الكمية المنجزة',
   'Un autre article fait': 'عمل منجز آخر', 'Note': 'ملاحظة', 'Enregistrer la fiche': 'تسجيل الورقة', 'Conditions du chantier': 'ظروف الحضيرة', 'Sol': 'التربة', 'Eau': 'الماء', 'Profondeur': 'العمق', 'Accès': 'المسلك', 'Météo': 'الطقس',
   // Photos, voice, forms
   'Photo': 'صورة', 'Photos': 'صور', 'Prendre une photo': 'التقاط صورة', 'Choisir': 'اختيار', 'Retirer': 'حذف', 'Message vocal': 'رسالة صوتية', 'Matériel': 'سلعة', 'Engin': 'آلة', 'Autre chose': 'شيء آخر',

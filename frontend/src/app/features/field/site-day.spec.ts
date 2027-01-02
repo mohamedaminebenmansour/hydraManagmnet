@@ -178,4 +178,35 @@ describe('Fiche du jour: the form (T59)', () => {
     expect(api.kept()?.sheet.id).toBe('s0');
     expect(api.kept()?.sheet.version).toBe(0);
   });
+
+  it('asks once where the fuel comes from: the last answer is proposed, a station may give its ticket (T444)', async () => {
+    open({ before: sheet('2026-12-22') });
+    press('Reprendre l\'équipe du 22/12/2026');
+    expect(text()).not.toContain('D\'où vient le gasoil');
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const form = f.componentInstance as any;
+    form.machines.update((rows: DraftRow[]) => rows.map(r => ({ ...r, fuel: '170' })));
+    f.detectChanges();
+    press('Enregistrer la fiche');
+    expect(text()).toContain('Dites d\'où vient le gasoil');
+    press('D\'une station');
+    form.tickets.set([new File(['x'], 'ticket.jpg', { type: 'image/jpeg' })]);
+    press('Enregistrer la fiche');
+    const call = http.expectOne('/api/site-days');
+    expect((await read(call.request.body as FormData)).fuelFrom).toBe('STATION');
+    call.flush({ sheet: sheet('2026-12-23'), said: ['Une ligne.'] });
+    http.expectOne('/api/site-days/s0/fuel-ticket').flush({ message: 'Fichier trop lourd.' }, { status: 400, statusText: 'x' });
+    f.detectChanges();
+    expect(text()).toContain('Fiche enregistrée');
+    expect(text()).toContain('Le ticket n\'est pas joint : Fichier trop lourd.');
+  });
+
+  it('the answer of the last sheet is already chosen (T444)', async () => {
+    open({ before: sheet('2026-12-22'), fuelFrom: 'STORE' });
+    press('Reprendre l\'équipe du 22/12/2026');
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (f.componentInstance as any).machines.update((rows: DraftRow[]) => rows.map(r => ({ ...r, fuel: '170' })));
+    press('Enregistrer la fiche');
+    expect((await read(http.expectOne('/api/site-days').request.body as FormData)).fuelFrom).toBe('STORE');
+  });
 });

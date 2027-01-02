@@ -79,6 +79,7 @@ export const KINDS: Record<string, Kind> = {
     detail: () => 'Signée par le sous-traitant seul', opens: l => l.target ? ['/stock/receptions/' + l.target] : ['/stock/receptions', { todo: 'CONFIRM' }] },
   DELIVERY_GAP: { icon: 'delivery', one: 'Livraison incomplète, à réclamer', many: 'Livraisons incomplètes, à réclamer', date: 'Livrée le',
     opens: l => l.target ? ['/stock/receptions/' + l.target] : ['/stock/receptions', { todo: 'GAP' }] },
+  FUEL_EXIT: { icon: 'stock', one: 'Gasoil sorti du dépôt, à confirmer', many: 'Gasoil sorti du dépôt, à confirmer', date: 'Le plus ancien du', opens: () => ['/stock/sorties'] },
   DELIVERY_SURPLUS: { icon: 'delivery', one: 'Livré en trop, à décider', many: 'Livraisons en trop, à décider', date: 'Livrée le',
     detail: () => 'Garder ou rendre au fournisseur', opens: l => l.target ? ['/stock/receptions/' + l.target] : ['/stock/receptions', { todo: 'SURPLUS' }] },
   DELIVERY_BACK: { icon: 'delivery', one: 'Matériel à rendre au fournisseur', many: 'Livraisons avec du matériel à rendre', date: 'Livrée le',

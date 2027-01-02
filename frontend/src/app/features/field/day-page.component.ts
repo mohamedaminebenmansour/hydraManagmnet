@@ -70,6 +70,12 @@ import { LoadingComponent } from '@app/shared/ui/loading.component';
               @for (l of of(f, 'MACHINE'); track $index) { <p class="line"><span>{{ l.name }}@if (l.team) { <em>{{ l.team }}, sous-traitant</em> }@if (l.lentTo) { <em>À nous, prêté à {{ l.lentTo }}</em> }@if (l.article) { <em>{{ l.article }}</em> }@if (l.fuel) { <em>Gasoil : {{ num(l.fuel) }} litres</em> }</span><strong>{{ text(l) }}</strong>@if (l.idleReason) { <hydra-status tone="wait" [label]="idle(l.idleReason)" /> }</p> }
               @empty { <p class="none">Aucun engin ce jour.</p> }
             </section>
+            @if (f.fuel?.from) {
+              <section><h2>Gasoil</h2>
+                <p>{{ f.fuel!.from === 'STORE' ? 'Pris dans notre dépôt.' : 'Pris à une station.' }}@if (f.fuel!.toConfirm) { <em>{{ num(f.fuel!.toConfirm) }} litres attendent le magasinier.</em> }</p>
+                @for (t of f.fuel!.tickets; track t; let i = $index) { <a [href]="ticket(t)" target="_blank" rel="noopener">Voir le ticket{{ f.fuel!.tickets.length > 1 ? ' ' + (i + 1) : '' }}</a> }
+              </section>
+            }
             @if (f.conditions?.length) { <section><h2>Conditions</h2><p>{{ said(f.conditions!) }}</p></section> }
             @if (f.day.note) { <section><h2>Note</h2><p>{{ f.day.note }}</p></section> }
           } @empty { <section><h2>Personnes et engins</h2><p class="none"><hydra-icon name="info" /> Pas de fiche ce jour.</p></section> }
@@ -162,6 +168,7 @@ export class DayPageComponent {
     this.needs.promised(this.site(), this.day()).pipe(takeUntilDestroyed(this.gone)).subscribe({ next: p => this.promised.set(p), error: () => {} });
   }
 
+  protected readonly ticket = (id: string) => this.api.ticket(id);
   protected readonly crew = crewNames;
   /** « Équipe Pose A », never « Équipe Équipe de pose ». */
   protected teamSay(name?: string | null): string { return !name ? 'Tout le chantier' : /^équipe/i.test(name) ? name : 'Équipe ' + name; }

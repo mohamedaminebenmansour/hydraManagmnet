@@ -10,6 +10,8 @@ import { PictureName } from '@app/shared/ui/picture.component';
 
 /** T59: « Fiches du jour », /api/site-days. Hours and quantities; an amount only in the list of trades and machines, for who sees the costs. */
 export type DayKind = 'PEOPLE' | 'MACHINE';
+/** T444: where the litres of a sheet were taken. */
+export type FuelFrom = 'STORE' | 'STATION';
 export type Idle = 'BREAKDOWN' | 'WAITING' | 'RAIN';
 
 export interface DayLine { kind: DayKind; resourceId: string; name: string; quantity: number; hours: number; idleReason: Idle | null; articleId: string | null; article: string | null;
@@ -27,7 +29,9 @@ export interface DayRow {
   teamId?: string | null; teamName?: string | null;
 }
 export interface DayPage { items: DayRow[]; total: number; page: number; size: number; peopleHours: number; machineHours: number }
-export interface DaySheet { day: DayRow; lines: DayLine[]; works: DayWork[]; conditions?: SiteCondition[]; workers?: CrewWorker[] }
+export interface DaySheet { day: DayRow; lines: DayLine[]; works: DayWork[]; conditions?: SiteCondition[]; workers?: CrewWorker[];
+  /** T444. from null: nobody said it. toConfirm: litres the storekeeper did not answer for yet. tickets: of the station. */
+  fuel?: { from: FuelFrom | null; toConfirm: number | null; tickets: string[] } }
 /** T162: a team of the chantier, with its trades and how many of each. */
 export interface Crew { id: string; name: string; trades: { name: string; quantity: number }[] }
 export interface DayStart { today: DaySheet | null; before: DaySheet | null; resources: { id: string; kind: DayKind; name: string }[]; articles: EntryArticle[];
@@ -37,7 +41,9 @@ export interface DayStart { today: DaySheet | null; before: DaySheet | null; res
   /** T216: on = the company keeps the names of its people; those of the last sheet are proposed present. */
   names?: { on: boolean; people: CrewWorker[] };
   /** T360: the lines of the chantier, to say where a quantity is. */
-  lines?: StretchLine[] }
+  lines?: StretchLine[];
+  /** T444: the last answer of this chantier. */
+  fuelFrom?: FuelFrom | null }
 export interface DayStory {
   projectId: string; projectName: string; day: string; sheet: DaySheet | null; others?: DaySheet[]; works: DayWork[]; photos: { url: string; title: string; proof?: string }[];
   /** null: this person does not see the stock. */
@@ -50,6 +56,7 @@ export interface NewDay {
   works: { id: string; articleId: string | null; quantity: number; uom: string | null; stretch?: StretchBody | null }[];
   conditions: string[];
   teamId?: string | null; whole?: boolean;
+  fuelFrom?: FuelFrom;
   workers?: { name: string; trade: string; mark: string; hours: number | null; articleId: string | null; idleReason?: Idle | null }[];
 }
 /** origin: a machine is ours or hired, null = not said yet. */
@@ -97,6 +104,14 @@ export class SiteDayApi {
     files.forEach(f => form.append('files', f, f.name));
     return this.http.post<{ sheet: DaySheet; said: string[] }>(this.base, form);
   }
+
+  /** T444: the ticket of the station, after the sheet. */
+  addTicket(sheet: string, file: File): Observable<void> {
+    const form = new FormData();
+    form.append('file', file, file.name);
+    return this.http.post<void>(`${this.base}/${sheet}/fuel-ticket`, form);
+  }
+  ticket(id: string): string { return `${this.base}/fuel-tickets/${id}`; }
 
   readKept(): void {
     try { this.kept.set(JSON.parse(localStorage.getItem(this.key()) ?? 'null') as Kept | null); } catch { this.kept.set(null); }
