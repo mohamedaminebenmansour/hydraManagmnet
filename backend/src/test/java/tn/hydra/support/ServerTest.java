@@ -109,7 +109,8 @@ public abstract class ServerTest {
     protected HttpResponse<String> delete(String session, String path) { return write(session, path, "DELETE", null); }
 
     private HttpResponse<String> write(String session, String path, String method, String body) {
-        return send(request(session, path, "application/json").method(method, body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(body)));
+        // As every page does (T439): each writing says the number of its press. One press may make many things.
+        return send(request(session, path, "application/json").header("X-Press", UUID.randomUUID().toString()).method(method, body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(body)));
     }
 
     /** A form with one JSON part and photos. type: the content type said for the files. */

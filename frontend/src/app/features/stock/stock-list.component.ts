@@ -30,7 +30,7 @@ const LOOKS: Record<string, StatusLook> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page title="En stock" sub="Ce qu'il y a dans chaque dépôt. Touchez une ligne pour réceptionner, sortir ou déplacer.">
-      <div action>@if (writes) { <hydra-button kind="main" icon="add" label="Nouveau mouvement" link="/stock/mouvements/new" /> }</div>
+      <div action class="tools">@if (writes) { <hydra-button icon="export" label="Importer Excel" link="/importer/stock" /> <hydra-button kind="main" icon="add" label="Nouveau mouvement" link="/stock/mouvements/new" /> }</div>
       <section class="stack">
         <hydra-filter-bar listKey="stock-balances" [query]="query()" [filters]="filters()" [total]="page()?.total ?? 0" searchPlaceholder="Article, code, dépôt, chantier…" [exporting]="exporting()"
                           (queryChange)="go($event)" (exportClick)="exportExcel()" />
@@ -59,6 +59,7 @@ const LOOKS: Record<string, StatusLook> = {
     p { margin: 0; color: var(--hy-ink-2); }
     strong { color: var(--hy-ink); }
     .acts { margin-top: var(--hy-4); }
+    .tools { display: flex; flex-wrap: wrap; gap: var(--hy-2); }
   `,
 })
 export class StockListComponent {

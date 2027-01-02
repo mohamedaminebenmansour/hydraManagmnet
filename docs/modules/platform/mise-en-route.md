@@ -18,6 +18,7 @@
 | ME-11 | On the first day there is no statement: the balance the bank shows today is written once, with the account (the gérant, `BANK_RECONCILE` and `CASH_GAP_DECIDE`). It is one posted INTERNAL movement, listed in « Soldes de départ » for a second look. The first statement that covers this day replaces it: the written one is reversed on its own day, so nothing counts twice. A statement that begins later keeps it | `BankOpeningService.type`, `replaceTyped` |
 | ME-12 | The team is added in one table, typed or pasted from Excel (name, e-mail, role). Each line is created alone; one that is refused says why and stops none of the others. The passwords of the first time are shown once | `people-add.component.ts` |
 | ME-13 | The six facts of the card are on the page itself; only the raison sociale is needed to begin | `card-start.component.ts` |
+| ME-15 | « Vous avez déjà des listes Excel ? »: the five lists of `import-excel.md`, in the order they need each other, each one shown only to who may import it (T455) | `start.component.ts` `lists` |
 | ME-14 | The line that opens first is one the first payment needs (size, people, account, chantier). What can wait says « Plus tard », and the page says when one can pay | `start-words.ts` `isLater` |
 
 | | Petite | Moyenne | Structurée |

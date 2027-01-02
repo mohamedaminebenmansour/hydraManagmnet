@@ -92,6 +92,43 @@ public class BankOpeningService {
         return o;
     }
 
+    /** IX14: the cash of a box on the day a company comes to HYDRA, when nobody counted it and nothing moved there yet. Afterwards the count says it. */
+    @Transactional
+    public Opening typeBox(AppUser me, UUID potId, BigDecimal cash) {
+        if (cash == null || cash.signum() <= 0 || cash.scale() > 3) throw new BadRequestException("BOX_BALANCE", "Il y a de l'argent dans une caisse, ou rien : jamais moins de zéro.");
+        List<String> name = jdbc.queryForList("select name from cash_pot where id = ? and org_id = ? and type in ('COMPANY', 'PROJECT') and active for update", String.class, potId, me.getOrgId());
+        if (name.isEmpty()) throw new ResourceNotFoundException("POT_NOT_FOUND", "Caisse introuvable.");
+        if (started(potId)) throw new BusinessRuleException("BOX_STARTED", "Cette caisse a déjà une opération ou un comptage : comptez-la.");
+        Opening o = new Opening(potId, name.getFirst(), LocalDate.now(ZoneId.of("Africa/Tunis")).minusDays(1), cash, cash);
+        UUID id = write(me, o, "Solde écrit à la main le premier jour, avant le premier comptage");
+        audit.log("BANK_OPENING_TYPED", "cash_movement", id, "{\"pot\":\"" + potId + "\",\"balance\":" + cash.toPlainString() + "}");
+        return o;
+    }
+
+    /** Something besides the balance written by hand: an operation that still stands, a count, a statement. */
+    public boolean started(UUID potId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                select exists (select 1 from cash_movement m where ? in (m.from_pot_id, m.to_pot_id) and m.status <> 'VOID' and m.reverses_id is null and coalesce(m.note, '') not like 'Solde écrit à la main%'
+                                and not exists (select 1 from cash_movement r where r.reverses_id = m.id and r.status = 'POSTED'))
+                    or exists (select 1 from cash_count c where c.pot_id = ?) or exists (select 1 from bank_statement s where s.pot_id = ?)
+                """, Boolean.class, potId, potId, potId));
+    }
+
+    /** IX11: since the balance was written by hand, an operation, a count or a statement came on this account. */
+    public boolean usedSinceTyped(UUID org, UUID potId) {
+        for (Map<String, Object> h : typed(org, potId)) {
+            if (Boolean.TRUE.equals(jdbc.queryForObject("""
+                    select exists (select 1 from cash_movement m where ? in (m.from_pot_id, m.to_pot_id) and m.status <> 'VOID' and m.id <> ? and m.created_at >= (select t.created_at from cash_movement t where t.id = ?))
+                        or exists (select 1 from cash_count c where c.pot_id = ?) or exists (select 1 from bank_statement s where s.pot_id = ?)
+                    """, Boolean.class, potId, h.get("id"), h.get("id"), potId, potId))) return true;
+        }
+        return false;
+    }
+
+    /** IX10: the balance written by hand goes, and both lines stay readable. */
+    @Transactional
+    public void untype(AppUser me, UUID potId, String why) { reverseTyped(me, potId, why); }
+
     /** A person wrote the balance of this account, and no statement replaced it. */
     public boolean isTyped(UUID org, UUID potId) { return !typed(org, potId).isEmpty(); }
 
@@ -100,16 +137,18 @@ public class BankOpeningService {
     }
 
     /** The statement speaks for these days: what a person wrote is undone on its own day, and both lines stay readable. */
-    private void replaceTyped(AppUser me, UUID potId) {
+    private void replaceTyped(AppUser me, UUID potId) { reverseTyped(me, potId, "Remplacé par le premier relevé"); }
+
+    private void reverseTyped(AppUser me, UUID potId, String why) {
         for (Map<String, Object> h : typed(me.getOrgId(), potId)) {
             boolean in = "IN".equals(h.get("movement_type"));
             UUID id = UUID.randomUUID();
             jdbc.update("""
                     insert into cash_movement (id, org_id, movement_type, amount, currency, movement_date, from_pot_id, to_pot_id, project_id, label, note, money_kind, reverses_id, number, status, created_by, created_at, posted_by, posted_at)
-                    values (?, ?, ?, ?, 'TND', ?, ?, ?, ?, ?, 'Remplacé par le premier relevé', 'INTERNAL', ?, ?, 'POSTED', ?, now(), ?, now())
+                    values (?, ?, ?, ?, 'TND', ?, ?, ?, ?, ?, ?, 'INTERNAL', ?, ?, 'POSTED', ?, now(), ?, now())
                     """, id, me.getOrgId(), in ? "OUT" : "IN", h.get("amount"), h.get("movement_date"), in ? potId : null, in ? null : potId, h.get("project_id"),
-                    "Contre-passation de " + h.get("number"), h.get("id"), rules.nextNumber(me.getOrgId(), ((Date) h.get("movement_date")).toLocalDate()), me.getId(), me.getId());
-            audit.log("CASH_MOVEMENT_REVERSED", "cash_movement", (UUID) h.get("id"), "{\"reversalId\":\"" + id + "\",\"amount\":" + h.get("amount") + ",\"reason\":\"Remplacé par le premier relevé\"}");
+                    "Contre-passation de " + h.get("number"), why, h.get("id"), rules.nextNumber(me.getOrgId(), ((Date) h.get("movement_date")).toLocalDate()), me.getId(), me.getId());
+            audit.log("CASH_MOVEMENT_REVERSED", "cash_movement", (UUID) h.get("id"), "{\"reversalId\":\"" + id + "\",\"amount\":" + h.get("amount") + ",\"reason\":\"" + why + "\"}");
         }
     }
 

@@ -1773,3 +1773,10 @@ closed_at = Fermé le | time
 closed_by = Fermé par | ref:app_user
 entered_at = Entré le | time
 entered_by = Nom de la personne
+
+[list_import] Liste prise dans Excel (title = file_name)
+kind = Liste | PARTIES:Tiers, ITEMS:Articles, SUBS:Sous-traitants, STOCK:Stock de départ, CASH:Soldes
+file_name = Fichier
+created_by = Par | ref:app_user
+undone_by = Annulée par | ref:app_user
+undone_at = Annulée le | time

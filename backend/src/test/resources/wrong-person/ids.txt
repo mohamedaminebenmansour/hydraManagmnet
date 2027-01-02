@@ -56,6 +56,8 @@
 /api/folder-defaults/{code} = '02'
 /api/history/{kind} = 'TICKET'
 /api/history/{kind}?id = ticket
+/api/imports/{kind} = 'items'
+/api/imports/{kind}/done/{id} = list_import
 /api/item-needs/{id} = item_need
 /api/dated-papers/{id} = dated_paper
 /api/material-approvals/{id} = material_approval

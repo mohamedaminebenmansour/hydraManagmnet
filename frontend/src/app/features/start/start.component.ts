@@ -12,6 +12,7 @@ import { ErrorComponent } from '@app/shared/ui/error.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { ListRowComponent } from '@app/shared/ui/list-row.component';
 import { LoadingComponent } from '@app/shared/ui/loading.component';
+import { IconName } from '@app/shared/ui/icons';
 import { PageComponent } from '@app/shared/ui/page.component';
 import { StatusComponent } from '@app/shared/ui/status.component';
 import { SizeCode } from '@app/features/entreprise/size-circuit.api';
@@ -71,6 +72,13 @@ import { LINES, beforePaying, firstToDo, needView } from './start-words';
             </li>
           }
         </ol>
+        @if (lists.length) {
+          <section class="lists">
+            <h2><hydra-icon name="export" /> Vous avez déjà des listes Excel ?</h2>
+            <p>HYDRA montre chaque ligne avant d'écrire, et un bouton annule l'import tant que rien n'a servi. Dans cet ordre :</p>
+            <div class="answers">@for (l of lists; track l.link) { <hydra-button [icon]="l.icon" [label]="l.label" [link]="l.link" /> }</div>
+          </section>
+        }
         @if (p.morning === 'ASK') {
           <section class="morning">
             <h2><hydra-icon name="bell" /> Envoyer l'e-mail du matin ?</h2>
@@ -146,6 +154,14 @@ export class StartComponent {
   protected readonly adding = signal(false);
   protected readonly banking = signal(false);
   protected readonly mayAdd = this.auth.can(PERM.USER_CREATE);
+  /** T455: in the order they need each other: the names first, then what hangs on them. */
+  protected readonly lists = ([
+    { label: 'Fournisseurs et tiers', icon: 'buy', link: '/tresorerie/parties/importer', needs: [PERM.PARTY_MANAGE] },
+    { label: 'Sous-traitants en cours', icon: 'work', link: '/importer/subs', needs: [PERM.SUBCONTRACT_WRITE, PERM.SUBCONTRACT_VALIDATE] },
+    { label: 'Articles', icon: 'sort', link: '/stock/articles/importer', needs: [PERM.ITEM_WRITE] },
+    { label: 'Stock en main', icon: 'stock', link: '/importer/stock', needs: [PERM.STOCK_MOVE] },
+    { label: 'Soldes des comptes et caisses', icon: 'bank', link: '/importer/cash', needs: [PERM.BANK_RECONCILE, PERM.CASH_GAP_DECIDE] },
+  ] as { label: string; icon: IconName; link: string; needs: string[] }[]).filter(l => l.needs.every(n => this.auth.can(n)));
   protected readonly mayPay = this.auth.can(PERM.CASH_SUBMIT);
   protected readonly left = (p: StartPage) => beforePaying(p.lines);
   protected readonly isCard = (n: StartNeed) => n.code === 'PROFILE';

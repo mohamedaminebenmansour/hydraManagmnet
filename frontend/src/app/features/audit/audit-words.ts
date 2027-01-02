@@ -33,7 +33,7 @@ export const ACTIONS: Record<string, string> = {
   PROJECT_ROLE_ASSIGNED: 'Rôle du circuit attribué', PROJECT_ROLE_UNASSIGNED: 'Rôle du circuit retiré',
   OUVRAGE_CREATED: 'Ouvrage créé', OUVRAGE_UPDATED: 'Ouvrage modifié', OUVRAGE_DELETED: 'Ouvrage supprimé',
   BORDEREAU_IMPORTED: 'Bordereau importé', BORDEREAU_VERSION_CREATED: 'Version du bordereau créée', BORDEREAU_VERSION_ACTIVATED: 'Version du bordereau activée',
-  LIST_IMPORTED: 'Liste Excel importée',
+  LIST_IMPORTED: 'Liste Excel importée', LIST_IMPORT_UNDONE: 'Import Excel annulé',
   BANK_OPENING_TYPED: 'Solde de départ d\'un compte écrit à la main',
   BANK_OPENING_TAKEN: 'Solde de départ d\'un compte repris', COMPANY_SIZE_STARTED: 'Mise en route : taille de l\'entreprise choisie', COMPANY_START_MARKED: 'Mise en route : ligne répondue', COMPANY_START_UNMARKED: 'Mise en route : ligne remise',
   SITE_START_SKIPPED: 'Dossier de départ : ligne pas nécessaire', SITE_START_RESTORED: 'Dossier de départ : ligne remise',

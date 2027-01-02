@@ -37,7 +37,7 @@ A group starts when the checks of the group before are green. Server before phon
 | # | Task | What | Finished when | Status |
 |---|---|---|---|---|
 | 14 | T454 | An empty company to its first payment, alone, 3 people and 30 | Pages, clicks and words counted; one hour for the small one | review |
-| 15 | T455 | What a company already has in Excel: suppliers, subcontractors and what was paid, stock, cash balance | Faults line by line before saving; one button takes an unused import back | todo |
+| 15 | T455 | What a company already has in Excel: suppliers, subcontractors and what was paid, stock, cash balance | Faults line by line before saving; one button takes an unused import back | review |
 | 16 | T456 | Two companies from the same version, by settings only | What still needs a developer is listed; the three most useful corrected | todo |
 | 17 | T457 | `StockService`, `TicketService`, `PurchaseOrderService` under 800 lines | No behaviour and no test changes, one commit for each | todo |
 

@@ -119,7 +119,7 @@ public final class BankFileReader {
             DateTimeFormatter.ofPattern("d.M.uuuu"), DateTimeFormatter.ofPattern("uuuu-M-d"),
             DateTimeFormatter.ofPattern("d/M/uu")};
 
-    static LocalDate date(String s) {
+    public static LocalDate date(String s) {
         if (s == null) return null;
         String t = s.trim();
         if (t.length() > 10 && t.charAt(10) == ' ') t = t.substring(0, 10);      // « 05/01/2026 00:00 »
@@ -135,7 +135,7 @@ public final class BankFileReader {
     }
 
     /** « 1 234,567 », « 1.234,567 », « 1,234.567 », « -12,5 », « (12,5) », « 12,5- », « 12,5 TND » → number. */
-    static BigDecimal amount(String s) {
+    public static BigDecimal amount(String s) {
         if (s == null) return null;
         String t = s.replace('\u00A0', ' ').replace('\u202F', ' ').replaceAll("(?i)tnd|dt", "").replace(" ", "").trim();
         if (t.isEmpty() || t.equals("-")) return null;

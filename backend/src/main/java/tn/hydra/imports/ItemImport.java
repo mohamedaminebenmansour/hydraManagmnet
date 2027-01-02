@@ -6,7 +6,6 @@ import org.springframework.stereotype.Component;
 import tn.hydra.common.WordMatch;
 import tn.hydra.imports.ImportRow.State;
 import tn.hydra.stock.StockService;
-import tn.hydra.user.AppUserRepository;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -44,14 +43,18 @@ class ItemImport implements ListImport {
     }
 
     private final JdbcTemplate jdbc;
-    private final AppUserRepository users;
+    private final ImportDesk desk;
     private final StockService stock;
 
-    ItemImport(JdbcTemplate jdbc, AppUserRepository users, StockService stock) {
+    ItemImport(JdbcTemplate jdbc, ImportDesk desk, StockService stock) {
         this.jdbc = jdbc;
-        this.users = users;
+        this.desk = desk;
         this.stock = stock;
     }
+
+    @Override public String kind() { return "items"; }
+
+    @Override public List<String> rights() { return List.of("ITEM_WRITE"); }
 
     @Override public String title() { return "Articles"; }
 
@@ -66,7 +69,7 @@ class ItemImport implements ListImport {
         List<ImportRow> out = new ArrayList<>();
         for (ImportRow raw : rows) {
             Map<String, String> v = new LinkedHashMap<>(raw.values());
-            if (!raw.get("uom").isBlank()) v.put("uom", UNITS.getOrDefault(WordMatch.letters(raw.get("uom")), raw.get("uom")));
+            if (!raw.get("uom").isBlank()) v.put("uom", unit(raw.get("uom")));
             ImportRow row = check(new ImportRow(raw.line(), v, State.NEW, null), known);
             out.add(row);
             if (row.state() != State.NEW && row.state() != State.SIMILAR) continue;
@@ -75,6 +78,9 @@ class ItemImport implements ListImport {
         }
         return out;
     }
+
+    /** « ml » → « mL ». An unknown one is kept as written. */
+    static String unit(String raw) { return UNITS.getOrDefault(WordMatch.letters(raw), raw); }
 
     private static ImportRow check(ImportRow row, List<Known> known) {
         String name = row.get("name"), code = row.get("code"), uom = row.get("uom");
@@ -111,10 +117,20 @@ class ItemImport implements ListImport {
     }
 
     @Override
-    public void create(Authentication auth, ImportRow row, boolean confirmed) {
+    public List<Made> create(Authentication auth, ImportRow row, boolean confirmed) {
         var item = stock.createItem(auth, new StockService.CreateItemRequest(row.get("code"), row.get("name"), row.get("uom")));
         for (String a : aliases(row)) stock.createAlias(auth, item.id(), new StockService.CreateAliasRequest(a));
+        return List.of(new Made("ITEM", item.id(), item.name()));
     }
 
-    private java.util.UUID org(Authentication auth) { return users.findByEmail(auth.getName()).orElseThrow().getOrgId(); }
+    @Override
+    public String used(Authentication auth, Made m) { return desk.pointsTo("stock_item", m.id(), List.of("item_alias")) > 0 ? "est déjà dans un mouvement, une commande ou un besoin" : null; }
+
+    @Override
+    public void undo(Authentication auth, Made m) {
+        jdbc.update("delete from item_alias where item_id = ? and org_id = ?", m.id(), org(auth));
+        jdbc.update("delete from stock_item where id = ? and org_id = ?", m.id(), org(auth));
+    }
+
+    private java.util.UUID org(Authentication auth) { return desk.me(auth).getOrgId(); }
 }

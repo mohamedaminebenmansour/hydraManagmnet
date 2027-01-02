@@ -9,13 +9,13 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | Table | Créée | Écrite par | Lue par | Risque |
 |---|---|---|---|---|
 | `answer_voice` | V142 | answer, voice | field, mobile, need, takeout, ticket, trial | ⚠ |
-| `app_user` | V1 | auth, config, user | audit, cash, check, controle, dossier, event, evidence, field, guard, history, home, letter, machine, market, mobile, modules, need, notice, opening, period, place, process, project, proof, purchase, quality, role, security, start, stock, subaccess, subcontract, takeout, tax, ticket, timeline, trial, voice | ⚠ |
+| `app_user` | V1 | auth, config, user | audit, cash, check, controle, dossier, event, evidence, field, guard, history, home, imports, letter, machine, market, mobile, modules, need, notice, opening, period, place, process, project, proof, purchase, quality, role, security, start, stock, subaccess, subcontract, takeout, tax, ticket, timeline, trial, voice | ⚠ |
 | `article_test_need` | V119 | quality | — |  |
 | `bank_check` | V209 | cash | — |  |
 | `bank_import_profile` | V67 | cash | — |  |
 | `bank_line` | V67 | cash | opening, period, process |  |
 | `bank_line_part` | V79 | cash | process |  |
-| `bank_statement` | V67 | cash | opening, period, start |  |
+| `bank_statement` | V67 | cash | imports, opening, period, start |  |
 | `bon_livraison` | V33 | field, purchase | article, cash, dossier, find, letter, mobile, need, period, place, project, stock, subcontract, trial | ⚠ |
 | `bon_livraison_line` | V33 | purchase | article, dossier, field, letter, need, place, stock, subcontract |  |
 | `bon_livraison_share` | V160 | purchase | — |  |
@@ -30,7 +30,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `cash_movement` | V20 | cash, config | check, cost, dossier, evidence, field, find, home, machine, market, mobile, need, opening, period, process, project, purchase, subcontract, withholding |  |
 | `cash_movement_document` | V20 | cash | dossier, subcontract |  |
 | `cash_operation_key` | V80 | cash | — |  |
-| `cash_pot` | V20 | cash, config, project | field, home, mobile, need, opening, period, process, purchase, start, timeline, trial | ⚠ |
+| `cash_pot` | V20 | cash, config, project | field, home, imports, mobile, need, opening, period, process, purchase, start, timeline, trial | ⚠ |
 | `change_log` | V61 | — | dossier, history, timeline |  |
 | `check_decision` | V95 | check | — |  |
 | `check_month` | V98 | check | — |  |
@@ -82,7 +82,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `groupement_member` | V54 | organization | — |  |
 | `holder_act` | V161 | stock | — |  |
 | `incompatible_role_pair` | V1 | — | security |  |
-| `item_alias` | V30 | stock | imports |  |
+| `item_alias` | V30 | imports, stock | — | ⚠ |
 | `item_code_counter` | V145 | stock | — |  |
 | `item_family` | V145 | stock | machine, purchase, timeline |  |
 | `item_need` | V121 | purchase | article, stock |  |
@@ -106,6 +106,8 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `lin_special` | V193 | place | config |  |
 | `lin_special_need` | V193 | place | — |  |
 | `lin_trench_setting` | V232 | place | — |  |
+| `list_import` | V254 | imports | — |  |
+| `list_import_line` | V254 | imports | — |  |
 | `machine_breakdown` | V164 | machine | field, timeline, warning |  |
 | `machine_paper` | V164 | machine | — |  |
 | `material_approval` | V187 | purchase | market |  |
@@ -145,7 +147,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `organization` | V1 | config, security | cash, dossier, field, letter, market, organization, place, purchase, subaccess, subcontract, takeout, tax, trial, user, voice, withholding |  |
 | `ouvrage` | V36 | project | config, place, ticket |  |
 | `paper_proof` | V195 | proof | dossier, subcontract |  |
-| `party` | V20 | cash, config, withholding | article, check, cost, dossier, field, find, letter, machine, market, mobile, need, opening, period, place, process, proof, purchase, start, stock, subaccess, subcontract, tax, ticket, timeline, trial, voice | ⚠ |
+| `party` | V20 | cash, config, withholding | article, check, cost, dossier, field, find, imports, letter, machine, market, mobile, need, opening, period, place, process, proof, purchase, start, stock, subaccess, subcontract, tax, ticket, timeline, trial, voice | ⚠ |
 | `party_rib` | V72 | cash | process |  |
 | `password_token` | V52 | auth | — |  |
 | `payment_allocation` | V70 | cash | check, dossier, period, subcontract, withholding |  |
@@ -173,7 +175,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `process_template_step` | V17 | cash, process | dossier, need, project | ⚠ |
 | `process_version` | V128 | — | process |  |
 | `process_version_step` | V128 | — | cash, process |  |
-| `project` | V5 | config, place, project | article, auth, cash, check, common, cost, document, dossier, draft, event, field, find, guard, home, letter, machine, market, mobile, need, opening, organization, period, process, purchase, quality, security, start, stock, subaccess, subcontract, takeout, tax, ticket, timeline, trial, user, voice, warning, withholding | ⚠ |
+| `project` | V5 | config, place, project | article, auth, cash, check, common, cost, document, dossier, draft, event, field, find, guard, home, imports, letter, machine, market, mobile, need, opening, organization, period, process, purchase, quality, security, start, stock, subaccess, subcontract, takeout, tax, ticket, timeline, trial, user, voice, warning, withholding | ⚠ |
 | `project_article` | V105 | project | article, market, mobile, need, place, purchase, quality, stock, subcontract |  |
 | `project_member` | V8 | auth, config, project | document, field, mobile, process, role, security, ticket, user, voice | ⚠ |
 | `project_process_template` | V18 | process | dossier |  |
@@ -231,9 +233,9 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `stock_exit` | V129 | stock | article, mobile, place, subcontract |  |
 | `stock_exit_line` | V129 | stock | article, mobile, need, place, subcontract |  |
 | `stock_exit_photo` | V129 | stock | subcontract |  |
-| `stock_item` | V30 | stock | article, config, dossier, field, find, imports, letter, machine, market, mobile, need, place, purchase, subcontract, timeline, warning |  |
+| `stock_item` | V30 | imports, stock | article, config, dossier, field, find, letter, machine, market, mobile, need, place, purchase, subcontract, timeline, warning | ⚠ |
 | `stock_location` | V30 | stock | dossier, field, need, place, purchase, subcontract, warning |  |
-| `stock_move` | V30 | — | article, dossier, machine, mobile, need, place, purchase, stock, subcontract, warning |  |
+| `stock_move` | V30 | — | article, dossier, imports, machine, mobile, need, place, purchase, stock, subcontract, warning |  |
 | `stock_move_document` | V31 | stock | subcontract |  |
 | `sub_advance_word` | V158 | subcontract | — |  |
 | `sub_amendment` | V89 | subcontract | — |  |

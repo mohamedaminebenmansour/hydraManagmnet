@@ -397,7 +397,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T453 | The payment page: the dangerous warning first (`docs/product/ROAD-16.md`, step 13) | claude | review | `fix/cash-repairs` | T452 |
 | T454 | An empty company to its first payment (`docs/product/ROAD-16.md`, step 14) | claude | review | `feature/easy-to-begin` | T453 |
 | T455 | Import what a company has in Excel, and take it back (`docs/product/ROAD-16.md`, step 15) | claude | review | `feature/easy-to-begin` | T454 |
-| T456 | Two companies by settings only (`docs/product/ROAD-16.md`, step 16) | claude | todo | `feature/easy-to-begin` | T455 |
+| T456 | Two companies by settings only (`docs/product/ROAD-16.md`, step 16) | claude | review | `feature/easy-to-begin` | T455 |
 | T457 | The three largest server files under 800 lines (`docs/product/ROAD-16.md`, step 17) | claude | todo | `feature/easy-to-begin` | T456 |
 | T458 | Security, as a person who wants to enter (`docs/product/ROAD-16.md`, step 18) | claude | todo | `chore/second-hard-test` | T457 |
 | T459 | Errors by people, found late (`docs/product/ROAD-16.md`, step 19) | claude | todo | `chore/second-hard-test` | T458 |
