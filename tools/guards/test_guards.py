@@ -62,6 +62,11 @@ class GuardsTest(unittest.TestCase):
             self.assertEqual(len(guards.HAND_WAIT.findall(hand)), 1, hand)
         self.assertEqual(len(guards.HAND_WAIT.findall('<hydra-loading shape="small" text="Chargement des lignes…" />')), 0)
 
+    def test_a_page_never_shows_its_code(self):
+        self.assertEqual(len(guards.SHOWN_CODE.findall(r"""<p>{{ a() ? 'rien n\'est à payer' : 'Non' }}</p>""")), 1)
+        self.assertEqual(len(guards.SHOWN_CODE.findall(r"""<p>{{ a() ? 'rien n\\'est à payer' : 'Non' }} l\'an {{ b }}</p>""")), 0)
+        self.assertIn("a.ts", judge(NOTHING, {**NOTHING, "shown": {"a.ts": 1}})[0])
+
     def test_refuses_the_versions_that_are_no_longer_free(self):
         self.assertEqual(not_free('{"dependencies": {"primeng": "21.1.10", "primeicons": "^7.0.0"}}'), {})
         self.assertEqual(not_free('{"dependencies": {"primeng": "^22.0.0"}, "devDependencies": {"primeicons": "latest"}}'), {"primeng": "^22.0.0", "primeicons": "latest"})

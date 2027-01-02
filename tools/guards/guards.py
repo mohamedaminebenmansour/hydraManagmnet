@@ -14,7 +14,8 @@ There is no list of exceptions: what exists on the base branch is accepted, noth
   7. a button that shows only a sign and has no name: a screen reader says « button », and nobody can learn it (T138);
   8. one more plain box for a number with decimals: `type="number"` turned 2.5 into 5. HYDRA has hydra-number-input and hydra-money-input (T312);
   9. more grey buttons that do not say why: `why` on hydra-button (T356). Busy and next/previous page buttons are not counted;
- 10. a circle or a « Chargement… » made by hand in a page: hydra-loading is the one way to wait (T357).
+ 10. a circle or a « Chargement… » made by hand in a page: hydra-loading is the one way to wait (T357);
+ 11. {{ 'rien n\\'est' }} with one sign \\ in a template of a .ts file: the page shows the code itself to the person (T460). Two signs are needed.
 """
 import json
 import re
@@ -113,6 +114,10 @@ def raw_numbers(text):
 HAND_WAIT = re.compile(r"<[a-z][^<>]*>[^<>{]*(<i[^>]*></i> *)?Chargement[^<{]*…|'Chargement[^']*…' *}}|pi-spin ")
 
 
+# In a .ts file the template is a text between backquotes: one \ disappears, the word is cut and Angular prints the code.
+SHOWN_CODE = re.compile(r"""\{\{(?:(?!\}\}).)*?(?<!\\)\\['"](?:(?!\}\}).)*\}\}""")
+
+
 def silent_grey(text):
     """How many hydra-button of a template can be grey without a word that says why."""
     n = 0
@@ -141,6 +146,7 @@ def measure(rev):
             "numbers": {p: n for p in files_with(rev, "<input", SCREENS) if (n := raw_numbers(git("show", rev + ":" + p)))},
             "grey": {p: n for p in files_with(rev, "<hydra-button", SCREENS) if (n := silent_grey(git("show", rev + ":" + p)))},
             "waits": total(lines(rev, "Chargement|pi-spin ", SCREENS), lambda t: len(HAND_WAIT.findall(t))),
+            "shown": total(((p, t) for p, t in lines(rev, r"\{\{.*\\['\"]", "frontend/src/app/") if p.endswith(".ts")), lambda t: len(SHOWN_CODE.findall(t))),
             "paid": not_free(git("show", rev + ":frontend/package.json"))}
 
 
@@ -157,6 +163,8 @@ def judge(before, now):
             if n > before["nameless"].get(p, 0)]
     out += [f"{p} : une case simple pour un nombre à virgule. Quantité, taux : <hydra-number-input> ; montant : <hydra-money-input>. Nombre entier : inputmode=\"numeric\" (T312)."
             for p, n in sorted(now.get("numbers", {}).items()) if n > before.get("numbers", {}).get(p, 0)]
+    out += [f"{p} : {n} phrase(s) où la page montrerait le code. Dans un .ts, écrivez deux signes \\\\ devant l'apostrophe (T460)."
+            for p, n in sorted(now.get("shown", {}).items())]
     for key, words in (("pieces", "pièces PrimeNG utilisées directement dans les écrans. Utilisez celles de shared/ui et shared/forms : "
                                   + ", ".join(f"{k} → {v}" for k, v in OWN.items())),
                        ("sizes", "tailles fixes (texte, espaces, coins) dans les écrans. Utilisez les variables de frontend/src/styles/_tokens.scss"),

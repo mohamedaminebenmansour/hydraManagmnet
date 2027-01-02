@@ -29,7 +29,7 @@ const BASES: ChoiceOption[] = [
   template: `
     <hydra-panel title="Libérer la retenue de garantie" [(open)]="open" [dirty]="dirty()">
       <div class="form">
-        <p class="amount">Retenue gardée : <strong>{{ money(kept()) }} TND</strong>. {{ asks() ? 'Le gérant confirme : rien n\'est à payer avant.' : 'Libérée, elle devient due au sous-traitant.' }}</p>
+        <p class="amount">Retenue gardée : <strong>{{ money(kept()) }} TND</strong>. {{ asks() ? 'Le gérant confirme : rien n\\'est à payer avant.' : 'Libérée, elle devient due au sous-traitant.' }}</p>
         @if (detail()?.retention?.notFinished; as t) { <p class="wait"><hydra-icon name="late" /> {{ t }}</p> }
         <hydra-choice label="Pourquoi la libérer ?" [options]="bases" [value]="basis()" (valueChange)="pick($event)" />
         <hydra-field label="Libérée le" for="rl-date" [error]="tried() && !on() ? 'Indiquez la date.' : null"
