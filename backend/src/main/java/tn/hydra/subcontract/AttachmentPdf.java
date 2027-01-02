@@ -1,6 +1,6 @@
 package tn.hydra.subcontract;
 
-import tn.hydra.common.PaperHead;
+import tn.hydra.organization.PaperHead;
 import org.openpdf.text.Document;
 import org.openpdf.text.PageSize;
 import org.openpdf.text.Paragraph;

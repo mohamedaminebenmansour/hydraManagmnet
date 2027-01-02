@@ -1,6 +1,6 @@
 package tn.hydra.subcontract;
 
-import tn.hydra.common.PaperHead;
+import tn.hydra.organization.PaperHead;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

@@ -1,4 +1,4 @@
-package tn.hydra.common;
+package tn.hydra.organization;
 
 import org.openpdf.text.Chunk;
 import org.openpdf.text.Document;
@@ -11,6 +11,7 @@ import org.openpdf.text.pdf.PdfPCell;
 import org.openpdf.text.pdf.PdfPTable;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
+import tn.hydra.common.PdfFonts;
 import tn.hydra.document.service.FileStorage;
 
 import java.util.UUID;
