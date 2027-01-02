@@ -1,0 +1,67 @@
+# HYDRA on one Windows PC, for a trial with invented data (T441, docs/PC.md). Never for real data: nothing is saved elsewhere.
+# Started by DEMARRER.bat (hydra.ps1), never by hand. Nothing is mounted from the PC: the three images hold everything.
+name: hydra-pc
+
+x-logs: &logs
+  driver: json-file
+  options: { max-size: 10m, max-file: "3" }
+
+services:
+  db:
+    image: hydra-pc-db:${HYDRA_VERSION:?}
+    pull_policy: never
+    restart: unless-stopped
+    logging: *logs
+    environment:
+      POSTGRES_DB: hydra
+      POSTGRES_PASSWORD: ${HYDRA_DB_OWNER_PASSWORD:?}
+      HYDRA_DB_APP_PASSWORD: ${HYDRA_DB_APP_PASSWORD:?}
+    volumes: [db:/var/lib/postgresql/data]
+    healthcheck: # by the network address: false while the first start is still creating the database
+      test: pg_isready -h 127.0.0.1 -U postgres -d hydra
+      interval: 3s
+      timeout: 5s
+      retries: 60
+
+  api:
+    image: hydra-pc-api:${HYDRA_VERSION:?}
+    pull_policy: never
+    restart: unless-stopped
+    logging: *logs
+    depends_on: { db: { condition: service_healthy } }
+    mem_limit: 1500m
+    environment:
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=65
+      TZ: Africa/Tunis
+      DB_URL: jdbc:postgresql://db:5432/hydra
+      DB_USER: hydra_app # not the owner of the tables, as on the real server
+      DB_PASSWORD: ${HYDRA_DB_APP_PASSWORD:?}
+      FLYWAY_USER: postgres
+      FLYWAY_PASSWORD: ${HYDRA_DB_OWNER_PASSWORD:?}
+      HYDRA_SECRET_KEY: ${HYDRA_SECRET_KEY:?}
+      OWNER_EMAIL: personne@demo.hydra.tn # the empty first company: nobody enters it, its password is known by nobody
+      OWNER_PASSWORD: ${HYDRA_SECRET_KEY:?}
+      HYDRA_APP_URL: http://localhost:${HYDRA_PORT:?}
+      HYDRA_ALLOWED_ORIGINS: http://localhost:${HYDRA_PORT:?}
+      HYDRA_COOKIE_SECURE: "false" # http on this computer only
+      HYDRA_STORAGE_ROOT: /files
+      HYDRA_STORAGE_PERSISTENT: "true"
+      SPRING_PROFILES_ACTIVE: demo
+      HYDRA_DEMO_TEST: ${HYDRA_ROUND:?} # the company of the test, docs/DEMO.md
+      HYDRA_DEMO_PASSWORD: ${HYDRA_DEMO_PASSWORD:-} # given only when a company is made; gone at the next start
+    volumes: [files:/files]
+
+  web:
+    image: hydra-pc-web:${HYDRA_VERSION:?}
+    pull_policy: never
+    restart: unless-stopped
+    logging: *logs
+    depends_on: [api]
+    environment:
+      HYDRA_SITE_ADDRESS: ":80"
+    ports: # only this computer: no other machine of the network can open it
+      - 127.0.0.1:${HYDRA_PORT:?}:80
+
+volumes:
+  db:
+  files:

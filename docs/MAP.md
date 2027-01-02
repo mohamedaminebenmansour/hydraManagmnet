@@ -437,7 +437,9 @@ Tests: `backend/src/test/java/tn/hydra/<package>/`. Test DB: `hydra_test` on
 - `core/MONEY-PLAN.md` — **money plan** (T173, approved D267): five books, one door for papers, one list of what is due, the part of each role; model `core/maquette/plan-argent.html`
 - `docs/product/ROAD.md`: the twenty steps to real use (T153, D269): order, two lanes, what finished means, how any AI continues.
 - `docs/product/ROAD-2.md`: the review by every expert and steps 21 to 40, from « built » to « used » (T196); its §8 is the prompt for an account.
-- **`docs/product/ROAD-15.md`: the order of work from 01/01/2027** (prove, repair, simplify: twenty steps that need no real person).
+- **`docs/product/ROAD-16.md`: the order of work from 02/01/2027** (the money doors, the PC of the owner, a company that begins).
+- `docs/PC.md`: HYDRA on one Windows PC, one zip (`deploy/pc/`, T441).
+- `docs/product/ROAD-15.md`: merged on 02/01/2027 (prove, repair, simplify: twenty steps that need no real person).
 - **`docs/product/ROAD-14.md`: the order before it** (finish the chain, then real people, then a real month: thirty steps, the rules of the price of the rock, what only the owner can do).
 - **`docs/product/ROAD-13.md`: the order of work once ROAD-12 part B is merged** (photo and voice first, the rock with its own price: thirty steps).
 - **`docs/product/ROAD-12.md`: the order of work since 29/12/2026** (from the photo to the money: thirty steps, two stops, the two modes of the phone).
